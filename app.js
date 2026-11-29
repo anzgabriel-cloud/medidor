@@ -354,24 +354,29 @@ function initSettingsUI() {
   });
   document.getElementById('setDeclAuto').onclick = () => { setDeclOverride(null); refreshSettingsUI(); applySettings(); };
   // Altitud: corrección manual y calibración con un punto de cota conocida
-  const offIn = document.getElementById('setElevOff');
   const refreshElevUI = () => {
     const o = +settings.elevOffset || 0;
-    offIn.value = o ? (o > 0 ? '+' : '') + o : '';
-    document.getElementById('setElevHint').textContent = o ? `Corrección activa: ${o > 0 ? '+' : ''}${o} m sobre todas las alturas del modelo.` : 'Sin corrección: se muestran las alturas del modelo tal cual.';
+    document.getElementById('setElevHint').textContent = o ? `Calibración activa: ${o > 0 ? '+' : ''}${o} m sobre las alturas del modelo.` : 'Sin calibrar: se muestran las alturas del modelo tal cual.';
   };
   const setElevOff = (v) => { settings.elevOffset = Math.max(-300, Math.min(300, Math.round(v * 10) / 10)); saveSettings(); refreshElevUI(); };
   refreshElevUI();
-  offIn.onchange = () => { const v = parseFloat(offIn.value.replace(',', '.').replace('−', '-')); setElevOff(isFinite(v) ? v : 0); };
-  document.getElementById('setElevOffClear').onclick = () => setElevOff(0);
-  document.getElementById('setElevCalBtn').onclick = async () => {
-    const r = parseCoordText(document.getElementById('setElevCalCoord').value);
-    const real = parseFloat(String(document.getElementById('setElevCalH').value).replace(',', '.'));
-    if (r.error || r.empty || !isFinite(real)) { toast({ type: 'info', title: 'Faltan datos', message: 'Poné las coordenadas del punto y su altura real en metros.', duration: 2600 }); return; }
-    const v = (await fetchElevations([L.latLng(r.lat, r.lng)], { raw: true }))[0];
-    if (typeof v !== 'number') { toast({ type: 'info', title: 'Sin conexión', message: 'No se pudo consultar la altura del modelo. Probá de nuevo con internet.', duration: 2600 }); return; }
+  document.getElementById('setElevOffClear').onclick = () => { setElevOff(0); toast({ type: 'success', title: 'Calibración quitada', message: 'Se muestran las alturas originales del modelo.', duration: 2600 }); };
+  const calibrateAt = async (lat, lng, donde) => {
+    const real = parseFloat(String(document.getElementById('setElevCalH').value).replace(',', '.').replace('−', '-'));
+    if (!isFinite(real)) { toast({ type: 'info', title: 'Falta la altura real', message: 'Escribí la altura real del lugar en metros (0 si es el nivel del mar).', duration: 3000 }); return; }
+    const v = (await fetchElevations([L.latLng(lat, lng)], { raw: true }))[0];
+    if (typeof v !== 'number') { toast({ type: 'info', title: 'Sin conexión', message: 'No se pudo consultar la altura del modelo. Probá de nuevo con internet.', duration: 3000 }); return; }
     setElevOff(real - v);
-    toast({ type: 'success', title: 'Corrección calculada', message: `El modelo da ${Math.round(v)} m y la real es ${Math.round(real)} m: corrección ${settings.elevOffset > 0 ? '+' : ''}${settings.elevOffset} m.`, duration: 4500 });
+    toast({ type: 'success', title: 'Calibrado', message: `${donde}: el modelo marcaba ${Math.round(v)} m y ahora marca ${Math.round(real)} m (corrección ${settings.elevOffset > 0 ? '+' : ''}${settings.elevOffset} m).`, duration: 6000 });
+  };
+  document.getElementById('setElevCalMap').onclick = () => { const c = map.getCenter(); calibrateAt(c.lat, c.lng, 'En el centro del mapa'); };
+  document.getElementById('setElevCalGps').onclick = () => {
+    if (!navigator.geolocation) return toast({ type: 'error', title: 'GPS no disponible', message: 'Tu navegador no soporta geolocalización.' });
+    toast({ type: 'info', title: 'Buscando tu ubicación…', message: 'Esperá unos segundos.', duration: 2500 });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => calibrateAt(pos.coords.latitude, pos.coords.longitude, 'En tu ubicación'),
+      (err) => toast({ type: 'error', title: 'No se pudo obtener la ubicación', message: geoErrorInfo(err), duration: 8000 }),
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 });
   };
   document.getElementById('setGpsAcc').onchange = (e) => { settings.gpsMaxAcc = +e.target.value; saveSettings(); };
   document.getElementById('setGpsStep').onchange = (e) => { settings.gpsMinStep = +e.target.value; saveSettings(); };
@@ -1886,7 +1891,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.29-v2-104';
+const APP_VERSION = '2026.11.29-v2-105';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;

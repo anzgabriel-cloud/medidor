@@ -875,6 +875,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
   const poiPanel = document.getElementById('poiDrawerPanel');
   if (poiPanel) poiPanel.onclick = (e) => e.stopPropagation();
   document.getElementById('cancelPoiBtn').onclick = () => {
+    if (pendingPoi && gotoMarker && !editingPoiId) { const g = gotoMarker.getLatLng(); if (Math.abs(g.lat - pendingPoi.lat) < 1e-9 && Math.abs(g.lng - pendingPoi.lng) < 1e-9) clearGotoMarker(); }   // cancelar el alta también quita la marca de búsqueda
     pendingPoi = null;
     editingPoiId = null;
     document.getElementById('poiModal').classList.add('hidden');
@@ -1911,7 +1912,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.29-v2-108';
+const APP_VERSION = '2026.11.29-v2-109';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2348,7 +2349,7 @@ function refreshInspectOverlays() {
         if (cPx) { dx = cPx.x - vPx.x; dy = cPx.y - vPx.y; const l = Math.sqrt(dx * dx + dy * dy) || 1; dx /= l; dy /= l; }
         const inset = Math.min(26 * scale, (cPx ? Math.hypot(cPx.x - vPx.x, cPx.y - vPx.y) : 26) * 0.25);
         const w = Math.round(fontPx * 6), hh = Math.round(fontPx * 2.5);
-        const txt = typeof v === 'number' ? fmtElev(v) : '—';
+        const txt = typeof v === 'number' ? `${nf0.format(elevConv(v))} <span style="font-size:${(fontPx * 0.68).toFixed(1)}px;opacity:.85;font-weight:600">${isImp() ? 'ft s.n.m.' : 'msnm'}</span>` : '—';
         inspectLayers.push(L.marker(map.containerPointToLatLng(L.point(vPx.x + dx * inset, vPx.y + dy * inset)), {
           icon: L.divIcon({ className: 'inspect-angle-text', html: `<span style="font-size:${fontPx}px;line-height:1.2;display:block;text-align:center"><b style="opacity:.9">P${vi + 1}</b><br>${txt}</span>`, iconSize: [w, hh], iconAnchor: [Math.round(w / 2), Math.round(hh / 2)] }),
           interactive: false, zIndexOffset: 2000
@@ -3424,11 +3425,18 @@ function parseCoordForm(fmt, v) {
 let gotoMarker = null;
 function clearGotoMarker() { if (gotoMarker) { map.removeLayer(gotoMarker); gotoMarker = null; } }
 let gotoLabel = '', gotoIsPlace = false, gotoAskSeq = 0;
+/** Resultado de búsqueda: marca de mira celeste (no es un POI; no se guarda salvo que se acepte) */
+function searchPinIcon() {
+  return L.divIcon({
+    className: '', iconSize: [34, 34], iconAnchor: [17, 17],
+    html: '<svg class="poi-pin" style="width:34px;height:34px" viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg"><circle cx="17" cy="17" r="12" fill="rgba(56,189,248,.16)" stroke="#38bdf8" stroke-width="2.5"/><path d="M17 2v8M17 24v8M2 17h8M24 17h8" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/><circle cx="17" cy="17" r="3.2" fill="#fff" stroke="#0c4a6e" stroke-width="1.2"/></svg>'
+  });
+}
 function showGotoMarker(lat, lng, label, opts = {}) {
   clearGotoMarker();
   gotoLabel = label; gotoIsPlace = !!opts.place;
-  gotoMarker = L.marker([lat, lng], { icon: poiIcon('#fbbf24'), zIndexOffset: 1200 }).addTo(map);
-  gotoMarker.bindTooltip(escapeHtml(label), { permanent: true, direction: 'top', className: 'poi-label', offset: poiTipOffset() });
+  gotoMarker = L.marker([lat, lng], { icon: searchPinIcon(), zIndexOffset: 1200 }).addTo(map);
+  gotoMarker.bindTooltip(escapeHtml(label), { permanent: true, direction: 'top', className: 'poi-label', offset: [0, -20] });
   gotoMarker.on('click', (e) => { L.DomEvent.stopPropagation(e); askGotoPoi(false); });   // tocar el pin: ¿guardar como POI o quitarlo?
   if (opts.ask) {   // al llegar al lugar buscado se pregunta una vez (si el mapa ya está ahí o no se mueve, igual a los 2,5 s)
     const token = ++gotoAskSeq;
@@ -3443,11 +3451,10 @@ function askGotoPoi(auto) {
   const name = gotoIsPlace ? gotoLabel : '';
   toast({
     type: 'info', title: gotoIsPlace ? `¿Guardar «${name}» como POI?` : '¿Guardar este punto como POI?',
-    message: auto ? 'Queda en tu Lista de POI, en este mismo punto.' : 'Podés guardarlo en este punto o quitar el marcador.',
+    message: auto ? 'Queda en tu Lista de POI, en este mismo punto. Si elegís «No», se quita la marca celeste del mapa.' : 'Podés guardarlo como POI en este punto o quitar la marca.',
     duration: auto ? 10000 : 0, autoClose: !!auto,
     actions: [
-      auto ? { label: 'Ahora no', style: 'secondary', onClick: () => {} }
-           : { label: 'Quitar marcador', style: 'secondary', onClick: () => clearGotoMarker() },
+      { label: 'No', style: 'secondary', onClick: () => clearGotoMarker() },
       { label: 'Guardar como POI', style: 'primary', onClick: () => {
         openPoiModal(ll);
         if (name) { const inp = document.getElementById('poiNameInput'); if (inp) { inp.value = name; inp.select(); } }   // nombre del lugar buscado

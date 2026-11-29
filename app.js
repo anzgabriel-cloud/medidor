@@ -70,6 +70,7 @@ let inspectShowAngles = false;
 let inspectStraight = false;   // distancia recta: no tiene ángulos que mostrar
 let inspectShowCoords = false;
 let inspectShowContours = false;
+let infoMin = false;   // panel de Consulta achicado (solo título): se mantiene mientras dure la sesión
 let isLocked = false;
 let drawingActive = false; // solo se agregan puntos tras pulsar Nueva (o al editar)
 let lastPauseToastAt = 0; // evita spam de toasts al tocar el mapa en pausa
@@ -151,7 +152,7 @@ const SETTINGS_KEY = 'medidor_settings';
 const GPS_STEPS = [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];   // distancia mínima entre puntos al grabar (m)
 const SAT_ZOOMS = ['auto', '16', '17', '18'];
 const POI_SIZES = { s: 0.72, m: 1, l: 1.4 };   // chico / actual / grande
-const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0 };
+const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, contour: 'normal' };
 let settings = { ...DEFAULT_SETTINGS };
 function loadSettings() {
   try {
@@ -163,6 +164,7 @@ function loadSettings() {
       if (GPS_STEPS.includes(+r.gpsMinStep)) settings.gpsMinStep = +r.gpsMinStep;
       if (SAT_ZOOMS.includes(String(r.satZoom))) settings.satZoom = String(r.satZoom);
       if (POI_SIZES[r.poiSize]) settings.poiSize = r.poiSize;
+      if (CONTOUR_DENS[r.contour]) settings.contour = r.contour;
       if (isFinite(+r.elevOffset) && Math.abs(+r.elevOffset) <= 300) settings.elevOffset = +r.elevOffset;
     }
   } catch (e) {}
@@ -290,6 +292,7 @@ function refreshSettingsUI() {
   accSel.value = String(settings.gpsMaxAcc);
   stepSel.value = String(settings.gpsMinStep);
   const sz = document.getElementById('setSatZoom'); if (sz) sz.value = settings.satZoom;
+  const cd = document.getElementById('setContour'); if (cd) cd.value = settings.contour;
   const st = document.getElementById('setSatStatus'); if (st) st.textContent = satStatusText();
 }
 let declSign = -1;
@@ -372,6 +375,11 @@ function initSettingsUI() {
   };
   document.getElementById('setGpsAcc').onchange = (e) => { settings.gpsMaxAcc = +e.target.value; saveSettings(); };
   document.getElementById('setGpsStep').onchange = (e) => { settings.gpsMinStep = +e.target.value; saveSettings(); };
+  document.getElementById('setContour').onchange = (e) => {
+    if (CONTOUR_DENS[e.target.value]) settings.contour = e.target.value;
+    saveSettings();
+    if (inspectShowContours) { inspectShowContours = false; clearContours(); updateInfoToggleUI(); }   // se vuelven a pedir con la densidad nueva
+  };
   document.getElementById('setSatZoom').onchange = (e) => {
     settings.satZoom = e.target.value; saveSettings();
     if (currentTiles === 'esri' && map && tileLayer) { map.removeLayer(tileLayer); tileLayer = makeTileLayer(tiles.esri).addTo(map); }
@@ -915,6 +923,17 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = true; inspectShowPoints = false;
     updateInfoToggleUI(); refreshInspectOverlays();
   };
+  (function () {   // manija del panel: toque o deslizar hacia abajo/arriba
+    const g = document.getElementById('infoGrab'), card = g && g.parentElement;
+    if (!g) return;
+    const apply = (min) => { infoMin = !!min; card.classList.toggle('info-min', infoMin); g.setAttribute('aria-expanded', String(!infoMin)); };
+    g.onclick = () => apply(!infoMin);
+    let y0 = null;
+    g.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+    g.addEventListener('touchmove', (e) => { if (y0 === null) return; const dy = e.touches[0].clientY - y0; if (dy > 24) { apply(true); y0 = null; } else if (dy < -24) { apply(false); y0 = null; } e.preventDefault(); }, { passive: false });
+    g.addEventListener('touchend', () => { y0 = null; });
+    window.applyInfoMin = () => apply(infoMin);
+  })();
   document.getElementById('infoToggleContours').onclick = () => {
     inspectShowContours = !inspectShowContours;
     updateInfoToggleUI();
@@ -1841,7 +1860,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.28-v2-101';
+const APP_VERSION = '2026.11.29-v2-102';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2320,8 +2339,9 @@ function updateInfoToggleUI() {
   if (brgBtn) brgBtn.className = 'info-tg' + (inspectShowBearings ? ' on tg-brg' : '');
   if (angBtn) angBtn.className = 'info-tg' + (inspectShowAngles ? ' on tg-ang' : '');
   if (coordBtn) coordBtn.className = 'info-tg' + (inspectShowCoords ? ' on tg-crd' : '');
-  const cntBtn = document.getElementById('infoToggleContours');
-  if (cntBtn) { cntBtn.style.display = contourEligible(inspectItem) ? '' : 'none'; cntBtn.className = 'info-tg' + (inspectShowContours ? ' on tg-cnt' : ''); }
+  const cntBtn = document.getElementById('infoToggleContours'), cntRow = document.getElementById('infoContourRow');
+  if (cntRow) cntRow.style.display = contourEligible(inspectItem) ? 'flex' : 'none';
+  if (cntBtn) cntBtn.className = 'info-cnt-btn' + (inspectShowContours ? ' on' : '');
 
 }
 
@@ -2409,6 +2429,7 @@ function showMeasurementInfo(item) {
   updateModeTheme();
   document.getElementById('infoPanel').classList.remove('hidden');
   try { updateLiveBadge(); } catch (e) {}
+  if (window.applyInfoMin) window.applyInfoMin();
   lucide.createIcons();
 }
 
@@ -4997,6 +5018,7 @@ async function getItemElev(item) {
 // Se arma una grilla de alturas del modelo de terreno sobre la superficie y se trazan las líneas de igual altura (marching squares).
 // Es una referencia del relieve: el modelo tiene ~30 m de resolución, por eso solo se ofrece desde cierto tamaño.
 const CONTOUR_MIN_AREA = 50000;      // 5 ha
+const CONTOUR_DENS = { pocas: 5, normal: 10, muchas: 20 };   // cantidad aproximada de curvas
 const CONTOUR_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500];
 const contourCache = new Map();
 let contourLayers = [], contourToken = 0;
@@ -5027,8 +5049,8 @@ function buildContours(ringXY, nx, ny, x0, y0, dx, dy, z) {
   const range = mx - mn, slope = sSum / sN * 100;
   const out = { min: mn, max: mx, slope, levels: [], step: 0, flat: false };
   if (range < 3) { out.flat = true; return out; }
-  const raw = range / 10;
-  const step = CONTOUR_STEPS.find(s => s >= raw) || 1000;
+  const raw = range / (CONTOUR_DENS[settings.contour] || 10);
+  const step = CONTOUR_STEPS.reduce((b, s) => Math.abs(Math.log(s / raw)) < Math.abs(Math.log(b / raw)) ? s : b, CONTOUR_STEPS[0]);   // el paso "redondo" más cercano al ideal
   out.step = step;
   const clip = (ax, ay, bx, by) => {   // recorta el segmento al polígono
     const ts = [0, 1], ddx = bx - ax, ddy = by - ay;
@@ -5077,7 +5099,7 @@ function buildContours(ringXY, nx, ny, x0, y0, dx, dy, z) {
   return out;
 }
 async function computeContours(item) {
-  const sig = itemSig(item);
+  const sig = itemSig(item) + '|' + settings.contour;
   if (contourCache.has(sig)) return contourCache.get(sig);
   const pts = item.points;
   const lat0 = pts.reduce((s, p) => s + p.lat, 0) / pts.length, lng0 = pts.reduce((s, p) => s + p.lng, 0) / pts.length;
@@ -5123,8 +5145,8 @@ async function showContours(item) {
   if (tok !== contourToken || inspectItem !== item) return;   // se cerró la consulta o se apagó el interruptor
   if (!res) { say('<span class="text-amber-300">No se pudo obtener el relieve (se necesita conexión la primera vez).</span>'); inspectShowContours = false; updateInfoToggleUI(); return; }
   const unit = elevUnit(), n0 = (m) => nf0.format(elevConv(m));
-  const rel = `Desnivel <b>${n0(res.max - res.min)} ${unit}</b> (${n0(res.min)}–${n0(res.max)}) · Pendiente media <b>${nf0.format(res.slope)}%</b> (${nf0.format(Math.atan(res.slope / 100) * 180 / Math.PI)}°)`;
-  if (res.flat) { say(`${rel}<br><span class="text-slate-400">Relieve insuficiente para trazar curvas: el desnivel es menor que el error del modelo.</span>`); return; }
+  const rel = `Desnivel <b>${n0(res.max - res.min)} ${unit}</b> (${n0(res.min)}–${n0(res.max)}) · Pend. media <b>${nf0.format(res.slope)}%</b> (${nf0.format(Math.atan(res.slope / 100) * 180 / Math.PI)}°)`;
+  if (res.flat) { say(`${rel}<br><span class="text-slate-400">Relieve insuficiente: el desnivel es menor que el error del modelo.</span>`); return; }
   const dim = (c, w, o, v) => L.polyline(v.ll, { color: c, weight: w, opacity: o, interactive: false, lineCap: 'round', lineJoin: 'round', smoothFactor: 0 }).addTo(map);
   res.levels.forEach(l => {
     contourLayers.push(dim(l.index ? '#d97706' : '#f59e0b', l.index ? 2 : 1, l.index ? 0.95 : 0.75, l));
@@ -5135,7 +5157,7 @@ async function showContours(item) {
     l.ll.forEach(s => { const m = [(s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2]; const d = Math.hypot(m[0] - c.lat, m[1] - c.lng); if (d < bd) { bd = d; best = m; } });
     if (best) contourLayers.push(L.marker(best, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'contour-lbl-wrap', html: `<span class="contour-lbl">${n0(l.v)}</span>`, iconSize: [0, 0] }) }).addTo(map));
   });
-  say(`Curvas cada <b>${n0(res.step)} ${unit}</b>${res.coarse ? ' <span class="text-slate-400">(resolución reducida: sin mosaicos de terreno)</span>' : ''}<br>${rel}`);
+  say(`Cada <b>${n0(res.step)} ${unit}</b>${res.coarse ? ' <span class="text-slate-400">(resolución reducida)</span>' : ''} · ${rel}`);
 }
 
 /** Línea/recorrido: muestras equiespaciadas a lo largo del trazado (≤ 400) */

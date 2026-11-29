@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.11.28-v2-101"; }
+:root { --app-version: "2026.11.29-v2-102"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -777,7 +777,18 @@ button.poi-color { border-color: rgba(255,255,255,.4); }
 .info-tg.tg-segs { color: #6ee7b7; background: rgba(16,185,129,.15); }
 .info-tg.tg-brg { color: #fda4af; background: rgba(244,63,94,.15); }
 .info-tg.tg-ang { color: #fcd34d; background: rgba(245,158,11,.15); }
-.info-tg.tg-cnt { color: #fcd34d; background: rgba(245,158,11,.18); }
+/* Curvas de nivel: fila propia debajo de los interruptores; botón a la izquierda y los datos en la misma línea */
+.info-cntrow { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; margin-top: 6px; }
+.info-cnt-btn { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; padding: 7px 12px; border-radius: 10px; font-size: 11px; font-weight: 700; color: #cbd5e1; background: rgba(15,23,42,.9); border: 1px solid #334155; }
+.info-cnt-btn.on { color: #fcd34d; background: rgba(245,158,11,.18); border-color: rgba(245,158,11,.6); }
+.info-relief { flex: 1 1 150px; min-width: 0; font-size: 11px; line-height: 1.35; color: #fde68a; }
+.info-relief b { color: #fff; }
+/* Manija para achicar el panel de Consulta y recuperar mapa */
+.info-grab { display: flex; justify-content: center; align-items: center; width: 100%; height: 22px; background: transparent; border: 0; padding: 0; touch-action: none; }
+.info-grab span { width: 44px; height: 5px; border-radius: 3px; background: rgba(251,191,36,.7); }
+.info-grab:active span { background: #fbbf24; }
+.info-min #infoMetrics, .info-min #infoToggles, .info-min #infoActions, .info-min #infoNote, .info-min #infoMeta, .info-min #infoKicker { display: none !important; }
+.info-min .p-3 { padding-top: 0; padding-bottom: 8px; }
 .contour-lbl { position: absolute; transform: translate(-50%,-50%); font: 700 10px/1 system-ui, sans-serif; color: #fff; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 2px #000; pointer-events: none; }
 .info-tg.tg-crd { color: #7dd3fc; background: rgba(14,165,233,.15); }
 

@@ -69,6 +69,7 @@ let inspectShowPoints = false;     // superficies: puntos numerados P1, P2… (v
 let inspectShowAngles = false;
 let inspectStraight = false;   // distancia recta: no tiene ángulos que mostrar
 let inspectShowCoords = false;
+let inspectShowContours = false;
 let isLocked = false;
 let drawingActive = false; // solo se agregan puntos tras pulsar Nueva (o al editar)
 let lastPauseToastAt = 0; // evita spam de toasts al tocar el mapa en pausa
@@ -913,6 +914,11 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
   document.getElementById('infoToggleCoords').onclick = () => {
     inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = true; inspectShowPoints = false;
     updateInfoToggleUI(); refreshInspectOverlays();
+  };
+  document.getElementById('infoToggleContours').onclick = () => {
+    inspectShowContours = !inspectShowContours;
+    updateInfoToggleUI();
+    if (inspectShowContours) showContours(inspectItem); else clearContours();
   };
   const copyCoordsBtn = document.getElementById('infoCopyCoordsBtn');
   if (copyCoordsBtn) copyCoordsBtn.onclick = (e) => {   // un punto por línea, decimal
@@ -1835,7 +1841,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.28-v2-100';
+const APP_VERSION = '2026.11.28-v2-101';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2314,6 +2320,8 @@ function updateInfoToggleUI() {
   if (brgBtn) brgBtn.className = 'info-tg' + (inspectShowBearings ? ' on tg-brg' : '');
   if (angBtn) angBtn.className = 'info-tg' + (inspectShowAngles ? ' on tg-ang' : '');
   if (coordBtn) coordBtn.className = 'info-tg' + (inspectShowCoords ? ' on tg-crd' : '');
+  const cntBtn = document.getElementById('infoToggleContours');
+  if (cntBtn) { cntBtn.style.display = contourEligible(inspectItem) ? '' : 'none'; cntBtn.className = 'info-tg' + (inspectShowContours ? ' on tg-cnt' : ''); }
 
 }
 
@@ -2322,6 +2330,7 @@ function showMeasurementInfo(item) {
   if (inspectItem !== item) flashShape(item);   // solo al seleccionar, no al refrescar la tarjeta
   inspectItem = item;
   inspectStraight = false;
+  inspectShowContours = false; clearContours();
   const polyItem = item.mode === 'polygon' || item.mode === 'line';
   inspectShowSegs = !polyItem;           // superficie y distancia abren mostrando los puntos numerados
   inspectShowPoints = polyItem;
@@ -2527,6 +2536,7 @@ function hideMeasurementInfo() {
   if (main) main.classList.remove('hidden');
   updateModeTheme();
   clearInspectLayers();
+  inspectShowContours = false; clearContours();
   inspectItem = null;
   syncFixedCompass();
 }
@@ -4980,6 +4990,152 @@ async function getItemElev(item) {
   item.elev = { sig, mean, min: Math.min(...ok), max: Math.max(...ok), n: ok.length };
   persist();
   return item.elev;
+}
+
+
+// ========== CURVAS DE NIVEL (solo superficies grandes) ==========
+// Se arma una grilla de alturas del modelo de terreno sobre la superficie y se trazan las líneas de igual altura (marching squares).
+// Es una referencia del relieve: el modelo tiene ~30 m de resolución, por eso solo se ofrece desde cierto tamaño.
+const CONTOUR_MIN_AREA = 50000;      // 5 ha
+const CONTOUR_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500];
+const contourCache = new Map();
+let contourLayers = [], contourToken = 0;
+function contourEligible(item) {
+  if (!item || item.mode !== 'polygon' || !item.points || item.points.length < 3) return false;
+  try { const c = item.points.map(p => [p.lng, p.lat]); c.push(c[0]); return turf.area(turf.polygon([c])) >= CONTOUR_MIN_AREA; } catch (e) { return false; }
+}
+function clearContours() {
+  contourToken++;
+  contourLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
+  contourLayers = [];
+  const r = document.getElementById('infoRelief');
+  if (r) { r.classList.add('hidden'); r.innerHTML = ''; }
+}
+/** Curvas de un polígono (puro: recibe alturas ya leídas). xy en metros locales respecto de (lat0, lng0). */
+function buildContours(ringXY, nx, ny, x0, y0, dx, dy, z) {
+  const inside = (x, y) => { let c = false; for (let i = 0, j = ringXY.length - 1; i < ringXY.length; j = i++) { const a = ringXY[i], b = ringXY[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  const Z = (i, j) => z[j * nx + i];
+  let mn = Infinity, mx = -Infinity, sSum = 0, sN = 0;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    if (!inside(x0 + i * dx, y0 + j * dy)) continue;
+    const v = Z(i, j); if (v < mn) mn = v; if (v > mx) mx = v;
+    const gx = (Z(Math.min(nx - 1, i + 1), j) - Z(Math.max(0, i - 1), j)) / ((Math.min(nx - 1, i + 1) - Math.max(0, i - 1)) * dx);
+    const gy = (Z(i, Math.min(ny - 1, j + 1)) - Z(i, Math.max(0, j - 1))) / ((Math.min(ny - 1, j + 1) - Math.max(0, j - 1)) * dy);
+    sSum += Math.hypot(gx, gy); sN++;
+  }
+  if (!sN) return null;
+  const range = mx - mn, slope = sSum / sN * 100;
+  const out = { min: mn, max: mx, slope, levels: [], step: 0, flat: false };
+  if (range < 3) { out.flat = true; return out; }
+  const raw = range / 10;
+  const step = CONTOUR_STEPS.find(s => s >= raw) || 1000;
+  out.step = step;
+  const clip = (ax, ay, bx, by) => {   // recorta el segmento al polígono
+    const ts = [0, 1], ddx = bx - ax, ddy = by - ay;
+    for (let i = 0, j = ringXY.length - 1; i < ringXY.length; j = i++) {
+      const p = ringXY[j], q = ringXY[i], ex = q[0] - p[0], ey = q[1] - p[1];
+      const den = ddx * ey - ddy * ex; if (Math.abs(den) < 1e-12) continue;
+      const t = ((p[0] - ax) * ey - (p[1] - ay) * ex) / den, u = ((p[0] - ax) * ddy - (p[1] - ay) * ddx) / den;
+      if (t > 0 && t < 1 && u >= 0 && u <= 1) ts.push(t);
+    }
+    ts.sort((m, n) => m - n);
+    const pieces = [];
+    for (let k = 0; k < ts.length - 1; k++) {
+      if (ts[k + 1] - ts[k] < 1e-9) continue;
+      const tm = (ts[k] + ts[k + 1]) / 2;
+      if (inside(ax + ddx * tm, ay + ddy * tm)) pieces.push([[ax + ddx * ts[k], ay + ddy * ts[k]], [ax + ddx * ts[k + 1], ay + ddy * ts[k + 1]]]);
+    }
+    return pieces;
+  };
+  for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) {
+    const L0 = v + 1e-6, segs = [];
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const z00 = Z(i, j), z10 = Z(i + 1, j), z11 = Z(i + 1, j + 1), z01 = Z(i, j + 1);
+      const b00 = z00 >= L0, b10 = z10 >= L0, b11 = z11 >= L0, b01 = z01 >= L0;
+      if (b00 === b10 && b10 === b11 && b11 === b01) continue;
+      const X = x0 + i * dx, Y = y0 + j * dy, pts = [];
+      const cross = (e) => {
+        if (e === 0) return b00 !== b10 ? [X + dx * (L0 - z00) / (z10 - z00), Y] : null;
+        if (e === 1) return b10 !== b11 ? [X + dx, Y + dy * (L0 - z10) / (z11 - z10)] : null;
+        if (e === 2) return b01 !== b11 ? [X + dx * (L0 - z01) / (z11 - z01), Y + dy] : null;
+        return b00 !== b01 ? [X, Y + dy * (L0 - z00) / (z01 - z00)] : null;
+      };
+      const E = [cross(0), cross(1), cross(2), cross(3)];
+      const have = [0, 1, 2, 3].filter(e => E[e]);
+      if (have.length === 2) segs.push([E[have[0]], E[have[1]]]);
+      else if (have.length === 4) {
+        const avg = (z00 + z10 + z11 + z01) / 4;
+        if ((avg >= L0) === b00) { segs.push([E[0], E[1]]); segs.push([E[2], E[3]]); } else { segs.push([E[0], E[3]]); segs.push([E[1], E[2]]); }
+      }
+    }
+    const kept = [];
+    segs.forEach(s => clip(s[0][0], s[0][1], s[1][0], s[1][1]).forEach(p => kept.push(p)));
+    if (kept.length) out.levels.push({ v, segs: kept });
+  }
+  const few = out.levels.length <= 5;
+  out.levels.forEach(l => { l.index = few || Math.abs(l.v / (step * 5) - Math.round(l.v / (step * 5))) < 1e-9; });
+  return out;
+}
+async function computeContours(item) {
+  const sig = itemSig(item);
+  if (contourCache.has(sig)) return contourCache.get(sig);
+  const pts = item.points;
+  const lat0 = pts.reduce((s, p) => s + p.lat, 0) / pts.length, lng0 = pts.reduce((s, p) => s + p.lng, 0) / pts.length;
+  const kLat = 111320, kLng = 111320 * Math.cos(lat0 * Math.PI / 180);
+  const ringXY = pts.map(p => [(p.lng - lng0) * kLng, (p.lat - lat0) * kLat]);
+  const xs = ringXY.map(p => p[0]), ys = ringXY.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const side = Math.max(x1 - x0, y1 - y0);
+  const grid = (cell) => {
+    const nx = Math.max(3, Math.ceil((x1 - x0) / cell) + 1), ny = Math.max(3, Math.ceil((y1 - y0) / cell) + 1);
+    const dx = (x1 - x0) / (nx - 1), dy = (y1 - y0) / (ny - 1), lls = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) lls.push({ lat: lat0 + (y0 + j * dy) / kLat, lng: lng0 + (x0 + i * dx) / kLng });
+    return { nx, ny, dx, dy, lls };
+  };
+  let g = grid(Math.max(25, side / 60)), z = null, coarse = false;
+  try { z = await demHeights(g.lls); } catch (e) { z = null; }
+  const off = +settings.elevOffset || 0;
+  if (z) z = z.map(v => v + off);
+  else {   // sin mosaicos de terreno: se usa una grilla más gruesa con las otras fuentes
+    g = grid(Math.max(40, side / 19)); coarse = true;
+    const r = await fetchElevations(g.lls.map(l => L.latLng(l.lat, l.lng)));
+    if (r.some(v => v === null)) return null;
+    z = r;
+  }
+  const res = buildContours(ringXY, g.nx, g.ny, x0, y0, g.dx, g.dy, z);
+  if (!res) return null;
+  res.coarse = coarse; res.cell = Math.round(Math.max(g.dx, g.dy));
+  const toLL = (p) => [lat0 + p[1] / kLat, lng0 + p[0] / kLng];
+  res.levels.forEach(l => { l.ll = l.segs.map(s => [toLL(s[0]), toLL(s[1])]); delete l.segs; });
+  contourCache.set(sig, res);
+  if (contourCache.size > 12) contourCache.delete(contourCache.keys().next().value);
+  return res;
+}
+async function showContours(item) {
+  if (!item || !contourEligible(item)) return;
+  const tok = ++contourToken;
+  contourLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} }); contourLayers = [];
+  const box = document.getElementById('infoRelief');
+  const say = (html) => { if (box) { box.innerHTML = html; box.classList.remove('hidden'); } };
+  say('<span class="text-slate-400">Calculando curvas de nivel…</span>');
+  let res = null;
+  try { res = await computeContours(item); } catch (e) { res = null; }
+  if (tok !== contourToken || inspectItem !== item) return;   // se cerró la consulta o se apagó el interruptor
+  if (!res) { say('<span class="text-amber-300">No se pudo obtener el relieve (se necesita conexión la primera vez).</span>'); inspectShowContours = false; updateInfoToggleUI(); return; }
+  const unit = elevUnit(), n0 = (m) => nf0.format(elevConv(m));
+  const rel = `Desnivel <b>${n0(res.max - res.min)} ${unit}</b> (${n0(res.min)}–${n0(res.max)}) · Pendiente media <b>${nf0.format(res.slope)}%</b> (${nf0.format(Math.atan(res.slope / 100) * 180 / Math.PI)}°)`;
+  if (res.flat) { say(`${rel}<br><span class="text-slate-400">Relieve insuficiente para trazar curvas: el desnivel es menor que el error del modelo.</span>`); return; }
+  const dim = (c, w, o, v) => L.polyline(v.ll, { color: c, weight: w, opacity: o, interactive: false, lineCap: 'round', lineJoin: 'round', smoothFactor: 0 }).addTo(map);
+  res.levels.forEach(l => {
+    contourLayers.push(dim(l.index ? '#d97706' : '#f59e0b', l.index ? 2 : 1, l.index ? 0.95 : 0.75, l));
+    if (!l.index) return;
+    // una etiqueta por curva maestra, sobre el tramo más cercano al centro de la superficie
+    let c; try { const f = turf.pointOnFeature(turf.polygon([item.points.map(p => [p.lng, p.lat]).concat([[item.points[0].lng, item.points[0].lat]])])).geometry.coordinates; c = { lat: f[1], lng: f[0] }; } catch (e) { c = item.points[0]; }
+    let best = null, bd = Infinity;
+    l.ll.forEach(s => { const m = [(s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2]; const d = Math.hypot(m[0] - c.lat, m[1] - c.lng); if (d < bd) { bd = d; best = m; } });
+    if (best) contourLayers.push(L.marker(best, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'contour-lbl-wrap', html: `<span class="contour-lbl">${n0(l.v)}</span>`, iconSize: [0, 0] }) }).addTo(map));
+  });
+  say(`Curvas cada <b>${n0(res.step)} ${unit}</b>${res.coarse ? ' <span class="text-slate-400">(resolución reducida: sin mosaicos de terreno)</span>' : ''}<br>${rel}`);
 }
 
 /** Línea/recorrido: muestras equiespaciadas a lo largo del trazado (≤ 400) */

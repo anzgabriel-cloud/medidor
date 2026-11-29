@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.11.28-v2-100"; }
+:root { --app-version: "2026.11.28-v2-101"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -777,6 +777,8 @@ button.poi-color { border-color: rgba(255,255,255,.4); }
 .info-tg.tg-segs { color: #6ee7b7; background: rgba(16,185,129,.15); }
 .info-tg.tg-brg { color: #fda4af; background: rgba(244,63,94,.15); }
 .info-tg.tg-ang { color: #fcd34d; background: rgba(245,158,11,.15); }
+.info-tg.tg-cnt { color: #fcd34d; background: rgba(245,158,11,.18); }
+.contour-lbl { position: absolute; transform: translate(-50%,-50%); font: 700 10px/1 system-ui, sans-serif; color: #fff; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 2px #000; pointer-events: none; }
 .info-tg.tg-crd { color: #7dd3fc; background: rgba(14,165,233,.15); }
 
 /* v2-28: campo general de coordenadas */

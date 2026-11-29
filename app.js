@@ -70,6 +70,7 @@ let inspectShowAngles = false;
 let inspectStraight = false;   // distancia recta: no tiene ángulos que mostrar
 let inspectShowCoords = false;
 let inspectShowContours = false;
+let inspectShowAlts = false, altTok = 0;
 let infoMin = false;   // panel de Consulta achicado (solo título): se mantiene mientras dure la sesión
 let isLocked = false;
 let drawingActive = false; // solo se agregan puntos tras pulsar Nueva (o al editar)
@@ -914,24 +915,24 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
   document.getElementById('infoMenuBtn').onclick = openInfoMenu;
   document.getElementById('infoBackdrop').onclick = hideMeasurementInfo;
   document.getElementById('infoToggleSegs').onclick = () => {
-    inspectShowSegs = true; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = false; inspectShowPoints = false;
+    inspectShowSegs = true; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = false; inspectShowPoints = false; inspectShowAlts = false;
     updateInfoToggleUI(); refreshInspectOverlays();
   };
   document.getElementById('infoToggleBearings').onclick = () => {
-    inspectShowSegs = false; inspectShowBearings = true; inspectShowAngles = false; inspectShowCoords = false; inspectShowPoints = false;
+    inspectShowSegs = false; inspectShowBearings = true; inspectShowAngles = false; inspectShowCoords = false; inspectShowPoints = false; inspectShowAlts = false;
     updateInfoToggleUI(); refreshInspectOverlays();
   };
   document.getElementById('infoTogglePoints').onclick = () => {
-    inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = false; inspectShowPoints = true;
+    inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = false; inspectShowPoints = true; inspectShowAlts = false;
     updateInfoToggleUI(); refreshInspectOverlays();
   };
   document.getElementById('infoToggleAngles').onclick = () => {
     if (inspectStraight) return;
-    inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = true; inspectShowCoords = false; inspectShowPoints = false;
+    inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = true; inspectShowCoords = false; inspectShowPoints = false; inspectShowAlts = false;
     updateInfoToggleUI(); refreshInspectOverlays();
   };
   document.getElementById('infoToggleCoords').onclick = () => {
-    inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = true; inspectShowPoints = false;
+    inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = true; inspectShowPoints = false; inspectShowAlts = false;
     updateInfoToggleUI(); refreshInspectOverlays();
   };
   (function () {   // manija del panel: toque o deslizar hacia abajo/arriba
@@ -945,6 +946,12 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     g.addEventListener('touchend', () => { y0 = null; });
     window.applyInfoMin = () => apply(infoMin);
   })();
+  document.getElementById('infoToggleAlts').onclick = () => {
+    inspectShowAlts = !inspectShowAlts;
+    // las etiquetas de altitud ya llevan el número de punto: reemplazan a las demás y, al apagarlas, vuelven los puntos
+    inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = false; inspectShowPoints = !inspectShowAlts;
+    updateInfoToggleUI(); refreshInspectOverlays();
+  };
   document.getElementById('infoToggleContours').onclick = () => {
     inspectShowContours = !inspectShowContours;
     updateInfoToggleUI();
@@ -968,8 +975,6 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     e.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') toggle(ev); };
   });
   syncKindEyes();
-  document.getElementById('elevTestBtn').onclick = runElevTest;
-  document.getElementById('elevTestCenter').onclick = () => { const c = map.getCenter(); document.getElementById('elevTestLL').value = c.lat.toFixed(5) + ', ' + c.lng.toFixed(5); document.getElementById('elevTestReal').value = ''; };
   document.getElementById('tileClearSat').onclick = () => clearTileCache('sat');
   document.getElementById('tileClearOsm').onclick = () => clearTileCache('osm');
   document.getElementById('tileClearDem').onclick = () => clearTileCache('dem');
@@ -1544,7 +1549,7 @@ function addPoint(latlng, insertAt = null) {
       if (points.length <= 3) { recMaxFromStart = 0; recCloseArmed = true; }
       if (d > recMaxFromStart) recMaxFromStart = d;
       if (d > thr * 2) recCloseArmed = true;
-      if (recCloseArmed && recMaxFromStart >= thr * 4 && d <= thr) { recCloseArmed = false; offerClosePolygon(); }
+      if (recCloseArmed && recMaxFromStart >= thr * 2.5 && d <= thr) { recCloseArmed = false; offerClosePolygon(); }
     } else if (last.distanceTo(points[0]) <= closeThresholdMeters()) offerClosePolygon();
   }
 }
@@ -1559,8 +1564,17 @@ function recLoopReady() {
   const thr = recCloseMeters();
   let far = 0;
   for (let i = 1; i < points.length; i++) { const d = points[i].distanceTo(points[0]); if (d > far) far = d; }
-  return far >= thr * 4 && points[points.length - 1].distanceTo(points[0]) <= thr;
+  return far >= thr * 2.5 && points[points.length - 1].distanceTo(points[0]) <= thr;
 }
+/** Más permisivo, para cuando el recorrido ya se detuvo: ¿terminó cerca del inicio respecto de lo que caminó? (lotes chicos, GPS con poca precisión) */
+function recLoopLoose() {
+  if (points.length < 4) return false;
+  let L2 = 0;
+  for (let i = 1; i < points.length; i++) L2 += points[i].distanceTo(points[i - 1]);
+  const d = points[points.length - 1].distanceTo(points[0]);
+  return L2 >= 3 * recCloseMeters() && d <= Math.max(recCloseMeters(), 0.15 * L2);
+}
+const CLOSE_HOWTO = 'Para medirlo como superficie: arrastrá el último punto hasta ponerlo encima del primero (aparece un círculo ámbar, el imán) y soltá; la app te pregunta si cerrar. Si querés dejarlo como recorrido, tocá Guardar.';
 
 /** Distancia (m) equivalente a ~32 px en el zoom actual — imán de cierre */
 function closeThresholdMeters() {
@@ -1590,14 +1604,17 @@ async function offerClosePolygon() {
   closePromptOpen = true;
   hideCloseMagnet();
   const rec = trackMode;   // viene de un recorrido grabado por GPS
+  const stopped = rec && gpsWatchId === null;   // la grabación ya está detenida
   const ok = await confirmToast({
     title: rec ? '¿Cerrar superficie?' : '¿Cerrar polígono?',
-    message: rec ? 'Volviste cerca del punto de partida. Si cerrás, se detiene la grabación y pasás a Superficie para medirla y guardarla.'
+    message: stopped ? 'El recorrido termina cerca del punto de partida. ¿Querés cerrarlo y pasar a Superficie para medir el área y guardarla? Si no, queda como recorrido.'
+           : rec ? 'Volviste cerca del punto de partida. Si cerrás, se detiene la grabación y pasás a Superficie para medirla y guardarla.'
                  : 'El extremo está cerca del inicio. ¿Querés cerrar polígono y pasar a Superficie?',
     confirmLabel: rec ? 'Cerrar superficie' : 'Cerrar polígono',
-    cancelLabel: rec ? 'Seguir grabando' : 'Seguir en modo distancia'
+    cancelLabel: stopped ? 'Dejar como recorrido' : rec ? 'Seguir grabando' : 'Seguir en modo distancia'
   });
   closePromptOpen = false;
+  if (!ok && stopped && mode === 'line') toast({ type: 'info', title: 'Queda como recorrido', message: CLOSE_HOWTO, duration: 10000 });
   if (!ok || mode !== 'line' || points.length < 3) return;
   // Quitar el punto casi coincidente con el inicio para no dejar un segmento de 0 m
   const last = points[points.length - 1];
@@ -1894,7 +1911,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.29-v2-107';
+const APP_VERSION = '2026.11.29-v2-108';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2315,6 +2332,32 @@ function refreshInspectOverlays() {
     });
   }
 
+  const altTk = ++altTok;
+  if (inspectShowAlts && stats.isPoly) {
+    fetchElevations(latlngs.map(p => L.latLng(p.lat, p.lng))).then(vals => {
+      if (altTk !== altTok || !inspectShowAlts || inspectItem !== item) return;   // llegó tarde: ya se cambió de vista
+      const z = map.getZoom();
+      const scale = Math.pow(1.18, z - 15);
+      const fontPx = Math.max(9, Math.min(14, 10 * scale));
+      let cPx = null;
+      try { const co = latlngs.map(p => [p.lng, p.lat]); co.push(co[0]); const c = turf.centroid(turf.polygon([co])); cPx = map.latLngToContainerPoint(L.latLng(c.geometry.coordinates[1], c.geometry.coordinates[0])); } catch (e) {}
+      latlngs.forEach((ll, vi) => {
+        const v = vals[vi];
+        const vPx = map.latLngToContainerPoint(ll);
+        let dx = 0, dy = 1;
+        if (cPx) { dx = cPx.x - vPx.x; dy = cPx.y - vPx.y; const l = Math.sqrt(dx * dx + dy * dy) || 1; dx /= l; dy /= l; }
+        const inset = Math.min(26 * scale, (cPx ? Math.hypot(cPx.x - vPx.x, cPx.y - vPx.y) : 26) * 0.25);
+        const w = Math.round(fontPx * 6), hh = Math.round(fontPx * 2.5);
+        const txt = typeof v === 'number' ? fmtElev(v) : '—';
+        inspectLayers.push(L.marker(map.containerPointToLatLng(L.point(vPx.x + dx * inset, vPx.y + dy * inset)), {
+          icon: L.divIcon({ className: 'inspect-angle-text', html: `<span style="font-size:${fontPx}px;line-height:1.2;display:block;text-align:center"><b style="opacity:.9">P${vi + 1}</b><br>${txt}</span>`, iconSize: [w, hh], iconAnchor: [Math.round(w / 2), Math.round(hh / 2)] }),
+          interactive: false, zIndexOffset: 2000
+        }).addTo(map));
+      });
+      if (vals.some(x => typeof x !== 'number')) toast({ type: 'info', title: 'Faltan alturas', message: 'No se pudieron consultar algunas alturas (sin conexión).', duration: 3500 });
+    });
+  }
+
   if (inspectShowCoords) {
     const z = map.getZoom();
     const scale = Math.pow(1.18, z - 15);
@@ -2373,9 +2416,11 @@ function updateInfoToggleUI() {
   if (brgBtn) brgBtn.className = 'info-tg' + (inspectShowBearings ? ' on tg-brg' : '');
   if (angBtn) angBtn.className = 'info-tg' + (inspectShowAngles ? ' on tg-ang' : '');
   if (coordBtn) coordBtn.className = 'info-tg' + (inspectShowCoords ? ' on tg-crd' : '');
-  const cntBtn = document.getElementById('infoToggleContours'), cntRow = document.getElementById('infoContourRow');
-  if (cntRow) cntRow.style.display = contourEligible(inspectItem) ? 'flex' : 'none';
-  if (cntBtn) cntBtn.className = 'info-cnt-btn' + (inspectShowContours ? ' on' : '');
+  const cntBtn = document.getElementById('infoToggleContours'), cntRow = document.getElementById('infoContourRow'), altBtn = document.getElementById('infoToggleAlts');
+  const elig = contourEligible(inspectItem);
+  if (cntRow) cntRow.style.display = (isPolyItem || elig) ? 'flex' : 'none';
+  if (altBtn) { altBtn.style.display = isPolyItem ? '' : 'none'; altBtn.className = 'info-cnt-btn' + (inspectShowAlts ? ' on' : ''); }
+  if (cntBtn) { cntBtn.style.display = elig ? '' : 'none'; cntBtn.className = 'info-cnt-btn' + (inspectShowContours ? ' on' : ''); }
 
 }
 
@@ -2385,6 +2430,7 @@ function showMeasurementInfo(item) {
   inspectItem = item;
   inspectStraight = false;
   inspectShowContours = false; clearContours();
+  inspectShowAlts = false; altTok++;
   const polyItem = item.mode === 'polygon' || item.mode === 'line';
   inspectShowSegs = !polyItem;           // superficie y distancia abren mostrando los puntos numerados
   inspectShowPoints = polyItem;
@@ -4845,67 +4891,6 @@ async function clearTileCache(kind) {
   refreshTileInfo();
 }
 
-// ========== PRUEBA DE FUENTES DE ALTITUD (Ajustes) ==========
-// Mosaicos "terrarium" de AWS (Terrain Tiles): la altura va codificada en el color: (R·256 + G + B/256) − 32768 m
-const _terrTiles = {};
-function terrTile(z, x, y) {
-  const k = z + '/' + x + '/' + y;
-  if (_terrTiles[k]) return _terrTiles[k];
-  return (_terrTiles[k] = new Promise((res, rej) => {
-    const img = new Image(); img.crossOrigin = 'anonymous';
-    const t = setTimeout(() => rej(new Error('tiempo agotado')), 12000);
-    img.onload = () => {
-      clearTimeout(t);
-      try {
-        const c = document.createElement('canvas'); c.width = c.height = 256;
-        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
-        res(g.getImageData(0, 0, 256, 256).data);
-      } catch (e) { rej(new Error('bloqueado (CORS)')); }
-    };
-    img.onerror = () => { clearTimeout(t); rej(new Error('no se pudo bajar')); };
-    img.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${k}.png`;
-  }).catch(e => { delete _terrTiles[k]; throw e; }));
-}
-async function terrPixel(z, gx, gy) {
-  const n = 2 ** z, tx = Math.floor(gx / 256), ty = Math.floor(gy / 256);
-  const d = await terrTile(z, ((tx % n) + n) % n, Math.min(n - 1, Math.max(0, ty)));
-  const i = ((gy - ty * 256) * 256 + (gx - tx * 256)) * 4;
-  return d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768;
-}
-/** Altura interpolada (bilineal entre los 4 píxeles vecinos) en un punto, a un nivel de zoom */
-async function terrElevation(lat, lng, z) {
-  const n = 2 ** z * 256;
-  const px = (lng + 180) / 360 * n - 0.5;
-  const py = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n - 0.5;
-  const x0 = Math.floor(px), y0 = Math.floor(py), fx = px - x0, fy = py - y0;
-  const [a, b, c, d] = await Promise.all([terrPixel(z, x0, y0), terrPixel(z, x0 + 1, y0), terrPixel(z, x0, y0 + 1), terrPixel(z, x0 + 1, y0 + 1)]);
-  return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
-}
-async function runElevTest() {
-  const out = document.getElementById('elevTestOut'), btn = document.getElementById('elevTestBtn');
-  const nums = (document.getElementById('elevTestLL').value.match(/-?\d+(?:[.,]\d+)?/g) || []).map(s => parseFloat(s.replace(',', '.')));
-  if (nums.length < 2 || Math.abs(nums[0]) > 90 || Math.abs(nums[1]) > 180) { out.textContent = 'Escribí latitud y longitud, por ejemplo: -39.6389, -71.5000'; return; }
-  const [lat, lng] = nums;
-  const realTxt = document.getElementById('elevTestReal').value.replace(',', '.');
-  const real = realTxt.trim() === '' ? null : parseFloat(realTxt);
-  btn.disabled = true; out.textContent = 'Consultando…';
-  const rows = [];
-  const add = (label, v, err) => rows.push(typeof v === 'number' && isFinite(v)
-    ? `${label.padEnd(26)} ${v.toFixed(1).padStart(8)} m` + (real !== null && isFinite(real) ? `  (${(v - real >= 0 ? '+' : '') + (v - real).toFixed(1)} m)` : '')
-    : `${label.padEnd(26)} ${err || 'sin dato'}`);
-  const j = async (url, f) => { try { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 9000); const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) return [null, 'error ' + r.status]; return [f(await r.json()), '']; } catch (e) { return [null, 'sin respuesta']; } };
-  const [om, omE] = await j(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`, r => r.elevation && r.elevation[0]);
-  add('Open-Meteo (Copernicus 90 m, la actual)', om, omE);
-  const [st, stE] = await j(`https://api.opentopodata.org/v1/srtm30m?locations=${lat},${lng}`, r => r.results && r.results[0] && r.results[0].elevation);
-  add('Open Topo Data (SRTM 30 m)', st, stE);
-  for (const z of [12, 13, 14]) {
-    try { add(`AWS terrain z${z} (~${Math.round(40075017 * Math.cos(lat * Math.PI / 180) / (2 ** z * 256))} m/px)`, await terrElevation(lat, lng, z)); }
-    catch (e) { add(`AWS terrain z${z}`, null, e.message); }
-  }
-  out.textContent = (real !== null && isFinite(real) ? `Altura real: ${real} m (entre paréntesis, la diferencia)\n` : '') + rows.join('\n');
-  btn.disabled = false;
-}
-
 // ========== ALTITUD (s.n.m.) y PERFIL ==========
 // Fuente: mosaicos de terreno de AWS (Terrarium, ≈30 m, interpolación bilineal); respaldos: Copernicus GLO-90 (90 m) vía Open-Meteo y Open Topo Data (SRTM).
 // Es un modelo de superficie: precisión de varios metros y, bajo monte, incluye la copa de los árboles.
@@ -5658,8 +5643,9 @@ function stopGpsTracking(opts = {}) {
   if (points.length) {
     rebuildMarkers();
     redraw();
-    if (opts.keepMode && !opts.noClose && recLoopReady()) {
-      offerClosePolygon();
+    if (opts.keepMode && !opts.noClose) {
+      if (recLoopReady() || recLoopLoose()) offerClosePolygon();
+      else if (points.length >= 3) toast({ type: 'info', title: 'Recorrido detenido', message: CLOSE_HOWTO, duration: 10000 });
     }
   }
 }

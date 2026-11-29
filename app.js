@@ -1527,8 +1527,28 @@ function addPoint(latlng, insertAt = null) {
   // Imán de cierre solo al agregar al final en modo distancia
   if (insertAt === null && mode === 'line' && points.length >= 3) {
     const last = points[points.length - 1];
-    if (last.distanceTo(points[0]) <= closeThresholdMeters()) offerClosePolygon();
+    if (gpsWatchId !== null && trackMode) {
+      // Grabando por GPS: solo cuenta como "volver al inicio" si de verdad se alejó y regresó (ver recLoopReady)
+      const d = last.distanceTo(points[0]), thr = recCloseMeters();
+      if (points.length <= 3) { recMaxFromStart = 0; recCloseArmed = true; }
+      if (d > recMaxFromStart) recMaxFromStart = d;
+      if (d > thr * 2) recCloseArmed = true;
+      if (recCloseArmed && recMaxFromStart >= thr * 4 && d <= thr) { recCloseArmed = false; offerClosePolygon(); }
+    } else if (last.distanceTo(points[0]) <= closeThresholdMeters()) offerClosePolygon();
   }
+}
+
+// Cierre de polígono al grabar un recorrido: distancias fijas en metros (no dependen del zoom) para que el GPS recién
+// estabilizado o una caminata en línea recta no disparen el aviso.
+let recMaxFromStart = 0, recCloseArmed = true;
+function recCloseMeters() { return Math.min(100, Math.max(15, 3 * (+settings.gpsMinStep || 3))); }
+/** ¿El recorrido se alejó del inicio y volvió cerca? Se calcula sobre todos los puntos */
+function recLoopReady() {
+  if (points.length < 4) return false;
+  const thr = recCloseMeters();
+  let far = 0;
+  for (let i = 1; i < points.length; i++) { const d = points[i].distanceTo(points[0]); if (d > far) far = d; }
+  return far >= thr * 4 && points[points.length - 1].distanceTo(points[0]) <= thr;
 }
 
 /** Distancia (m) equivalente a ~32 px en el zoom actual — imán de cierre */
@@ -1558,20 +1578,23 @@ async function offerClosePolygon() {
   if (closePromptOpen || mode !== 'line' || points.length < 3) return;
   closePromptOpen = true;
   hideCloseMagnet();
+  const rec = trackMode;   // viene de un recorrido grabado por GPS
   const ok = await confirmToast({
-    title: '¿Cerrar polígono?',
-    message: 'El extremo está cerca del inicio. ¿Querés cerrar polígono y pasar a Superficie?',
-    confirmLabel: 'Cerrar polígono',
-    cancelLabel: 'Seguir en modo distancia'
+    title: rec ? '¿Cerrar superficie?' : '¿Cerrar polígono?',
+    message: rec ? 'Volviste cerca del punto de partida. Si cerrás, se detiene la grabación y pasás a Superficie para medirla y guardarla.'
+                 : 'El extremo está cerca del inicio. ¿Querés cerrar polígono y pasar a Superficie?',
+    confirmLabel: rec ? 'Cerrar superficie' : 'Cerrar polígono',
+    cancelLabel: rec ? 'Seguir grabando' : 'Seguir en modo distancia'
   });
   closePromptOpen = false;
   if (!ok || mode !== 'line' || points.length < 3) return;
   // Quitar el punto casi coincidente con el inicio para no dejar un segmento de 0 m
   const last = points[points.length - 1];
-  if (last.distanceTo(points[0]) <= closeThresholdMeters()) points.pop();
+  if (last.distanceTo(points[0]) <= (rec ? recCloseMeters() : closeThresholdMeters())) points.pop();
   if (points.length < 3) return;
   rebuildMarkers();
   setMode('polygon');
+  setDrawingActive(true);   // la superficie queda como una medición en curso: se puede editar y guardar (sin esto, Guardar quedaba apagado y todo bloqueado)
   pushHistory();
   toast({ type: 'success', title: 'Polígono cerrado', message: 'Pasó a modo Superficie.', duration: 2200 });
 }
@@ -1860,7 +1883,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.29-v2-102';
+const APP_VERSION = '2026.11.29-v2-103';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -5572,7 +5595,7 @@ function stopGpsTracking(opts = {}) {
   if (points.length) {
     rebuildMarkers();
     redraw();
-    if (opts.keepMode && !opts.noClose && points.length >= 3 && points[points.length - 1].distanceTo(points[0]) <= closeThresholdMeters()) {
+    if (opts.keepMode && !opts.noClose && recLoopReady()) {
       offerClosePolygon();
     }
   }

@@ -502,7 +502,10 @@ let dragOrig = null, dragT0 = 0, dragTravel = 0, dragClient0 = null;
 const TAP_MAX_PX = 6, TAP_MAX_MS = 450;
 const minPointsFor = () => mode === 'polygon' ? 3 : 2;
 function canSelectVertex() {
-  return drawingActive && !isLocked && !trackMode && !poiMode && appView !== 'ver';
+  if (isLocked || poiMode || appView === 'ver') return false;
+  // Recorrido grabado (detenido o en pausa, sin guardar): se pueden borrar puntos; mientras graba, no
+  if (trackMode) return gpsWatchId === null && points.length > 0;
+  return drawingActive;
 }
 function positionVertexBtn() {
   const btn = document.getElementById('vertexDelBtn');
@@ -1883,7 +1886,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.29-v2-103';
+const APP_VERSION = '2026.11.29-v2-104';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3184,10 +3187,12 @@ function updateUserLocation(lat, lng, accuracy) {
  *  el mapa se corre lo mínimo para traerlo de vuelta. Si moviste el mapa vos, se espera unos segundos antes de volver a seguirte. */
 let navUserTouchT = 0;
 function keepUserInView() {
-  if (!navPoi || !userLocMarker || !map) return;
+  const recording = gpsWatchId !== null && trackMode;
+  if (!(navPoi || recording) || !userLocMarker || !map) return;
   if (Date.now() - navUserTouchT < 8000) return;
   try {
-    map.panInside(userLocMarker.getLatLng(), { paddingTopLeft: [70, 150], paddingBottomRight: [40, 200], animate: true, duration: 0.6 });
+    // grabando, el panel de medición y la barra de datos ocupan más abajo: se deja más margen inferior
+    map.panInside(userLocMarker.getLatLng(), { paddingTopLeft: [70, 150], paddingBottomRight: [40, recording ? 290 : 200], animate: true, duration: 0.6 });
   } catch (e) {}
 }
 function startUserLocationWatch(centerOnFirst) {
@@ -3200,7 +3205,8 @@ function startUserLocationWatch(centerOnFirst) {
     noteGpsHeading(pos.coords);
     noteGpsSpeed(pos.coords);
     updateUserLocation(lat, lng, acc);
-    if (navPoi) { updateNavLine(); keepUserInView(); }
+    if (navPoi) updateNavLine();
+    keepUserInView();
     if (!didCenter) {
       didCenter = true;
       map.flyTo([lat, lng], Math.max(map.getZoom(), 16), { duration: 1.0 });
@@ -5517,6 +5523,7 @@ function startGpsRecording() {
   const wakeOk = acquireWakeLock();
   setGpsBtnState(true);
 
+  try { startUserLocationWatch(false); } catch (e) {}   // el punto azul debe estar visible mientras se graba
   gpsWatchId = navigator.geolocation.watchPosition(
     (pos) => {
       const accuracy = pos.coords.accuracy;
@@ -5527,6 +5534,8 @@ function startGpsRecording() {
       }
       gpsLive.msg = `±${fmtAcc(accuracy)}`;
       const next = L.latLng(pos.coords.latitude, pos.coords.longitude);
+      // El punto azul y el mapa siguen la posición aunque este fijo no genere un punto nuevo (p. ej. con distancias largas entre puntos)
+      try { updateUserLocation(next.lat, next.lng, accuracy); keepUserInView(); } catch (e) {}
       // Velocidad (m/s): la del GPS si existe; si no, desplazamiento / tiempo entre fijos
       const nowT = pos.timestamp || Date.now();
       let sp = (typeof pos.coords.speed === 'number' && isFinite(pos.coords.speed)) ? pos.coords.speed : null;

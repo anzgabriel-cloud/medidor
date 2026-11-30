@@ -1054,9 +1054,13 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     clearBtn.classList.toggle('hidden', !q);
     pasteBtn.classList.toggle('hidden', !!q);
     clearTimeout(searchTimer);
+    if (!q) { searchSeq++; showSearchHist(); return; }
     if (q.length < 3) { searchSeq++; searchBox.classList.add('hidden'); return; }
     searchTimer = setTimeout(() => doSearch(q), 600);
   };
+  // Con el campo vacío, al tocarlo se ofrecen las búsquedas recientes
+  searchInput.addEventListener('focus', () => { if (!searchInput.value.trim()) showSearchHist(); });
+  searchInput.addEventListener('click', () => { if (!searchInput.value.trim() && searchBox.classList.contains('hidden')) showSearchHist(); });
   searchInput.onkeydown = (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
@@ -1071,6 +1075,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     pasteBtn.classList.remove('hidden');
     searchBox.classList.add('hidden');
     clearGotoMarker();
+    searchInput.focus();   // queda listo para escribir (y muestra las búsquedas recientes)
   };
   // Tocar fuera del buscador cierra la lista de resultados
   document.addEventListener('pointerdown', (e) => {
@@ -1969,7 +1974,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.30-v2-117';
+const APP_VERSION = '2026.11.30-v2-118';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3633,8 +3638,8 @@ function openCoordModal() { setSearchMode('coords'); }
 function closeCoordModal() { setSearchMode('place'); }
 function initCoordUI() {
   const si = document.getElementById('searchInput');
-  si.addEventListener('focus', () => { si.placeholder = 'Escribe un nombre de lugar'; if (searchMode === 'coords') setSearchMode('place'); updateSearchLock(); });
-  si.addEventListener('blur', () => { si.placeholder = 'Buscar por lugar o coordenadas'; setTimeout(updateSearchLock, 0); });
+  si.addEventListener('focus', () => { si.placeholder = 'Nombre del lugar'; if (searchMode === 'coords') setSearchMode('place'); updateSearchLock(); });
+  si.addEventListener('blur', () => { si.placeholder = 'Lugar o coordenadas'; setTimeout(updateSearchLock, 0); });
   document.getElementById('modeCoordsBtn').onclick = () => setSearchMode(searchMode === 'coords' ? 'place' : 'coords');
   const modal = document.getElementById('coordPanel');
   const freeEl = document.getElementById('cgFree');
@@ -3654,6 +3659,7 @@ function initCoordUI() {
     if (!cgLast) return;
     const { lat, lng } = cgLast;
     closeCoordModal();
+    addSearchHist({ kind: 'coords', label: fmtCoord(lat, lng), q: '', lat, lng });
     showGotoMarker(lat, lng, fmtCoord(lat, lng));
     map.flyTo([lat, lng], 17, { duration: 1.1 });
   };
@@ -3671,6 +3677,66 @@ let searchSeq = 0;
 function looksLikeCoordinates(q) {
   return /^[\d\s.,;:°'"′″\-+−NSEOWnseow]+$/.test(q) && (q.match(/\d+/g) || []).length >= 2;
 }
+// ----- Historial de búsquedas (recientes: se puede borrar uno o todo) -----
+const SEARCH_HIST_KEY = 'medidor_search_hist', SEARCH_HIST_MAX = 15;
+function loadSearchHist() {
+  try {
+    const a = JSON.parse(localStorage.getItem(SEARCH_HIST_KEY) || '[]');
+    if (!Array.isArray(a)) return [];
+    return a.filter(h => h && validLL(h) && typeof h.label === 'string').slice(0, SEARCH_HIST_MAX)
+      .map(h => ({ kind: h.kind === 'coords' ? 'coords' : 'place', label: h.label.slice(0, 120), q: String(h.q || '').slice(0, 160), lat: +h.lat, lng: +h.lng }));
+  } catch (e) { return []; }
+}
+function saveSearchHist(a) { try { localStorage.setItem(SEARCH_HIST_KEY, JSON.stringify(a.slice(0, SEARCH_HIST_MAX))); } catch (e) {} }
+function addSearchHist(h) {
+  if (!validLL(h)) return;
+  const a = loadSearchHist().filter(x => !(Math.abs(x.lat - h.lat) < 1e-6 && Math.abs(x.lng - h.lng) < 1e-6));
+  a.unshift(h);
+  saveSearchHist(a);
+}
+/** Vacía el campo de búsqueda y deja la interfaz lista (sin texto colgado) */
+function clearSearchField() {
+  const si = document.getElementById('searchInput'); if (!si) return;
+  si.value = ''; searchSeq++;
+  document.getElementById('clearSearchBtn').classList.add('hidden');
+  document.getElementById('pasteSearchBtn').classList.remove('hidden');
+  si.blur();
+}
+function goSearchHist(h) {
+  document.getElementById('searchResults').classList.add('hidden');
+  document.getElementById('searchInput').blur();
+  addSearchHist(h);   // vuelve al principio de la lista
+  if (h.kind === 'place') showGotoMarker(h.lat, h.lng, h.label, { place: true, ask: true });
+  else showGotoMarker(h.lat, h.lng, h.label);
+  map.flyTo([h.lat, h.lng], h.kind === 'place' ? 16 : 17, { duration: 1.1 });
+}
+function showSearchHist() {
+  const box = document.getElementById('searchResults');
+  const a = loadSearchHist();
+  if (!a.length) { box.classList.add('hidden'); return; }
+  box.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'sh-head';
+  const t = document.createElement('span'); t.textContent = 'Búsquedas recientes';
+  const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'sh-clear'; clr.textContent = 'Borrar historial';
+  clr.onclick = (e) => { e.stopPropagation(); saveSearchHist([]); box.classList.add('hidden'); };
+  head.append(t, clr);
+  box.appendChild(head);
+  a.forEach((h, i) => {
+    const row = document.createElement('div');
+    row.className = 'sh-row';
+    row.innerHTML = '<i data-lucide="' + (h.kind === 'coords' ? 'crosshair' : 'history') + '" class="w-4 h-4 text-amber-400 flex-shrink-0"></i><span class="sh-txt"><b></b><small></small></span><button type="button" class="sh-del" aria-label="Quitar de la lista"><i data-lucide="x" class="w-4 h-4"></i></button>';
+    row.querySelector('b').textContent = h.label;
+    const sm = row.querySelector('small');
+    sm.textContent = h.kind === 'coords' ? 'Coordenadas' : (h.q && h.q !== h.label ? h.q : 'Lugar');
+    row.onclick = () => goSearchHist(h);
+    row.querySelector('.sh-del').onclick = (e) => { e.stopPropagation(); const l = loadSearchHist(); l.splice(i, 1); saveSearchHist(l); showSearchHist(); };
+    box.appendChild(row);
+  });
+  lucide.createIcons();
+  box.classList.remove('hidden');
+}
+
 async function doSearch(q) {
   const box = document.getElementById('searchResults');
   const info = (html) => { box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">${html}</div>`; box.classList.remove('hidden'); };
@@ -3707,6 +3773,8 @@ async function doSearch(q) {
       div.onclick = () => {
         box.classList.add('hidden');
         const short = String(item.display_name).split(',')[0];
+        addSearchHist({ kind: 'place', label: short, q: String(item.display_name).slice(0, 160), lat: +item.lat, lng: +item.lon });
+        clearSearchField();   // el texto no queda "colgado" en el campo: queda en el historial
         showGotoMarker(+item.lat, +item.lon, short, { place: true, ask: true });
         map.flyTo([+item.lat, +item.lon], 16, { duration: 1.1 });
       };

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.11.30-v2-117"; }
+:root { --app-version: "2026.11.30-v2-118"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -997,3 +997,16 @@ body.ui-min #toastContainer {
 .hito-box { border:1px solid rgba(245,158,11,.75); background:rgba(245,158,11,.10); border-radius:12px; padding:12px; }
 .hito-box .hito-sub { display:block; font-size:11px; font-weight:400; color:#cbd5e1; margin-top:2px; }
 #poiModal.hito-flow .hito-check, #poiModal.hito-flow #poiNoteInput, #poiModal.hito-flow #poiNoteLabel { display:none; }
+
+/* Buscador: botón Pegar claro (ícono + texto) y lista de búsquedas recientes */
+#searchRow #pasteSearchBtn { display:inline-flex; align-items:center; gap:5px; flex:none; margin-left:6px; padding:5px 10px; border:1px solid rgba(245,158,11,.65); border-radius:999px; background-color:rgba(245,158,11,.14); color:#fbbf24; font-size:12px; font-weight:700; line-height:1; }
+#searchRow #pasteSearchBtn:active { background-color:rgba(245,158,11,.3); }
+#searchRow #pasteSearchBtn.hidden { display:none; }
+#searchResults .sh-head { display:flex; align-items:center; justify-content:space-between; padding:8px 12px 6px; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:#94a3b8; }
+#searchResults .sh-clear { background:transparent; border:0; color:#fca5a5; font-size:11px; font-weight:700; text-transform:none; letter-spacing:0; padding:4px 6px; }
+#searchResults .sh-row { display:flex; align-items:center; gap:8px; padding:6px 4px 6px 12px; border-top:1px solid rgba(51,65,85,.6); min-height:44px; cursor:pointer; }
+#searchResults .sh-row:active { background:rgba(148,163,184,.12); }
+#searchResults .sh-txt { flex:1; min-width:0; display:flex; flex-direction:column; }
+#searchResults .sh-txt b { font-size:13px; font-weight:600; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#searchResults .sh-txt small { font-size:10.5px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#searchResults .sh-del { width:40px; height:40px; display:flex; align-items:center; justify-content:center; flex:none; background:transparent; border:0; color:#94a3b8; }

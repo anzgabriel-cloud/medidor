@@ -71,6 +71,17 @@ let inspectStraight = false;   // distancia recta: no tiene ángulos que mostrar
 let inspectShowCoords = false;
 let inspectShowContours = false;
 let inspectShowAlts = false, altTok = 0;
+/** Mide el ancho real (px) de una etiqueta antes de ponerla en el mapa */
+function measureLabelPx(html) {
+  const m = document.createElement('div');
+  m.className = 'inspect-angle-text';
+  m.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;transform:none;width:max-content';
+  m.innerHTML = html;
+  document.body.appendChild(m);
+  const w = Math.ceil(m.getBoundingClientRect().width) + 2;
+  m.remove();
+  return w;
+}
 let infoMin = false;   // panel de Consulta achicado (solo título): se mantiene mientras dure la sesión
 let isLocked = false;
 let drawingActive = false; // solo se agregan puntos tras pulsar Nueva (o al editar)
@@ -1953,7 +1964,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.30-v2-114';
+const APP_VERSION = '2026.11.30-v2-115';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2387,10 +2398,12 @@ function refreshInspectOverlays() {
         let dx = 0, dy = 1;
         if (cPx) { dx = cPx.x - vPx.x; dy = cPx.y - vPx.y; const l = Math.sqrt(dx * dx + dy * dy) || 1; dx /= l; dy /= l; }
         const inset = Math.min(26 * scale, (cPx ? Math.hypot(cPx.x - vPx.x, cPx.y - vPx.y) : 26) * 0.25);
-        const w = Math.round(fontPx * 10), hh = Math.round(fontPx * 1.6);
+        const hh = Math.round(fontPx * 1.6);
         const txt = typeof v === 'number' ? `${nf0.format(elevConv(v))}<small style="font-size:${(fontPx * 0.72).toFixed(1)}px;opacity:.9;font-weight:600;margin-left:3px">${isImp() ? 'ft s.n.m.' : 'msnm'}</small>` : '—';
+        const altHtml = `<span style="font-size:${fontPx}px;line-height:1.2;white-space:nowrap"><b style="opacity:.85;margin-right:5px">P${vi + 1}</b>${txt}</span>`;
+        const w = measureLabelPx(altHtml);   // ancho justo del texto (número + msnm): el fondo difuminado no sobra
         inspectLayers.push(L.marker(map.containerPointToLatLng(L.point(vPx.x + dx * inset, vPx.y + dy * inset)), {
-          icon: L.divIcon({ className: 'inspect-angle-text', html: `<span style="font-size:${fontPx}px;line-height:1.2;white-space:nowrap"><b style="opacity:.85;margin-right:5px">P${vi + 1}</b>${txt}</span>`, iconSize: [w, hh], iconAnchor: [Math.round(w / 2), Math.round(hh / 2)] }),
+          icon: L.divIcon({ className: 'inspect-angle-text', html: altHtml, iconSize: [w, hh], iconAnchor: [Math.round(w / 2), Math.round(hh / 2)] }),
           interactive: false, zIndexOffset: 2000
         }).addTo(map));
       });

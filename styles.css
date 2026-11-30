@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.11.30-v2-113"; }
+:root { --app-version: "2026.11.30-v2-114"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -996,3 +996,4 @@ body.ui-min #toastContainer {
 
 .hito-box { border:1px solid rgba(245,158,11,.75); background:rgba(245,158,11,.10); border-radius:12px; padding:12px; }
 .hito-box .hito-sub { display:block; font-size:11px; font-weight:400; color:#cbd5e1; margin-top:2px; }
+#poiModal.hito-flow .hito-check, #poiModal.hito-flow #poiNoteInput, #poiModal.hito-flow #poiNoteLabel { display:none; }

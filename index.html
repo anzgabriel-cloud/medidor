@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.11.30-v2-113">
+  <meta name="app-version" content="2026.11.30-v2-114">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -489,11 +489,11 @@
           class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 pr-9 text-sm focus:outline-none focus:border-amber-500">
         <button type="button" id="poiNameClear" class="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full text-slate-400 text-sm font-bold" aria-label="Limpiar nombre">×</button>
       </div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">Nota</label>
+      <label id="poiNoteLabel" class="text-[10px] uppercase tracking-wide text-slate-500">Nota</label>
       <input id="poiNoteInput" type="text" placeholder="Opcional: detalle, estado, referencia..."
         class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm mb-3 mt-1 focus:outline-none focus:border-amber-500">
       <div class="hito-box mb-3 mt-1">
-        <label class="flex items-center gap-3 cursor-pointer">
+        <label class="hito-check flex items-center gap-3 cursor-pointer">
           <input id="poiRefChk" type="checkbox" class="w-7 h-7 shrink-0 accent-amber-500">
           <span class="text-sm text-amber-200 font-bold leading-tight">▲ Hito de altura<span class="hito-sub">Tildalo si conocés la altura real de este punto: corrige todas las alturas de la app.</span></span>
         </label>
@@ -649,7 +649,12 @@
       <label class="text-[10px] uppercase tracking-wide text-slate-500">Altitud (modelo de terreno)</label>
       <div class="text-[11px] text-slate-500 mt-1 mb-1">Fuente: mosaicos de terreno de AWS (≈30 m), con Copernicus 90 m de respaldo. Es un modelo: en cumbres afiladas subestima unos metros y bajo monte incluye los árboles.</div>
       <div id="setElevHint" class="text-[12px] text-slate-300 mt-1 mb-2"></div>
-      <div class="text-[11px] text-slate-400">Para ajustar las alturas a un dato real, creá un POI y tildá <b>▲ Hito de altura</b>: escribís la altura conocida (0 = nivel del mar) y todas las alturas se corrigen con ese punto. Si más adelante querés otra referencia, borrá ese POI y creá otro: al borrarlo vuelven las alturas del modelo.</div>
+      <div class="flex gap-2 mb-2">
+        <button id="setHitoGo" type="button" class="hidden flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200">Ir al hito</button>
+        <button id="setHitoDel" type="button" class="hidden flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-rose-500/50 text-xs font-semibold text-rose-300">Quitar hito</button>
+      </div>
+      <button id="setHitoNew" type="button" class="w-full px-3 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold mb-2">Crear hito de altura</button>
+      <div class="text-[11px] text-slate-400">Un hito es un punto de altura conocida (0 = nivel del mar, o una cota del IGM). Tocá «Crear hito de altura», poné la mira en ese punto y escribí su altura: todas las alturas de la app se corrigen con ese dato. Para cambiar de referencia, quitá el hito y creá otro. Si hay varios hitos, vale el último que guardes.</div>
 
       <div class="set-sep"></div>
       <label class="text-[10px] uppercase tracking-wide text-slate-500">Curvas de nivel</label>
@@ -741,7 +746,7 @@
       <details class="set-doc"><summary>Sin conexión</summary><div class="set-doc-b"><p>Instalada en la pantalla de inicio funciona sin señal: la app y los mapas que ya viste quedan guardados. Los mosaicos nuevos, la búsqueda por nombre y la altitud de puntos nuevos sí necesitan internet. En Ajustes → Mapas ves cuánto ocupa cada caché y podés borrarla.</p></div></details>
       <div class="text-[10px] uppercase tracking-wide text-slate-500 mt-3 mb-1">Ficha técnica</div>
       <details class="set-doc"><summary>Cómo se calcula cada cosa</summary><div class="set-doc-b"><p><b>Superficies y distancias:</b> cálculo geodésico sobre el elipsoide WGS84 (biblioteca Turf.js), no plano: por eso valen también para áreas grandes. <b>Recorridos:</b> los puntos del GPS se filtran por precisión y distancia mínima configurables; la distancia es la suma de tramos entre puntos, así que con separaciones largas en caminos con curvas da menos que la real.</p><p><b>Curvas de nivel:</b> se lee una grilla de alturas del modelo de terreno sobre la superficie (una muestra cada 25 m o más, según el tamaño) y se trazan las líneas de igual altura por interpolación lineal. La separación entre curvas se elige sola (1 a 500 m) según la densidad que elijas en Ajustes → GPS y medición (pocas: unas 5 curvas, normal: unas 10, muchas: unas 20). Si el desnivel es menor que 3 m, se avisa en lugar de dibujarlas, porque sería ruido del modelo. La pendiente media sale de la variación de altura entre muestras vecinas.</p><p><b>Rumbos:</b> verdadero por geodesia; magnético aplicando la declinación del modelo WMM2025 (vigente hasta fines de 2029).</p></div></details>
-      <details class="set-doc"><summary>Altitud</summary><div class="set-doc-b"><p>No sale del GPS (el GPS del teléfono da la altura poco precisa), sino de un modelo digital de terreno: mosaicos Terrarium de AWS (~30 m), con Open-Meteo/Copernicus (90 m) y SRTM como respaldo. Es un <b>modelo</b>: en cumbres afiladas subestima varios metros (en el Lanín, de 33 a 41 m) y bajo monte incluye la copa de los árboles. Para ajustarlo a un dato real creá un <b>hito de altura</b>: un POI (con la mira, justo en un punto de altura conocida) al que tildás «▲ Hito de altura» y le escribís la altura real (0 si es el nivel del mar). Al guardar, todas las alturas se corrigen con ese punto; si lo borrás, vuelven las del modelo. Si hay varios hitos, vale el último que guardaste.</p></div></details>
+      <details class="set-doc"><summary>Altitud</summary><div class="set-doc-b"><p>No sale del GPS (el GPS del teléfono da la altura poco precisa), sino de un modelo digital de terreno: mosaicos Terrarium de AWS (~30 m), con Open-Meteo/Copernicus (90 m) y SRTM como respaldo. Es un <b>modelo</b>: en cumbres afiladas subestima varios metros (en el Lanín, de 33 a 41 m) y bajo monte incluye la copa de los árboles. Para ajustarlo a un dato real creá un <b>hito de altura</b>: en Ajustes → Altitud tocá «Crear hito de altura», poné la mira justo en un punto de altura conocida y escribí la altura real (0 si es el nivel del mar). También se puede tildar «▲ Hito de altura» al crear un POI. Al guardar, todas las alturas se corrigen con ese punto; si lo borrás, vuelven las del modelo. Si hay varios hitos, vale el último que guardaste.</p></div></details>
       <details class="set-doc"><summary>Brújula y flecha del GPS</summary><div class="set-doc-b"><p>La flecha combina el sensor de orientación del teléfono con el rumbo del GPS. Manda siempre el sensor (hacia dónde apunta el teléfono, aunque camines en otro sentido); el rumbo del GPS, que es la dirección de desplazamiento, solo se usa si el sensor no da datos. El sensor puede dar valores invertidos con el teléfono muy inclinado: la app lo detecta y avisa. Al navegar, la tarjeta muestra una línea con la fuente, la inclinación y la calidad de la brújula.</p></div></details>
       <details class="set-doc"><summary>Arquitectura y datos</summary><div class="set-doc-b"><p>Aplicación web progresiva (PWA) en JavaScript puro, sin servidor propio: Leaflet para el mapa, Turf.js para geometría y Tailwind para el estilo. Un <i>service worker</i> guarda la app y los mosaicos en cachés separadas (satélite, calles y terreno). Los datos se guardan en el almacenamiento local del navegador. Servicios externos: Esri (imagen satelital), OpenStreetMap (calles y búsqueda), AWS/Open-Meteo/OpenTopoData (altitud).</p></div></details>
       <details class="set-doc"><summary>Límites a tener presentes</summary><div class="set-doc-b"><p>La precisión de superficies y distancias depende de la del GPS o de dónde toques el mapa. Esta app sirve para estimar y planificar: <b>no reemplaza un relevamiento topográfico</b> ni sirve para fines legales o de linderos. La imagen satelital puede tener fecha antigua y no haber detalle a zoom máximo.</p></div></details>

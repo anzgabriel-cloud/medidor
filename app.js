@@ -89,6 +89,7 @@ let userLocWatchId = null;
 let pois = [];
 let poiLayers = [];
 let poiMode = false;
+let hitoFlow = false;   // se está creando un hito de altura desde Ajustes (formulario corto)
 let poiAiming = false;
 let pendingPoi = null;
 let editingPoiId = null;
@@ -365,9 +366,29 @@ function initSettingsUI() {
     document.getElementById('setElevHint').textContent = (o && hito)
       ? `Hito activo: «${hito.name}» (${hito.ref} m). Corrección ${o > 0 ? '+' : ''}${o} m sobre las alturas del modelo.`
       : 'Sin hito de altura: se muestran las alturas del modelo tal cual.';
+    const on = !!(o && hito);
+    document.getElementById('setHitoGo').classList.toggle('hidden', !on);
+    document.getElementById('setHitoDel').classList.toggle('hidden', !on);
+    document.getElementById('setHitoNew').textContent = on ? 'Crear otro hito de altura' : 'Crear hito de altura';
   };
   window.MVrefreshElev = refreshElevUI;
   refreshElevUI();
+  document.getElementById('setHitoNew').onclick = () => {
+    if (navPoi) return toast({ type: 'info', title: 'Estás navegando', message: 'Detené la navegación antes de crear un hito.', duration: 3000 });
+    if (hasPendingWork()) return toast({ type: 'info', title: 'Medición en curso', message: 'Guardala o cancelala antes de crear un hito.', duration: 3000 });
+    closeSettings();
+    if (typeof hideMeasurementInfo === 'function') hideMeasurementInfo();
+    if (document.getElementById('viewMedirBtn').getAttribute('aria-pressed') !== 'true') document.getElementById('viewMedirBtn').click();
+    if (!poiMode) document.getElementById('modePoiBtn').click();
+    hitoFlow = true;
+    toast({ type: 'info', title: 'Hito de altura', message: 'Poné la mira justo en el punto de altura conocida y tocá [+] para ubicarlo.', duration: 7000 });
+  };
+  document.getElementById('setHitoGo').onclick = () => { const h = pois.find(q => q.id === settings.elevRefId); if (h) { closeSettings(); map.flyTo([h.lat, h.lng], Math.max(map.getZoom(), 17), { duration: 0.8 }); } };
+  document.getElementById('setHitoDel').onclick = async () => {
+    const h = pois.find(q => q.id === settings.elevRefId); if (!h) return;
+    const ok = await confirmToast({ title: '¿Quitar el hito de altura?', message: `Se elimina el POI «${h.name}» y las alturas vuelven a las del modelo.`, confirmLabel: 'Quitar hito', danger: true });
+    if (ok) deletePoi(h.id);
+  };
   document.getElementById('setGpsAcc').onchange = (e) => { settings.gpsMaxAcc = +e.target.value; saveSettings(); };
   document.getElementById('setGpsStep').onchange = (e) => { settings.gpsMinStep = +e.target.value; saveSettings(); };
   document.getElementById('setSnap').onchange = (e) => { settings.snapAdj = e.target.value !== 'off'; saveSettings(); };
@@ -1932,7 +1953,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.30-v2-113';
+const APP_VERSION = '2026.11.30-v2-114';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3065,7 +3086,7 @@ function enterPoiMode() {
 }
 
 function exitPoiMode(openList) {
-  poiMode = false;
+  poiMode = false; hitoFlow = false;
   setPoiAim(false);
   const nb = document.getElementById('newBtn');
   if (nb) nb.disabled = false;
@@ -3770,6 +3791,16 @@ function openPoiModal(latlng, existing) {
     const sr2 = document.getElementById('poiEditSizeRow'); if (sr2) { sr2.classList.add('hidden'); sr2.classList.remove('flex'); }
     if (delBtn) delBtn.classList.add('hidden');
     if (confirmBtn) confirmBtn.textContent = 'Guardar POI';
+  }
+  const hf = hitoFlow && !existing; hitoFlow = false;
+  document.getElementById('poiModal').classList.toggle('hito-flow', hf);
+  if (hf) {
+    if (title) title.textContent = 'Nuevo hito de altura';
+    if (hint) { hint.textContent = 'Escribí la altura real de este punto, en metros sobre el nivel del mar.'; hint.classList.remove('hidden'); }
+    if (input) input.value = 'Hito de altura';
+    if (refChk) refChk.checked = true;
+    document.getElementById('poiRefBox').classList.remove('hidden');
+    if (confirmBtn) confirmBtn.textContent = 'Guardar hito';
   }
   if (coordsBox) coordsBox.classList.add('hidden');   // sin coordenadas al crear/editar (se ven al consultar)
   if (coordsBox && coordsText && latlng) {

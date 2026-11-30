@@ -44,7 +44,7 @@ function applyLabelTint(color, inspect = false) {
   }
 }
 let points = [];
-let history = [];
+let undoHistory = [];
 let historyIndex = -1;
 let markers = [];
 let midMarkers = [];
@@ -101,7 +101,6 @@ let pois = [];
 let poiLayers = [];
 let poiMode = false;
 let hitoFlow = false;   // se está creando un hito de altura desde Ajustes (formulario corto)
-let poiAiming = false;
 let pendingPoi = null;
 let editingPoiId = null;
 let poiColor = '#f59e0b';
@@ -1296,7 +1295,7 @@ function endDrag(ev) {
   clearLiveSegmentLabels();
   hideCloseMagnet();
   const endedIndex = dragIndex;
-  const last = history[historyIndex];
+  const last = undoHistory[historyIndex];
   const current = snapshotPoints();
   const moved = !last || JSON.stringify(last) !== JSON.stringify(current);
   dragIndex = -1;
@@ -1496,10 +1495,10 @@ function bearingCardinal(deg) {
 // ========== HISTORY ==========
 function snapshotPoints() { return points.map(p => ({ lat: p.lat, lng: p.lng })); }
 function pushHistory() {
-  history = history.slice(0, historyIndex + 1);
-  history.push(snapshotPoints());
-  historyIndex = history.length - 1;
-  if (history.length > 50) { history.shift(); historyIndex--; }
+  undoHistory = undoHistory.slice(0, historyIndex + 1);
+  undoHistory.push(snapshotPoints());
+  historyIndex = undoHistory.length - 1;
+  if (undoHistory.length > 50) { undoHistory.shift(); historyIndex--; }
   updateUndoRedoUI();
 }
 function applySnapshot(snap) {
@@ -1513,16 +1512,16 @@ function undo() {
   if (poiMode) return undoPoi();
   if (historyIndex <= 0) { if (historyIndex === 0) { historyIndex = -1; applySnapshot([]); } return; }
   historyIndex--;
-  applySnapshot(history[historyIndex]);
+  applySnapshot(undoHistory[historyIndex]);
 }
 function redo() {
   if (isLocked) return;
   if (poiMode) return redoPoi();
-  if (historyIndex >= history.length - 1) return;
+  if (historyIndex >= undoHistory.length - 1) return;
   historyIndex++;
-  applySnapshot(history[historyIndex]);
+  applySnapshot(undoHistory[historyIndex]);
 }
-function resetHistory() { history = []; historyIndex = -1; updateUndoRedoUI(); }
+function resetHistory() { undoHistory = []; historyIndex = -1; updateUndoRedoUI(); }
 function updateUndoRedoUI() {
   const undoBtn = document.getElementById('undoBtn');
   const redoBtn = document.getElementById('redoBtn');
@@ -1543,10 +1542,10 @@ function updateUndoRedoUI() {
     return;
   }
   // Solo con medición en curso (puntos o historial de la sesión activa)
-  const inSession = drawingActive || points.length > 0 || history.length > 0;
+  const inSession = drawingActive || points.length > 0 || undoHistory.length > 0;
   const canUndo = !isLocked && inSession && historyIndex >= 0 &&
-    (historyIndex > 0 || (history[0] && history[0].length > 0));
-  const canRedo = !isLocked && inSession && historyIndex < history.length - 1;
+    (historyIndex > 0 || (undoHistory[0] && undoHistory[0].length > 0));
+  const canRedo = !isLocked && inSession && historyIndex < undoHistory.length - 1;
   if (undoBtn) {
     undoBtn.disabled = !canUndo;
     undoBtn.title = canUndo ? 'Deshacer' : 'Nada para deshacer';
@@ -1970,7 +1969,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.30-v2-116';
+const APP_VERSION = '2026.11.30-v2-117';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2181,20 +2180,18 @@ function onDeviceOrientation(e) {
   const beta = (typeof e.beta === 'number' && isFinite(e.beta)) ? e.beta : null;   // inclinación: 0 = plano boca arriba, 90 = vertical
   compassSensor = { h: wrap360(h + magneticDeclination(ll.lat, ll.lng)), t: Date.now(), acc, beta };   // verdadero = magnético + declinación (Este +)
 }
-/** Rumbo a mostrar: GPS si vas rápido (vehículo), si no el sensor; el GPS lento sirve de respaldo */
-let headSrc = 'sensor';   // fuente actual (con histéresis para no saltar entre GPS y sensor al ir cerca del umbral)
 // Sensor dudoso: sin calibrar, o teléfono en una posición donde el iPhone puede dar el rumbo invertido (pantalla hacia abajo / boca abajo)
 const sensorPoor = () => (compassSensor.acc !== null && (compassSensor.acc < 0 || compassSensor.acc > 40)) ||
   (compassSensor.beta !== null && compassSensor.beta !== undefined && (compassSensor.beta > 115 || compassSensor.beta < -25));
+/** Rumbo a mostrar: el sensor del teléfono; el GPS solo como respaldo si el sensor no da datos */
 function pickHeading() {
   const now = Date.now();
   const gpsOk = compassGps.h !== null && now - compassGps.t < 5000;
   const senOk = compassSensor.h !== null && now - compassSensor.t < 3000;
   // La flecha indica hacia dónde apunta el teléfono (aunque camines en otro sentido): manda siempre el sensor.
   // El rumbo del GPS es la dirección de desplazamiento y solo sirve de respaldo cuando el sensor no da datos.
-  if (senOk) { headSrc = 'sensor'; return { h: compassSensor.h, src: 'sensor', poor: sensorPoor() }; }
-  if (gpsOk && compassGps.speed >= 1) { headSrc = 'GPS'; return { h: compassGps.h, src: 'GPS' }; }
-  headSrc = 'sensor';
+  if (senOk) { return { h: compassSensor.h, src: 'sensor', poor: sensorPoor() }; }
+  if (gpsOk && compassGps.speed >= 1) { return { h: compassGps.h, src: 'GPS' }; }
   return null;
 }
 /** En iPhone el sensor de movimiento pide un permiso que solo se puede pedir con un toque */
@@ -2611,7 +2608,6 @@ function flashShape(item) {
   const o = { color: '#fff', weight: 10, opacity: 1, fill: false, interactive: false, className: 'sel-flash', lineJoin: 'round', lineCap: 'round' };
   flashGeo(item.mode === 'polygon' && ll.length >= 3 ? L.polygon(ll, o) : L.polyline(ll, o));
 }
-const clearPoiFlash = clearSelFlash;
 function flashPoi(p) {
   clearSelFlash();
   if (!map) return;
@@ -2835,7 +2831,6 @@ function removeLockedLayer(id) {
 // --- Ver / ocultar por tipo (el ojo del menú de listas): no toca el "ojo" de cada medición, solo el filtro general ---
 const HIDE_KEY = 'medidor_hidden_kinds';
 let hiddenKinds = new Set((() => { try { const a = JSON.parse(localStorage.getItem(HIDE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })());
-const kindHidden = (k) => hiddenKinds.has(k);
 function syncKindEyes() {
   document.querySelectorAll('#folderMenu .fm-eye').forEach(e => {
     const off = hiddenKinds.has(e.dataset.kind);
@@ -3746,7 +3741,6 @@ function updatePoiCenterCoords() {
 }
 
 function setPoiAim(on) {
-  poiAiming = !!on;
   document.getElementById('poiCrosshair')?.classList.toggle('visible', on);
   document.getElementById('poiPlaceBar')?.classList.toggle('visible', on);
   ['newBtn', 'saveBtn'].forEach(id => {
@@ -4170,7 +4164,6 @@ const ICO = {
 };
 const IB = 'flex-1 inline-flex items-center justify-center rounded-lg border ';
 const IB_STYLE = 'height:40px';
-const BTN_BASE = IB;
 const GO_BTN_CLS = IB + 'bg-slate-800 text-slate-200 border-slate-700';
 const NAV_BTN_CLS = IB + 'bg-sky-500/15 text-sky-400 border-sky-500/40';
 const NAV_ON_CLS = IB + 'bg-rose-500/20 text-rose-300 border-rose-500/50';
@@ -5233,7 +5226,7 @@ function buildContours(ringXY, nx, ny, x0, y0, dx, dy, z) {
       const z00 = Z(i, j), z10 = Z(i + 1, j), z11 = Z(i + 1, j + 1), z01 = Z(i, j + 1);
       const b00 = z00 >= L0, b10 = z10 >= L0, b11 = z11 >= L0, b01 = z01 >= L0;
       if (b00 === b10 && b10 === b11 && b11 === b01) continue;
-      const X = x0 + i * dx, Y = y0 + j * dy, pts = [];
+      const X = x0 + i * dx, Y = y0 + j * dy;
       const cross = (e) => {
         if (e === 0) return b00 !== b10 ? [X + dx * (L0 - z00) / (z10 - z00), Y] : null;
         if (e === 1) return b10 !== b11 ? [X + dx, Y + dy * (L0 - z10) / (z11 - z10)] : null;

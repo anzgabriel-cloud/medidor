@@ -1948,7 +1948,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.29-v2-111';
+const APP_VERSION = '2026.11.30-v2-112';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2168,13 +2168,11 @@ function pickHeading() {
   const now = Date.now();
   const gpsOk = compassGps.h !== null && now - compassGps.t < 5000;
   const senOk = compassSensor.h !== null && now - compassSensor.t < 3000;
-  // GPS cuando te movés rápido (3 m/s para empezar, hasta bajar de 1,8 m/s); lento, el sensor
-  if (gpsOk && (compassGps.speed >= 3 || (headSrc === 'GPS' && compassGps.speed >= 1.8))) { headSrc = 'GPS'; return { h: compassGps.h, src: 'GPS' }; }
+  // La flecha indica hacia dónde apunta el teléfono (aunque camines en otro sentido): manda siempre el sensor.
+  // El rumbo del GPS es la dirección de desplazamiento y solo sirve de respaldo cuando el sensor no da datos.
+  if (senOk) { headSrc = 'sensor'; return { h: compassSensor.h, src: 'sensor', poor: sensorPoor() }; }
+  if (gpsOk && compassGps.speed >= 1) { headSrc = 'GPS'; return { h: compassGps.h, src: 'GPS' }; }
   headSrc = 'sensor';
-  // Control cruzado: si te movés (≥1 m/s) y el sensor contradice al GPS por más de 120°, el sensor está invertido o desviado: manda el GPS
-  if (senOk && gpsOk && compassGps.speed >= 1 && Math.abs(shortDiff(compassSensor.h, compassGps.h)) > 120) return { h: compassGps.h, src: 'GPS' };
-  if (senOk) return { h: compassSensor.h, src: 'sensor', poor: sensorPoor() };
-  if (gpsOk && compassGps.speed >= 1) return { h: compassGps.h, src: 'GPS' };
   return null;
 }
 /** En iPhone el sensor de movimiento pide un permiso que solo se puede pedir con un toque */
@@ -4087,6 +4085,15 @@ function updateNavArrow() {
   box.style.setProperty('--nav-c', navPoi ? safeColor(navPoi.color, '#38bdf8') : '#4285F4');
   box.classList.toggle('aligned', aligned);
 }
+/** Línea de diagnóstico de la brújula en la tarjeta de navegación: fuente, inclinación y calidad del sensor */
+function navDiag() {
+  const p = pickHeading();
+  if (!p) return 'sin rumbo';
+  const sen = compassSensor;
+  const tilt = (sen.beta !== null && sen.beta !== undefined) ? ` · incl. ${Math.round(sen.beta)}°` : '';
+  const q = sen.acc === null ? '' : (sen.acc < 0 ? ' · sin calibrar' : ` · ±${Math.round(sen.acc)}°`);
+  return (p.src === 'GPS' ? 'rumbo: GPS (sin sensor)' : 'rumbo: sensor') + tilt + q + (p.poor ? ' · dudoso' : '');
+}
 function updateNavLabel() {
   const box = document.getElementById('navBox');
   if (!box) return;
@@ -4097,7 +4104,8 @@ function updateNavLabel() {
   const mag = magneticBearing(brg, magneticDeclination(from.lat, from.lng));
   const html = capGrid(`${brg0(brg)}° V`, `${brg0(mag)}° M`, bearingCardinal(brg),
     `${brg0(wrap360(brg + 180))}° V`, `${brg0(wrap360(mag + 180))}° M`) +
-    `<span class="nav-dist">${escapeHtml(fmtLenShort(from.distanceTo(to)))}<em>${escapeHtml(fmtSpeed(navSpeed()))}</em></span>`;
+    `<span class="nav-dist">${escapeHtml(fmtLenShort(from.distanceTo(to)))}<em>${escapeHtml(fmtSpeed(navSpeed()))}</em></span>` +
+    `<span class="nav-diag">${escapeHtml(navDiag())}</span>`;
   const body = box.querySelector('.nav-body');
   if (body.dataset.v !== html) { body.innerHTML = html; body.dataset.v = html; }
   box.style.borderColor = safeColor(navPoi.color, '#38bdf8');

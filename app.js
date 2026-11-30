@@ -1948,7 +1948,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.29-v2-110';
+const APP_VERSION = '2026.11.29-v2-111';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -5128,7 +5128,7 @@ async function getItemElev(item) {
 // ========== CURVAS DE NIVEL (solo superficies grandes) ==========
 // Se arma una grilla de alturas del modelo de terreno sobre la superficie y se trazan las líneas de igual altura (marching squares).
 // Es una referencia del relieve: el modelo tiene ~30 m de resolución, por eso solo se ofrece desde cierto tamaño.
-const CONTOUR_MIN_AREA = 50000;      // 5 ha
+const CONTOUR_MIN_AREA = 5000;       // 5.000 m²
 const CONTOUR_DENS = { pocas: 5, normal: 10, muchas: 20 };   // cantidad aproximada de curvas
 const CONTOUR_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500];
 const contourCache = new Map();

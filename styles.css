@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.11.29-v2-110"; }
+:root { --app-version: "2026.11.29-v2-111"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -978,3 +978,16 @@ select.cg-input:focus {
 .kind-banner { color: #fff; background: #8a5a0b; border: 1px solid #fbbf24; }
 #viewHint { background: #1f4e79; border: 2px solid #60a5fa; color: #f8fafc; }
 #viewHint::before { background: #1f4e79; border-left-color: #60a5fa; border-top-color: #60a5fa; }
+
+
+/* Lista de guardados: el ojo (ver / no ver) queda más a la izquierda y separado del resto de la fila, con un divisor, para tocar bien cada cosa */
+#folderMenu .fm-eye { width: 46px; height: 44px; margin: 0 14px 0 10px; border-radius: 10px; border-left: 1px solid rgba(217, 119, 6, .45); border-top-left-radius: 0; border-bottom-left-radius: 0; padding-left: 4px; }
+#folderMenu button { padding-right: 0; }
+
+/* Avisos (toasts) abajo del todo, para no tapar el mapa; más compactos */
+body.ui-min #toastContainer {
+  left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); z-index: 80;
+  flex-direction: column-reverse;
+}
+.toast { padding: 9px 12px; font-size: 12.5px; }
+.toast-title { font-size: 12.5px; }

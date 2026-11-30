@@ -1,10 +1,12 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.11.29-v2-110';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.11.29-v2-111';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
   var body = document.body;
   var $ = function (id) { return document.getElementById(id); };
   function click(id) { var el = $(id); if (el) el.click(); }
+  // Los avisos van abajo del todo y por encima de las tiras y paneles: se sacan del contenedor del panel de medición
+  (function () { var tc = $('toastContainer'); if (tc && body.classList.contains('ui-min')) body.appendChild(tc); })();
 
   // --- Tira de arriba: ajustes, capas, ubicación ---
   $('tpSettings').onclick = function () { closeAll(); click('settingsBtn'); };

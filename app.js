@@ -154,7 +154,7 @@ const SETTINGS_KEY = 'medidor_settings';
 const GPS_STEPS = [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];   // distancia mínima entre puntos al grabar (m)
 const SAT_ZOOMS = ['auto', '16', '17', '18'];
 const POI_SIZES = { s: 0.72, m: 1, l: 1.4 };   // chico / actual / grande
-const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', contour: 'normal' };
+const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', contour: 'normal', snapAdj: true };
 let settings = { ...DEFAULT_SETTINGS };
 function loadSettings() {
   try {
@@ -167,6 +167,7 @@ function loadSettings() {
       if (SAT_ZOOMS.includes(String(r.satZoom))) settings.satZoom = String(r.satZoom);
       if (POI_SIZES[r.poiSize]) settings.poiSize = r.poiSize;
       if (CONTOUR_DENS[r.contour]) settings.contour = r.contour;
+      if (typeof r.snapAdj === 'boolean') settings.snapAdj = r.snapAdj;
       if (isFinite(+r.elevOffset) && Math.abs(+r.elevOffset) <= 300) settings.elevOffset = +r.elevOffset;
       if (typeof r.elevRefId === 'string') settings.elevRefId = r.elevRefId.slice(0, 60);
     }
@@ -296,6 +297,7 @@ function refreshSettingsUI() {
   stepSel.value = String(settings.gpsMinStep);
   const sz = document.getElementById('setSatZoom'); if (sz) sz.value = settings.satZoom;
   const cd = document.getElementById('setContour'); if (cd) cd.value = settings.contour;
+  const sn = document.getElementById('setSnap'); if (sn) sn.value = settings.snapAdj === false ? 'off' : 'on';
   const st = document.getElementById('setSatStatus'); if (st) st.textContent = satStatusText();
 }
 let declSign = -1;
@@ -384,6 +386,7 @@ function initSettingsUI() {
   };
   document.getElementById('setGpsAcc').onchange = (e) => { settings.gpsMaxAcc = +e.target.value; saveSettings(); };
   document.getElementById('setGpsStep').onchange = (e) => { settings.gpsMinStep = +e.target.value; saveSettings(); };
+  document.getElementById('setSnap').onchange = (e) => { settings.snapAdj = e.target.value !== 'off'; saveSettings(); };
   document.getElementById('setContour').onchange = (e) => {
     if (CONTOUR_DENS[e.target.value]) settings.contour = e.target.value;
     saveSettings();
@@ -710,7 +713,9 @@ function init() {
       }
       return;
     }
-    addPoint(e.latlng);
+    const sp = snapToNeighbors(e.latlng);
+    if (sp) flashSnapMagnet(sp);
+    addPoint(sp || e.latlng);
   });
 
   map.on('zoomend', () => {
@@ -1234,14 +1239,17 @@ function moveVertex(clientX, clientY) {
   const rect = map.getContainer().getBoundingClientRect();
   const x = clientX - rect.left, y = clientY - rect.top;
   dragStartFinger = { x, y };
-  const target = map.containerPointToLatLng(L.point(x + dragGrabOffsetX, y + dragGrabOffsetY));
+  let target = map.containerPointToLatLng(L.point(x + dragGrabOffsetX, y + dragGrabOffsetY));
+  const snapTo = (mode === 'polygon' || mode === 'line') ? snapToNeighbors(target) : null;   // imán a los vértices y lados de otras mediciones
+  if (snapTo) target = snapTo;
   points[dragIndex] = target;
   markers[dragIndex].setLatLng(target);
   updateDragVisuals(x, y, target);
   updateGeometry();
   updateLiveSegmentLabels();
   // Imán visual al acercar un extremo al otro en modo distancia
-  if (mode === 'line' && points.length >= 3 && (dragIndex === 0 || dragIndex === points.length - 1)) {
+  if (snapTo) showCloseMagnet(snapTo);
+  else if (mode === 'line' && points.length >= 3 && (dragIndex === 0 || dragIndex === points.length - 1)) {
     const other = dragIndex === 0 ? points[points.length - 1] : points[0];
     if (target.distanceTo(other) <= closeThresholdMeters()) showCloseMagnet(other);
     else hideCloseMagnet();
@@ -1577,6 +1585,34 @@ function recLoopLoose() {
 }
 const CLOSE_HOWTO = 'Para medirlo como superficie: arrastrá el último punto hasta ponerlo encima del primero (aparece un círculo ámbar, el imán) y soltá; la app te pregunta si cerrar. Si querés dejarlo como recorrido, tocá Guardar.';
 
+/** Imán entre mediciones: si el punto cae cerca de un vértice (o, si no, de un lado) de otra medición guardada y visible, lo pega ahí */
+const SNAP_PX = 18;
+function snapToNeighbors(ll) {
+  if (!map || settings.snapAdj === false || !ll) return null;
+  const pt = map.latLngToContainerPoint(ll);
+  let bestV = null, dV = SNAP_PX, bestE = null, dE = SNAP_PX * 0.75;
+  for (const it of saved) {
+    if (it.id === editingId || it.visible === false || !it.points || it.points.length < 1) continue;
+    const kind = savedKindOf(it);
+    if ((kind !== 'polygon' && kind !== 'line' && kind !== 'track') || hiddenKinds.has(kind)) continue;
+    const pp = it.points.map(p => map.latLngToContainerPoint([p.lat, p.lng]));
+    pp.forEach((q, i) => { const d = pt.distanceTo(q); if (d < dV) { dV = d; bestV = it.points[i]; } });
+    const n = pp.length, m = kind === 'polygon' ? n : n - 1;
+    for (let i = 0; i < m; i++) {
+      const c = L.LineUtil.closestPointOnSegment(pt, pp[i], pp[(i + 1) % n]);
+      const d = pt.distanceTo(c);
+      if (d < dE) { dE = d; bestE = map.containerPointToLatLng(c); }
+    }
+  }
+  if (bestV) return L.latLng(bestV.lat, bestV.lng);
+  return bestE;
+}
+let snapFlashT = null;
+function flashSnapMagnet(at) {
+  showCloseMagnet(at);
+  clearTimeout(snapFlashT);
+  snapFlashT = setTimeout(hideCloseMagnet, 700);
+}
 /** Distancia (m) equivalente a ~32 px en el zoom actual — imán de cierre */
 function closeThresholdMeters() {
   if (!map) return 8;
@@ -1912,7 +1948,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.29-v2-109';
+const APP_VERSION = '2026.11.29-v2-110';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2348,10 +2384,10 @@ function refreshInspectOverlays() {
         let dx = 0, dy = 1;
         if (cPx) { dx = cPx.x - vPx.x; dy = cPx.y - vPx.y; const l = Math.sqrt(dx * dx + dy * dy) || 1; dx /= l; dy /= l; }
         const inset = Math.min(26 * scale, (cPx ? Math.hypot(cPx.x - vPx.x, cPx.y - vPx.y) : 26) * 0.25);
-        const w = Math.round(fontPx * 6), hh = Math.round(fontPx * 2.5);
-        const txt = typeof v === 'number' ? `${nf0.format(elevConv(v))} <span style="font-size:${(fontPx * 0.68).toFixed(1)}px;opacity:.85;font-weight:600">${isImp() ? 'ft s.n.m.' : 'msnm'}</span>` : '—';
+        const w = Math.round(fontPx * 10), hh = Math.round(fontPx * 1.6);
+        const txt = typeof v === 'number' ? `${nf0.format(elevConv(v))}<small style="font-size:${(fontPx * 0.72).toFixed(1)}px;opacity:.9;font-weight:600;margin-left:3px">${isImp() ? 'ft s.n.m.' : 'msnm'}</small>` : '—';
         inspectLayers.push(L.marker(map.containerPointToLatLng(L.point(vPx.x + dx * inset, vPx.y + dy * inset)), {
-          icon: L.divIcon({ className: 'inspect-angle-text', html: `<span style="font-size:${fontPx}px;line-height:1.2;display:block;text-align:center"><b style="opacity:.9">P${vi + 1}</b><br>${txt}</span>`, iconSize: [w, hh], iconAnchor: [Math.round(w / 2), Math.round(hh / 2)] }),
+          icon: L.divIcon({ className: 'inspect-angle-text', html: `<span style="font-size:${fontPx}px;line-height:1.2;white-space:nowrap"><b style="opacity:.85;margin-right:5px">P${vi + 1}</b>${txt}</span>`, iconSize: [w, hh], iconAnchor: [Math.round(w / 2), Math.round(hh / 2)] }),
           interactive: false, zIndexOffset: 2000
         }).addTo(map));
       });

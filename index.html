@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.11.29-v2-109">
+  <meta name="app-version" content="2026.11.29-v2-110">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -665,6 +665,14 @@
         <option value="muchas">Muchas (unas 20 curvas)</option>
       </select>
       <div class="text-[11px] text-slate-500">Densidad de las curvas en superficies de 5 ha o más. Con "Muchas" la separación entre curvas es menor; si el terreno es casi plano igual no se dibujan.</div>
+
+      <div class="set-sep"></div>
+      <label class="text-[10px] uppercase tracking-wide text-slate-500">Imán entre mediciones</label>
+      <select id="setSnap" class="cg-input mt-1 mb-1">
+        <option value="on">Activado</option>
+        <option value="off">Desactivado</option>
+      </select>
+      <div class="text-[11px] text-slate-500">Al dibujar o mover un punto de una superficie o distancia cerca de otra medición guardada, se pega a su vértice o a su lado (aparece un círculo ámbar), para que no queden huecos ni superposiciones entre linderos.</div>
 
       <div class="set-group" id="setG3"><i data-lucide="map" class="w-3.5 h-3.5"></i> Mapas</div>
       <label class="text-[10px] uppercase tracking-wide text-slate-500">Zoom máximo de la imagen satelital</label>

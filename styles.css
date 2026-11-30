@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.11.29-v2-109"; }
+:root { --app-version: "2026.11.29-v2-110"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -959,3 +959,22 @@ select.cg-input:focus {
 }
 #modeCoordsBtn, #clearSearchBtn, #pasteSearchBtn { background-color: transparent; border: 0; }
 #modeCoordsBtn.open { background-color: rgba(245, 158, 11, .14); }
+
+
+/* ========== CARTELES DE MENSAJE: fondo propio por tipo (no negro) para que se distingan de los paneles ========== */
+.toast { background: #1f4e79; border: 1.5px solid #60a5fa; color: #f8fafc; box-shadow: 0 10px 30px rgba(0,0,0,.55); backdrop-filter: none; }
+.toast.info { background: #1f4e79; border-color: #60a5fa; }
+.toast.info .toast-icon { color: #bfdbfe; }
+.toast.success { background: #146c43; border-color: #4ade80; }
+.toast.success .toast-icon { color: #bbf7d0; }
+.toast.warning { background: #8a5a0b; border-color: #fbbf24; }
+.toast.warning .toast-icon { color: #fde68a; }
+.toast.error { background: #8e2323; border-color: #f87171; }
+.toast.error .toast-icon { color: #fecaca; }
+.toast-title { color: #fff; }
+.toast-btn-secondary { background: rgba(255,255,255,.18); color: #fff; }
+.toast-btn-primary { background: #f59e0b; color: #1c1100; }
+.toast.success .toast-btn-primary, .toast.warning .toast-btn-primary { background: #fff; color: #1c1100; }
+.kind-banner { color: #fff; background: #8a5a0b; border: 1px solid #fbbf24; }
+#viewHint { background: #1f4e79; border: 2px solid #60a5fa; color: #f8fafc; }
+#viewHint::before { background: #1f4e79; border-left-color: #60a5fa; border-top-color: #60a5fa; }

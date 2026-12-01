@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.01-v2-121">
+  <meta name="app-version" content="2026.12.01-v2-122">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -676,6 +676,17 @@
         <option value="off">Desactivado</option>
       </select>
       <div class="text-[11px] text-slate-500">Al dibujar o mover un punto de una superficie o distancia cerca de otra medición guardada, se pega a su vértice o a su lado (aparece un círculo ámbar), para que no queden huecos ni superposiciones entre linderos.</div>
+
+      <div class="set-sep"></div>
+      <label class="text-[10px] uppercase tracking-wide text-slate-500">Pantalla negra al grabar (ahorro de batería)</label>
+      <select id="setDim" class="cg-input mt-1 mb-1">
+        <option value="0">Desactivada</option>
+        <option value="30">Tras 30 segundos sin tocar</option>
+        <option value="60">Tras 1 minuto sin tocar</option>
+        <option value="120">Tras 2 minutos sin tocar</option>
+        <option value="300">Tras 5 minutos sin tocar</option>
+      </select>
+      <div class="text-[11px] text-slate-500">Mientras grabás un recorrido, si no tocás la pantalla se pone negra (en iPhone con pantalla OLED ahorra batería) y muestra distancia, tiempo y precisión en gris tenue. La grabación y el GPS siguen funcionando. Para volver, tocá la pantalla <b>3 veces seguidas</b>.</div>
 
       <div class="set-group" id="setG3"><i data-lucide="map" class="w-3.5 h-3.5"></i> Mapas</div>
       <label class="text-[10px] uppercase tracking-wide text-slate-500">Zoom máximo de la imagen satelital</label>

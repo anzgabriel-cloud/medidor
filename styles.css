@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.01-v2-121"; }
+:root { --app-version: "2026.12.01-v2-122"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1026,3 +1026,10 @@ body.ui-min #toastContainer {
 /* Brújula asentándose: aro ámbar punteado que pulsa */
 #compassSvg.settling #fixedCompassRing { stroke:#f59e0b; stroke-width:2.5; stroke-dasharray:5 3; animation:cmpSettle 1.4s ease-in-out infinite; }
 @keyframes cmpSettle { 0%,100% { stroke-opacity:1; } 50% { stroke-opacity:.35; } }
+
+/* Pantalla negra de ahorro de batería (grabando) */
+#dimOverlay { position:fixed; inset:0; z-index:100000; background:#000; touch-action:none; -webkit-user-select:none; user-select:none; }
+#dimOverlay .dim-box { position:absolute; top:30%; left:10%; max-width:80%; color:#3f3f46; font-family:Inter,system-ui,sans-serif; }
+#dimOverlay .dim-main { font-size:26px; font-weight:700; letter-spacing:.02em; }
+#dimOverlay .dim-sub { font-size:12px; margin-top:4px; }
+#dimOverlay .dim-box.dim-warn { color:#5b2121; }

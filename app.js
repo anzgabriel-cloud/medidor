@@ -175,7 +175,7 @@ const SETTINGS_KEY = 'medidor_settings';
 const GPS_STEPS = [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];   // distancia mínima entre puntos al grabar (m)
 const SAT_ZOOMS = ['auto', '16', '17', '18'];
 const POI_SIZES = { s: 0.72, m: 1, l: 1.4 };   // chico / actual / grande
-const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', contour: 'normal', snapAdj: true };
+const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', contour: 'normal', snapAdj: true, dimAfter: 60 };
 let settings = { ...DEFAULT_SETTINGS };
 function loadSettings() {
   try {
@@ -189,6 +189,7 @@ function loadSettings() {
       if (POI_SIZES[r.poiSize]) settings.poiSize = r.poiSize;
       if (CONTOUR_DENS[r.contour]) settings.contour = r.contour;
       if (typeof r.snapAdj === 'boolean') settings.snapAdj = r.snapAdj;
+      if ([0, 30, 60, 120, 300].includes(r.dimAfter)) settings.dimAfter = r.dimAfter;
       if (isFinite(+r.elevOffset) && Math.abs(+r.elevOffset) <= 300) settings.elevOffset = +r.elevOffset;
       if (typeof r.elevRefId === 'string') settings.elevRefId = r.elevRefId.slice(0, 60);
     }
@@ -319,6 +320,7 @@ function refreshSettingsUI() {
   const sz = document.getElementById('setSatZoom'); if (sz) sz.value = settings.satZoom;
   const cd = document.getElementById('setContour'); if (cd) cd.value = settings.contour;
   const sn = document.getElementById('setSnap'); if (sn) sn.value = settings.snapAdj === false ? 'off' : 'on';
+  const dm = document.getElementById('setDim'); if (dm) dm.value = String(settings.dimAfter);
   const st = document.getElementById('setSatStatus'); if (st) st.textContent = satStatusText();
 }
 let declSign = -1;
@@ -411,6 +413,7 @@ function initSettingsUI() {
   };
   document.getElementById('setGpsAcc').onchange = (e) => { settings.gpsMaxAcc = +e.target.value; saveSettings(); };
   document.getElementById('setGpsStep').onchange = (e) => { settings.gpsMinStep = +e.target.value; saveSettings(); };
+  document.getElementById('setDim').onchange = (e) => { settings.dimAfter = +e.target.value; saveSettings(); dimReset(); };
   document.getElementById('setSnap').onchange = (e) => { settings.snapAdj = e.target.value !== 'off'; saveSettings(); };
   document.getElementById('setContour').onchange = (e) => {
     if (CONTOUR_DENS[e.target.value]) settings.contour = e.target.value;
@@ -1984,7 +1987,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.01-v2-121';
+const APP_VERSION = '2026.12.01-v2-122';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -4869,6 +4872,63 @@ function checkBackupReminder() {
     ]
   });
 }
+
+// ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
+// Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
+// píxeles). La pantalla sigue encendida para que el GPS no se corte. Se vuelve con tres toques seguidos.
+let dimEl = null, dimLast = Date.now(), dimTaps = [], dimMoveT = 0;
+const dimOn = () => !!dimEl;
+function dimBlockers() {
+  // No se oscurece con un panel o aviso que espera una respuesta
+  const open = (id) => { const e = document.getElementById(id); return !!(e && !e.classList.contains('hidden')); };
+  return open('settingsModal') || open('poiModal') || !!document.querySelector('#toastContainer button, body > #toastContainer button');
+}
+function dimClock(s) { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
+function dimRender() {
+  if (!dimEl) return;
+  const secs = (gpsLive.recMs + (gpsLive.recStart ? Date.now() - gpsLive.recStart : 0)) / 1000;
+  const acc = gpsStatus.t && Date.now() - gpsStatus.t < 15000 ? gpsStatus.acc : null;
+  const badGps = acc === null || acc > settings.gpsMaxAcc;
+  const box = dimEl.firstChild;
+  box.classList.toggle('dim-warn', badGps);
+  box.querySelector('.dim-main').textContent = `${fmtLenShort(liveDist || 0)} · ${dimClock(secs)}`;
+  box.querySelector('.dim-sub').textContent = (gpsLive.recStart ? 'Grabando' : 'En pausa') + (acc === null ? ' · sin señal GPS' : ' · GPS ± ' + fmtAcc(acc)) + ' · 3 toques para volver';
+  if (Date.now() - dimMoveT > 20000) {   // cambia de lugar cada tanto para no marcar la pantalla
+    dimMoveT = Date.now();
+    box.style.top = (12 + Math.random() * 60) + '%';
+    box.style.left = (6 + Math.random() * 30) + '%';
+  }
+}
+function dimShow() {
+  if (dimEl) return;
+  dimEl = document.createElement('div');
+  dimEl.id = 'dimOverlay';
+  dimEl.innerHTML = '<div class="dim-box"><div class="dim-main"></div><div class="dim-sub"></div></div>';
+  document.body.appendChild(dimEl);
+  dimMoveT = 0; dimTaps = [];
+  dimEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const now = Date.now();
+    dimTaps = dimTaps.filter(t => now - t < 1200); dimTaps.push(now);
+    if (dimTaps.length >= 3) dimHide();
+  }, true);
+  dimRender();
+}
+function dimHide() {
+  if (dimEl) { dimEl.remove(); dimEl = null; }
+  dimLast = Date.now(); dimTaps = [];
+}
+function dimReset() { dimLast = Date.now(); if (dimEl && !(settings.dimAfter > 0)) dimHide(); }
+// Cualquier toque fuera de la capa cuenta como actividad
+['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (!dimEl) dimLast = Date.now(); }, true));
+setInterval(() => {
+  const rec = gpsWatchId !== null && trackMode;
+  if (!rec) { if (dimEl) dimHide(); return; }
+  if (dimEl) { dimRender(); return; }
+  if (!(settings.dimAfter > 0) || document.hidden) return;
+  if (dimBlockers()) { dimLast = Date.now(); return; }
+  if (Date.now() - dimLast >= settings.dimAfter * 1000) dimShow();
+}, 1000);
 
 // ========== ESTADO DEL GPS (Ajustes → GPS y medición) ==========
 let gpsPermState = '';

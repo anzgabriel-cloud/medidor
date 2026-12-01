@@ -1984,7 +1984,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.01-v2-120';
+const APP_VERSION = '2026.12.01-v2-121';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2198,6 +2198,35 @@ function onDeviceOrientation(e) {
 // Sensor dudoso: sin calibrar, o teléfono en una posición donde el iPhone puede dar el rumbo invertido (pantalla hacia abajo / boca abajo)
 const sensorPoor = () => (compassSensor.acc !== null && (compassSensor.acc < 0 || compassSensor.acc > 40)) ||
   (compassSensor.beta !== null && compassSensor.beta !== undefined && (compassSensor.beta > 115 || compassSensor.beta < -25));
+/** Brújula «asentándose»: el iPhone informa un error grande (> 20°) o sin calibrar. Se avisa al empezar a navegar o grabar,
+ *  y se marca el aro de la brújula en ámbar. Entra tras 3 s seguidos con error alto y sale cuando baja a 15° o menos. */
+const compassSettle = { on: false, since: 0, toasted: 0, announced: false };
+function compassBadNow() {
+  const a = compassSensor.acc;
+  if (a === null || a === undefined || !(compassSensor.h !== null && Date.now() - compassSensor.t < 3000)) return null;
+  return a < 0 || a > 20 ? true : (a <= 15 ? false : null);   // 15–20°: zona intermedia, mantiene el estado
+}
+function updateCompassSettle() {
+  const now = Date.now(), bad = compassBadNow();
+  const st = compassSettle;
+  if (bad === true) {
+    if (!st.since) st.since = now;
+    if (!st.on && now - st.since >= 3000) st.on = true;
+  } else if (bad === false) {
+    st.since = 0;
+    if (st.on) {
+      st.on = false;
+      if (st.announced) { st.announced = false; toast({ type: 'success', title: 'Brújula lista', message: 'Ya se asentó: el rumbo es confiable.', duration: 2500 }); }
+    }
+  }
+  const svg = document.getElementById('compassSvg');
+  if (svg) svg.classList.toggle('settling', st.on);
+  // Aviso (una vez cada 10 min) solo si estás navegando a un POI o grabando
+  if (st.on && !st.announced && (navPoi || gpsWatchId !== null) && now - st.toasted > 600000) {
+    st.announced = true; st.toasted = now;
+    toast({ type: 'warning', title: 'Brújula asentándose', message: 'Mové el teléfono dibujando un 8 en el aire. Hasta que mejore, la flecha puede estar corrida unos grados.', duration: 9000 });
+  }
+}
 /** Rumbo a mostrar: el sensor del teléfono; el GPS solo como respaldo si el sensor no da datos */
 function pickHeading() {
   const now = Date.now();
@@ -2228,6 +2257,7 @@ function renderCompass() {
     txt = capGrid(`${brg0(p.h)}° V`, `${brg0(mag)}° M`, bearingCardinal(p.h) + (p.src === 'GPS' ? ' GPS' : ''), `${brg0(rv)}° V`, `${brg0(rm)}° M`);
   } else txt = compassNeedsTap() ? 'Tocá la brújula' : 'Sin rumbo…';
   if (txt !== compassLastTxt) { cap.innerHTML = txt; compassLastTxt = txt; }
+  try { updateCompassSettle(); } catch (e) {}
   updateNavArrow();   // la flecha de rumbo está siempre (con GPS y rumbo disponibles), no solo al navegar
 }
 /** Enciende o apaga el sensor y el refresco (solo mientras la brújula está en modo rumbo y a la vista) */
@@ -4204,7 +4234,7 @@ function navDiag() {
   const sen = compassSensor;
   const tilt = (sen.beta !== null && sen.beta !== undefined) ? ` · incl. ${Math.round(sen.beta)}°` : '';
   const q = sen.acc === null ? '' : (sen.acc < 0 ? ' · sin calibrar' : ` · ±${Math.round(sen.acc)}°`);
-  return (p.src === 'GPS' ? 'rumbo: GPS (sin sensor)' : 'rumbo: sensor') + tilt + q + (p.poor ? ' · dudoso' : '');
+  return (p.src === 'GPS' ? 'rumbo: GPS (sin sensor)' : 'rumbo: sensor') + tilt + q + (compassSettle.on ? ' · asentándose' : (p.poor ? ' · dudoso' : ''));
 }
 function updateNavLabel() {
   const box = document.getElementById('navBox');
@@ -4867,7 +4897,7 @@ function renderGpsStatus() {
   else if (gpsStatus.err === 3) { msg = 'Se agotó el tiempo esperando señal (código 3). Probá al aire libre.'; }
   const permTxt = gpsPermState === 'granted' ? 'Concedido' : gpsPermState === 'denied' ? 'Rechazado' : gpsPermState === 'prompt' ? 'Pendiente (se pide al usarlo)' : 'No informado';
   const sen = compassSensor && compassSensor.h !== null && Date.now() - compassSensor.t < 3000;
-  const brujula = !sen ? 'Sin datos del sensor' : (compassSensor.acc === null ? 'Activa' : compassSensor.acc < 0 ? 'Sin calibrar' : `Activa · error ±${Math.round(compassSensor.acc)}°`);
+  const brujula = !sen ? 'Sin datos del sensor' : (compassSensor.acc === null ? 'Activa' : compassSensor.acc < 0 ? 'Sin calibrar' : `${compassSettle.on ? 'Asentándose' : 'Activa'} · error ±${Math.round(compassSensor.acc)}°`);
   const g = fresh ? gpsStatus : { acc: null, altAcc: null, speed: null, heading: null };   // sin señal reciente no se muestran valores viejos
   const rows = [
     ['Permiso de ubicación', permTxt],

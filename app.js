@@ -97,6 +97,16 @@ let lastGpsPoint = null;
 let userLocMarker = null;
 let userAccCircle = null;
 let userLocWatchId = null;
+/** Último estado conocido del GPS (se muestra en Ajustes → GPS y medición) */
+const gpsStatus = { t: 0, acc: null, altAcc: null, speed: null, heading: null, err: 0, errT: 0 };
+function noteGpsStatus(c) {
+  gpsStatus.t = Date.now(); gpsStatus.err = 0;
+  gpsStatus.acc = (typeof c.accuracy === 'number' && isFinite(c.accuracy)) ? c.accuracy : null;
+  gpsStatus.altAcc = (typeof c.altitudeAccuracy === 'number' && isFinite(c.altitudeAccuracy)) ? c.altitudeAccuracy : null;
+  gpsStatus.speed = (typeof c.speed === 'number' && isFinite(c.speed) && c.speed >= 0) ? c.speed : null;
+  gpsStatus.heading = (typeof c.heading === 'number' && isFinite(c.heading)) ? c.heading : null;
+}
+function noteGpsError(err) { gpsStatus.err = (err && err.code) || 9; gpsStatus.errT = Date.now(); }
 let pois = [];
 let poiLayers = [];
 let poiMode = false;
@@ -1974,7 +1984,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.30-v2-119';
+const APP_VERSION = '2026.12.01-v2-120';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3317,6 +3327,7 @@ function startUserLocationWatch(centerOnFirst) {
     const acc = pos.coords.accuracy || 40;
     noteGpsHeading(pos.coords);
     noteGpsSpeed(pos.coords);
+    noteGpsStatus(pos.coords);
     updateUserLocation(lat, lng, acc);
     if (navPoi) updateNavLine();
     keepUserInView();
@@ -3329,14 +3340,14 @@ function startUserLocationWatch(centerOnFirst) {
     }
   };
   // Posición rápida inicial
-  navigator.geolocation.getCurrentPosition(onPos, () => {}, {
+  navigator.geolocation.getCurrentPosition(onPos, noteGpsError, {
     enableHighAccuracy: true, timeout: 12000, maximumAge: 60000
   });
   // Seguimiento suave del punto azul (independiente del track de medición)
   if (userLocWatchId === null) {
     userLocWatchId = navigator.geolocation.watchPosition(
       onPos,
-      () => {},
+      noteGpsError,
       { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
     );
   }
@@ -4829,6 +4840,70 @@ function checkBackupReminder() {
   });
 }
 
+// ========== ESTADO DEL GPS (Ajustes → GPS y medición) ==========
+let gpsPermState = '';
+function refreshGpsPerm() {
+  try {
+    if (!navigator.permissions || !navigator.permissions.query) return;
+    navigator.permissions.query({ name: 'geolocation' }).then(r => { gpsPermState = r.state; r.onchange = () => { gpsPermState = r.state; renderGpsStatus(); }; renderGpsStatus(); }).catch(() => {});
+  } catch (e) {}
+}
+function renderGpsStatus() {
+  const box = document.getElementById('gpsStatusBox');
+  if (!box) return;
+  const now = Date.now();
+  const age = gpsStatus.t ? (now - gpsStatus.t) / 1000 : null;
+  const fresh = age !== null && age < 15;
+  let level = 'none', title = 'Sin señal', msg = 'Todavía no llegó ninguna posición.';
+  if (gpsStatus.err === 1 || gpsPermState === 'denied') { title = 'Permiso rechazado'; msg = 'Activá la localización: Ajustes del iPhone → Privacidad → Localización, y el permiso del sitio en Safari.'; }
+  else if (fresh) {
+    const a = gpsStatus.acc;
+    if (a === null) { level = 'mid'; title = 'Con señal'; msg = 'El equipo no informó la precisión.'; }
+    else if (a <= 10) { level = 'good'; title = 'Buena'; msg = 'Precisión suficiente para medir y marcar puntos.'; }
+    else if (a <= 25) { level = 'mid'; title = 'Regular'; msg = 'Sirve para ubicarte; para medir conviene esperar a que mejore o ir a cielo abierto.'; }
+    else { level = 'bad'; title = 'Mala'; msg = 'Error grande: probá a cielo abierto, lejos de edificios y árboles.'; }
+  } else if (age !== null) { level = 'bad'; title = 'Señal perdida'; msg = `La última posición llegó hace ${Math.round(age)} s.`; }
+  else if (gpsStatus.err === 2) { msg = 'El iPhone no pudo calcular la ubicación (código 2). Probá al aire libre.'; }
+  else if (gpsStatus.err === 3) { msg = 'Se agotó el tiempo esperando señal (código 3). Probá al aire libre.'; }
+  const permTxt = gpsPermState === 'granted' ? 'Concedido' : gpsPermState === 'denied' ? 'Rechazado' : gpsPermState === 'prompt' ? 'Pendiente (se pide al usarlo)' : 'No informado';
+  const sen = compassSensor && compassSensor.h !== null && Date.now() - compassSensor.t < 3000;
+  const brujula = !sen ? 'Sin datos del sensor' : (compassSensor.acc === null ? 'Activa' : compassSensor.acc < 0 ? 'Sin calibrar' : `Activa · error ±${Math.round(compassSensor.acc)}°`);
+  const g = fresh ? gpsStatus : { acc: null, altAcc: null, speed: null, heading: null };   // sin señal reciente no se muestran valores viejos
+  const rows = [
+    ['Permiso de ubicación', permTxt],
+    ['Última posición', age === null ? '—' : (age < 2 ? 'ahora' : `hace ${Math.round(age)} s`)],
+    ['Precisión horizontal', g.acc === null ? '—' : '± ' + fmtAcc(g.acc)],
+    ['Precisión de altura', g.altAcc === null ? '—' : '± ' + fmtAcc(g.altAcc)],
+    ['Velocidad', g.speed === null ? '—' : fmtSpeed(g.speed)],
+    ['Rumbo del GPS', g.heading === null ? '—' : Math.round(g.heading) + '° (solo en movimiento)'],
+    ['Brújula', brujula]
+  ];
+  box.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'gps-st-head gps-' + level;
+  const dot = document.createElement('span'); dot.className = 'gps-dot';
+  const tt = document.createElement('b'); tt.textContent = title;
+  head.append(dot, tt);
+  const mm = document.createElement('div'); mm.className = 'gps-st-msg'; mm.textContent = msg;
+  box.append(head, mm);
+  rows.forEach(([k, v]) => {
+    const r = document.createElement('div'); r.className = 'gps-st-row';
+    const a = document.createElement('span'); a.textContent = k;
+    const b = document.createElement('span'); b.textContent = v;
+    r.append(a, b); box.appendChild(r);
+  });
+}
+setInterval(() => {
+  const m = document.getElementById('settingsModal');
+  if (m && !m.classList.contains('hidden') && !document.hidden) renderGpsStatus();
+}, 1000);
+document.getElementById('gpsStatusRefresh').onclick = () => {
+  gpsStatus.err = 0;
+  try { startUserLocationWatch(false); } catch (e) {}
+  refreshGpsPerm(); renderGpsStatus();
+};
+document.getElementById('settingsBtn').addEventListener('click', () => { refreshGpsPerm(); renderGpsStatus(); });
+
 // ========== COPIA DE SEGURIDAD (formatos en backup.js) ==========
 const BACKUP_FMT_KEY = 'medidor_backup_fmt';
 function getBackupFmt() {
@@ -5725,6 +5800,7 @@ function startGpsRecording() {
   gpsWatchId = navigator.geolocation.watchPosition(
     (pos) => {
       const accuracy = pos.coords.accuracy;
+      noteGpsStatus(pos.coords);
       if (accuracy > settings.gpsMaxAcc) {
         gpsLive.msg = `Esperando señal ±${fmtAcc(accuracy)}`;
         updateLiveBadge();

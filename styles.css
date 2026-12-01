@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.11.30-v2-119"; }
+:root { --app-version: "2026.12.01-v2-120"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1010,3 +1010,15 @@ body.ui-min #toastContainer {
 #searchResults .sh-txt b { font-size:13px; font-weight:600; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #searchResults .sh-txt small { font-size:10.5px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #searchResults .sh-del { width:40px; height:40px; display:flex; align-items:center; justify-content:center; flex:none; background:transparent; border:0; color:#94a3b8; }
+
+/* Estado del GPS en Ajustes */
+.gps-st { border:1px solid rgba(51,65,85,.9); background:rgba(2,6,23,.6); border-radius:12px; padding:10px 12px; }
+.gps-st-head { display:flex; align-items:center; gap:8px; font-size:15px; color:#e2e8f0; }
+.gps-dot { width:12px; height:12px; border-radius:50%; background:#64748b; box-shadow:0 0 0 3px rgba(100,116,139,.25); flex:none; }
+.gps-good .gps-dot { background:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.28); }
+.gps-mid .gps-dot { background:#f59e0b; box-shadow:0 0 0 3px rgba(245,158,11,.28); }
+.gps-bad .gps-dot { background:#ef4444; box-shadow:0 0 0 3px rgba(239,68,68,.28); }
+.gps-st-msg { font-size:11px; color:#94a3b8; margin:3px 0 8px; }
+.gps-st-row { display:flex; justify-content:space-between; gap:10px; font-size:12px; padding:5px 0; border-top:1px solid rgba(51,65,85,.55); color:#cbd5e1; }
+.gps-st-row span:first-child { color:#94a3b8; }
+.gps-st-row span:last-child { text-align:right; font-weight:600; }

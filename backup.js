@@ -1,9 +1,9 @@
 // Copias de seguridad: exporta e importa mediciones y POI en GeoJSON, KML y GPX.
 // Modelo común (lo que lee y devuelve este archivo):
 //   mediciones: { name, mode: 'polygon' | 'line', color: '#rrggbb', date, points: [{ lat, lng }] }
-//   POI:        { name, note, color: '#rrggbb', size: 's'|'m'|'l', lat, lng, elev? }
-//   anillos:    { lat, lng, r (metros), color }        rutas a mano alzada: { pts: [[lat, lng]], color, date }
-const BACKUP_VERSION = '2026.11.30-v2-118';
+//   POI:        { name, note, color: '#rrggbb', size: 's'|'m'|'l', lat, lng, elev?, ref? (hito de altura, m) }
+//   anillos:    { lat, lng, r (metros), color, ang? }        rutas a mano alzada: { pts: [[lat, lng]], color, date }
+const BACKUP_VERSION = '2026.11.30-v2-119';
 const BACKUP_FORMATS = {
   geojson: {
     label: 'GeoJSON', ext: 'geojson', mime: 'application/geo+json',
@@ -30,6 +30,8 @@ const bkValidLL = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && 
 const bkToday = () => new Date().toLocaleDateString('es-AR');
 const bkFix = (n) => (+n).toFixed(7).replace(/\.?0+$/, '');   // ≈ 1 cm, sin ceros de más
 const bkRingLabel = (r) => r >= 1000 ? (Math.round(r / 10) / 100) + ' km' : Math.round(r) + ' m';
+/** Altura real de un «hito de altura» (null si el POI no es hito) */
+const bkRef = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(+v) && Math.abs(+v) < 10000) ? Math.round(+v * 100) / 100 : null;
 const bkIsTrack = (m) => m.track === true && !bkIsPoly(m);   // recorrido grabado (línea)
 const bkIsPoly = (m) => m.mode === 'polygon' && m.points.length >= 3;   // 2 puntos no forman polígono
 
@@ -49,13 +51,13 @@ function buildGeoJSON(saved, pois, ex) {
     if (!bkValidLL(+p.lat, +p.lng)) return;
     features.push({
       type: 'Feature',
-      properties: { kind: 'poi', name: p.name, note: p.note || '', color: p.color, size: bkSize(p.size) },
+      properties: { kind: 'poi', name: p.name, note: p.note || '', color: p.color, size: bkSize(p.size), ...(bkRef(p.ref) !== null ? { ref: bkRef(p.ref) } : {}) },
       geometry: { type: 'Point', coordinates: [+p.lng, +p.lat] }
     });
   });
   ((ex && ex.rings) || []).forEach(a => {
     if (!bkValidLL(+a.lat, +a.lng) || !(+a.r > 0)) return;
-    features.push({ type: 'Feature', properties: { kind: 'ring', name: 'Anillo ' + bkRingLabel(a.r), radius: Math.round(a.r * 10) / 10, color: a.color }, geometry: { type: 'Point', coordinates: [+a.lng, +a.lat] } });
+    features.push({ type: 'Feature', properties: { kind: 'ring', name: 'Anillo ' + bkRingLabel(a.r), radius: Math.round(a.r * 10) / 10, color: a.color, ...(Number.isFinite(+a.ang) ? { ang: Math.round(+a.ang) } : {}) }, geometry: { type: 'Point', coordinates: [+a.lng, +a.lat] } });
   });
   ((ex && ex.routes) || []).forEach(r => {
     const coords = (r.pts || []).filter(p => bkValidLL(+p[0], +p[1])).map(p => [+p[1], +p[0]]);
@@ -100,7 +102,7 @@ function buildKML(saved, pois, ex) {
       `<name>${bkEsc(p.name)}</name>`,
       `<description>${bkEsc(p.note || '')}</description>`,
       `<Style><IconStyle><color>${bkKmlColor(p.color, 'ff')}</color><Icon><href>http://maps.google.com/mapfiles/kml/paddle/wht-blank.png</href></Icon></IconStyle></Style>`,
-      `<ExtendedData>${data('kind', 'poi')}${data('color', bkColor(p.color, '#f59e0b'))}${data('size', bkSize(p.size))}</ExtendedData>`,
+      `<ExtendedData>${data('kind', 'poi')}${data('color', bkColor(p.color, '#f59e0b'))}${data('size', bkSize(p.size))}${bkRef(p.ref) !== null ? data('ref', bkRef(p.ref)) : ''}</ExtendedData>`,
       `<Point><coordinates>${bkFix(p.lng)},${bkFix(p.lat)},${z}</coordinates></Point>`,
       '</Placemark>');
   });
@@ -108,7 +110,7 @@ function buildKML(saved, pois, ex) {
     if (!bkValidLL(+a.lat, +a.lng) || !(+a.r > 0)) return;
     out.push('<Placemark>',
       `<name>Anillo ${bkEsc(bkRingLabel(a.r))}</name>`,
-      `<ExtendedData>${data('kind', 'ring')}${data('radius', Math.round(a.r * 10) / 10)}${data('color', bkColor(a.color, '#00ff66'))}</ExtendedData>`,
+      `<ExtendedData>${data('kind', 'ring')}${data('radius', Math.round(a.r * 10) / 10)}${data('color', bkColor(a.color, '#00ff66'))}${Number.isFinite(+a.ang) ? data('ang', Math.round(+a.ang)) : ''}</ExtendedData>`,
       `<Point><coordinates>${bkFix(a.lng)},${bkFix(a.lat)},0</coordinates></Point>`,
       '</Placemark>');
   });
@@ -137,7 +139,7 @@ function buildGPX(saved, pois, ex) {
       (Number.isFinite(+p.elev) && p.elev !== null ? `<ele>${Math.round(p.elev * 10) / 10}</ele>` : '') +
       `<name>${bkEsc(p.name)}</name>` +
       (p.note ? `<desc>${bkEsc(p.note)}</desc>` : '') +
-      `<extensions><md:color>${bkColor(p.color, '#f59e0b')}</md:color><md:size>${bkSize(p.size)}</md:size></extensions></wpt>`);
+      `<extensions><md:color>${bkColor(p.color, '#f59e0b')}</md:color><md:size>${bkSize(p.size)}</md:size>${bkRef(p.ref) !== null ? `<md:ref>${bkRef(p.ref)}</md:ref>` : ''}</extensions></wpt>`);
   });
   saved.forEach(m => {
     const poly = bkIsPoly(m);
@@ -155,7 +157,7 @@ function buildGPX(saved, pois, ex) {
   ((ex && ex.rings) || []).forEach(a => {
     if (!bkValidLL(+a.lat, +a.lng) || !(+a.r > 0)) return;
     out.push(`<wpt lat="${bkFix(a.lat)}" lon="${bkFix(a.lng)}"><name>Anillo ${bkEsc(bkRingLabel(a.r))}</name>` +
-      `<extensions><md:kind>ring</md:kind><md:radius>${Math.round(a.r * 10) / 10}</md:radius><md:color>${bkColor(a.color, '#00ff66')}</md:color></extensions></wpt>`);
+      `<extensions><md:kind>ring</md:kind><md:radius>${Math.round(a.r * 10) / 10}</md:radius><md:color>${bkColor(a.color, '#00ff66')}</md:color>${Number.isFinite(+a.ang) ? `<md:ang>${Math.round(+a.ang)}</md:ang>` : ''}</extensions></wpt>`);
   });
   ((ex && ex.routes) || []).forEach(r => {
     const pts = (r.pts || []).filter(p => bkValidLL(+p[0], +p[1]));
@@ -196,14 +198,14 @@ function bkAddMeasure(model, { name, note, color, date, coords, poly, suffix, tr
     points: c.map(x => ({ lat: x[1], lng: x[0] }))
   });
 }
-function bkAddPoi(model, { name, note, color, lat, lng, suffix, size }) {
+function bkAddPoi(model, { name, note, color, lat, lng, suffix, size, ref }) {
   if (!bkValidLL(+lat, +lng)) { model.invalid++; return; }
-  model.pois.push({ name: String(name || 'POI importado') + (suffix || ''), note: String(note || ''), color: bkColor(color, '#f59e0b'), size: bkSize(size), lat: +lat, lng: +lng });
+  model.pois.push({ name: String(name || 'POI importado') + (suffix || ''), note: String(note || ''), color: bkColor(color, '#f59e0b'), size: bkSize(size), lat: +lat, lng: +lng, ...(bkRef(ref) !== null ? { ref: bkRef(ref) } : {}) });
 }
 
-function bkAddRing(model, { lat, lng, r, color }) {
+function bkAddRing(model, { lat, lng, r, color, ang }) {
   if (!bkValidLL(+lat, +lng) || !(+r > 0) || +r > 2e7) { model.invalid++; return; }
-  model.rings.push({ lat: +lat, lng: +lng, r: +r, color: bkColor(color, '#00ff66') });
+  model.rings.push({ lat: +lat, lng: +lng, r: +r, color: bkColor(color, '#00ff66'), ...(Number.isFinite(+ang) && ang !== null && ang !== '' ? { ang: ((Math.round(+ang) % 360) + 360) % 360 } : {}) });
 }
 function bkAddRoute(model, { coords, color, date, name, note, style }) {
   const c = (coords || []).filter(x => Array.isArray(x) && bkValidLL(+x[1], +x[0])).map(x => [+x[1], +x[0]]);   // [lat, lng]
@@ -223,9 +225,9 @@ function parseGeoJSON(text) {
     const t = f.geometry.type, g = f.geometry.coordinates, p = f.properties || {};
     const base = { name: p.name, note: typeof p.note === 'string' ? p.note : '', color: p.color, date: typeof p.date === 'string' ? p.date : null, track: p.track === true };
     const multi = (arr, fn) => (Array.isArray(arr) ? arr : []).forEach((x, i) => fn(x, ` (${i + 1})`));
-    if (t === 'Point' && p.kind === 'ring') bkAddRing(model, { lat: g[1], lng: g[0], r: p.radius, color: p.color });
+    if (t === 'Point' && p.kind === 'ring') bkAddRing(model, { lat: g[1], lng: g[0], r: p.radius, color: p.color, ang: p.ang });
     else if (t === 'LineString' && p.kind === 'route') bkAddRoute(model, { coords: g, color: p.color, date: base.date, name: p.name, note: base.note, style: p.style });
-    else if (t === 'Point') bkAddPoi(model, { name: p.name, note: p.note, color: p.color, size: p.size, lat: g[1], lng: g[0] });
+    else if (t === 'Point') bkAddPoi(model, { name: p.name, note: p.note, color: p.color, size: p.size, ref: p.ref, lat: g[1], lng: g[0] });
     else if (t === 'MultiPoint') multi(g, (c, s) => bkAddPoi(model, { name: p.name, note: p.note, color: p.color, size: p.size, lat: c && c[1], lng: c && c[0], suffix: s }));
     else if (t === 'LineString') bkAddMeasure(model, { ...base, coords: g, poly: false });
     else if (t === 'MultiLineString') multi(g, (l, s) => bkAddMeasure(model, { ...base, coords: l, poly: false, suffix: s }));
@@ -283,8 +285,8 @@ function parseKML(text) {
     points.forEach(pt => {
       const c = bkCoords(bkChildText(pt, 'coordinates'))[0];
       n++; found++;
-      if (ext.kind === 'ring') { bkAddRing(model, { lat: c && c[1], lng: c && c[0], r: ext.radius, color }); return; }
-      bkAddPoi(model, { name, note: desc, color, size: ext.size, lat: c && c[1], lng: c && c[0], suffix: sfx(n) });
+      if (ext.kind === 'ring') { bkAddRing(model, { lat: c && c[1], lng: c && c[0], r: ext.radius, color, ang: ext.ang }); return; }
+      bkAddPoi(model, { name, note: desc, color, size: ext.size, ref: ext.ref, lat: c && c[1], lng: c && c[0], suffix: sfx(n) });
     });
     lines.forEach(ln => { n++; found++; if (ext.kind === 'route') { bkAddRoute(model, { coords: bkCoords(bkChildText(ln, 'coordinates')), color, date, name, note: desc, style: ext.style }); return; } bkAddMeasure(model, { name, note: desc, color, date, coords: bkCoords(bkChildText(ln, 'coordinates')), poly: false, suffix: sfx(n), track: ext.track === '1' }); });
     polys.forEach(pg => {
@@ -309,9 +311,9 @@ function parseGPX(text) {
   const pts = (seg, tag) => bkKids(seg, tag).map(p => [attr(p, 'lon'), attr(p, 'lat')]);
   bkKids(doc, 'wpt').forEach(w => {
     const kind = (bkKids(w, 'kind')[0] || {}).textContent;
-    if (kind === 'ring') { bkAddRing(model, { lat: attr(w, 'lat'), lng: attr(w, 'lon'), r: +((bkKids(w, 'radius')[0] || {}).textContent), color: colorOf(w) }); return; }
+    if (kind === 'ring') { bkAddRing(model, { lat: attr(w, 'lat'), lng: attr(w, 'lon'), r: +((bkKids(w, 'radius')[0] || {}).textContent), color: colorOf(w), ang: (bkKids(w, 'ang')[0] || {}).textContent }); return; }
     bkAddPoi(model, {
-    name: bkChildText(w, 'name'), note: bkPlain(bkChildText(w, 'desc')), color: colorOf(w), size: (bkKids(w, 'size')[0] || {}).textContent,
+    name: bkChildText(w, 'name'), note: bkPlain(bkChildText(w, 'desc')), color: colorOf(w), size: (bkKids(w, 'size')[0] || {}).textContent, ref: (bkKids(w, 'ref')[0] || {}).textContent,
     lat: attr(w, 'lat'), lng: attr(w, 'lon')
     });
   });

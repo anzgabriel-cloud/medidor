@@ -1974,7 +1974,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.11.30-v2-118';
+const APP_VERSION = '2026.11.30-v2-119';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -4811,7 +4811,8 @@ function updateBackupInfo() {
   if (warn) el.textContent += ' ' + warn;
 }
 function checkBackupReminder() {
-  if (!saved.length && !pois.length) return;
+  const ex0 = extraData();
+  if (!saved.length && !pois.length && !ex0.rings.length && !ex0.routes.length) return;
   if (gpsWatchId !== null || Date.now() < readNum(BACKUP_SNOOZE_KEY)) return;
   const d = backupAgeDays();
   if (d !== null && d <= backupIntervalDays(isStandalone())) return;
@@ -4849,7 +4850,8 @@ function refreshBackupUI() {
   });
   const h = document.getElementById('bkHelp');
   if (h) h.textContent = BACKUP_FORMATS[f].help;
-  const empty = !saved.length && !pois.length;
+  const ex0 = extraData();
+  const empty = !saved.length && !pois.length && !ex0.rings.length && !ex0.routes.length;
   ['exportBtn', 'dataResetBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = empty; });
   updateBackupInfo();
 }
@@ -4909,7 +4911,8 @@ function applyBackupModel(model) {
     pois.push({
       id: Date.now().toString() + Math.random().toString(16).slice(2),
       name: p.name, note: p.note, color: safeColor(p.color, POI_DEFAULT_COLOR),
-      lat: p.lat, lng: p.lng, size: POI_SIZES[p.size] ? p.size : 'm', visible: true
+      lat: p.lat, lng: p.lng, size: POI_SIZES[p.size] ? p.size : 'm', visible: true,
+      ...(typeof p.ref === 'number' ? { ref: p.ref } : {})
     });
     poiCount++;
   });
@@ -4917,7 +4920,12 @@ function applyBackupModel(model) {
   const rt = model.routes && model.routes.length && window.MedidorRutas ? window.MedidorRutas.add(model.routes) : { added: 0, dupes: 0 };
   if (!count && !poiCount && !dupM && !dupes && !rr.added && !rr.dupes && !rt.added && !rt.dupes) throw new Error('Sin geometrías válidas');
   if (count) { persist(); renderSaved(); refreshLockedLayers(); }
-  if (poiCount) { persistPois(); renderPois(); }
+  if (poiCount) {
+    persistPois(); renderPois();
+    // Si el respaldo trae un hito de altura y no hay otro activo, se vuelve a calibrar con él
+    const hito = !settings.elevRefId && pois.filter(q => typeof q.ref === 'number').pop();
+    if (hito) applyHito(hito).catch(() => {});
+  }
   const omitted = [];
   if (model.holes) omitted.push(`${model.holes} polígono(s) con huecos`);
   if (model.invalid) omitted.push(`${model.invalid} geometría(s) inválida(s) o no soportada(s)`);

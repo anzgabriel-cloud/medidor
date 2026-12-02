@@ -273,8 +273,27 @@ function fmtCoord(lat, lng) {
   return settings.coords === 'dec' ? `${l[0]}, ${l[1]}` : `${l[0]}  ·  ${l[1]}`;
 }
 
+/** Escala del mapa: barra de hasta 100 px con un largo «redondo» (1, 2, 5 × 10ⁿ), en la unidad elegida en Ajustes */
+function updateMapScale() {
+  const box = document.getElementById('mapScale'), txt = document.getElementById('mapScaleTxt'), bar = document.getElementById('mapScaleBar');
+  if (!box || !txt || !bar || !map) return;
+  const MAXPX = 100, sz = map.getSize(), y = sz.y / 2;
+  const m100 = map.distance(map.containerPointToLatLng([sz.x / 2 - MAXPX / 2, y]), map.containerPointToLatLng([sz.x / 2 + MAXPX / 2, y]));
+  if (!(m100 > 0) || !isFinite(m100)) return;
+  const nice = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f >= 5 ? 5 : f >= 2 ? 2 : 1) * p; };
+  const put = (n, unit, meters) => { bar.style.width = Math.round(MAXPX * meters / m100) + 'px'; txt.textContent = `${n} ${unit}`; };
+  if (isImp()) {
+    const ft = m100 * FT;
+    if (ft >= 5280) { const mi = nice(m100 / MI); put(mi, 'mi', mi * MI); return; }
+    const n = nice(ft); put(n, 'ft', n / FT); return;
+  }
+  if (m100 >= 1000) { const km = nice(m100 / 1000); put(km, 'km', km * 1000); return; }
+  const n = nice(m100); put(n, 'm', n);
+}
+
 /** Refresca todo lo que muestra unidades o coordenadas */
 function applySettings() {
+  try { updateMapScale(); } catch (e) {}
   try { if (points.length) redraw(); else updateMetrics(0, 0); } catch (e) {}
   try { updatePoiCenterCoords(); } catch (e) {}
   try { if (!document.getElementById('poiDrawer').classList.contains('hidden')) renderPoiList(); } catch (e) {}
@@ -909,6 +928,7 @@ function init() {
     toast({ type: 'success', title: n === 1 ? 'POI guardado' : n + ' POI guardados', message: 'Podés ubicar otros o elegir otra herramienta.', duration: 2000 });
   };
   map.on('move', updatePoiCenterCoords);
+  map.on('move zoom moveend', updateMapScale); updateMapScale();
   map.on('zoom', updatePoiCenterCoords);
 document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.stopPropagation(); document.getElementById('poiDrawer').classList.add('hidden'); if (window.reopenFolder) window.reopenFolder(); };
   document.getElementById('poiDrawer').onclick = (e) => { if (e.target.id === 'poiDrawer') { document.getElementById('poiDrawer').classList.add('hidden'); } };
@@ -1988,7 +2008,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.02-v2-132';
+const APP_VERSION = '2026.12.02-v2-133';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;

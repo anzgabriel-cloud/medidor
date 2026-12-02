@@ -785,7 +785,6 @@ function init() {
   bindSearchClear('savedSearch', 'savedSearchClear', v => { savedFilter = v; }, () => renderSaved());
   const swS = document.getElementById('swScale'); if (swS) swS.onclick = () => setCompassScale(compassScale === 2 ? 1 : 2);
   const swN = document.getElementById('swNorth'); if (swN) swN.onclick = () => setCompassNorth(compassNorth === 'M' ? 'V' : 'M');
-  const capEl = document.getElementById('compassCaption'); if (capEl) capEl.onclick = () => peekOtherNorth();
   // Con la app en segundo plano se suelta el sensor de movimiento
   document.addEventListener('visibilitychange', () => {
     const el = document.getElementById('fixedCompass');
@@ -1989,7 +1988,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.02-v2-123';
+const APP_VERSION = '2026.12.02-v2-124';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2139,14 +2138,6 @@ function syncFixedCompass() {
 // rápido, el rumbo del GPS. Etiqueta: rumbo verdadero (V) · magnético (M) · punto cardinal.
 let compassNorth = 'V';   // norte al que apunta la rosa: 'V' verdadero | 'M' magnético
 try { if (localStorage.getItem('medidor_norte') === 'M') compassNorth = 'M'; } catch (e) {}
-// Un toque en la etiqueta muestra un momento también el otro rumbo (V y M a la vez)
-let capPeekUntil = 0, capPeekT = null;
-const capPeeking = () => Date.now() < capPeekUntil;
-function peekOtherNorth() {
-  capPeekUntil = Date.now() + 4000;
-  clearTimeout(capPeekT); capPeekT = setTimeout(() => { capPeekUntil = 0; compassLastTxt = ''; renderCompass(); try { updateNavLabel(); } catch (e) {} }, 4100);
-  compassLastTxt = ''; renderCompass(); try { updateNavLabel(); } catch (e) {}
-}
 function setCompassNorth(n) {
   compassNorth = n === 'M' ? 'M' : 'V';
   try { localStorage.setItem('medidor_norte', compassNorth); } catch (e) {}
@@ -4208,7 +4199,7 @@ function standingOnPoi(p) {
 /** Cuadro de navegación bajo la brújula: rumbos (V, M, cardinal), recíprocos, distancia y velocidad */
 function capGrid(v, m, third, rv, rm, onlyActive) {
   const nv = compassNorth === 'V' ? ' on' : '', nm = compassNorth === 'M' ? ' on' : '';
-  if (onlyActive && !capPeeking()) {   // solo el rumbo del interruptor V/M
+  if (onlyActive) {   // solo el rumbo del interruptor V/M
     const A = compassNorth === 'M' ? [m, rm] : [v, rv];
     return `<span class="cap-grid cap-one"><span class="cap-ar">↑</span><span class="cap-n on">${A[0]}</span><span class="cap-c">${third}</span>` +
       `<span class="cap-ar">↓</span><span class="cap-n on">${A[1]}</span><span class="cap-c"></span></span>`;

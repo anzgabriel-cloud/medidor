@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.02-v2-131"; }
+:root { --app-version: "2026.12.02-v2-132"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1065,9 +1065,21 @@ body.ui-min.med2 #mainControls[data-mode="ring"] .brk-h, body.ui-min.med2 #mainC
 body.ui-min.med2 #histRow, #mainControls[data-mode="ring"] #ringHist, #mainControls[data-mode="free"] #freeHist { flex: 0 0 auto; }
 body.ui-min.med2 #actionCol #colorRow { flex: 1 1 0; min-width: 0; margin: 0; height: 44px; justify-content: flex-end; }
 
-/* v2-131: la mira es solo el círculo con un punto negro al centro (sin la cruz), para no tapar el mapa */
+/* v2-131: un mismo círculo para medir superficies, POI y anillos: círculo punteado con un punto negro de aureola blanca al centro (sin cruz) */
+.vertex-marker.dragging::before { display: none; }
+.vertex-marker.dragging::after {
+  left: 50%; top: 50%; right: auto; bottom: auto; width: 8px; height: 8px; margin: -4px 0 0 -4px; transform: none;
+  border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #fff;
+}
+#poiCrosshair { --aim-c: #f59e0b; }                                    /* POI: ámbar */
+body:has(#mainControls[data-mode="ring"]) #poiCrosshair { --aim-c: #ea580c; }   /* anillo: anaranjado */
 #poiCrosshair .ch-h, #poiCrosshair .ch-v { display: none; }
+#poiCrosshair .ch-ring {
+  width: 64px; height: 64px; margin: -32px 0 0 -32px; box-sizing: border-box; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.10); border: 2px dashed rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 2px var(--aim-c), 0 0 14px rgba(0, 0, 0, 0.4);
+}
 #poiCrosshair .ch-ring::after {
-  content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
-  border-radius: 50%; background: #000; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .95);
+  content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
+  border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #fff;
 }

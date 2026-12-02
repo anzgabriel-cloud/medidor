@@ -1988,7 +1988,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.02-v2-127';
+const APP_VERSION = '2026.12.02-v2-128';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2228,7 +2228,9 @@ function updateCompassSettle() {
     }
   }
   const svg = document.getElementById('compassSvg');
-  if (svg) svg.classList.toggle('settling', st.on);
+  // «respira» tanto al asentarse (error alto sostenido) como cuando el sensor es dudoso (sin calibrar o teléfono en posición rara)
+  let poorNow = false; try { const hp = pickHeading(); poorNow = !!(hp && hp.poor); } catch (e) {}
+  if (svg) svg.classList.toggle('settling', st.on || poorNow);
   // Aviso (una vez cada 10 min) solo si estás navegando a un POI o grabando
   if (st.on && !st.announced && (navPoi || gpsWatchId !== null) && now - st.toasted > 600000) {
     st.announced = true; st.toasted = now;

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.02-v2-125"; }
+:root { --app-version: "2026.12.02-v2-126"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -992,7 +992,6 @@ body.ui-min #toastContainer {
 .toast { padding: 9px 12px; font-size: 12.5px; }
 .toast-title { font-size: 12.5px; }
 
-#navBox .nav-diag { display:block; margin-top:2px; font-size:10px; font-weight:600; color:rgba(255,255,255,.65); text-align:center; }
 
 .hito-box { border:1px solid rgba(245,158,11,.75); background:rgba(245,158,11,.10); border-radius:12px; padding:12px; }
 .hito-box .hito-sub { display:block; font-size:11px; font-weight:400; color:#cbd5e1; margin-top:2px; }

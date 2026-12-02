@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.02-v2-129"; }
+:root { --app-version: "2026.12.02-v2-130"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -179,10 +179,19 @@ html, body {
 }
 #poiPlaceBar.visible { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 #poiCenterCoords {
-  font-size: 12px; font-weight: 700; color: #fde68a;
-  background: rgba(15,23,42,0.9); border: 1px solid rgba(251,191,36,0.55);
-  padding: 4px 10px; border-radius: 999px; font-family: ui-monospace, monospace;
+  font-size: 12px; font-weight: 700; color: #fde68a; padding: 0 6px; white-space: nowrap; font-family: ui-monospace, monospace;
 }
+/* etiqueta de coordenadas con copiar (izquierda) y compartir (derecha) en los extremos */
+#poiCoordPill {
+  display: flex; align-items: center; gap: 2px; padding: 2px;
+  background: rgba(15,23,42,0.92); border: 1px solid rgba(251,191,36,0.55); border-radius: 999px;
+}
+#poiCoordPill button {
+  pointer-events: auto; flex: none; width: 36px; height: 32px; border: 0; border-radius: 999px; background: transparent; color: #fbbf24;
+  display: grid; place-items: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+#poiCoordPill button:active { background: rgba(217, 119, 6, .35); }
+#poiCoordPill svg { width: 18px; height: 18px; }
 
 .vertex-marker {
   width: 22px; height: 22px;
@@ -1036,7 +1045,7 @@ body.ui-min #stripBottom { gap: 2px; }
 #stripBottom .ssep { display: block; height: 1px; margin: 3px 6px; background: rgba(217, 119, 6, .55); flex: none; }
 /* los modos se ven como los demás botones de la columna: sin fondo cuando no están activos */
 #stripBottom [data-mb] { flex: none; }
-#stripBottom [data-mb][class~="bg-slate-800/70"] { background: transparent !important; border-color: transparent !important; color: #f5e6c8 !important; box-shadow: none !important; }
+#stripBottom [data-mb][class~="bg-slate-800/70"]:not([aria-pressed="true"]) { background: transparent !important; border-color: transparent !important; color: #f5e6c8 !important; box-shadow: none !important; }
 /* en Vista ningún modo aparece seleccionado */
 body:has(#mainControls.view-only) #stripBottom [data-mb] { background: transparent !important; border-color: transparent !important; color: #f5e6c8 !important; box-shadow: none !important; }
 /* el panel de acciones aprovecha el ancho que dejó la segunda columna */
@@ -1047,3 +1056,11 @@ body.ui-min #toastContainer { bottom: calc(var(--strip-bottom, 12px) + 410px); }
   .sb, body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn) { width: 38px !important; height: 38px !important; min-height: 38px !important; }
   body.ui-min #toastContainer { bottom: calc(var(--strip-bottom, 12px) + 350px); }
 }
+
+/* v2-129b: los colores van abajo a la derecha, en la misma línea que deshacer / rehacer / borrar (un renglón menos) */
+body.ui-min.med2 .brk { display: block !important; flex: 0 0 100%; height: 0; margin: -2px 0 0; padding: 0; border: 0; }
+body.ui-min.med2 #mainControls .brk.act-ring, body.ui-min.med2 #mainControls .brk.act-free { display: none !important; }
+body.ui-min.med2 #mainControls[data-mode="ring"] .brk.act-ring, body.ui-min.med2 #mainControls[data-mode="free"] .brk.act-free { display: block !important; }
+body.ui-min.med2 #mainControls[data-mode="ring"] .brk-h, body.ui-min.med2 #mainControls[data-mode="free"] .brk-h { display: none !important; }
+body.ui-min.med2 #histRow, #mainControls[data-mode="ring"] #ringHist, #mainControls[data-mode="free"] #freeHist { flex: 0 0 auto; }
+body.ui-min.med2 #actionCol #colorRow { flex: 1 1 0; min-width: 0; margin: 0; height: 44px; justify-content: flex-end; }

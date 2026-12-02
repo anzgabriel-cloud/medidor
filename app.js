@@ -1988,7 +1988,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.02-v2-129';
+const APP_VERSION = '2026.12.02-v2-130';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3858,6 +3858,20 @@ function updatePoiCenterCoords() {
   const c = poiAimLatLng();
   el.textContent = fmtCoord(c.lat, c.lng);
 }
+
+// Copiar / compartir las coordenadas de la mira (siempre en decimal, para que cualquier app las entienda)
+(function () {
+  const dec = () => { const c = poiAimLatLng(); return { lat: c.lat.toFixed(6), lng: c.lng.toFixed(6) }; };
+  const cp = document.getElementById('poiCopyBtn'), sh = document.getElementById('poiShareBtn');
+  if (cp) cp.onclick = (e) => { const d = dec(); copyToClipboard(`${d.lat}, ${d.lng}`, e.currentTarget); };
+  if (sh) sh.onclick = async (e) => {
+    const d = dec(), link = `https://www.google.com/maps?q=${d.lat},${d.lng}`;
+    const text = `Ubicación: ${d.lat}, ${d.lng}\n${link}`;   // el enlace abre el punto directo en Google Maps (WhatsApp lo muestra como vista previa)
+    if (navigator.share) {
+      try { await navigator.share({ text }); } catch (err) { /* el usuario canceló */ }
+    } else copyToClipboard(text, e.currentTarget);
+  };
+})();
 
 function setPoiAim(on) {
   document.getElementById('poiCrosshair')?.classList.toggle('visible', on);

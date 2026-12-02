@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.02-v2-128"; }
+:root { --app-version: "2026.12.02-v2-129"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -609,12 +609,6 @@ body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #mo
 body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn) svg {
   width: 24px !important; height: 24px !important; flex: none;
 }
-body.ui-min.med2 #modePoiBtn { order: 1; }
-body.ui-min.med2 #modePolyBtn { order: 2; }
-body.ui-min.med2 #modeLineBtn { order: 3; }
-body.ui-min.med2 #modeTrackBtn { order: 4; }
-body.ui-min.med2 #modeFreeBtn { order: 5; }
-body.ui-min.med2 #modeRingBtn { order: 6; }
 
 /* Acciones: íconos en filas (nueva · guardar · …), y debajo deshacer / rehacer / borrar */
 body.ui-min.med2 #actionCol {
@@ -843,14 +837,7 @@ body:has(#infoPanel:not(.hidden)) .strip, body:has(#xInfo:not(.hidden)) .strip {
 #infoActions .poi-act-profile { grid-column: 4; }
 #infoActions .poi-act-profile svg, #infoActions .poi-act-profile i { color: #fbbf24; }
 
-/* La regla de "Mediciones" toma el color del modo elegido (cada modo con su color) */
-body:has(#mainControls[data-mode="poi"]) #tpMeasure[aria-pressed="true"] { background: #f59e0b; color: #0f172a; }
-body:has(#mainControls[data-mode="polygon"]) #tpMeasure[aria-pressed="true"] { background: #059669; color: #fff; }
-body:has(#mainControls[data-mode="line"]) #tpMeasure[aria-pressed="true"] { background: #0284c7; color: #fff; }
-body:has(#mainControls[data-mode="track"]) #tpMeasure[aria-pressed="true"] { background: #f43f5e; color: #fff; }
 #modeTrackBtn.bg-rose-500 { background-color: #f43f5e !important; border-color: #fb7185 !important; }
-body:has(#mainControls[data-mode="ring"]) #tpMeasure[aria-pressed="true"] { background: #ea580c; color: #fff; }
-body:has(#mainControls[data-mode="free"]) #tpMeasure[aria-pressed="true"] { background: #7c3aed; color: #fff; }
 
 .prof-loading svg { width: 34px; height: 34px; animation: hourglassFlip 1.7s ease-in-out infinite; }
 .free-draw.free-pan, .free-draw.free-pan * { cursor: grab !important; }
@@ -1042,3 +1029,21 @@ body.ui-min #toastContainer {
 .cmp-sw[data-pos="0"] span:nth-of-type(1), .cmp-sw[data-pos="1"] span:nth-of-type(2) { color:#0f172a; }
 .cap-grid.cap-one { grid-template-columns:auto auto auto; }
 .cap-grid.cap-one .cap-n.on { font-size:15px; }
+
+/* ========== v2-129: columna única de 8 botones (lupa | 6 modos | carpeta) y menú de ajustes arriba a la izquierda ========== */
+body.ui-min #stripTop { top: max(12px, env(safe-area-inset-top, 12px)); bottom: auto; }
+body.ui-min #stripBottom { gap: 2px; }
+#stripBottom .ssep { display: block; height: 1px; margin: 3px 6px; background: rgba(217, 119, 6, .55); flex: none; }
+/* los modos se ven como los demás botones de la columna: sin fondo cuando no están activos */
+#stripBottom [data-mb] { flex: none; }
+#stripBottom [data-mb][class~="bg-slate-800/70"] { background: transparent !important; border-color: transparent !important; color: #f5e6c8 !important; box-shadow: none !important; }
+/* en Vista ningún modo aparece seleccionado */
+body:has(#mainControls.view-only) #stripBottom [data-mb] { background: transparent !important; border-color: transparent !important; color: #f5e6c8 !important; box-shadow: none !important; }
+/* el panel de acciones aprovecha el ancho que dejó la segunda columna */
+body.ui-min.med2 #bottomToolbar { left: 70px; max-width: none; }
+body.ui-min #toastContainer { bottom: calc(var(--strip-bottom, 12px) + 410px); }
+/* pantallas bajas (iPhone SE y similares): botones de 38 px para que entren las dos columnas */
+@media (max-height: 640px) {
+  .sb, body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn) { width: 38px !important; height: 38px !important; min-height: 38px !important; }
+  body.ui-min #toastContainer { bottom: calc(var(--strip-bottom, 12px) + 350px); }
+}

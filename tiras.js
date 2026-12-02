@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.02-v2-128';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.02-v2-129';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -44,13 +44,20 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.02-v2-128';   // versió
     updatePop();
   };
 
-  // --- Medir: alterna Modo vista / Modo medición (el panel de medición se abre solo en medición) ---
-  $('tpMeasure').onclick = function () {
+  // --- Modos de medición: columna única. Tocar un modo entra en medición con ese modo; tocar el modo activo vuelve a Vista (cierra el panel) ---
+  var MODE_OF = { modePoiBtn: 'poi', modePolyBtn: 'polygon', modeLineBtn: 'line', modeTrackBtn: 'track', modeFreeBtn: 'free', modeRingBtn: 'ring' };
+  function curMode() {
+    return (typeof poiMode !== 'undefined' && poiMode) ? 'poi' : (typeof trackMode !== 'undefined' && trackMode) ? 'track' : ($('mainControls') ? $('mainControls').getAttribute('data-mode') : '');
+  }
+  $('stripBottom').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-mb]') : null; if (!b) return;
+    var k = MODE_OF[b.id]; if (!k) return;
+    var medir = $('viewMedirBtn').getAttribute('aria-pressed') === 'true';
     closeAll();
-    var medirOn = $('viewMedirBtn').getAttribute('aria-pressed') === 'true';
-    click(medirOn ? 'viewVerBtn' : 'viewMedirBtn');
-    if (!medirOn) openLastTool();
-  };
+    if (!medir) { click('viewMedirBtn'); return; }                       // entra en medición y el botón elige su modo
+    var rec = typeof trackSession === 'function' && trackSession();
+    if (k === curMode() && !rec) { e.stopPropagation(); e.preventDefault(); click('viewVerBtn'); }   // modo activo: vuelve a Vista
+  }, true);
 
   // --- Herramienta seleccionada al abrir Medir: POI la primera vez, después la última que se usó ---
   var TOOL_KEY = 'medidor_herramienta';
@@ -90,21 +97,16 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.02-v2-128';   // versió
     var nv = (typeof navPoi !== 'undefined' && !!navPoi);   // navegando hacia un POI: Buscar, Medir y Listas quedan inactivos
     if (nv && !wasNav) { closeAll(); if (!busy) leaveMeasure(); }   // al empezar a navegar se cierran los paneles abiertos
     wasNav = nv;
-    lockEl('tpSearch', lb || dl || nv); lockEl('tpFolder', lb || dl || nv); lockEl('tpMeasure', nv);
+    lockEl('tpSearch', lb || dl || nv); lockEl('tpFolder', lb || dl || nv);
     Object.keys(TOOLS).forEach(function (k) {
-      var lock = busy && k !== cur;
-      if (ts && k === cur) lock = false;                   // el botón del recorrido en curso nunca se bloquea a sí mismo
-      if (k === 'poi' && ts) lock = false;                 // ubicar un POI sobre la marcha, sin cortar la grabación
-      if (k === 'track' && ts && cur === 'poi') lock = false;   // y volver al recorrido
+      var lock = nv || (busy && k !== cur);   // navegando hacia un POI: los modos quedan inactivos
+      if (ts && k === cur && !nv) lock = false;            // el botón del recorrido en curso nunca se bloquea a sí mismo
+      if (k === 'poi' && ts && !nv) lock = false;          // ubicar un POI sobre la marcha, sin cortar la grabación
+      if (k === 'track' && ts && cur === 'poi' && !nv) lock = false;   // y volver al recorrido
       lockEl(TOOLS[k], lock);
     });
   }
   setInterval(function () { if (!document.hidden) syncLocks(); }, 150); syncLocks();
-  function syncMeasure() {
-    $('tpMeasure').setAttribute('aria-pressed', $('viewMedirBtn').getAttribute('aria-pressed') === 'true' ? 'true' : 'false');
-  }
-  new MutationObserver(syncMeasure).observe($('viewMedirBtn'), { attributes: true, attributeFilter: ['aria-pressed'] });
-  syncMeasure();
 
   // --- Guardados: menú con POI y Mediciones (abren las listas de siempre) ---
   $('tpFolder').onclick = function () {

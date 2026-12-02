@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.02-v2-128';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.02-v2-129';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -509,7 +509,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.02-v2-128';   // versió
     var l = $('freeList');
     if (l && !l.classList.contains('hidden') && !e.target.closest('#freeList, #fmFree')) closeList();
   }, true);
-  ['tpSearch', 'tpFolder', 'tpMeasure'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', closeList, true); });
+  ['tpSearch', 'tpFolder', 'modePoiBtn', 'modePolyBtn', 'modeLineBtn', 'modeTrackBtn', 'modeFreeBtn', 'modeRingBtn'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', closeList, true); });
   var n0 = $('fmFreeN'); if (n0) n0.textContent = String(saved.length);
   syncUI();
 })();

@@ -1988,7 +1988,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.02-v2-124';
+const APP_VERSION = '2026.12.02-v2-125';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2103,7 +2103,9 @@ try { const v = parseInt(localStorage.getItem(COMPASS_SCALE_KEY), 10); if (v >= 
 function applyCompassScale() {
   const px = Math.min(COMPASS_SIZE * compassScale, Math.floor(window.innerWidth * 0.5));
   const svg = document.getElementById('compassSvg');
-  if (svg) { svg.setAttribute('width', px); svg.setAttribute('height', Math.round(px * 1.25)); }   // el dibujo es 64×80: flecha arriba, línea abajo
+  if (svg) { svg.setAttribute('width', px); svg.setAttribute('height', Math.round(px * 1.25)); }
+  const cap = document.getElementById('compassCaption');
+  if (cap) cap.style.borderWidth = (0.85 * px / 64).toFixed(2) + 'px';   // mismo grosor que la línea vertical: flecha, línea y etiqueta se ven como una sola pieza   // el dibujo es 64×80: flecha arriba, línea abajo
   const sw = document.getElementById('swScale');
   if (sw) { sw.dataset.pos = compassScale === 2 ? '1' : '0'; sw.setAttribute('aria-checked', compassScale === 2 ? 'true' : 'false'); }
 }
@@ -2142,6 +2144,9 @@ function setCompassNorth(n) {
   compassNorth = n === 'M' ? 'M' : 'V';
   try { localStorage.setItem('medidor_norte', compassNorth); } catch (e) {}
   syncNorthUI(); compassLastTxt = ''; renderCompass(); try { updateNavLabel(); } catch (e) {}
+  // paneles de consulta abiertos (POI, mediciones): resalta el rumbo elegido sin cerrarlos
+  document.querySelectorAll('.cap-grid:not(.cap-one) .cap-n').forEach(el => el.classList.toggle('on', el.textContent.trim().endsWith(' ' + compassNorth)));
+  try { if (inspectItem) refreshInspectOverlays(); } catch (e) {}
 }
 // Etiquetas en el mapa: 'on' | 'ghost' (translúcido) | 'off'
 let labelMode = 'on';

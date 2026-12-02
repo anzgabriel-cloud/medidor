@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.01-v2-122">
+  <meta name="app-version" content="2026.12.02-v2-123">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -229,9 +229,9 @@
   <!-- BOTTOM PANEL -->
   <div id="fixedCompass" class="hidden fixed flex flex-col items-end gap-0 pointer-events-none" style="z-index:19">
     <div class="flex items-center gap-1.5">
-    <div class="flex flex-col gap-1 pointer-events-auto" role="group" aria-label="Tamaño de la brújula">
-      <button type="button" data-compass-scale="1" class="text-[11px] font-bold w-8 h-6 rounded-md border" style="touch-action:manipulation">1×</button>
-      <button type="button" data-compass-scale="2" class="text-[11px] font-bold w-8 h-6 rounded-md border" style="touch-action:manipulation">2×</button>
+    <div class="flex flex-col gap-1.5 pointer-events-auto" role="group" aria-label="Opciones de la brújula">
+      <button type="button" id="swNorth" class="cmp-sw" data-pos="0" role="switch" aria-checked="false" aria-label="Rumbo: verdadero o magnético" style="touch-action:manipulation"><i class="cmp-sw-th"></i><span>V</span><span>M</span></button>
+      <button type="button" id="swScale" class="cmp-sw" data-pos="0" role="switch" aria-checked="false" aria-label="Tamaño de la brújula: 1× o 2×" style="touch-action:manipulation"><i class="cmp-sw-th"></i><span>1×</span><span>2×</span></button>
     </div>
     <button id="compassBtn" type="button" class="pointer-events-auto" aria-label="Brújula: tocá para activar el sensor de rumbo" style="padding:0;background:none;border:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation">
       <!-- Flecha y línea verdes fijas (hacia donde mirás); la rosa de los vientos gira debajo -->
@@ -257,7 +257,7 @@
       </svg>
     </button>
     </div>
-    <div id="compassCaption" class="text-[11px] font-extrabold px-2 py-0.5 rounded-md whitespace-nowrap pointer-events-none" style="background:rgba(2,6,23,.92);border:1px solid #00ff66;color:#00ff66;margin-top:-1px">Sin rumbo…</div>
+    <div id="compassCaption" class="text-[11px] font-extrabold px-2 py-0.5 rounded-md whitespace-nowrap pointer-events-auto" style="touch-action:manipulation;background:rgba(2,6,23,.92);border:1px solid #00ff66;color:#00ff66;margin-top:-1px">Sin rumbo…</div>
     <div id="navBox" class="hidden pointer-events-none" aria-live="off">
       <div class="nav-body"></div>
       <div class="nav-foot"><span>Navegando <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-2px"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></span></div>

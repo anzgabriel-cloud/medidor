@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.01-v2-122"; }
+:root { --app-version: "2026.12.02-v2-123"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1033,3 +1033,12 @@ body.ui-min #toastContainer {
 #dimOverlay .dim-main { font-size:26px; font-weight:700; letter-spacing:.02em; }
 #dimOverlay .dim-sub { font-size:12px; margin-top:4px; }
 #dimOverlay .dim-box.dim-warn { color:#5b2121; }
+
+/* v2-123: interruptores deslizantes de la brújula (V|M y 1×|2×) y rumbo único en la etiqueta */
+.cmp-sw { position:relative; display:grid; grid-template-columns:1fr 1fr; align-items:center; width:60px; height:30px; padding:0; border-radius:15px; border:1px solid #475569; background:rgba(15,23,42,.88); font:800 12px/1 Inter,system-ui,sans-serif; color:#fbbf24; -webkit-tap-highlight-color:transparent; }
+.cmp-sw span { position:relative; z-index:1; text-align:center; transition:color .18s; }
+.cmp-sw .cmp-sw-th { position:absolute; z-index:0; top:2px; left:2px; width:calc(50% - 2px); height:24px; border-radius:12px; background:#f59e0b; transition:transform .18s ease; }
+.cmp-sw[data-pos="1"] .cmp-sw-th { transform:translateX(100%); }
+.cmp-sw[data-pos="0"] span:nth-of-type(1), .cmp-sw[data-pos="1"] span:nth-of-type(2) { color:#0f172a; }
+.cap-grid.cap-one { grid-template-columns:auto auto auto auto; }
+.cap-grid.cap-one .cap-n.on { font-size:15px; }

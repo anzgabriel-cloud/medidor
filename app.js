@@ -783,7 +783,9 @@ function init() {
   };
   bindSearchClear('poiSearch', 'poiSearchClear', v => { poiFilter = v; }, () => renderPoiList());
   bindSearchClear('savedSearch', 'savedSearchClear', v => { savedFilter = v; }, () => renderSaved());
-  document.querySelectorAll('#fixedCompass [data-compass-scale]').forEach(b => b.onclick = () => setCompassScale(+b.dataset.compassScale));
+  const swS = document.getElementById('swScale'); if (swS) swS.onclick = () => setCompassScale(compassScale === 2 ? 1 : 2);
+  const swN = document.getElementById('swNorth'); if (swN) swN.onclick = () => setCompassNorth(compassNorth === 'M' ? 'V' : 'M');
+  const capEl = document.getElementById('compassCaption'); if (capEl) capEl.onclick = () => peekOtherNorth();
   // Con la app en segundo plano se suelta el sensor de movimiento
   document.addEventListener('visibilitychange', () => {
     const el = document.getElementById('fixedCompass');
@@ -1987,7 +1989,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.01-v2-122';
+const APP_VERSION = '2026.12.02-v2-123';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2103,11 +2105,8 @@ function applyCompassScale() {
   const px = Math.min(COMPASS_SIZE * compassScale, Math.floor(window.innerWidth * 0.5));
   const svg = document.getElementById('compassSvg');
   if (svg) { svg.setAttribute('width', px); svg.setAttribute('height', Math.round(px * 1.25)); }   // el dibujo es 64×80: flecha arriba, línea abajo
-  document.querySelectorAll('#fixedCompass [data-compass-scale]').forEach(b => {
-    const on = +b.dataset.compassScale === compassScale;
-    b.className = 'text-[11px] font-bold w-8 h-6 rounded-md border ' + (on ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-slate-900/85 text-amber-300 border-slate-600');
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
+  const sw = document.getElementById('swScale');
+  if (sw) { sw.dataset.pos = compassScale === 2 ? '1' : '0'; sw.setAttribute('aria-checked', compassScale === 2 ? 'true' : 'false'); }
 }
 function setCompassScale(n) {
   compassScale = n === 2 ? 2 : 1;
@@ -2140,10 +2139,18 @@ function syncFixedCompass() {
 // rápido, el rumbo del GPS. Etiqueta: rumbo verdadero (V) · magnético (M) · punto cardinal.
 let compassNorth = 'V';   // norte al que apunta la rosa: 'V' verdadero | 'M' magnético
 try { if (localStorage.getItem('medidor_norte') === 'M') compassNorth = 'M'; } catch (e) {}
+// Un toque en la etiqueta muestra un momento también el otro rumbo (V y M a la vez)
+let capPeekUntil = 0, capPeekT = null;
+const capPeeking = () => Date.now() < capPeekUntil;
+function peekOtherNorth() {
+  capPeekUntil = Date.now() + 4000;
+  clearTimeout(capPeekT); capPeekT = setTimeout(() => { capPeekUntil = 0; compassLastTxt = ''; renderCompass(); try { updateNavLabel(); } catch (e) {} }, 4100);
+  compassLastTxt = ''; renderCompass(); try { updateNavLabel(); } catch (e) {}
+}
 function setCompassNorth(n) {
   compassNorth = n === 'M' ? 'M' : 'V';
   try { localStorage.setItem('medidor_norte', compassNorth); } catch (e) {}
-  syncNorthUI(); compassLastTxt = ''; renderCompass();
+  syncNorthUI(); compassLastTxt = ''; renderCompass(); try { updateNavLabel(); } catch (e) {}
 }
 // Etiquetas en el mapa: 'on' | 'ghost' (translúcido) | 'off'
 let labelMode = 'on';
@@ -2159,6 +2166,8 @@ function syncLabelUI() {
   document.querySelectorAll('.lbl-pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.lbl === labelMode ? 'true' : 'false'));
 }
 function syncNorthUI() {
+  const swN = document.getElementById('swNorth');
+  if (swN) { swN.dataset.pos = compassNorth === 'M' ? '1' : '0'; swN.setAttribute('aria-checked', compassNorth === 'M' ? 'true' : 'false'); }
   document.querySelectorAll('.north-pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.north === compassNorth ? 'true' : 'false'));
 }
 let compassSensor = { h: null, t: 0, acc: null };     // rumbo verdadero según el sensor
@@ -2257,7 +2266,7 @@ function renderCompass() {
     compassShown = wrap360(compassShown + shortDiff(compassShown, target) * 0.3);   // suaviza el temblor
     rose.setAttribute('transform', `rotate(${(-compassShown).toFixed(1)} 32 32)`);
     const rv = wrap360(p.h + 180), rm = wrap360(mag + 180);   // rumbo recíproco (opuesto)
-    txt = capGrid(`${brg0(p.h)}° V`, `${brg0(mag)}° M`, bearingCardinal(p.h) + (p.src === 'GPS' ? ' GPS' : ''), `${brg0(rv)}° V`, `${brg0(rm)}° M`);
+    txt = capGrid(`${brg0(p.h)}° V`, `${brg0(mag)}° M`, bearingCardinal(p.h) + (p.src === 'GPS' ? ' GPS' : ''), `${brg0(rv)}° V`, `${brg0(rm)}° M`, true);
   } else txt = compassNeedsTap() ? 'Tocá la brújula' : 'Sin rumbo…';
   if (txt !== compassLastTxt) { cap.innerHTML = txt; compassLastTxt = txt; }
   try { updateCompassSettle(); } catch (e) {}
@@ -4197,8 +4206,13 @@ function standingOnPoi(p) {
   return !!ll && ll.distanceTo(L.latLng(p.lat, p.lng)) < NAV_ARRIVE_M;
 }
 /** Cuadro de navegación bajo la brújula: rumbos (V, M, cardinal), recíprocos, distancia y velocidad */
-function capGrid(v, m, third, rv, rm) {
+function capGrid(v, m, third, rv, rm, onlyActive) {
   const nv = compassNorth === 'V' ? ' on' : '', nm = compassNorth === 'M' ? ' on' : '';
+  if (onlyActive && !capPeeking()) {   // solo el rumbo del interruptor V/M
+    const A = compassNorth === 'M' ? [m, rm] : [v, rv];
+    return `<span class="cap-grid cap-one"><span class="cap-ar">↑</span><span class="cap-n on">${A[0]}</span><span class="cap-c">${third}</span>` +
+      `<span class="cap-ar">↓</span><span class="cap-n on">${A[1]}</span><span class="cap-c"></span></span>`;
+  }
   // dos flechas contrapuestas: ↑ rumbo, ↓ rumbo recíproco
   return `<span class="cap-grid"><span class="cap-ar">↑</span><span class="cap-n${nv}">${v}</span><span class="cap-n${nm}">${m}</span><span class="cap-c">${third}</span>` +
     `<span class="cap-ar">↓</span><span class="cap-n${nv}">${rv}</span><span class="cap-n${nm}">${rm}</span><span class="cap-c"></span></span>`;
@@ -4248,7 +4262,7 @@ function updateNavLabel() {
   const brg = trueBearing(from, to);
   const mag = magneticBearing(brg, magneticDeclination(from.lat, from.lng));
   const html = capGrid(`${brg0(brg)}° V`, `${brg0(mag)}° M`, bearingCardinal(brg),
-    `${brg0(wrap360(brg + 180))}° V`, `${brg0(wrap360(mag + 180))}° M`) +
+    `${brg0(wrap360(brg + 180))}° V`, `${brg0(wrap360(mag + 180))}° M`, true) +
     `<span class="nav-dist">${escapeHtml(fmtLenShort(from.distanceTo(to)))}<em>${escapeHtml(fmtSpeed(navSpeed()))}</em></span>` +
     `<span class="nav-diag">${escapeHtml(navDiag())}</span>`;
   const body = box.querySelector('.nav-body');

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.02-v2-126"; }
+:root { --app-version: "2026.12.02-v2-127"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1023,8 +1023,9 @@ body.ui-min #toastContainer {
 .gps-st-row span:last-child { text-align:right; font-weight:600; }
 
 /* Brújula asentándose: aro ámbar punteado que pulsa */
-#compassSvg.settling #fixedCompassRing { stroke:#f59e0b; stroke-width:2.5; stroke-dasharray:5 3; animation:cmpSettle 1.4s ease-in-out infinite; }
-@keyframes cmpSettle { 0%,100% { stroke-opacity:1; } 50% { stroke-opacity:.35; } }
+/* brújula asentándose: toda la brújula «respira» entre normal y apagada/traslúcida */
+#compassSvg.settling { animation:cmpSettle 2s ease-in-out infinite; }
+@keyframes cmpSettle { 0%,100% { opacity:1; } 50% { opacity:.4; } }
 
 /* Pantalla negra de ahorro de batería (grabando) */
 #dimOverlay { position:fixed; inset:0; z-index:100000; background:#000; touch-action:none; -webkit-user-select:none; user-select:none; }

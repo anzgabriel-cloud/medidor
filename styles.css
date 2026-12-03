@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.03-v2-134"; }
+:root { --app-version: "2026.12.03-v2-135"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1132,3 +1132,11 @@ body.plano-on #bottomToolbar { display: none !important; }
 .pl-pin.pl-c span::before { content: ""; width: 12px; height: 12px; background: #f9a8d4; clip-path: polygon(50% 0, 62% 22%, 100% 50%, 62% 78%, 50% 100%, 38% 78%, 0 50%, 38% 22%); }
 .pl-aim { --theme-color: #ec4899; }
 @media (max-height: 640px) { .pl-btn, .pl-seg button { height: 36px; } .pl-main { height: 42px; } .pl-hint { display: none; } }
+
+/* ===== v2-135: clavo de anclaje del plano ===== */
+.pl-hide { display: none !important; }
+.pl-nailbtn { flex: 0 0 auto; width: 104px; padding: 0 6px; font-size: 13px; }
+.pl-nailbtn[aria-pressed="true"] { background: #facc15; color: #422006; border-color: #fde047; }
+.pl-pin.pl-n span { width: 32px; height: 32px; background: #facc15; border-color: #fff; }
+.pl-pin.pl-n span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #422006; }
+.pl-pin.pl-n.pl-locked span { background: #22c55e; }

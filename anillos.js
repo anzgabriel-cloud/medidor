@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.02-v2-133';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.03-v2-134';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -216,7 +216,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.02-v2-133';   // versi
 
   $('modeRingBtn').onclick = function () { if (ringMode) return; enter(); };
   // Cualquier otra herramienta o volver a Ver cierra el modo anillo (el borrador se descarta)
-  ['modePolyBtn', 'modeLineBtn', 'modeTrackBtn', 'modePoiBtn', 'modeFreeBtn', 'viewVerBtn'].forEach(function (id) {
+  ['modePolyBtn', 'modeLineBtn', 'modeTrackBtn', 'modePoiBtn', 'modeFreeBtn', 'modePlanoBtn', 'viewVerBtn'].forEach(function (id) {
     var b = $(id); if (b) b.addEventListener('click', exit, true);
   });
   var mc = $('mainControls');
@@ -362,7 +362,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.02-v2-133';   // versi
     if (l && !l.classList.contains('hidden') && !e.target.closest('#ringList, #fmRing')) closeList();
   }, true);
   // Abrir buscar / carpeta / medir cierra la lista
-  ['tpSearch', 'tpFolder', 'modePoiBtn', 'modePolyBtn', 'modeLineBtn', 'modeTrackBtn', 'modeFreeBtn', 'modeRingBtn'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', closeList, true); });
+  ['tpSearch', 'tpFolder', 'modePoiBtn', 'modePolyBtn', 'modeLineBtn', 'modeTrackBtn', 'modeFreeBtn', 'modeRingBtn', 'modePlanoBtn'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', closeList, true); });
   var n0 = $('fmRingN'); if (n0) n0.textContent = String(rings.length);
   syncButtons();
 })();

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.02-v2-133"; }
+:root { --app-version: "2026.12.03-v2-134"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -611,11 +611,11 @@ body.ui-min.med2 #modeCol {
   background: rgba(15, 23, 42, .85); border: 1.5px solid #d97706; border-radius: 14px;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
-body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn) {
+body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn) {
   width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important;
   gap: 0 !important; justify-content: center; font-size: 0 !important; border-radius: 10px !important;
 }
-body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn) svg {
+body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn) svg {
   width: 24px !important; height: 24px !important; flex: none;
 }
 
@@ -665,10 +665,10 @@ body.ui-min #toastContainer {
 #ringRow button { flex: none; width: 44px; height: 40px; border-radius: 9px; border: 1px solid #fb923c; background: transparent; color: #fdba74; font-size: 14px; font-weight: 700; display: grid; place-items: center; }
 .ring-label span { position: absolute; transform: translate(-50%, -135%); white-space: nowrap; font: 600 11px/1 system-ui, sans-serif; color: #fff; background: rgba(15,23,42,.55); border: 1.5px solid #fff; border-radius: 7px; padding: 2px 6px; text-shadow: 0 0 2px rgba(0,0,0,.7); }
 .ring-center span { transform: translate(-50%, 85%); }
-#ringList, #freeList { position: fixed; box-sizing: border-box; left: 66px; bottom: var(--strip-bottom, 12px); z-index: 26;
+#ringList, #freeList, #planoList { position: fixed; box-sizing: border-box; left: 66px; bottom: var(--strip-bottom, 12px); z-index: 26;
   width: min(440px, calc(100vw - 76px)); max-height: 62vh; padding: 10px 12px; display: flex; flex-direction: column;
   background: rgba(15,23,42,.96); border: 1.5px solid #d97706; border-radius: 14px; color: #f1f5f9; box-shadow: 0 8px 28px rgba(0, 0, 0, .55); }
-#ringList.hidden, #freeList.hidden { display: none; }
+#ringList.hidden, #freeList.hidden, #planoList.hidden { display: none; }
 #ringList .ring-head , #freeList .ring-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #d9c8a4; letter-spacing: .04em; margin-bottom: 4px; }
 #ringList .ring-head button, #ringList .ring-ic , #freeList .ring-head button, #freeList .ring-ic { width: 40px; height: 40px; border: 0; background: transparent; color: #fbbf24; font-size: 16px; }
 #ringList .ring-row , #freeList .ring-row { display: flex; align-items: center; gap: 6px; min-height: 48px; border-top: 1px solid #3a3224; }
@@ -1053,7 +1053,7 @@ body.ui-min.med2 #bottomToolbar { left: 70px; max-width: none; }
 body.ui-min #toastContainer { bottom: calc(var(--strip-bottom, 12px) + 410px); }
 /* pantallas bajas (iPhone SE y similares): botones de 38 px para que entren las dos columnas */
 @media (max-height: 640px) {
-  .sb, body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn) { width: 38px !important; height: 38px !important; min-height: 38px !important; }
+  .sb, body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn) { width: 38px !important; height: 38px !important; min-height: 38px !important; }
   body.ui-min #toastContainer { bottom: calc(var(--strip-bottom, 12px) + 350px); }
 }
 
@@ -1092,3 +1092,43 @@ body:has(#mainControls[data-mode="ring"]) #poiCrosshair { --aim-c: #ea580c; }   
   font: 700 11px/1 ui-monospace, Menlo, monospace; color: #fde68a;
 }
 #mapScaleBar { display: block; height: 5px; width: 60px; border: 2px solid #fbbf24; border-top: 0; box-sizing: border-box; }
+
+/* ===== v2-134: plano georreferenciado ===== */
+#modePlanoBtn[aria-pressed="true"] { background: #db2777 !important; color: #fff !important; border-color: transparent !important; opacity: 1 !important; }
+body.plano-on #bottomToolbar { display: none !important; }
+.pl-off { display: none !important; }
+.pl-box { position: fixed; z-index: 21; left: 69px; right: 12px; bottom: var(--strip-bottom, 12px); box-sizing: border-box; padding: 8px 10px 10px;
+  background: rgba(15, 23, 42, .9); border: 1.5px solid #db2777; border-radius: 14px; color: #f1f5f9; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  display: flex; flex-direction: column; gap: 6px; max-width: 460px; }
+#planoBar { z-index: 22; }
+.pl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: #f9a8d4; }
+.pl-head b { flex: none; letter-spacing: .04em; text-transform: uppercase; font-size: 11px; }
+.pl-head span, .pl-head b#planoBarName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e2e8f0; text-transform: none; letter-spacing: 0; font-size: 13px; }
+.pl-x { width: 32px; height: 28px; border: 0; background: transparent; color: #f9a8d4; font-size: 22px; line-height: 1; }
+.pl-step { display: flex; flex-direction: column; gap: 6px; }
+.pl-row { display: flex; align-items: center; gap: 8px; }
+.pl-row label { flex: none; font-size: 12px; color: #fbcfe8; }
+.pl-row b { flex: none; width: 42px; text-align: right; font: 700 13px ui-monospace, Menlo, monospace; color: #f9a8d4; }
+.pl-row input[type="text"] { flex: 1 1 0; min-width: 0; height: 40px; border-radius: 9px; border: 1px solid #9d4a73; background: #14101a; color: #fff; padding: 0 10px; font-size: 16px; }
+.pl-row input[type="range"] { flex: 1 1 0; min-width: 0; height: 36px; accent-color: #ec4899; touch-action: pan-y; margin: 0; }
+.pl-hint { margin: 0; font-size: 11px; line-height: 1.3; color: #cbb5c4; }
+.pl-btn { flex: 1 1 0; min-width: 0; height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid #ec4899; background: rgba(236, 72, 153, .14); color: #fbcfe8; font-size: 14px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.pl-btn:disabled { opacity: .4; }
+.pl-main { height: 48px; background: #db2777; color: #fff; border-color: #f472b6; font-size: 15px; }
+.pl-save { background: #db2777; color: #fff; border-color: #f472b6; }
+.pl-del { background: rgba(239, 68, 68, .15); color: #fca5a5; border-color: rgba(239, 68, 68, .4); }
+#planoCompare { flex: none; width: 104px; touch-action: none; }
+#planoCompare[aria-pressed="true"] { background: #fff; color: #831843; }
+.pl-seg { flex: 1 1 0; min-width: 0; display: flex; border: 1px solid #ec4899; border-radius: 10px; overflow: hidden; }
+.pl-seg button { flex: 1 1 0; min-width: 0; height: 40px; border: 0; background: transparent; color: #fbcfe8; font-size: 13px; font-weight: 700; padding: 0 4px; }
+.pl-seg button[aria-pressed="true"] { background: #db2777; color: #fff; }
+.pl-th { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid #475569; background: #0b1120; flex: none; }
+.pl-img { position: absolute; left: 0; top: 0; max-width: none !important; max-height: none !important; transform-origin: 0 0; pointer-events: none; -webkit-user-select: none; user-select: none; }
+/* chinches: círculo grande de toque con el punto visible adentro */
+.pl-pin { background: none !important; border: 0 !important; touch-action: none; display: grid; place-items: center; }
+.pl-pin span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #ec4899; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.7); color: #fff; font: 800 12px/1 system-ui, sans-serif; }
+.pl-pin.pl-c span { width: 30px; height: 30px; background: rgba(15,23,42,.85); border-color: #f9a8d4; }
+.pl-pin.pl-c span::before { content: ""; width: 12px; height: 12px; background: #f9a8d4; clip-path: polygon(50% 0, 62% 22%, 100% 50%, 62% 78%, 50% 100%, 38% 78%, 0 50%, 38% 22%); }
+.pl-aim { --theme-color: #ec4899; }
+@media (max-height: 640px) { .pl-btn, .pl-seg button { height: 36px; } .pl-main { height: 42px; } .pl-hint { display: none; } }

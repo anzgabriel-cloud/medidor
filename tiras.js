@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.02-v2-133';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.03-v2-134';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -45,7 +45,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.02-v2-133';   // versió
   };
 
   // --- Modos de medición: columna única. Tocar un modo entra en medición con ese modo; tocar el modo activo vuelve a Vista (cierra el panel) ---
-  var MODE_OF = { modePoiBtn: 'poi', modePolyBtn: 'polygon', modeLineBtn: 'line', modeTrackBtn: 'track', modeFreeBtn: 'free', modeRingBtn: 'ring' };
+  var MODE_OF = { modePoiBtn: 'poi', modePolyBtn: 'polygon', modeLineBtn: 'line', modeTrackBtn: 'track', modeFreeBtn: 'free', modeRingBtn: 'ring', modePlanoBtn: 'plano' };
   function curMode() {
     return (typeof poiMode !== 'undefined' && poiMode) ? 'poi' : (typeof trackMode !== 'undefined' && trackMode) ? 'track' : ($('mainControls') ? $('mainControls').getAttribute('data-mode') : '');
   }
@@ -61,8 +61,9 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.02-v2-133';   // versió
 
   // --- Herramienta seleccionada al abrir Medir: POI la primera vez, después la última que se usó ---
   var TOOL_KEY = 'medidor_herramienta';
-  var TOOLS = { poi: 'modePoiBtn', polygon: 'modePolyBtn', line: 'modeLineBtn', track: 'modeTrackBtn', free: 'modeFreeBtn', ring: 'modeRingBtn' };
+  var TOOLS = { poi: 'modePoiBtn', polygon: 'modePolyBtn', line: 'modeLineBtn', track: 'modeTrackBtn', free: 'modeFreeBtn', ring: 'modeRingBtn', plano: 'modePlanoBtn' };
   Object.keys(TOOLS).forEach(function (k) {
+    if (k === 'plano') return;   // el plano no se recuerda como última herramienta: Medir no abre pidiendo una imagen
     var b = $(TOOLS[k]);
     if (b) b.addEventListener('click', function () { try { localStorage.setItem(TOOL_KEY, k); } catch (e) {} });
   });
@@ -90,7 +91,8 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.02-v2-133';   // versió
     var fr = !!(window.MedidorRutas && window.MedidorRutas.busy && window.MedidorRutas.busy());
     var rg = !!(window.MedidorAnillos && window.MedidorAnillos.busy && window.MedidorAnillos.busy());
     var pb = (typeof poiMode !== 'undefined' && poiMode && typeof poiSession !== 'undefined' && poiSession.length > 0);   // POI ubicados sin pulsar Guardar
-    var busy = lb || dl || ts || fr || rg || pb;
+    var pl = !!(window.MedidorPlanos && window.MedidorPlanos.busy && window.MedidorPlanos.busy());
+    var busy = lb || dl || ts || fr || rg || pb || pl;
     function press(id, on) { var e = $(id); if (e) e.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     press('newBtn', medir && (cur === 'track' ? ts : dl));
     press('ringNewBtn', rg);

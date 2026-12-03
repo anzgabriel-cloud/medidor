@@ -1148,7 +1148,7 @@ function checkAppVersion() {
     if (css !== APP_VERSION) bad.push('styles.css');
     if (typeof BACKUP_VERSION === 'undefined' || BACKUP_VERSION !== APP_VERSION) bad.push('backup.js');
     if (typeof wmmDeclination !== 'function') bad.push('wmm.js');
-    ['tiras', 'rutas', 'anillos', 'tarjetas'].forEach(n => { if (!window.MV || window.MV[n] !== APP_VERSION) bad.push(n + '.js'); });
+    ['tiras', 'rutas', 'anillos', 'tarjetas', 'planos'].forEach(n => { if (!window.MV || window.MV[n] !== APP_VERSION) bad.push(n + '.js'); });
     if (bad.length) {
       toast({ type: 'warning', title: 'Actualización incompleta', message: `Falta actualizar ${bad.join(' y ')} (la app es ${APP_VERSION}). Subí todos los archivos de la app juntos y recargá.`, duration: 15000 });
     }
@@ -2008,7 +2008,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.02-v2-133';
+const APP_VERSION = '2026.12.03-v2-134';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2741,12 +2741,16 @@ function showPoiInfo(p) {
      <div class="mt-1.5 pt-1.5 border-t border-slate-800">
         <div class="flex items-center justify-between">
           <div class="text-[10px] text-slate-400 uppercase">Coordenadas</div>
-          <button id="infoCopyPoiCoords" type="button" class="flex items-center justify-center w-7 h-6 -mt-1 -mr-1 rounded-md border border-slate-600 bg-slate-800 text-sky-300 active:bg-slate-700" aria-label="Copiar coordenadas" title="Copiar coordenadas"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+          <div class="flex items-center gap-1.5 -mt-1 -mr-1">
+            <button id="infoCopyPoiCoords" type="button" class="flex items-center justify-center w-7 h-6 rounded-md border border-slate-600 bg-slate-800 text-sky-300 active:bg-slate-700" aria-label="Copiar coordenadas" title="Copiar coordenadas"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+            <button id="infoSharePoiCoords" type="button" class="flex items-center justify-center w-7 h-6 rounded-md border border-slate-600 bg-slate-800 text-sky-300 active:bg-slate-700" aria-label="Compartir ubicación" title="Compartir ubicación"><i data-lucide="share-2" class="w-3.5 h-3.5"></i></button>
+          </div>
         </div>
         <div class="flex flex-wrap" style="column-gap:1rem">${fmtCoordLines(p.lat, p.lng).map(t => `<div class="text-[11px] leading-snug font-mono text-slate-200">${escapeHtml(t)}</div>`).join('')}</div>
      </div>
     </div>`;
   document.getElementById('infoCopyPoiCoords').onclick = (e) => copyToClipboard(`${(+p.lat).toFixed(6)}, ${(+p.lng).toFixed(6)}`, e.currentTarget);   // decimal: lo entiende cualquier mapa
+  document.getElementById('infoSharePoiCoords').onclick = (e) => shareLatLng(p.lat, p.lng, e.currentTarget);
   loadInfoElevForPoi(p);
   document.getElementById('infoToggles')?.classList.add('hidden');
   const main = document.getElementById('mainControls');
@@ -2917,19 +2921,20 @@ function syncKindEyes() {
 }
 // Avisos de "hay algo oculto": punto ámbar en la carpeta (tipo oculto con el ojo general, o mediciones ocultas una por una),
 // punto junto al nombre del tipo en el menú, y un aviso dentro de cada lista cuando su tipo está oculto en el mapa
-const KIND_LABEL = { poi: 'Los POI', polygon: 'Las superficies', line: 'Las distancias', track: 'Los recorridos', free: 'Las rutas', ring: 'Los anillos' };
+const KIND_LABEL = { poi: 'Los POI', polygon: 'Las superficies', line: 'Las distancias', track: 'Los recorridos', free: 'Las rutas', ring: 'Los anillos', plano: 'Los planos' };
 function itemsHiddenByKind() {
-  const n = { poi: pois.filter(p => p.visible === false).length, polygon: 0, line: 0, track: 0, free: 0, ring: 0 };
+  const n = { poi: pois.filter(p => p.visible === false).length, polygon: 0, line: 0, track: 0, free: 0, ring: 0, plano: 0 };
   saved.forEach(s => { if (s.visible === false) n[savedKindOf(s)]++; });
   try { n.free = window.MedidorRutas && MedidorRutas.hiddenN ? MedidorRutas.hiddenN() : 0; } catch (e) {}
   try { n.ring = window.MedidorAnillos && MedidorAnillos.hiddenN ? MedidorAnillos.hiddenN() : 0; } catch (e) {}
+  try { n.plano = window.MedidorPlanos && MedidorPlanos.hiddenN ? MedidorPlanos.hiddenN() : 0; } catch (e) {}
   return n;
 }
 function syncHiddenWarnings() {
   if (document.hidden) return;
   const n = itemsHiddenByKind();
   let any = hiddenKinds.size > 0;
-  const rows = { poi: 'fmPoi', polygon: 'fmPolygon', line: 'fmLine', track: 'fmTrack', free: 'fmFree', ring: 'fmRing' };
+  const rows = { poi: 'fmPoi', polygon: 'fmPolygon', line: 'fmLine', track: 'fmTrack', free: 'fmFree', ring: 'fmRing', plano: 'fmPlano' };
   Object.keys(rows).forEach(k => {
     const b = document.getElementById(rows[k]); if (!b) return;
     b.classList.toggle('has-item-hidden', n[k] > 0 && !hiddenKinds.has(k));
@@ -2938,7 +2943,7 @@ function syncHiddenWarnings() {
   });
   const f = document.getElementById('tpFolder'); if (f) f.classList.toggle('has-hidden', any);
   // aviso dentro de cada lista
-  const panels = [['poiDrawerPanel', 'poi', 1], ['savedDrawerPanel', savedKind, 1], ['ringList', 'ring', 0], ['freeList', 'free', 0]];
+  const panels = [['poiDrawerPanel', 'poi', 1], ['savedDrawerPanel', savedKind, 1], ['ringList', 'ring', 0], ['freeList', 'free', 0], ['planoList', 'plano', 0]];
   panels.forEach(([id, k, inner]) => {
     const el = document.getElementById(id); if (!el) return;
     let bn = el.querySelector(':scope > .kind-banner');
@@ -2962,6 +2967,7 @@ function setKindHidden(k, hide) {
   if (k === 'poi') renderPois();
   else if (k === 'free') { if (window.MedidorRutas && MedidorRutas.refresh) MedidorRutas.refresh(); }
   else if (k === 'ring') { if (window.MedidorAnillos && MedidorAnillos.refresh) MedidorAnillos.refresh(); }
+  else if (k === 'plano') { if (window.MedidorPlanos && MedidorPlanos.refresh) MedidorPlanos.refresh(); }
   else refreshLockedLayers();
 }
 function refreshLockedLayers() {
@@ -3879,18 +3885,21 @@ function updatePoiCenterCoords() {
   el.textContent = fmtCoord(c.lat, c.lng);
 }
 
+// Compartir una ubicación (decimal + enlace de Google Maps; WhatsApp lo muestra como vista previa)
+async function shareLatLng(lat, lng, anchor) {
+  const la = (+lat).toFixed(6), lo = (+lng).toFixed(6);
+  const text = `Ubicación: ${la}, ${lo}\nhttps://www.google.com/maps?q=${la},${lo}`;
+  if (navigator.share) {
+    try { await navigator.share({ text }); } catch (err) { /* el usuario canceló */ }
+  } else copyToClipboard(text, anchor);
+}
+
 // Copiar / compartir las coordenadas de la mira (siempre en decimal, para que cualquier app las entienda)
 (function () {
   const dec = () => { const c = poiAimLatLng(); return { lat: c.lat.toFixed(6), lng: c.lng.toFixed(6) }; };
   const cp = document.getElementById('poiCopyBtn'), sh = document.getElementById('poiShareBtn');
   if (cp) cp.onclick = (e) => { const d = dec(); copyToClipboard(`${d.lat}, ${d.lng}`, e.currentTarget); };
-  if (sh) sh.onclick = async (e) => {
-    const d = dec(), link = `https://www.google.com/maps?q=${d.lat},${d.lng}`;
-    const text = `Ubicación: ${d.lat}, ${d.lng}\n${link}`;   // el enlace abre el punto directo en Google Maps (WhatsApp lo muestra como vista previa)
-    if (navigator.share) {
-      try { await navigator.share({ text }); } catch (err) { /* el usuario canceló */ }
-    } else copyToClipboard(text, e.currentTarget);
-  };
+  if (sh) sh.onclick = (e) => { const c = poiAimLatLng(); shareLatLng(c.lat, c.lng, e.currentTarget); };
 })();
 
 function setPoiAim(on) {

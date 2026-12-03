@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.02-v2-133">
+  <meta name="app-version" content="2026.12.03-v2-134">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -181,6 +181,9 @@
     <button data-mb="1" id="modeRingBtn" type="button" class="w-full flex items-center gap-2 py-2 px-2 rounded-lg text-xs font-bold text-slate-300 bg-slate-800/70 border border-slate-600/50 min-h-[36px]" aria-label="Crear anillo con radio" title="Crear anillo con radio" aria-pressed="false">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.3"/><path d="M13 12h7"/></svg> Crear anillo
             </button>
+    <button data-mb="1" id="modePlanoBtn" type="button" class="w-full flex items-center gap-2 py-2 px-2 rounded-lg text-xs font-bold text-slate-300 bg-slate-800/70 border border-slate-600/50 min-h-[36px]" aria-label="Plano georreferenciado" title="Plano georreferenciado" aria-pressed="false">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6.5L19 5l3 12.5L3 19z"/><circle cx="6" cy="6.5" r="1.6" fill="currentColor"/><circle cx="19" cy="5" r="1.6" fill="currentColor"/><circle cx="22" cy="17.5" r="1.6" fill="currentColor"/><circle cx="3" cy="19" r="1.6" fill="currentColor"/></svg> Plano
+            </button>
     <span class="ssep" aria-hidden="true"></span>
     <button type="button" id="tpFolder" class="sb" aria-label="Guardados" aria-expanded="false"><i data-lucide="folder"></i></button>
   </nav>
@@ -191,6 +194,7 @@
     <button type="button" id="fmTrack" role="menuitem"><i data-lucide="route"></i><span>Recorridos</span><b id="fmTrackN">0</b><span class="fm-eye" role="button" tabindex="0" data-kind="track" aria-label="Mostrar u ocultar en el mapa"><svg class="e-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg></span></button>
     <button type="button" id="fmFree" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="19.5" r="2.5"/><path d="M8 19.5h8a3.5 3.5 0 0 0 0-7h-4"/><path d="M10 12.8l.9-3 8.3-8.3a1.9 1.9 0 0 1 2.7 2.7L13.7 12.5z" transform="translate(-.2 1.6)"/><path d="M17.3 5.4l2.8 2.8"/></svg><span>Rutas</span><b id="fmFreeN">0</b><span class="fm-eye" role="button" tabindex="0" data-kind="free" aria-label="Mostrar u ocultar en el mapa"><svg class="e-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg></span></button>
     <button type="button" id="fmRing" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.3"/><path d="M13 12h7"/></svg><span>Anillos</span><b id="fmRingN">0</b><span class="fm-eye" role="button" tabindex="0" data-kind="ring" aria-label="Mostrar u ocultar en el mapa"><svg class="e-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg></span></button>
+    <button type="button" id="fmPlano" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6.5L19 5l3 12.5L3 19z"/><circle cx="6" cy="6.5" r="1.6" fill="currentColor"/><circle cx="19" cy="5" r="1.6" fill="currentColor"/><circle cx="22" cy="17.5" r="1.6" fill="currentColor"/><circle cx="3" cy="19" r="1.6" fill="currentColor"/></svg><span>Planos</span><b id="fmPlanoN">0</b><span class="fm-eye" role="button" tabindex="0" data-kind="plano" aria-label="Mostrar u ocultar en el mapa"><svg class="e-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg></span></button>
   </div>
 
   <div id="ringList" class="hidden" role="dialog" aria-label="Anillos guardados">
@@ -211,6 +215,26 @@
         class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
     </div>
     <div id="ringItems" class="flex-1 overflow-y-auto mt-3 space-y-2"></div>
+  </div>
+
+  <div id="planoList" class="hidden" role="dialog" aria-label="Planos guardados">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+      <div class="flex items-center gap-2">
+        <span class="w-5 h-5" style="color:#ec4899"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6.5L19 5l3 12.5L3 19z"/><circle cx="6" cy="6.5" r="1.6" fill="currentColor"/><circle cx="19" cy="5" r="1.6" fill="currentColor"/><circle cx="22" cy="17.5" r="1.6" fill="currentColor"/><circle cx="3" cy="19" r="1.6" fill="currentColor"/></svg></span>
+        <div class="leading-tight">
+          <h2 class="font-bold text-base">Planos</h2>
+          <p class="text-[10px] text-slate-400">Imágenes ajustadas sobre el mapa</p>
+        </div>
+      </div>
+      <button type="button" id="planoListClose" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold">
+        <i data-lucide="x" class="w-4 h-4"></i> Cerrar
+      </button>
+    </div>
+    <div class="relative mt-3">
+      <input id="planoSearch" type="search" placeholder="Buscar plano" autocomplete="off" autocapitalize="off" spellcheck="false"
+        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+    </div>
+    <div id="planoItems" class="flex-1 overflow-y-auto mt-3 space-y-2"></div>
   </div>
 
   <div id="freeList" class="hidden" role="dialog" aria-label="Rutas guardadas">
@@ -836,6 +860,40 @@
     </div>
   </div>
 
+  <!-- Plano georreferenciado: panel de ajuste y barra de transparencia -->
+  <input id="planoFile" type="file" accept="image/*" style="display:none">
+  <div id="planoPanel" class="pl-box pl-off" role="group" aria-label="Plano georreferenciado">
+    <div class="pl-head"><b>Plano</b><span id="planoName"></span></div>
+    <div id="planoStep0" class="pl-step">
+      <button id="planoPick" type="button" class="pl-btn pl-main"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> Elegir imagen del plano</button>
+      <p class="pl-hint">Del álbum o de Archivos (captura de un plano de mensura, folleto, croquis). Conviene recortar antes los márgenes. Se ajusta sobre el mapa satelital.</p>
+    </div>
+    <div id="planoStep1" class="pl-step pl-off">
+      <div class="pl-row"><label for="planoOp">Transparencia</label><input id="planoOp" type="range" min="5" max="100" step="1" value="60"><b id="planoOpV">60%</b></div>
+      <div class="pl-row">
+        <div class="pl-seg" role="group" aria-label="Cómo mueven las esquinas">
+          <button id="planoModeRigid" type="button" aria-pressed="true">Mover y girar</button>
+          <button id="planoModeFree" type="button" aria-pressed="false">Deformar</button>
+        </div>
+        <button id="planoCompare" type="button" class="pl-btn" aria-pressed="false" title="Mantené apretado para ocultar el plano">Ver mapa</button>
+      </div>
+      <p id="planoModeHint" class="pl-hint"></p>
+      <div class="pl-row">
+        <button id="planoSave" type="button" class="pl-btn pl-save" disabled>Guardar</button>
+        <button id="planoDiscard" type="button" class="pl-btn pl-del">Descartar</button>
+      </div>
+    </div>
+    <div id="planoStep2" class="pl-step pl-off">
+      <div class="pl-row"><label for="planoNameIn">Nombre</label><input id="planoNameIn" type="text" maxlength="60" autocomplete="off" placeholder="Plano de mensura…"></div>
+      <div class="pl-row"><button id="planoNameOk" type="button" class="pl-btn pl-save">Guardar</button><button id="planoNameBack" type="button" class="pl-btn">Volver</button></div>
+    </div>
+  </div>
+  <div id="planoBar" class="pl-box pl-off" role="group" aria-label="Transparencia del plano">
+    <div class="pl-head"><b id="planoBarName">Plano</b><button id="planoBarClose" type="button" class="pl-x" aria-label="Cerrar">×</button></div>
+    <div class="pl-row"><label for="planoBarOp">Transparencia</label><input id="planoBarOp" type="range" min="5" max="100" step="1" value="60"><b id="planoBarOpV">60%</b></div>
+    <div class="pl-row"><button id="planoBarEdit" type="button" class="pl-btn">Ajustar posición</button></div>
+  </div>
+
   <!-- Leaflet + App -->
   <script src="leaflet.js"></script>
   <script src="backup.js"></script>
@@ -845,5 +903,6 @@
   <script src="anillos.js"></script>
   <script src="rutas.js"></script>
   <script src="tarjetas.js"></script>
+  <script src="planos.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.03-v2-138';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.03-v2-139';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -94,6 +94,9 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.03-v2-138';   // versió
     var pl = !!(window.MedidorPlanos && window.MedidorPlanos.busy && window.MedidorPlanos.busy());
     var busy = lb || dl || ts || fr || rg || pb || pl;
     function press(id, on) { var e = $(id); if (e) e.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    var actId = medir ? TOOLS[cur] : null;   // midiendo: la columna se oculta y queda solo el botón del modo activo
+    Object.keys(TOOLS).forEach(function (k) { var e = $(TOOLS[k]); if (e) { if (TOOLS[k] === actId) e.setAttribute('data-active', '1'); else e.removeAttribute('data-active'); } });
+    body.classList.toggle('med-focus', !!(actId && $(actId)));
     press('newBtn', medir && (cur === 'track' ? ts : dl));
     press('ringNewBtn', rg);
     var nv = (typeof navPoi !== 'undefined' && !!navPoi);   // navegando hacia un POI: Buscar, Medir y Listas quedan inactivos

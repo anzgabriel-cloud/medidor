@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-138';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-139';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -636,12 +636,6 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-138';   // versi�
     if (!ed) return;
     ed.op = ed.p.op = op.value / 100; ed.layer.setOpacity(ed.op); $('planoOpV').textContent = op.value + '%'; ed.dirty = true;
   });
-  // Comparar: mientras se mantiene apretado, el plano se oculta y se ve el terreno limpio
-  var cmp = $('planoCompare');
-  function cmpOn(on) { if (!ed) return; ed.layer.hide(on); cmp.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-  cmp.addEventListener('pointerdown', function (e) { e.preventDefault(); cmpOn(true); });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { cmp.addEventListener(t, function () { cmpOn(false); }); });
-  cmp.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   $('planoDiscard').onclick = function () {
     if (!ed) return;

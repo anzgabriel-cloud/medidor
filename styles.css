@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.03-v2-136"; }
+:root { --app-version: "2026.12.03-v2-137"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1145,3 +1145,16 @@ body.plano-on #bottomToolbar { display: none !important; }
 .pl-pin.pl-hs span, .pl-pin.pl-hr span { width: 38px; height: 38px; border-color: #fff; }
 .pl-pin.pl-hs span { background: #0ea5e9; }
 .pl-pin.pl-hr span { background: #8b5cf6; }
+
+/* ===== v2-137: mira fija en pantalla con asas (mover, escala, giro) ===== */
+#planoMira { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 650; pointer-events: none; }
+#planoMira .pm-lines { position: absolute; left: 0; top: 0; overflow: visible; }
+#planoMira .pm-lines line { stroke: #fff; stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .75; }
+#planoMira .pm-ring { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; box-sizing: border-box; border: 2px dashed #ec4899; border-radius: 50%; }
+#planoMira .pm-ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #fff; }
+#planoMira .pm-g { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.7);
+  display: grid; place-items: center; pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#planoMira .pm-m { background: #db2777; }
+#planoMira .pm-s { background: #0ea5e9; }
+#planoMira .pm-r { background: #8b5cf6; }
+#planoMira.pm-active .pm-g:not(:active) { opacity: .9; }

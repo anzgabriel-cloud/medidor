@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.03-v2-136">
+  <meta name="app-version" content="2026.12.03-v2-137">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -870,16 +870,9 @@
     </div>
     <div id="planoStep1" class="pl-step pl-off">
       <div class="pl-row"><label for="planoOp">Transparencia</label><input id="planoOp" type="range" min="5" max="100" step="1" value="60"><b id="planoOpV">60%</b></div>
-      <div class="pl-row">
-        <div class="pl-seg" role="group" aria-label="Cómo mueven las esquinas">
-          <button id="planoModeRigid" type="button" aria-pressed="true">Mover y girar</button>
-          <button id="planoModeFree" type="button" aria-pressed="false">Deformar</button>
-        </div>
-        <button id="planoCompare" type="button" class="pl-btn" aria-pressed="false" title="Mantené apretado para ocultar el plano">Ver mapa</button>
-      </div>
       <p id="planoModeHint" class="pl-hint"></p>
       <div class="pl-row">
-        <button id="planoNail" type="button" class="pl-btn pl-nailbtn" aria-pressed="false">Clavo</button>
+        <button id="planoCompare" type="button" class="pl-btn" aria-pressed="false" title="Mantené apretado para ocultar el plano">Ver mapa</button>
         <button id="planoSave" type="button" class="pl-btn pl-save" disabled>Guardar</button>
         <button id="planoDiscard" type="button" class="pl-btn pl-del">Descartar</button>
       </div>

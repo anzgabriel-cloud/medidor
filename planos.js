@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-138';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -14,8 +14,10 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versi�
 
   // ---------- Datos ----------
   function valid(p) {
-    return p && p.id && isFinite(p.w) && isFinite(p.h) && p.w > 0 && p.h > 0 && Array.isArray(p.c) && p.c.length === 4 &&
+    var ok = p && p.id && isFinite(p.w) && isFinite(p.h) && p.w > 0 && p.h > 0 && Array.isArray(p.c) && p.c.length === 4 &&
       p.c.every(function (q) { return Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]); });
+    if (ok && p.g && !(Array.isArray(p.g) && p.g.length === 441 && p.g.every(function (q) { return Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]); }))) delete p.g;
+    return ok;
   }
   function load() {
     try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter(valid) : []; } catch (e) { return []; }
@@ -135,26 +137,127 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versi�
     return 'translate(' + ox + 'px,' + oy + 'px) matrix3d(' + [k[0], k[3], 0, k[6], k[1], k[4], 0, k[7], 0, 0, 1, 0, k[2], k[5], 0, 1].join(',') + ') scale(' + (1 / w) + ',' + (1 / h) + ')';
   }
 
-  // ---------- Capa: la imagen deformada, en un plano propio entre los mosaicos y las mediciones ----------
+  // ---------- Malla: el plano es una grilla de 20×20 celdas cuyos vértices se mueven (masa que se estira) ----------
+  var NG = 20, NV = (NG + 1) * (NG + 1);
+  function gridFromCorners(cs) {   // cs: 4 esquinas L.LatLng (TL, TR, BR, BL) → vértices proyectados
+    var P = cs.map(function (c) { return M.project(c); }), g = [], i, j;
+    for (j = 0; j <= NG; j++) for (i = 0; i <= NG; i++) {
+      var u = i / NG, v = j / NG;
+      g.push(L.point((1 - v) * ((1 - u) * P[0].x + u * P[1].x) + v * ((1 - u) * P[3].x + u * P[2].x), (1 - v) * ((1 - u) * P[0].y + u * P[1].y) + v * ((1 - u) * P[3].y + u * P[2].y)));
+    }
+    return g;
+  }
+  function gridCorners(g) { return [g[0], g[NG], g[NV - 1], g[NG * (NG + 1)]].map(function (q) { return M.unproject(q); }); }
+  function gridFromMeta(p) {
+    if (p.g) return p.g.map(function (q) { return M.project(L.latLng(q[0], q[1])); });
+    return gridFromCorners(p.c.map(function (q) { return L.latLng(q[0], q[1]); }));
+  }
+  /** Posición proyectada del punto de la imagen (u,v ∈ 0..1) según la malla */
+  function meshPos(g, u, v) {
+    var x = Math.min(NG, Math.max(0, u * NG)), y = Math.min(NG, Math.max(0, v * NG)), i = Math.min(NG - 1, Math.floor(x)), j = Math.min(NG - 1, Math.floor(y)), fu = x - i, fv = y - j;
+    var a = g[j * (NG + 1) + i], b = g[j * (NG + 1) + i + 1], c = g[(j + 1) * (NG + 1) + i], d = g[(j + 1) * (NG + 1) + i + 1];
+    return L.point((1 - fv) * ((1 - fu) * a.x + fu * b.x) + fv * ((1 - fu) * c.x + fu * d.x), (1 - fv) * ((1 - fu) * a.y + fu * b.y) + fv * ((1 - fu) * c.y + fu * d.y));
+  }
+  /** Inversa: dado un punto proyectado, devuelve {u,v} de la imagen (o null si cae fuera del plano) */
+  function meshUV(g, P) {
+    function bary(a, b, c) {
+      var d1x = b.x - a.x, d1y = b.y - a.y, d2x = c.x - a.x, d2y = c.y - a.y, det = d1x * d2y - d2x * d1y; if (!det) return null;
+      var px = P.x - a.x, py = P.y - a.y, s1 = (px * d2y - d2x * py) / det, t1 = (d1x * py - px * d1y) / det;
+      return (s1 >= -1e-9 && t1 >= -1e-9 && s1 + t1 <= 1 + 1e-9) ? [s1, t1] : null;
+    }
+    for (var j = 0; j < NG; j++) for (var i = 0; i < NG; i++) {
+      var a = g[j * (NG + 1) + i], b = g[j * (NG + 1) + i + 1], c = g[(j + 1) * (NG + 1) + i], d = g[(j + 1) * (NG + 1) + i + 1], r = bary(a, b, c);
+      if (r) return { u: (i + r[0]) / NG, v: (j + r[1]) / NG };
+      r = bary(d, c, b);
+      if (r) return { u: (i + 1 - r[0]) / NG, v: (j + 1 - r[1]) / NG };
+    }
+    return null;
+  }
+  /** Deformación por mínimos cuadrados móviles (similitud): cada punto sigue a los puntos de control más cercanos sin deformar proporciones.
+      cs: [{p:{x,y} origen, q:{x,y} destino}]; los puntos clavados tienen p = q. */
+  function mls(cs, x, y) {
+    var n = cs.length, ws = new Array(n), sw = 0, px = 0, py = 0, qx = 0, qy = 0, i, c, w;
+    for (i = 0; i < n; i++) {
+      c = cs[i]; var dx = x - c.p.x, dy = y - c.p.y, d2 = dx * dx + dy * dy;
+      if (d2 < 1e-9) return L.point(c.q.x, c.q.y);
+      w = 1 / d2; ws[i] = w; sw += w; px += w * c.p.x; py += w * c.p.y; qx += w * c.q.x; qy += w * c.q.y;
+    }
+    px /= sw; py /= sw; qx /= sw; qy /= sw;
+    var ar = 0, ai = 0, mu = 0;
+    for (i = 0; i < n; i++) {
+      c = cs[i]; w = ws[i];
+      var phx = c.p.x - px, phy = c.p.y - py, qhx = c.q.x - qx, qhy = c.q.y - qy;
+      ar += w * (phx * qhx + phy * qhy); ai += w * (phx * qhy - phy * qhx); mu += w * (phx * phx + phy * phy);
+    }
+    var zx = x - px, zy = y - py;
+    if (mu < 1e-12) return L.point(qx + zx, qy + zy);   // un solo punto de control: traslación
+    ar /= mu; ai /= mu;
+    return L.point(qx + ar * zx - ai * zy, qy + ar * zy + ai * zx);
+  }
+
+  // ---------- Capa: la imagen, en un plano propio entre los mosaicos y las mediciones ----------
+  // Sin clavos es un rectángulo (transformación CSS, rápida); con clavos se dibuja la malla en un canvas.
   function Overlay(p, url) {
-    this.p = p; this.corners = p.c.map(function (q) { return L.latLng(q[0], q[1]); });
+    this.p = p; this.grid = gridFromMeta(p); this.warped = !!p.g;
     var im = this.img = document.createElement('img');
     im.className = 'pl-img leaflet-zoom-animated'; im.alt = ''; im.draggable = false;
     im.style.width = p.w + 'px'; im.style.height = p.h + 'px'; im.style.opacity = p.op;
+    var self = this; im.onload = function () { if (self.warped) self.update(); };
     im.src = url;
-    var m = getMap(); if (m) { var pane = m.getPane('planoPane'); if (pane) pane.appendChild(im); }
-    this.update();
+    var m = getMap(); this.pane = m && m.getPane('planoPane'); if (this.pane) this.pane.appendChild(im);
+    this.cv = null; this.update();
   }
   Overlay.prototype.update = function (zoom, center) {
     var m = getMap(); if (!m) return;
-    var pts = this.corners.map(function (c) { return zoom == null ? m.latLngToLayerPoint(c) : m._latLngToNewLayerPoint(c, zoom, center); });
-    var t = cssFor(this.p.w, this.p.h, pts);
-    if (t) this.img.style.transform = t;
+    var g = this.grid;
+    if (!this.warped) {
+      if (this.cv) this.cv.style.display = 'none';
+      this.img.style.display = '';
+      var pts = [g[0], g[NG], g[NV - 1], g[NG * (NG + 1)]].map(function (q) { var c = M.unproject(q); return zoom == null ? m.latLngToLayerPoint(c) : m._latLngToNewLayerPoint(c, zoom, center); });
+      var t = cssFor(this.p.w, this.p.h, pts);
+      if (t) this.img.style.transform = t;
+      return;
+    }
+    this.img.style.display = 'none';
+    if (zoom != null) { if (this.cv) this.cv.style.visibility = 'hidden'; return; }   // durante la animación de zoom se redibuja al terminar
+    this.draw();
   };
-  Overlay.prototype.setCorners = function (cs) { this.corners = cs; this.update(); };
-  Overlay.prototype.setOpacity = function (o) { this.img.style.opacity = o; };
-  Overlay.prototype.hide = function (on) { this.img.style.visibility = on ? 'hidden' : ''; };
-  Overlay.prototype.remove = function () { if (this.img.parentNode) this.img.parentNode.removeChild(this.img); };
+  Overlay.prototype.draw = function () {
+    var m = getMap(); if (!m || !this.pane || !this.warped || !this.img.complete || !this.img.naturalWidth) return;
+    var sz = m.getSize(), dpr = Math.min(2, window.devicePixelRatio || 1), cv = this.cv;
+    if (!cv) { cv = this.cv = document.createElement('canvas'); cv.className = 'pl-cv'; cv.style.opacity = this.img.style.opacity; this.pane.appendChild(cv); }
+    var W = Math.round(sz.x * dpr), H = Math.round(sz.y * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; cv.style.width = sz.x + 'px'; cv.style.height = sz.y + 'px'; }
+    cv.style.display = ''; cv.style.visibility = this.hidden ? 'hidden' : '';
+    var tl = m.containerPointToLayerPoint(L.point(0, 0)); L.DomUtil.setPosition(cv, tl);
+    var z = m.getZoom(), org = m.getPixelOrigin(), g = this.grid, pts = new Array(NV), i, j;
+    for (i = 0; i < NV; i++) { var q = m.project(M.unproject(g[i]), z); pts[i] = { x: q.x - org.x - tl.x, y: q.y - org.y - tl.y }; }
+    var ctx = cv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
+    var w = this.p.w, h = this.img.naturalWidth ? this.p.h : 0, img = this.img;
+    function tri(s0, s1, s2, t0, t1, t2) {
+      var minx = Math.min(s0.x, s1.x, s2.x), maxx = Math.max(s0.x, s1.x, s2.x), miny = Math.min(s0.y, s1.y, s2.y), maxy = Math.max(s0.y, s1.y, s2.y);
+      if (maxx < -4 || maxy < -4 || minx > sz.x + 4 || miny > sz.y + 4) return;
+      var dx1 = t1.x - t0.x, dy1 = t1.y - t0.y, dx2 = t2.x - t0.x, dy2 = t2.y - t0.y, det = dx1 * dy2 - dx2 * dy1; if (!det) return;
+      var sx1 = s1.x - s0.x, sy1 = s1.y - s0.y, sx2 = s2.x - s0.x, sy2 = s2.y - s0.y;
+      var a = (sx1 * dy2 - sx2 * dy1) / det, c = (sx2 * dx1 - sx1 * dx2) / det, b = (sy1 * dy2 - sy2 * dy1) / det, d = (sy2 * dx1 - sy1 * dx2) / det;
+      var e = s0.x - a * t0.x - c * t0.y, f = s0.y - b * t0.x - d * t0.y, cx = (s0.x + s1.x + s2.x) / 3, cy = (s0.y + s1.y + s2.y) / 3;
+      function ex(pt) { var vx = pt.x - cx, vy = pt.y - cy, l = Math.sqrt(vx * vx + vy * vy) || 1; return [pt.x + vx / l * 0.7, pt.y + vy / l * 0.7]; }
+      var A = ex(s0), B = ex(s1), C = ex(s2);
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.closePath(); ctx.clip();
+      ctx.transform(a, b, c, d, e, f); ctx.drawImage(img, 0, 0, w, h); ctx.restore();
+    }
+    for (j = 0; j < NG; j++) for (i = 0; i < NG; i++) {
+      var k00 = j * (NG + 1) + i, k10 = k00 + 1, k01 = k00 + NG + 1, k11 = k01 + 1;
+      var t00 = { x: i / NG * w, y: j / NG * this.p.h }, t10 = { x: (i + 1) / NG * w, y: j / NG * this.p.h }, t01 = { x: i / NG * w, y: (j + 1) / NG * this.p.h }, t11 = { x: (i + 1) / NG * w, y: (j + 1) / NG * this.p.h };
+      tri(pts[k00], pts[k10], pts[k01], t00, t10, t01);
+      tri(pts[k10], pts[k11], pts[k01], t10, t11, t01);
+    }
+  };
+  Overlay.prototype.set = function (grid, warped) { this.grid = grid; this.warped = !!warped; this.update(); };
+  Overlay.prototype.setOpacity = function (o) { this.img.style.opacity = o; if (this.cv) this.cv.style.opacity = o; };
+  Overlay.prototype.hide = function (on) { this.hidden = !!on; this.img.style.visibility = on ? 'hidden' : ''; if (this.cv) this.cv.style.visibility = on ? 'hidden' : ''; };
+  Overlay.prototype.remove = function () { [this.img, this.cv].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); }); };
 
   var saved = {}, gen = 0;       // id -> Overlay de los planos guardados
   function kindOff() { try { return JSON.parse(localStorage.getItem('medidor_hidden_kinds') || '[]').indexOf('plano') >= 0; } catch (e) { return false; } }
@@ -176,6 +279,15 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versi�
     Object.keys(saved).forEach(function (k) { saved[k].update(zoom, center); });
     if (ed && ed.layer) ed.layer.update(zoom, center);
   }
+  var raf = 0;
+  function redrawWarped() {   // al mover el mapa solo los planos con malla necesitan redibujarse
+    if (raf) return;
+    raf = requestAnimationFrame(function () {
+      raf = 0;
+      Object.keys(saved).forEach(function (k) { if (saved[k].warped) saved[k].draw(); });
+      if (ed && ed.layer && ed.layer.warped) ed.layer.draw();
+    });
+  }
 
   // ---------- Edición ----------
   // Una sola herramienta: la MIRA, fija en pantalla (no se aleja con el zoom). El punto del mapa que queda bajo la mira es el pivote.
@@ -187,28 +299,30 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versi�
   function projC(c) { return M.project(c); }
   function unprojC(p) { return M.unproject(p); }
 
-  var GR = 96, GRIP = { m: [-GR, 0], s: [GR, 0], r: [0, -GR] };
+  var GR = 96, GRIP = { m: [-GR, 0], s: [GR, 0], r: [0, -GR], n: [0, GR] };
   var mira = { x: 0, y: 0 }, miraEl = null;
   var ICON = {
     m: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
     s: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>',
     r: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>'
   };
-  var TITLE = { m: 'Mover el plano', s: 'Escala', r: 'Girar' };
+  ICON.n = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 3 3H7l3-3-1-6zM12 12v9"/></svg>';
+  var TITLE = { m: 'Mover el plano', s: 'Escala', r: 'Girar', n: 'Clavar este punto' };
   function buildMira() {
     var m = getMap(); if (!m || miraEl) return;
     miraEl = document.createElement('div'); miraEl.id = 'planoMira'; miraEl.className = 'pl-off';
     var h = '<svg class="pm-lines" width="2" height="2">';
     ['m', 's', 'r'].forEach(function (k) { h += '<line data-l="' + k + '" x1="0" y1="0" x2="' + GRIP[k][0] + '" y2="' + GRIP[k][1] + '"/>'; });
     h += '</svg><div class="pm-ring"></div>';
-    ['m', 's', 'r'].forEach(function (k) { h += '<button type="button" class="pm-g pm-' + k + '" data-g="' + k + '" aria-label="' + TITLE[k] + '" title="' + TITLE[k] + '">' + ICON[k] + '</button>'; });
+    ['m', 's', 'r', 'n'].forEach(function (k) { h += '<button type="button" class="pm-g pm-' + k + '" data-g="' + k + '" aria-label="' + TITLE[k] + '" title="' + TITLE[k] + '">' + ICON[k] + '</button>'; });
     miraEl.innerHTML = h;
     m.getContainer().appendChild(miraEl);
-    ['m', 's', 'r'].forEach(function (k) {
+    ['m', 's', 'r', 'n'].forEach(function (k) {
       var g = miraEl.querySelector('.pm-g[data-g="' + k + '"]');
       g.style.transform = 'translate(' + GRIP[k][0] + 'px,' + GRIP[k][1] + 'px)';
-      g.addEventListener('pointerdown', function (e) { startGrip(k, e); }, { passive: false });
-      ['touchstart', 'mousedown', 'dblclick', 'click'].forEach(function (t) { g.addEventListener(t, function (e) { e.stopPropagation(); }); });
+      if (k === 'n') g.addEventListener('click', function (e) { e.stopPropagation(); addNail(); });
+      else g.addEventListener('pointerdown', function (e) { startGrip(k, e); }, { passive: false });
+      ['touchstart', 'mousedown', 'dblclick'].concat(k === 'n' ? [] : ['click']).forEach(function (t) { g.addEventListener(t, function (e) { e.stopPropagation(); }); });
     });
   }
   function placeMira(reset) {
@@ -229,7 +343,25 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versi�
     g.style.transform = 'translate(' + (GRIP[k][0] + dx) + 'px,' + (GRIP[k][1] + dy) + 'px)';
     l.setAttribute('x2', GRIP[k][0] + dx); l.setAttribute('y2', GRIP[k][1] + dy);
   }
-  function applyCorners(cs) { ed.corners = cs; ed.layer.setCorners(cs); }
+  function applyGrid(g, warped) { ed.grid = g; ed.corners = gridCorners(g); ed.warped = !!warped; ed.layer.set(g, warped); }
+
+  // ---------- Clavos: puntos que quedan fijos mientras se sigue ajustando otro sector ----------
+  function nailIcon() { return L.divIcon({ className: 'pl-nailmk', html: '<span></span>', iconSize: [30, 30], iconAnchor: [15, 15] }); }
+  function dropNails() { var m = getMap(); if (ed && ed.nails) ed.nails.forEach(function (n) { if (n.mk && m) m.removeLayer(n.mk); }); if (ed) ed.nails = []; }
+  function addNail() {
+    var m = getMap(); if (!m || !ed || drag) return;
+    var P = projC(m.containerPointToLatLng(L.point(mira.x, mira.y))), uv = meshUV(ed.grid, P);
+    if (!uv) { say({ type: 'info', title: 'Clavo', message: 'La mira está fuera del plano: ponela sobre un punto del plano.', duration: 2500 }); return; }
+    var n = { u: uv.u, v: uv.v, P: P };
+    n.mk = L.marker(unprojC(P), { icon: nailIcon(), interactive: true, keyboard: false, zIndexOffset: 700 }).addTo(m);
+    n.mk.on('click', function (ev) { if (ev.originalEvent) { L.DomEvent.stopPropagation(ev); } ed.nails = ed.nails.filter(function (x) { return x !== n; }); m.removeLayer(n.mk); updateHint(); say({ type: 'info', title: 'Clavo quitado', message: '', duration: 1200 }); });
+    ed.nails.push(n); updateHint();
+  }
+  function updateHint() {
+    var h = $('planoModeHint'); if (!h || !ed) return;
+    var k = ed.nails.length;
+    h.textContent = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ': lo clavado no se mueve al ajustar otro sector. Tocá un clavo para quitarlo.' : 'Poné la mira sobre un punto del plano. ✥ mueve, ↔ escala, ⟲ gira y 📌 lo clava para que no se mueva al ajustar otro sector.';
+  }
 
   function startGrip(k, e) {
     var m = getMap(); if (!m || !ed || drag) return;
@@ -237,7 +369,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versi�
     var rect = m.getContainer().getBoundingClientRect();
     var P0 = projC(m.containerPointToLatLng(L.point(mira.x, mira.y)));   // el punto bajo la mira queda clavado
     var g0 = projC(m.containerPointToLatLng(L.point(mira.x + GRIP[k][0], mira.y + GRIP[k][1])));
-    drag = { k: k, id: e.pointerId, base: ed.corners.map(projC), P0: P0, g0: g0, f0: { x: e.clientX - rect.left, y: e.clientY - rect.top }, fx: 0, fy: 0, el: e.currentTarget };
+    drag = { k: k, id: e.pointerId, base: ed.grid.slice(), nails: ed.nails.map(function (n) { return { p: meshPos(ed.grid, n.u, n.v), q: n.P }; }), P0: P0, g0: g0, f0: { x: e.clientX - rect.left, y: e.clientY - rect.top }, fx: 0, fy: 0, el: e.currentTarget };
     drag.fx = drag.f0.x; drag.fy = drag.f0.y;
     body.classList.add('is-dragging'); miraEl.classList.add('pm-active');
     m.dragging.disable(); m.touchZoom.disable(); m.doubleClickZoom.disable(); m.scrollWheelZoom.disable();
@@ -254,19 +386,20 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versi�
   function moveGrip() {
     var m = getMap(), d = drag; if (!m || !d || !ed) return;
     var dx = d.fx - d.f0.x, dy = d.fy - d.f0.y;
-    var T = projC(m.containerPointToLatLng(L.point(mira.x + GRIP[d.k][0] + dx, mira.y + GRIP[d.k][1] + dy))), b = d.base, out;
+    var T = projC(m.containerPointToLatLng(L.point(mira.x + GRIP[d.k][0] + dx, mira.y + GRIP[d.k][1] + dy))), cs = d.nails.slice(), N = d.P0;
     if (d.k === 'm') {
-      var tx = T.x - d.g0.x, ty = T.y - d.g0.y;
-      out = b.map(function (p) { return unprojC(L.point(p.x + tx, p.y + ty)); });
+      cs.push({ p: N, q: L.point(N.x + (T.x - d.g0.x), N.y + (T.y - d.g0.y)) });
     } else {
-      var N = d.P0, a0x = d.g0.x - N.x, a0y = d.g0.y - N.y, dd = a0x * a0x + a0y * a0y;
+      var a0x = d.g0.x - N.x, a0y = d.g0.y - N.y, dd = a0x * a0x + a0y * a0y;
       if (dd < 1e-9) return;
       var e1x = T.x - N.x, e1y = T.y - N.y, kr = (e1x * a0x + e1y * a0y) / dd, ki = 0;
       if (d.k === 'r') { ki = (e1y * a0x - e1x * a0y) / dd; var gm = Math.sqrt(kr * kr + ki * ki); if (gm < 1e-9) return; kr /= gm; ki /= gm; }
       else if (kr < 0.02 || kr > 60) return;
-      out = b.map(function (p) { var px = p.x - N.x, py = p.y - N.y; return unprojC(L.point(N.x + kr * px - ki * py, N.y + ki * px + kr * py)); });
+      cs.push({ p: N, q: N });                                                                       // el punto bajo la mira queda quieto
+      cs.push({ p: d.g0, q: L.point(N.x + kr * a0x - ki * a0y, N.y + ki * a0x + kr * a0y) });        // y el asa arrastra la masa a su alrededor
     }
-    applyCorners(out);
+    var out = d.base.map(function (v) { return cs.length === 1 && d.k !== 'm' ? v : mls(cs, v.x, v.y); });
+    applyGrid(out, ed.warped || d.nails.length > 0);
     setGripPos(d.k, dx, dy);
   }
   function endDrag() {
@@ -298,15 +431,18 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versi�
       corners = [[cx - w / 2, cy - h / 2], [cx + w / 2, cy - h / 2], [cx + w / 2, cy + h / 2], [cx - w / 2, cy + h / 2]].map(function (q) { return m.containerPointToLatLng(L.point(q[0], q[1])); });
     }
     var p = { id: o.id || 'p' + Date.now().toString(36) + Math.random().toString(16).slice(2, 5), w: o.w, h: o.h, c: corners.map(function (c) { return [c.lat, c.lng]; }), op: o.op == null ? 0.6 : o.op };
-    ed = { id: p.id, isNew: !o.id, name: o.name || '', blob: o.blob || null, corners: corners, op: p.op, p: p, dirty: false };
+    if (o.g) p.g = o.g;
+    ed = { id: p.id, isNew: !o.id, name: o.name || '', blob: o.blob || null, corners: corners, op: p.op, p: p, dirty: false, nails: [], warped: !!o.g };
+    ed.grid = gridFromMeta(p);
     if (ed.id && !ed.isNew) renderSaved();   // el guardado se oculta mientras se ajusta
     ed.layer = new Overlay(p, o.url);
     setOpacityUI(p.op); setStep(1); closeBar();
-    var h2 = $('planoModeHint'); if (h2) h2.textContent = 'Poné la mira sobre un punto del plano (mové el mapa). ✥ mueve, ↔ escala y ⟲ gira alrededor de la mira.';
+    updateHint();
     syncUI();
   }
   function endEdit(keepMode) {
     if (drag) endDrag();
+    dropNails();
     if (ed && ed.layer) ed.layer.remove();
     if (ed && ed.tmpUrl) { try { URL.revokeObjectURL(ed.tmpUrl); } catch (e) {} }
     ed = null; compareOn = false;
@@ -346,7 +482,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versi�
     if (pendingEdit) {
       var id = pendingEdit; pendingEdit = null;
       var p = planos.filter(function (x) { return x.id === id; })[0];
-      if (p) imgUrl(p.id).then(function (u) { if (!planoMode) return; startEdit({ id: p.id, name: p.name, w: p.w, h: p.h, c: p.c, op: p.op, url: u }); fit(p); }).catch(function () { say({ type: 'error', title: 'Plano', message: 'No se encontró la imagen de este plano.' }); });
+      if (p) imgUrl(p.id).then(function (u) { if (!planoMode) return; startEdit({ id: p.id, name: p.name, w: p.w, h: p.h, c: p.c, g: p.g, op: p.op, url: u }); fit(p); }).catch(function () { say({ type: 'error', title: 'Plano', message: 'No se encontró la imagen de este plano.' }); });
     }
   }
   function exit() {
@@ -379,7 +515,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versi�
     if (planoMode && ed) { say({ type: 'info', title: 'Plano en ajuste', message: 'Guardá o descartá el plano actual primero.', duration: 2500 }); return; }
     closeList(); closeBar();
     pendingEdit = id;
-    if (planoMode) { var p = byId(id); pendingEdit = null; imgUrl(id).then(function (u) { startEdit({ id: p.id, name: p.name, w: p.w, h: p.h, c: p.c, op: p.op, url: u }); fit(p); }); return; }
+    if (planoMode) { var p = byId(id); pendingEdit = null; imgUrl(id).then(function (u) { startEdit({ id: p.id, name: p.name, w: p.w, h: p.h, c: p.c, g: p.g, op: p.op, url: u }); fit(p); }); return; }
     $('modePlanoBtn').click();
   }
 
@@ -434,6 +570,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versi�
     renderSaved();
     m.on('resize', function () { placeMira(false); });
     m.on('zoom viewreset zoomend resize', function () { updateAll(); });
+    m.on('move', redrawWarped);
     m.on('zoomanim', function (e) { updateAll(e.zoom, e.center); });
     // tocar un plano guardado (y nada más) en Modo vista: barra de transparencia
     m.on('click', function (ev) {
@@ -522,8 +659,9 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-137';   // versi�
     var done = function () {
       var id = ed.id, isNew = ed.isNew;
       var meta = byId(id);
-      if (meta) { meta.name = name; meta.c = cs; meta.op = ed.op; }
-      else { meta = { id: id, name: name, w: ed.p.w, h: ed.p.h, c: cs, op: ed.op, hidden: false, ts: Date.now() }; planos.push(meta); }
+      var gg = ed.warped ? ed.grid.map(function (q) { var c = M.unproject(q); return [Math.round(c.lat * 1e8) / 1e8, Math.round(c.lng * 1e8) / 1e8]; }) : null;
+      if (meta) { meta.name = name; meta.c = cs; meta.op = ed.op; if (gg) meta.g = gg; else delete meta.g; }
+      else { meta = { id: id, name: name, w: ed.p.w, h: ed.p.h, c: cs, op: ed.op, hidden: false, ts: Date.now() }; if (gg) meta.g = gg; planos.push(meta); }
       persist(); endEdit(false);
       var vb = $('viewVerBtn'); if (planoMode && vb) vb.click();   // sale a Ver (el handler cierra el modo) y se abre la barra de transparencia
       setTimeout(function () { renderSaved(); openBar(meta); }, 250);

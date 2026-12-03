@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.03-v2-137"; }
+:root { --app-version: "2026.12.03-v2-138"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1158,3 +1158,10 @@ body.plano-on #bottomToolbar { display: none !important; }
 #planoMira .pm-s { background: #0ea5e9; }
 #planoMira .pm-r { background: #8b5cf6; }
 #planoMira.pm-active .pm-g:not(:active) { opacity: .9; }
+
+/* ===== v2-138: clavos parciales y malla ===== */
+.pl-cv { position: absolute; left: 0; top: 0; max-width: none !important; pointer-events: none; }
+#planoMira .pm-n { background: #16a34a; }
+.pl-nailmk { background: none !important; border: 0 !important; display: grid; place-items: center; }
+.pl-nailmk span { display: block; width: 24px; height: 24px; border-radius: 50%; background: #22c55e; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.7); position: relative; }
+.pl-nailmk span::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #052e16; }

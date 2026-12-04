@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-140';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-141';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -173,26 +173,19 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-140';   // versi�
     }
     return null;
   }
-  /** Deformación por mínimos cuadrados móviles (similitud): cada punto sigue a los puntos de control más cercanos sin deformar proporciones.
-      cs: [{p:{x,y} origen, q:{x,y} destino}]; los puntos clavados tienen p = q. */
-  function mls(cs, x, y) {
-    var n = cs.length, ws = new Array(n), sw = 0, px = 0, py = 0, qx = 0, qy = 0, i, c, w;
-    for (i = 0; i < n; i++) {
-      c = cs[i]; var dx = x - c.p.x, dy = y - c.p.y, d2 = dx * dx + dy * dy;
-      if (d2 < 1e-9) return L.point(c.q.x, c.q.y);
-      w = 1 / d2; ws[i] = w; sw += w; px += w * c.p.x; py += w * c.p.y; qx += w * c.q.x; qy += w * c.q.y;
+  /** Peso de influencia (0..1) del punto activo A frente a los puntos fijos (clavos, otras esquinas): vale 1 sobre A, 0 sobre cada fijo
+      y varía suave entre ambos (ponderación por distancia inversa). bg > 0 agrega un «fijo» lejano que apaga el efecto a distancia. */
+  function infl(A, fixed, bg, x, y) {
+    var dx = x - A.x, dy = y - A.y, d2 = dx * dx + dy * dy;
+    if (d2 < 1e-9) return 1;
+    var sf = bg, i;
+    for (i = 0; i < fixed.length; i++) {
+      var ex = x - fixed[i].x, ey = y - fixed[i].y, e2 = ex * ex + ey * ey;
+      if (e2 < 1e-9) return 0;
+      sf += 1 / e2;
     }
-    px /= sw; py /= sw; qx /= sw; qy /= sw;
-    var ar = 0, ai = 0, mu = 0;
-    for (i = 0; i < n; i++) {
-      c = cs[i]; w = ws[i];
-      var phx = c.p.x - px, phy = c.p.y - py, qhx = c.q.x - qx, qhy = c.q.y - qy;
-      ar += w * (phx * qhx + phy * qhy); ai += w * (phx * qhy - phy * qhx); mu += w * (phx * phx + phy * phy);
-    }
-    var zx = x - px, zy = y - py;
-    if (mu < 1e-12) return L.point(qx + zx, qy + zy);   // un solo punto de control: traslación
-    ar /= mu; ai /= mu;
-    return L.point(qx + ar * zx - ai * zy, qy + ar * zy + ai * zx);
+    var sa = 1 / d2;
+    return sa / (sa + sf);
   }
 
   // ---------- Capa: la imagen, en un plano propio entre los mosaicos y las mediciones ----------
@@ -222,8 +215,17 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-140';   // versi�
     if (zoom != null) { if (this.cv) this.cv.style.visibility = 'hidden'; return; }   // durante la animación de zoom se redibuja al terminar
     this.draw();
   };
-  Overlay.prototype.draw = function () {
+  Overlay.prototype.draw = function () {   // los redibujados se juntan en uno por cuadro
+    var self = this; if (this.raf) return;
+    this.raf = requestAnimationFrame(function () { self.raf = 0; self.drawNow(); });
+  };
+  Overlay.prototype.drawNow = function () {
     var m = getMap(); if (!m || !this.pane || !this.warped || !this.img.complete || !this.img.naturalWidth) return;
+    if (!this.tex) {   // textura reducida (máx. 1024 px): dibujar la foto completa en cada triángulo era lo que volvía lento el arrastre
+      var sc0 = Math.min(1, 1024 / Math.max(this.p.w, this.p.h)), tc = document.createElement('canvas');
+      tc.width = Math.max(1, Math.round(this.p.w * sc0)); tc.height = Math.max(1, Math.round(this.p.h * sc0));
+      tc.getContext('2d').drawImage(this.img, 0, 0, tc.width, tc.height); this.tex = tc; this.sc = tc.width / this.p.w;
+    }
     var sz = m.getSize(), dpr = Math.min(2, window.devicePixelRatio || 1), cv = this.cv;
     if (!cv) { cv = this.cv = document.createElement('canvas'); cv.className = 'pl-cv'; cv.style.opacity = this.img.style.opacity; this.pane.appendChild(cv); }
     var W = Math.round(sz.x * dpr), H = Math.round(sz.y * dpr);
@@ -233,7 +235,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-140';   // versi�
     var z = m.getZoom(), org = m.getPixelOrigin(), g = this.grid, pts = new Array(NV), i, j;
     for (i = 0; i < NV; i++) { var q = m.project(M.unproject(g[i]), z); pts[i] = { x: q.x - org.x - tl.x, y: q.y - org.y - tl.y }; }
     var ctx = cv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H);
-    var w = this.p.w, h = this.img.naturalWidth ? this.p.h : 0, img = this.img;
+    var w = this.tex.width, h = this.tex.height, img = this.tex;
     function tri(s0, s1, s2, t0, t1, t2) {
       var minx = Math.min(s0.x, s1.x, s2.x), maxx = Math.max(s0.x, s1.x, s2.x), miny = Math.min(s0.y, s1.y, s2.y), maxy = Math.max(s0.y, s1.y, s2.y);
       if (maxx < -4 || maxy < -4 || minx > sz.x + 4 || miny > sz.y + 4) return;
@@ -245,19 +247,25 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-140';   // versi�
       var A = ex(s0), B = ex(s1), C = ex(s2);
       ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.closePath(); ctx.clip();
-      ctx.transform(a, b, c, d, e, f); ctx.drawImage(img, 0, 0, w, h); ctx.restore();
+      ctx.transform(a, b, c, d, e, f);
+      var bx = Math.max(0, Math.floor(Math.min(t0.x, t1.x, t2.x) - 1)), by = Math.max(0, Math.floor(Math.min(t0.y, t1.y, t2.y) - 1)),
+          bw = Math.min(w, Math.ceil(Math.max(t0.x, t1.x, t2.x) + 1)) - bx, bh = Math.min(h, Math.ceil(Math.max(t0.y, t1.y, t2.y) + 1)) - by;
+      if (bw > 0 && bh > 0) ctx.drawImage(img, bx, by, bw, bh, bx, by, bw, bh);
+      ctx.restore();
     }
-    for (j = 0; j < NG; j++) for (i = 0; i < NG; i++) {
-      var k00 = j * (NG + 1) + i, k10 = k00 + 1, k01 = k00 + NG + 1, k11 = k01 + 1;
-      var t00 = { x: i / NG * w, y: j / NG * this.p.h }, t10 = { x: (i + 1) / NG * w, y: j / NG * this.p.h }, t01 = { x: i / NG * w, y: (j + 1) / NG * this.p.h }, t11 = { x: (i + 1) / NG * w, y: (j + 1) / NG * this.p.h };
+    var st = this.fast ? 2 : 1;   // mientras se arrastra se usa la mitad de la resolución de la malla
+    for (j = 0; j < NG; j += st) for (i = 0; i < NG; i += st) {
+      var k00 = j * (NG + 1) + i, k10 = k00 + st, k01 = k00 + st * (NG + 1), k11 = k01 + st;
+      var t00 = { x: i / NG * w, y: j / NG * h }, t10 = { x: (i + st) / NG * w, y: j / NG * h }, t01 = { x: i / NG * w, y: (j + st) / NG * h }, t11 = { x: (i + st) / NG * w, y: (j + st) / NG * h };
       tri(pts[k00], pts[k10], pts[k01], t00, t10, t01);
       tri(pts[k10], pts[k11], pts[k01], t10, t11, t01);
     }
   };
   Overlay.prototype.set = function (grid, warped) { this.grid = grid; this.warped = !!warped; this.update(); };
+  Overlay.prototype.setFast = function (on) { this.fast = !!on; if (!on && this.warped) this.draw(); };
   Overlay.prototype.setOpacity = function (o) { this.img.style.opacity = o; if (this.cv) this.cv.style.opacity = o; };
   Overlay.prototype.hide = function (on) { this.hidden = !!on; this.img.style.visibility = on ? 'hidden' : ''; if (this.cv) this.cv.style.visibility = on ? 'hidden' : ''; };
-  Overlay.prototype.remove = function () { [this.img, this.cv].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); }); };
+  Overlay.prototype.remove = function () { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; [this.img, this.cv].forEach(function (e) { if (e && e.parentNode) e.parentNode.removeChild(e); }); };
 
   var saved = {}, gen = 0;       // id -> Overlay de los planos guardados
   function kindOff() { try { return JSON.parse(localStorage.getItem('medidor_hidden_kinds') || '[]').indexOf('plano') >= 0; } catch (e) { return false; } }
@@ -371,7 +379,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-140';   // versi�
     var g0 = projC(m.containerPointToLatLng(L.point(mira.x + GRIP[k][0], mira.y + GRIP[k][1])));
     drag = { k: k, id: e.pointerId, base: ed.grid.slice(), nails: ed.nails.map(function (n) { return { p: meshPos(ed.grid, n.u, n.v), q: n.P }; }), P0: P0, g0: g0, f0: { x: e.clientX - rect.left, y: e.clientY - rect.top }, fx: 0, fy: 0, el: e.currentTarget };
     drag.fx = drag.f0.x; drag.fy = drag.f0.y;
-    body.classList.add('is-dragging'); miraEl.classList.add('pm-active');
+    body.classList.add('is-dragging'); miraEl.classList.add('pm-active'); if (ed.layer) ed.layer.setFast(true);
     m.dragging.disable(); m.touchZoom.disable(); m.doubleClickZoom.disable(); m.scrollWheelZoom.disable();
     try { drag.el.setPointerCapture(e.pointerId); } catch (er) {}
     window.addEventListener('pointermove', onMove, { passive: false });
@@ -411,6 +419,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-140';   // versi�
     body.classList.add('is-dragging');
     m.dragging.disable(); m.touchZoom.disable(); m.doubleClickZoom.disable(); m.scrollWheelZoom.disable();
     var el = pins[idx].getElement(); if (el) el.style.opacity = '0';
+    if (ed.layer) ed.layer.setFast(true);
     drag.aim = L.marker(ed.corners[idx], { icon: L.divIcon({ className: 'vertex-marker dragging pl-aim', iconSize: [64, 64], iconAnchor: [32, 32] }), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(m);
     window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
@@ -433,11 +442,10 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-140';   // versi�
       if (mag < 0.02 || mag > 60) return;
       out = b.map(function (q) { var px = q.x - A.x, py = q.y - A.y; return L.point(A.x + zr * px - zi * py, A.y + zi * px + zr * py); });
       warped = ed.warped;
-    } else {                 // con clavos: se tira de la punta; los clavos y las otras tres esquinas quedan fijos
-      var cs = d.nails.slice(), i;
-      for (i = 0; i < 4; i++) if (i !== d.idx) cs.push({ p: cn[i], q: cn[i] });
-      cs.push({ p: cn[d.idx], q: T });
-      out = b.map(function (q) { return mls(cs, q.x, q.y); });
+    } else {                 // con clavos: se tira de la punta; los clavos y las otras tres esquinas quedan fijos y el efecto se reparte suave
+      var fx = d.nails.map(function (n) { return n.p; }), i, tx = T.x - cn[d.idx].x, ty = T.y - cn[d.idx].y;
+      for (i = 0; i < 4; i++) if (i !== d.idx) fx.push(cn[i]);
+      out = b.map(function (q) { var w = infl(cn[d.idx], fx, 0, q.x, q.y); return L.point(q.x + tx * w, q.y + ty * w); });
       warped = true;
     }
     applyGrid(out, warped);
@@ -448,19 +456,22 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-140';   // versi�
   function moveGrip() {
     var m = getMap(), d = drag; if (!m || !d || !ed) return;
     var dx = d.fx - d.f0.x, dy = d.fy - d.f0.y;
-    var T = projC(m.containerPointToLatLng(L.point(mira.x + GRIP[d.k][0] + dx, mira.y + GRIP[d.k][1] + dy))), cs = d.nails.slice(), N = d.P0;
+    var T = projC(m.containerPointToLatLng(L.point(mira.x + GRIP[d.k][0] + dx, mira.y + GRIP[d.k][1] + dy))), N = d.P0, fixed = d.nails.map(function (n) { return n.p; }), bg = 0, out;
+    if (fixed.length) {   // con clavos el ajuste es local: se apaga a una distancia del orden de la que hay entre la mira y el clavo más cercano
+      var dm = Infinity; fixed.forEach(function (f) { dm = Math.min(dm, Math.sqrt((f.x - N.x) * (f.x - N.x) + (f.y - N.y) * (f.y - N.y))); });
+      if (dm > 1e-6) bg = 1 / (4 * dm * dm);
+    }
     if (d.k === 'm') {
-      cs.push({ p: N, q: L.point(N.x + (T.x - d.g0.x), N.y + (T.y - d.g0.y)) });
+      var tx = T.x - d.g0.x, ty = T.y - d.g0.y;
+      out = d.base.map(function (v) { var w = infl(N, fixed, bg, v.x, v.y); return L.point(v.x + tx * w, v.y + ty * w); });
     } else {
       var a0x = d.g0.x - N.x, a0y = d.g0.y - N.y, dd = a0x * a0x + a0y * a0y;
       if (dd < 1e-9) return;
       var e1x = T.x - N.x, e1y = T.y - N.y, kr = (e1x * a0x + e1y * a0y) / dd, ki = 0;
       if (d.k === 'r') { ki = (e1y * a0x - e1x * a0y) / dd; var gm = Math.sqrt(kr * kr + ki * ki); if (gm < 1e-9) return; kr /= gm; ki /= gm; }
       else if (kr < 0.02 || kr > 60) return;
-      cs.push({ p: N, q: N });                                                                       // el punto bajo la mira queda quieto
-      cs.push({ p: d.g0, q: L.point(N.x + kr * a0x - ki * a0y, N.y + ki * a0x + kr * a0y) });        // y el asa arrastra la masa a su alrededor
+      out = d.base.map(function (v) { var w = infl(N, fixed, bg, v.x, v.y), vx = v.x - N.x, vy = v.y - N.y; return L.point(v.x + w * ((kr - 1) * vx - ki * vy), v.y + w * (ki * vx + (kr - 1) * vy)); });
     }
-    var out = d.base.map(function (v) { return cs.length === 1 && d.k !== 'm' ? v : mls(cs, v.x, v.y); });
     applyGrid(out, ed.warped || d.nails.length > 0);
     setGripPos(d.k, dx, dy);
   }
@@ -472,7 +483,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-140';   // versi�
     drag = null;
     body.classList.remove('is-dragging'); if (miraEl) { miraEl.classList.remove('pm-active'); if (k !== 'k') setGripPos(k, 0, 0); }
     if (m) { m.dragging.enable(); m.touchZoom.enable(); m.doubleClickZoom.enable(); m.scrollWheelZoom.enable(); }
-    if (ed) ed.dirty = true;
+    if (ed) { ed.dirty = true; if (ed.layer) ed.layer.setFast(false); }
     if (k === 'k') placePins();
   }
 

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.04-v2-143"; }
+:root { --app-version: "2026.12.04-v2-144"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1184,3 +1184,8 @@ body.med-focus #stripBottom > :not([data-active]) { display: none !important; }
 #planoSl .sl i.u { top: 7px; } #planoSl .sl i.d { bottom: 7px; }
 #planoSl .sl b { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: #db2777; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; transition: transform .12s; }
 #planoSl .sl.on b { transition: none; }
+
+/* v2-144: barras apiladas en columna, más angostas; el botón queda donde se lo suelta */
+#planoSl { flex-direction: column; top: 192px; right: 6px; gap: 8px; }
+#planoSl .sl { width: 44px; height: 160px; border-radius: 22px; }
+#planoSl .sl b { width: 36px; height: 36px; margin: -18px 0 0 -18px; transition: none; }

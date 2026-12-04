@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-143';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-144';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -544,64 +544,66 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-143';   // versi�
     ['click', 'dblclick'].forEach(function (t) { im.addEventListener(t, function (e) { e.stopPropagation(); }); });
     flWho(true);
   }
-  // Barras deslizantes (vuelven solas al centro): arriba/abajo = acercar/alejar, giro horario/antihorario
-  var slEl = null, slLoop = 0, slSnap = null, slV = { z: 0, r: 0 };
-  function slStep(t0) {
-    var m = getMap(); if (!slEl || !m || !ed || !ed.fl) { slLoop = 0; return; }
-    var t = performance.now(), dt = Math.min(0.05, (t - t0) / 1000);
-    if (slV.z || slV.r) {
-      var tgtImg = !!(flEl && !flEl.classList.contains('nodrag'));
-      if (slV.r) {   // giro de la imagen alrededor de su centro en pantalla
-        var th = slV.r * 40 * dt * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th), f = ed.fl, w = ed.p.w, h = ed.p.h;
-        var cx = f.a * w / 2 + f.c * h / 2 + f.e, cy = f.b * w / 2 + f.d * h / 2 + f.f;
-        var na = cs * f.a - sn * f.b, nb = sn * f.a + cs * f.b, nc = cs * f.c - sn * f.d, nd = sn * f.c + cs * f.d;
-        var ex = f.e - cx, ey = f.f - cy;
-        ed.fl = { a: na, b: nb, c: nc, d: nd, e: cx + cs * ex - sn * ey, f: cy + sn * ex + cs * ey };
-        flApply(); ed.dirty = true;
-      }
-      if (slV.z) {
-        var k = Math.pow(2, slV.z * 1.6 * dt);
-        if (tgtImg) {
-          var f2 = ed.fl, w2 = ed.p.w, h2 = ed.p.h, s0 = Math.hypot(f2.a, f2.b);
-          if (s0 * k > 0.01 && s0 * k < 30) {
-            var cx2 = f2.a * w2 / 2 + f2.c * h2 / 2 + f2.e, cy2 = f2.b * w2 / 2 + f2.d * h2 / 2 + f2.f;
-            ed.fl = { a: f2.a * k, b: f2.b * k, c: f2.c * k, d: f2.d * k, e: cx2 + k * (f2.e - cx2), f: cy2 + k * (f2.f - cy2) };
-            flApply(); ed.dirty = true;
-          }
-        } else {
-          var z = m.getZoom() + slV.z * 1.6 * dt;
-          m.setZoom(Math.max(m.getMinZoom(), Math.min(m.getMaxZoom(), z)), { animate: false });
-        }
-      }
+  // Barras deslizantes: el efecto es proporcional a cuánto se desliza el botón desde donde se lo toca (arriba = acercar / horario).
+  // Se aplica siempre desde el estado inicial del toque (sin acumular), y el botón queda donde se lo suelta.
+  var slEl = null, slSnap = null, SLR = 60;
+  function slApply(key, base, t) {
+    var m = getMap(); if (!m || !ed) return;
+    if (key === 'r' && base.fl) {   // giro de la imagen alrededor de su centro en pantalla (±90°)
+      var th = t * Math.PI / 2, cs = Math.cos(th), sn = Math.sin(th), f = base.fl, w = ed.p.w, h = ed.p.h;
+      var cx = f.a * w / 2 + f.c * h / 2 + f.e, cy = f.b * w / 2 + f.d * h / 2 + f.f, ex = f.e - cx, ey = f.f - cy;
+      ed.fl = { a: cs * f.a - sn * f.b, b: sn * f.a + cs * f.b, c: cs * f.c - sn * f.d, d: sn * f.c + cs * f.d, e: cx + cs * ex - sn * ey, f: cy + sn * ex + cs * ey };
+      flApply(); ed.dirty = true;
+    } else if (key === 'z' && base.fl) {   // escala de la imagen (±2 niveles = ×4 / ÷4)
+      var k = Math.pow(2, 2 * t), g = base.fl, w2 = ed.p.w, h2 = ed.p.h;
+      var cx2 = g.a * w2 / 2 + g.c * h2 / 2 + g.e, cy2 = g.b * w2 / 2 + g.d * h2 / 2 + g.f;
+      ed.fl = { a: g.a * k, b: g.b * k, c: g.c * k, d: g.d * k, e: cx2 + k * (g.e - cx2), f: cy2 + k * (g.f - cy2) };
+      flApply(); ed.dirty = true;
+    } else if (key === 'z') {   // zoom del mapa sin recargar mosaicos (como el pellizco): se redibuja al soltar
+      var z = Math.max(m.getMinZoom(), Math.min(m.getMaxZoom(), base.z + 2 * t));
+      m._move(base.c, z, { pinch: true, round: false });
+      base.moved = true;
     }
-    slLoop = requestAnimationFrame(function () { slStep(t); });
   }
   function showSliders(on) {
     var m = getMap(); if (!m) return;
     if (!on) {
-      if (slLoop) cancelAnimationFrame(slLoop); slLoop = 0; slV = { z: 0, r: 0 };
       if (slEl && slEl.parentNode) slEl.parentNode.removeChild(slEl); slEl = null;
-      if (slSnap !== null) { m.options.zoomSnap = slSnap; slSnap = null; try { m.setZoom(Math.round(m.getZoom()), { animate: false }); } catch (e) {} }
+      if (slSnap !== null) { m.options.zoomSnap = slSnap; slSnap = null; try { m.setZoom(Math.round(m.getZoom())); } catch (e) {} }
       return;
     }
     if (slEl) return;
-    if (slSnap === null) { slSnap = m.options.zoomSnap; m.options.zoomSnap = 0; }   // zoom continuo mientras se iguala la escala
+    if (slSnap === null) { slSnap = m.options.zoomSnap; m.options.zoomSnap = 0; }
     var d = document.createElement('div'); d.id = 'planoSl';
     d.innerHTML = '<div class="sl" data-k="z" aria-label="Zoom"><i class="u">+</i><i class="d">−</i><b>🔍</b></div><div class="sl" data-k="r" aria-label="Giro"><i class="u">↻</i><i class="d">↺</i><b>⟲</b></div>';
     m.getContainer().appendChild(d); slEl = d;
     Array.prototype.forEach.call(d.querySelectorAll('.sl'), function (el) {
-      var key = el.getAttribute('data-k'), th = el.querySelector('b'), y0 = 0, id = null, MAXD = 62;
-      el.addEventListener('pointerdown', function (e) { id = e.pointerId; y0 = e.clientY; el.classList.add('on'); try { el.setPointerCapture(id); } catch (x) {} e.preventDefault(); });
-      el.addEventListener('pointermove', function (e) {
-        if (e.pointerId !== id) return;
-        var dy = Math.max(-MAXD, Math.min(MAXD, e.clientY - y0));
-        th.style.transform = 'translateY(' + dy + 'px)'; var v = -dy / MAXD; slV[key] = v * Math.abs(v);   // arriba = acercar / horario
+      var key = el.getAttribute('data-k'), th = el.querySelector('b'), pos = 0, id = null, y0 = 0, p0 = 0, base = null, raf = 0, tt = 0;
+      function show() { th.style.transform = 'translateY(' + (-pos * SLR) + 'px)'; }
+      el.addEventListener('pointerdown', function (e) {
+        if (id !== null || !ed || !ed.fl) return;
+        id = e.pointerId; y0 = e.clientY; el.classList.add('on'); try { el.setPointerCapture(id); } catch (x) {}
+        if (Math.abs(pos) > 0.6) { pos = 0; show(); }   // si quedó cerca de un extremo, vuelve al centro al tocarlo de nuevo
+        p0 = pos;
+        var tgtImg = !!(flEl && !flEl.classList.contains('nodrag'));
+        base = { fl: (key === 'r' || tgtImg) ? Object.assign({}, ed.fl) : null, z: m.getZoom(), c: m.getCenter() };
+        e.preventDefault();
       });
-      var up = function (e) { if (e.pointerId !== id) return; id = null; el.classList.remove('on'); th.style.transform = ''; slV[key] = 0; };
+      el.addEventListener('pointermove', function (e) {
+        if (e.pointerId !== id || !base) return;
+        pos = Math.max(-1, Math.min(1, p0 + (y0 - e.clientY) / SLR)); show();
+        tt = pos - p0;   // efecto: solo lo deslizado desde que se tocó
+        if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (base && ed) slApply(key, base, tt); });
+      });
+      var up = function (e) {
+        if (e.pointerId !== id) return; id = null; el.classList.remove('on');
+        if (raf) { cancelAnimationFrame(raf); raf = 0; if (base && ed) slApply(key, base, tt); }
+        if (base && base.moved) { try { m._moveEnd(true); } catch (x) {} }
+        base = null;
+      };
       el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
       ['touchstart', 'mousedown', 'click', 'dblclick'].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }); });
     });
-    slLoop = requestAnimationFrame(function () { slStep(performance.now()); });
   }
   function fixScale() {
     var m = getMap(); if (!m || !ed || !ed.fl) return;

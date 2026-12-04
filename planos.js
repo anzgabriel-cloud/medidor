@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-139';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-140';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -343,7 +343,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-139';   // versi�
     g.style.transform = 'translate(' + (GRIP[k][0] + dx) + 'px,' + (GRIP[k][1] + dy) + 'px)';
     l.setAttribute('x2', GRIP[k][0] + dx); l.setAttribute('y2', GRIP[k][1] + dy);
   }
-  function applyGrid(g, warped) { ed.grid = g; ed.corners = gridCorners(g); ed.warped = !!warped; ed.layer.set(g, warped); }
+  function applyGrid(g, warped) { ed.grid = g; ed.corners = gridCorners(g); ed.warped = !!warped; ed.layer.set(g, warped); placePins(); }
 
   // ---------- Clavos: puntos que quedan fijos mientras se sigue ajustando otro sector ----------
   function nailIcon() { return L.divIcon({ className: 'pl-nailmk', html: '<span></span>', iconSize: [30, 30], iconAnchor: [15, 15] }); }
@@ -360,7 +360,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-139';   // versi�
   function updateHint() {
     var h = $('planoModeHint'); if (!h || !ed) return;
     var k = ed.nails.length;
-    h.textContent = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ': lo clavado no se mueve al ajustar otro sector. Tocá un clavo para quitarlo.' : 'Poné la mira sobre un punto del plano. ✥ mueve, ↔ escala, ⟲ gira y 📌 lo clava para que no se mueva al ajustar otro sector.';
+    h.textContent = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo). Las chinches tiran de las puntas.' : 'Mira: ✥ mueve, ↔ escala, ⟲ gira y 📌 clava el punto. Las chinches 1-4 tiran de las puntas.';
   }
 
   function startGrip(k, e) {
@@ -381,7 +381,69 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-139';   // versi�
     if (!drag || (drag.id != null && e.pointerId !== drag.id)) return;
     e.preventDefault();
     var m = getMap(), rect = m.getContainer().getBoundingClientRect();
+    if (drag.k === 'k') { drag.x = e.clientX - rect.left; drag.y = e.clientY - rect.top; moveTo(); return; }
     drag.fx = e.clientX - rect.left; drag.fy = e.clientY - rect.top; moveGrip();
+  }
+
+  // ---------- Chinches de las 4 esquinas: tiran de las puntas (con clavos el plano se estira como masa; sin clavos escala y gira rígido) ----------
+  var pins = [];
+  function pinIcon(i) { return L.divIcon({ className: 'pl-pin pl-k', html: '<span>' + (i + 1) + '</span>', iconSize: [44, 44], iconAnchor: [22, 22] }); }
+  function clearPins() { var m = getMap(); pins.forEach(function (k) { if (m) m.removeLayer(k); }); pins = []; }
+  function placePins() {
+    var m = getMap(); if (!m || !ed) return;
+    if (!pins.length) {
+      for (var i = 0; i < 4; i++) {
+        var k = L.marker(ed.corners[i], { icon: pinIcon(i), interactive: true, keyboard: false, zIndexOffset: 500 }).addTo(m);
+        (function (idx, mk) { var el = mk.getElement(); if (el) { el.style.touchAction = 'none'; el.addEventListener('pointerdown', function (e) { startPin(idx, e); }, { passive: false }); } })(i, k);
+        pins.push(k);
+      }
+    } else pins.forEach(function (k, i) { k.setLatLng(ed.corners[i]); });
+  }
+  var OFF = function () { try { return typeof OFFSET === 'number' ? OFFSET : 70; } catch (e) { return 70; } };
+  function cornersP(g) { return [g[0], g[NG], g[NV - 1], g[NG * (NG + 1)]]; }
+  function startPin(idx, e) {
+    var m = getMap(); if (!m || !ed || drag) return;
+    e.preventDefault(); e.stopPropagation();
+    var rect = m.getContainer().getBoundingClientRect(), fx = e.clientX - rect.left, fy = e.clientY - rect.top;
+    var curPx = m.latLngToContainerPoint(ed.corners[idx]);
+    drag = { k: 'k', idx: idx, base: ed.grid.slice(), corn: cornersP(ed.grid).slice(), nails: ed.nails.map(function (n) { return { p: meshPos(ed.grid, n.u, n.v), q: n.P }; }),
+      x: fx, y: fy, ox: curPx.x - fx, oy: curPx.y - fy, id: e.pointerId, anim: null };
+    body.classList.add('is-dragging');
+    m.dragging.disable(); m.touchZoom.disable(); m.doubleClickZoom.disable(); m.scrollWheelZoom.disable();
+    var el = pins[idx].getElement(); if (el) el.style.opacity = '0';
+    drag.aim = L.marker(ed.corners[idx], { icon: L.divIcon({ className: 'vertex-marker dragging pl-aim', iconSize: [64, 64], iconAnchor: [32, 32] }), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(m);
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
+    var t0 = performance.now(), dur = 400, fox = drag.ox, foy = drag.oy;   // la esquina se despega del dedo y sube hasta la mira
+    (function frame(now) {
+      if (!drag || drag.k !== 'k') return;
+      var t = Math.min(1, (now - t0) / dur), k = 1 - Math.pow(1 - t, 3);
+      drag.ox = fox * (1 - k); drag.oy = foy + (-OFF() - foy) * k;
+      moveTo();
+      if (t < 1) drag.anim = requestAnimationFrame(frame); else drag.anim = null;
+    })(t0);
+  }
+  function moveTo() {
+    var m = getMap(), d = drag; if (!m || !d || !ed || d.k !== 'k') return;
+    var tl = m.containerPointToLatLng(L.point(d.x + d.ox, d.y + d.oy)), T = projC(tl), b = d.base, cn = d.corn, out, warped;
+    if (!d.nails.length) {   // sin clavos: la esquina escala y gira todo el plano alrededor de la esquina opuesta
+      var A = cn[(d.idx + 2) % 4], v0x = cn[d.idx].x - A.x, v0y = cn[d.idx].y - A.y, n2 = v0x * v0x + v0y * v0y;
+      if (n2 < 1e-9) return;
+      var v1x = T.x - A.x, v1y = T.y - A.y, zr = (v1x * v0x + v1y * v0y) / n2, zi = (v1y * v0x - v1x * v0y) / n2, mag = Math.sqrt(zr * zr + zi * zi);
+      if (mag < 0.02 || mag > 60) return;
+      out = b.map(function (q) { var px = q.x - A.x, py = q.y - A.y; return L.point(A.x + zr * px - zi * py, A.y + zi * px + zr * py); });
+      warped = ed.warped;
+    } else {                 // con clavos: se tira de la punta; los clavos y las otras tres esquinas quedan fijos
+      var cs = d.nails.slice(), i;
+      for (i = 0; i < 4; i++) if (i !== d.idx) cs.push({ p: cn[i], q: cn[i] });
+      cs.push({ p: cn[d.idx], q: T });
+      out = b.map(function (q) { return mls(cs, q.x, q.y); });
+      warped = true;
+    }
+    applyGrid(out, warped);
+    if (d.aim) d.aim.setLatLng(tl);
+    var fing = m.containerPointToLatLng(L.point(d.x, d.y));
+    if (!d.guide) d.guide = L.polyline([fing, tl], { color: '#ec4899', weight: 1.5, opacity: .5, dashArray: '3,3', interactive: false }).addTo(m); else d.guide.setLatLngs([fing, tl]);
   }
   function moveGrip() {
     var m = getMap(), d = drag; if (!m || !d || !ed) return;
@@ -405,16 +467,20 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-139';   // versi�
   function endDrag() {
     var m = getMap(); if (!drag) return;
     window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', endDrag); window.removeEventListener('pointercancel', endDrag);
-    var k = drag.k; drag = null;
-    body.classList.remove('is-dragging'); if (miraEl) { miraEl.classList.remove('pm-active'); setGripPos(k, 0, 0); }
+    var k = drag.k;
+    if (k === 'k') { if (drag.anim) cancelAnimationFrame(drag.anim); [drag.aim, drag.guide].forEach(function (l) { if (l && m) m.removeLayer(l); }); pins.forEach(function (pk) { var el = pk.getElement(); if (el) el.style.opacity = ''; }); }
+    drag = null;
+    body.classList.remove('is-dragging'); if (miraEl) { miraEl.classList.remove('pm-active'); if (k !== 'k') setGripPos(k, 0, 0); }
     if (m) { m.dragging.enable(); m.touchZoom.enable(); m.doubleClickZoom.enable(); m.scrollWheelZoom.enable(); }
     if (ed) ed.dirty = true;
+    if (k === 'k') placePins();
   }
 
   function setStep(n) {
     ['planoStep0', 'planoStep1', 'planoStep2'].forEach(function (id, i) { var e = $(id); if (e) e.classList.toggle('pl-off', i !== n); });
     var nm = $('planoName'); if (nm) nm.textContent = (ed && ed.name) || '';
     showMira(n === 1 && !!ed);
+    if (n === 1 && ed) placePins(); else clearPins();
   }
   function setOpacityUI(op) {
     var v = Math.round(op * 100), r = $('planoOp'); if (r) r.value = String(v);
@@ -442,7 +508,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.03-v2-139';   // versi�
   }
   function endEdit(keepMode) {
     if (drag) endDrag();
-    dropNails();
+    dropNails(); clearPins();
     if (ed && ed.layer) ed.layer.remove();
     if (ed && ed.tmpUrl) { try { URL.revokeObjectURL(ed.tmpUrl); } catch (e) {} }
     ed = null; compareOn = false;

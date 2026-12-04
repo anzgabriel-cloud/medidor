@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-144';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-145';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -320,7 +320,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-144';   // versi�
     var m = getMap(); if (!m || miraEl) return;
     miraEl = document.createElement('div'); miraEl.id = 'planoMira'; miraEl.className = 'pl-off';
     var h = '<svg class="pm-lines" width="2" height="2">';
-    ['m', 's', 'r'].forEach(function (k) { h += '<line data-l="' + k + '" x1="0" y1="0" x2="' + GRIP[k][0] + '" y2="' + GRIP[k][1] + '"/>'; });
+    ['m', 's', 'r', 'n'].forEach(function (k) { h += '<line data-l="' + k + '" x1="0" y1="0" x2="' + GRIP[k][0] + '" y2="' + GRIP[k][1] + '"/>'; });
     h += '</svg><div class="pm-ring"></div>';
     ['m', 's', 'r', 'n'].forEach(function (k) { h += '<button type="button" class="pm-g pm-' + k + '" data-g="' + k + '" aria-label="' + TITLE[k] + '" title="' + TITLE[k] + '">' + ICON[k] + '</button>'; });
     miraEl.innerHTML = h;
@@ -514,6 +514,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-144';   // versi�
   }
   function flWho(img) {
     if (flEl) flEl.classList.toggle('nodrag', !img);
+    var zt = document.querySelector('#planoSl .sl[data-k="z"] b'); if (zt) zt.textContent = img ? '🖼️' : '🗺️';
     var a = $('planoWhoImg'), b = $('planoWhoMap');
     if (a) a.setAttribute('aria-pressed', img ? 'true' : 'false');
     if (b) b.setAttribute('aria-pressed', img ? 'false' : 'true');
@@ -550,17 +551,17 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-144';   // versi�
   function slApply(key, base, t) {
     var m = getMap(); if (!m || !ed) return;
     if (key === 'r' && base.fl) {   // giro de la imagen alrededor de su centro en pantalla (±90°)
-      var th = t * Math.PI / 2, cs = Math.cos(th), sn = Math.sin(th), f = base.fl, w = ed.p.w, h = ed.p.h;
+      var th = t * Math.PI / 6, cs = Math.cos(th), sn = Math.sin(th), f = base.fl, w = ed.p.w, h = ed.p.h;
       var cx = f.a * w / 2 + f.c * h / 2 + f.e, cy = f.b * w / 2 + f.d * h / 2 + f.f, ex = f.e - cx, ey = f.f - cy;
       ed.fl = { a: cs * f.a - sn * f.b, b: sn * f.a + cs * f.b, c: cs * f.c - sn * f.d, d: sn * f.c + cs * f.d, e: cx + cs * ex - sn * ey, f: cy + sn * ex + cs * ey };
       flApply(); ed.dirty = true;
     } else if (key === 'z' && base.fl) {   // escala de la imagen (±2 niveles = ×4 / ÷4)
-      var k = Math.pow(2, 2 * t), g = base.fl, w2 = ed.p.w, h2 = ed.p.h;
+      var k = Math.pow(2, 1.2 * t), g = base.fl, w2 = ed.p.w, h2 = ed.p.h;
       var cx2 = g.a * w2 / 2 + g.c * h2 / 2 + g.e, cy2 = g.b * w2 / 2 + g.d * h2 / 2 + g.f;
       ed.fl = { a: g.a * k, b: g.b * k, c: g.c * k, d: g.d * k, e: cx2 + k * (g.e - cx2), f: cy2 + k * (g.f - cy2) };
       flApply(); ed.dirty = true;
     } else if (key === 'z') {   // zoom del mapa sin recargar mosaicos (como el pellizco): se redibuja al soltar
-      var z = Math.max(m.getMinZoom(), Math.min(m.getMaxZoom(), base.z + 2 * t));
+      var z = Math.max(m.getMinZoom(), Math.min(m.getMaxZoom(), base.z + 1.2 * t));
       m._move(base.c, z, { pinch: true, round: false });
       base.moved = true;
     }
@@ -575,16 +576,25 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-144';   // versi�
     if (slEl) return;
     if (slSnap === null) { slSnap = m.options.zoomSnap; m.options.zoomSnap = 0; }
     var d = document.createElement('div'); d.id = 'planoSl';
-    d.innerHTML = '<div class="sl" data-k="z" aria-label="Zoom"><i class="u">+</i><i class="d">−</i><b>🔍</b></div><div class="sl" data-k="r" aria-label="Giro"><i class="u">↻</i><i class="d">↺</i><b>⟲</b></div>';
+    d.innerHTML = '<div class="sl" data-k="z" aria-label="Zoom"><i class="u">+</i><i class="d">−</i><b>🖼️</b></div><div class="sl" data-k="r" aria-label="Giro"><i class="u">↻</i><i class="d">↺</i><b>⟲</b></div>';
     m.getContainer().appendChild(d); slEl = d;
     Array.prototype.forEach.call(d.querySelectorAll('.sl'), function (el) {
-      var key = el.getAttribute('data-k'), th = el.querySelector('b'), pos = 0, id = null, y0 = 0, p0 = 0, base = null, raf = 0, tt = 0;
+      var key = el.getAttribute('data-k'), th = el.querySelector('b'), pos = 0, id = null, y0 = 0, p0 = 0, base = null, raf = 0, cur = 0, tgt = 0;
       function show() { th.style.transform = 'translateY(' + (-pos * SLR) + 'px)'; }
+      function ease(t) { return 0.3 * t + 0.7 * t * t * t; }   // muy fino cerca del centro
+      function finish() { if (raf) { cancelAnimationFrame(raf); raf = 0; } if (base && base.moved) { try { getMap()._moveEnd(true); } catch (x) {} } base = null; }
+      function tick() {   // el efecto persigue al dedo con suavidad
+        raf = 0; if (!base || !ed) return;
+        cur += (tgt - cur) * 0.22; if (Math.abs(tgt - cur) < 0.0004) cur = tgt;
+        slApply(key, base, cur);
+        if (cur !== tgt) raf = requestAnimationFrame(tick); else if (id === null) finish();
+      }
       el.addEventListener('pointerdown', function (e) {
         if (id !== null || !ed || !ed.fl) return;
+        if (base) { cur = tgt; slApply(key, base, cur); finish(); }
         id = e.pointerId; y0 = e.clientY; el.classList.add('on'); try { el.setPointerCapture(id); } catch (x) {}
         if (Math.abs(pos) > 0.6) { pos = 0; show(); }   // si quedó cerca de un extremo, vuelve al centro al tocarlo de nuevo
-        p0 = pos;
+        p0 = pos; cur = tgt = 0;
         var tgtImg = !!(flEl && !flEl.classList.contains('nodrag'));
         base = { fl: (key === 'r' || tgtImg) ? Object.assign({}, ed.fl) : null, z: m.getZoom(), c: m.getCenter() };
         e.preventDefault();
@@ -592,14 +602,12 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-144';   // versi�
       el.addEventListener('pointermove', function (e) {
         if (e.pointerId !== id || !base) return;
         pos = Math.max(-1, Math.min(1, p0 + (y0 - e.clientY) / SLR)); show();
-        tt = pos - p0;   // efecto: solo lo deslizado desde que se tocó
-        if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (base && ed) slApply(key, base, tt); });
+        tgt = ease(pos - p0);   // efecto: solo lo deslizado desde que se tocó
+        if (!raf) raf = requestAnimationFrame(tick);
       });
       var up = function (e) {
         if (e.pointerId !== id) return; id = null; el.classList.remove('on');
-        if (raf) { cancelAnimationFrame(raf); raf = 0; if (base && ed) slApply(key, base, tt); }
-        if (base && base.moved) { try { m._moveEnd(true); } catch (x) {} }
-        base = null;
+        if (base && !raf) finish();   // si el efecto sigue persiguiendo, termina solo en tick
       };
       el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
       ['touchstart', 'mousedown', 'click', 'dblclick'].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }); });

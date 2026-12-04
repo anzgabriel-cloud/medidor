@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.04-v2-144"; }
+:root { --app-version: "2026.12.04-v2-145"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1189,3 +1189,8 @@ body.med-focus #stripBottom > :not([data-active]) { display: none !important; }
 #planoSl { flex-direction: column; top: 192px; right: 6px; gap: 8px; }
 #planoSl .sl { width: 44px; height: 160px; border-radius: 22px; }
 #planoSl .sl b { width: 36px; height: 36px; margin: -18px 0 0 -18px; transition: none; }
+
+/* v2-145: asas algo translúcidas (se ve el mapa debajo) */
+#planoMira .pm-g { opacity: .78; }
+#planoMira .pm-g:active { opacity: 1; }
+#planoMira.pm-active .pm-g:not(:active) { opacity: .6; }

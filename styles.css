@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.04-v2-146"; }
+:root { --app-version: "2026.12.04-v2-147"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1210,3 +1210,7 @@ body.ui-min.med2 #poiSizeRow [data-poi-size="l"] svg { width: 22px !important; h
 #trackStepRow span { flex: none; font-size: 12px; color: #fda4af; width: 14px; }
 /* botones de la Consulta con interruptor */
 #xActions button.on-act { border-color: #f59e0b; background: rgba(245,158,11,.18); color: #fde68a; }
+
+/* v2-147: Consulta de anillos y rutas con manija; achicada queda solo el título */
+.x-min #xMetrics, .x-min #xActions, .x-min #xMeta { display: none !important; }
+.x-min .p-3 { padding-top: 0; padding-bottom: 8px; }

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.04-v2-146';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.04-v2-147';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Tarjeta de consulta para anillos y rutas a mano alzada: mismo aspecto y lugar que la Consulta de mediciones y POI,
    con el menú de tres puntos. La usan anillos.js y rutas.js (window.MedidorConsulta). */
 (function () {
@@ -14,6 +14,7 @@ window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.04-v2-146';   // vers
   el.innerHTML =
     '<div class="pointer-events-auto max-w-xl mx-auto rounded-2xl shadow-2xl overflow-hidden border-2 border-amber-500/50 bg-slate-900/95 backdrop-blur-md">' +
     '<div class="h-1 w-full bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500"></div>' +
+    '<button id="xGrab" type="button" class="info-grab" aria-label="Achicar o agrandar el panel" aria-expanded="true"><span></span></button>' +
     '<div class="p-3">' +
     '<div class="flex items-start justify-between gap-2 mb-1.5">' +
     '<div class="min-w-0">' +
@@ -98,7 +99,7 @@ window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.04-v2-146';   // vers
     var grouped = true;   // siempre: los botones se agrupan a la izquierda y el que tenga 'right' queda a la derecha
     (spec.actions || []).forEach(function (a) {
       var b = document.createElement('button'); b.type = 'button';
-      b.className = (grouped ? (a.right ? 'ml-auto ' : '') + 'flex items-center justify-center gap-1.5 px-4' : 'flex-1 flex items-center justify-center gap-1.5 px-3') + ' py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-semibold ' + (a.cls || 'text-slate-200');
+      b.className = (grouped ? (a.right ? 'ml-auto ' : '') + 'flex items-center justify-center gap-1.5 px-3 whitespace-nowrap' : 'flex-1 flex items-center justify-center gap-1.5 px-3') + ' py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-semibold ' + (a.cls || 'text-slate-200');
       b.innerHTML = '<i data-lucide="' + esc(a.icon) + '" class="w-4 h-4"></i> ' + esc(a.label);
       b.onclick = function () { if (a.run) a.run(); };
       ab.appendChild(b); btns.push({ b: b, a: a });
@@ -108,6 +109,14 @@ window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.04-v2-146';   // vers
     if (window.lucide) lucide.createIcons();
     el.classList.remove('hidden');
   }
+  // manija: toque o deslizar hacia abajo/arriba para achicar el panel (queda solo el título)
+  var xMin = false, card = el.firstChild, g = $('xGrab');
+  function applyMin(v) { xMin = !!v; card.classList.toggle('x-min', xMin); g.setAttribute('aria-expanded', String(!xMin)); }
+  g.onclick = function () { applyMin(!xMin); };
+  var y0 = null;
+  g.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; }, { passive: true });
+  g.addEventListener('touchmove', function (e) { if (y0 === null) return; var dy = e.touches[0].clientY - y0; if (dy > 24) { applyMin(true); y0 = null; } else if (dy < -24) { applyMin(false); y0 = null; } e.preventDefault(); }, { passive: false });
+  g.addEventListener('touchend', function () { y0 = null; });
   $('xMenuBtn').onclick = openMenu;
   $('xCloseBtn').onclick = close;
 

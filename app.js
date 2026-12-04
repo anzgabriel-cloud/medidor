@@ -2010,7 +2010,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.04-v2-146';
+const APP_VERSION = '2026.12.04-v2-147';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -4540,9 +4540,9 @@ function loadSaved() {
 
 // Listas separadas por tipo: superficies, distancias y recorridos no se mezclan
 const SAVED_KINDS = {
-  polygon: { title: 'Superficies', empty: 'Sin superficies guardadas', ph: 'Buscar superficie por nombre' },
-  line: { title: 'Distancias', empty: 'Sin distancias guardadas', ph: 'Buscar distancia por nombre' },
-  track: { title: 'Recorridos', empty: 'Sin recorridos guardados', ph: 'Buscar recorrido por nombre' }
+  polygon: { icon: 'pentagon', color: '#4ade80', title: 'Superficies', empty: 'Sin superficies guardadas', ph: 'Buscar superficie por nombre' },
+  line: { icon: 'ruler', color: '#38bdf8', title: 'Distancias', empty: 'Sin distancias guardadas', ph: 'Buscar distancia por nombre' },
+  track: { icon: 'route', color: '#fb7185', title: 'Recorridos', empty: 'Sin recorridos guardados', ph: 'Buscar recorrido por nombre' }
 };
 let savedKind = 'polygon';
 const savedKindOf = (s) => s.mode === 'polygon' ? 'polygon' : (s.track ? 'track' : 'line');
@@ -4557,6 +4557,8 @@ function openSaved(kind) {
   if (SAVED_KINDS[kind]) savedKind = kind;
   const K = SAVED_KINDS[savedKind];
   const h = document.getElementById('savedTitle'); if (h) h.textContent = K.title;
+  const ic = document.getElementById('savedIcon');
+  if (ic) { ic.style.color = K.color; ic.innerHTML = `<i data-lucide="${K.icon}" class="w-5 h-5"></i>`; if (window.lucide) lucide.createIcons(); }
   const si = document.getElementById('savedSearch'); if (si) { si.placeholder = K.ph; si.value = ''; savedFilter = ''; }
   renderSaved();
   updateBackupInfo();
@@ -4781,8 +4783,10 @@ function startEditSaved(item) {
   redraw();
   resetHistory();
   if (points.length) pushHistory();
+  // se conserva el zoom y el encuadre actuales; solo si la medición quedó totalmente fuera de la pantalla se la trae a la vista
   if (points.length) {
-    map.fitBounds(L.latLngBounds(points.map(p => [p.lat, p.lng])), { padding: [60, 60], maxZoom: 18 });
+    const bb = L.latLngBounds(points.map(p => [p.lat, p.lng]));
+    if (!map.getBounds().intersects(bb)) map.fitBounds(bb, { padding: [60, 60], maxZoom: 18 });
   }
 
   toast({ type: 'info', title: 'Edición activa', message: `"${item.name}" está lista para editar. Usá Nueva para cancelar sin guardar.` });

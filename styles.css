@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.04-v2-141"; }
+:root { --app-version: "2026.12.04-v2-142"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1169,3 +1169,7 @@ body.plano-on #bottomToolbar { display: none !important; }
 /* ===== v2-139: con un modo activo la columna se oculta y queda solo su botón ===== */
 body.med-focus #stripBottom > :not([data-active]) { display: none !important; }
 .pl-head b.pl-title { text-transform: none; letter-spacing: 0; font-size: 12.5px; white-space: nowrap; }
+
+/* v2-142: etapa 1 del plano (imagen flotante fija en pantalla) */
+.pl-float { position: absolute; left: 0; top: 0; max-width: none !important; max-height: none !important; transform-origin: 0 0; z-index: 640; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; outline: 2px dashed #ec4899; outline-offset: 0; }
+.pl-float.nodrag { pointer-events: none; }

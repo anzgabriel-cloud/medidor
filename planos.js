@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-141';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-142';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -488,7 +488,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-141';   // versi�
   }
 
   function setStep(n) {
-    ['planoStep0', 'planoStep1', 'planoStep2'].forEach(function (id, i) { var e = $(id); if (e) e.classList.toggle('pl-off', i !== n); });
+    ['planoStep0', 'planoStep1', 'planoStep2', 'planoStepS'].forEach(function (id, i) { var e = $(id); if (e) e.classList.toggle('pl-off', i !== n); });
     var nm = $('planoName'); if (nm) nm.textContent = (ed && ed.name) || '';
     showMira(n === 1 && !!ed);
     if (n === 1 && ed) placePins(); else clearPins();
@@ -496,15 +496,77 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-141';   // versi�
   function setOpacityUI(op) {
     var v = Math.round(op * 100), r = $('planoOp'); if (r) r.value = String(v);
     var t = $('planoOpV'); if (t) t.textContent = v + '%';
+    var r2 = $('planoOpS'); if (r2) r2.value = String(v);
+    var t2 = $('planoOpSV'); if (t2) t2.textContent = v + '%';
+  }
+  function applyOp(v) {
+    if (!ed) return;
+    ed.op = ed.p.op = v / 100; ed.layer.setOpacity(ed.op); if (flEl) flEl.style.opacity = ed.op; setOpacityUI(ed.op); ed.dirty = true;
+  }
+
+  // ---------- Etapa 1: la imagen flota fija en la pantalla y el mapa se mueve y hace zoom por su cuenta ----------
+  var flEl = null;
+  function flApply() { if (!flEl || !ed || !ed.fl) return; var f = ed.fl; flEl.style.transform = 'matrix(' + f.a + ',' + f.b + ',' + f.c + ',' + f.d + ',' + f.e + ',' + f.f + ')'; }
+  function flCorners() {
+    var f = ed.fl, w = ed.p.w, h = ed.p.h;
+    return [[0, 0], [w, 0], [w, h], [0, h]].map(function (q) { return L.point(f.a * q[0] + f.c * q[1] + f.e, f.b * q[0] + f.d * q[1] + f.f); });
+  }
+  function flWho(img) {
+    if (flEl) flEl.classList.toggle('nodrag', !img);
+    var a = $('planoWhoImg'), b = $('planoWhoMap');
+    if (a) a.setAttribute('aria-pressed', img ? 'true' : 'false');
+    if (b) b.setAttribute('aria-pressed', img ? 'false' : 'true');
+  }
+  function showFloat(on) {
+    var m = getMap(); if (!m) return;
+    if (!on) { if (flEl && flEl.parentNode) flEl.parentNode.removeChild(flEl); flEl = null; return; }
+    if (flEl || !ed) return;
+    var im = flEl = document.createElement('img');
+    im.className = 'pl-float'; im.alt = ''; im.draggable = false;
+    im.style.width = ed.p.w + 'px'; im.style.height = ed.p.h + 'px'; im.style.opacity = ed.op;
+    im.src = ed.layer.img.src;
+    m.getContainer().appendChild(im);
+    flApply();
+    var ptr = {}, one = null;
+    im.addEventListener('pointerdown', function (e) {
+      ptr[e.pointerId] = 1;
+      if (Object.keys(ptr).length === 1) { one = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { im.setPointerCapture(e.pointerId); } catch (x) {} }
+      else one = null;   // con dos dedos manda el mapa (zoom)
+    });
+    im.addEventListener('pointermove', function (e) {
+      if (!one || e.pointerId !== one.id || !ed || !ed.fl) return;
+      ed.fl.e += e.clientX - one.x; ed.fl.f += e.clientY - one.y; one.x = e.clientX; one.y = e.clientY;
+      ed.dirty = true; flApply();
+    });
+    var up = function (e) { delete ptr[e.pointerId]; if (one && one.id === e.pointerId) one = null; };
+    im.addEventListener('pointerup', up); im.addEventListener('pointercancel', up);
+    ['click', 'dblclick'].forEach(function (t) { im.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    flWho(true);
+  }
+  function fixScale() {
+    var m = getMap(); if (!m || !ed || !ed.fl) return;
+    var cs = flCorners().map(function (q) { return m.containerPointToLatLng(q); });
+    ed.p.c = cs.map(function (c) { return [c.lat, c.lng]; });
+    ed.fl = null; showFloat(false);
+    ed.layer.hide(false); applyGrid(gridFromCorners(cs), false);
+    setStep(1); updateHint();
+  }
+  function rescale() {   // vuelve de la etapa 2 a la 1 (solo si todavía no se deformó nada)
+    var m = getMap(); if (!m || !ed || drag) return;
+    if (ed.warped || ed.nails.length) { say({ type: 'info', title: 'Ya tiene clavos o deformación', message: 'No se puede volver a la etapa de escala sin perderlos. Quitá los clavos o ajustá con las asas.', duration: 4500 }); return; }
+    var c = ed.corners.map(function (q) { return m.latLngToContainerPoint(q); }), w = ed.p.w, h = ed.p.h;
+    ed.fl = { a: (c[1].x - c[0].x) / w, b: (c[1].y - c[0].y) / w, c: (c[3].x - c[0].x) / h, d: (c[3].y - c[0].y) / h, e: c[0].x, f: c[0].y };
+    ed.layer.hide(true); showFloat(true); setStep(3);
   }
 
   /** Pone la imagen en el centro del mapa, entera */
   function startEdit(o) {
     var m = getMap(); if (!m) return;
-    var corners;
+    var corners, fl0 = null;
     if (o.c) corners = o.c.map(function (q) { return L.latLng(q[0], q[1]); });
     else {
       var sz = m.getSize(), k = Math.min(sz.x * 0.78 / o.w, sz.y * 0.4 / o.h), w = o.w * k, h = o.h * k, cx = sz.x / 2, cy = sz.y * 0.36;
+      fl0 = { a: k, b: 0, c: 0, d: k, e: cx - w / 2, f: cy - h / 2 };
       corners = [[cx - w / 2, cy - h / 2], [cx + w / 2, cy - h / 2], [cx + w / 2, cy + h / 2], [cx - w / 2, cy + h / 2]].map(function (q) { return m.containerPointToLatLng(L.point(q[0], q[1])); });
     }
     var p = { id: o.id || 'p' + Date.now().toString(36) + Math.random().toString(16).slice(2, 5), w: o.w, h: o.h, c: corners.map(function (c) { return [c.lat, c.lng]; }), op: o.op == null ? 0.6 : o.op };
@@ -513,12 +575,15 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-141';   // versi�
     ed.grid = gridFromMeta(p);
     if (ed.id && !ed.isNew) renderSaved();   // el guardado se oculta mientras se ajusta
     ed.layer = new Overlay(p, o.url);
-    setOpacityUI(p.op); setStep(1); closeBar();
+    setOpacityUI(p.op); closeBar();
+    if (fl0) { ed.fl = fl0; ed.layer.hide(true); showFloat(true); setStep(3); }   // imagen nueva: etapa 1 (escala gruesa)
+    else setStep(1);
     updateHint();
     syncUI();
   }
   function endEdit(keepMode) {
     if (drag) endDrag();
+    showFloat(false);
     dropNails(); clearPins();
     if (ed && ed.layer) ed.layer.remove();
     if (ed && ed.tmpUrl) { try { URL.revokeObjectURL(ed.tmpUrl); } catch (e) {} }
@@ -710,11 +775,15 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-141';   // versi�
 
   var op = $('planoOp');
   op.addEventListener('input', function () {
-    if (!ed) return;
-    ed.op = ed.p.op = op.value / 100; ed.layer.setOpacity(ed.op); $('planoOpV').textContent = op.value + '%'; ed.dirty = true;
+    applyOp(op.value);
   });
+  $('planoOpS').addEventListener('input', function () { applyOp(this.value); });
+  $('planoWhoImg').onclick = function () { flWho(true); };
+  $('planoWhoMap').onclick = function () { flWho(false); };
+  $('planoFix').onclick = fixScale;
+  $('planoRescale').onclick = rescale;
 
-  $('planoDiscard').onclick = function () {
+  $('planoDiscard').onclick = $('planoDiscardS').onclick = function () {
     if (!ed) return;
     askDiscard(function () { var wasSaved = !ed.isNew; endEdit(true); if (wasSaved) { var b = $('viewVerBtn'); if (b) b.click(); } });
   };

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.04-v2-142"; }
+:root { --app-version: "2026.12.04-v2-143"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1173,3 +1173,14 @@ body.med-focus #stripBottom > :not([data-active]) { display: none !important; }
 /* v2-142: etapa 1 del plano (imagen flotante fija en pantalla) */
 .pl-float { position: absolute; left: 0; top: 0; max-width: none !important; max-height: none !important; transform-origin: 0 0; z-index: 640; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; outline: 2px dashed #ec4899; outline-offset: 0; }
 .pl-float.nodrag { pointer-events: none; }
+
+/* v2-143: panel compacto y barras de zoom/giro de la etapa 1 */
+.pl-compact { gap: 4px; }
+.pl-compact .pl-btn, .pl-compact .pl-seg button { height: 34px; font-size: 13px; }
+.pl-compact .pl-row input[type="range"] { height: 28px; }
+#planoSl { position: absolute; right: 8px; top: 196px; z-index: 645; display: flex; gap: 8px; pointer-events: none; }
+#planoSl .sl { position: relative; width: 48px; height: 170px; border-radius: 24px; background: rgba(15, 23, 42, .8); border: 1.5px solid #db2777; pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; }
+#planoSl .sl i { position: absolute; left: 0; right: 0; text-align: center; font: 700 15px/1 system-ui, sans-serif; color: #f9a8d4; font-style: normal; pointer-events: none; }
+#planoSl .sl i.u { top: 7px; } #planoSl .sl i.d { bottom: 7px; }
+#planoSl .sl b { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: #db2777; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; transition: transform .12s; }
+#planoSl .sl.on b { transition: none; }

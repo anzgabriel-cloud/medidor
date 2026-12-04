@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-142';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-143';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -491,6 +491,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-142';   // versi�
     ['planoStep0', 'planoStep1', 'planoStep2', 'planoStepS'].forEach(function (id, i) { var e = $(id); if (e) e.classList.toggle('pl-off', i !== n); });
     var nm = $('planoName'); if (nm) nm.textContent = (ed && ed.name) || '';
     showMira(n === 1 && !!ed);
+    showSliders(n === 3 && !!ed);
     if (n === 1 && ed) placePins(); else clearPins();
   }
   function setOpacityUI(op) {
@@ -543,6 +544,65 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-142';   // versi�
     ['click', 'dblclick'].forEach(function (t) { im.addEventListener(t, function (e) { e.stopPropagation(); }); });
     flWho(true);
   }
+  // Barras deslizantes (vuelven solas al centro): arriba/abajo = acercar/alejar, giro horario/antihorario
+  var slEl = null, slLoop = 0, slSnap = null, slV = { z: 0, r: 0 };
+  function slStep(t0) {
+    var m = getMap(); if (!slEl || !m || !ed || !ed.fl) { slLoop = 0; return; }
+    var t = performance.now(), dt = Math.min(0.05, (t - t0) / 1000);
+    if (slV.z || slV.r) {
+      var tgtImg = !!(flEl && !flEl.classList.contains('nodrag'));
+      if (slV.r) {   // giro de la imagen alrededor de su centro en pantalla
+        var th = slV.r * 40 * dt * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th), f = ed.fl, w = ed.p.w, h = ed.p.h;
+        var cx = f.a * w / 2 + f.c * h / 2 + f.e, cy = f.b * w / 2 + f.d * h / 2 + f.f;
+        var na = cs * f.a - sn * f.b, nb = sn * f.a + cs * f.b, nc = cs * f.c - sn * f.d, nd = sn * f.c + cs * f.d;
+        var ex = f.e - cx, ey = f.f - cy;
+        ed.fl = { a: na, b: nb, c: nc, d: nd, e: cx + cs * ex - sn * ey, f: cy + sn * ex + cs * ey };
+        flApply(); ed.dirty = true;
+      }
+      if (slV.z) {
+        var k = Math.pow(2, slV.z * 1.6 * dt);
+        if (tgtImg) {
+          var f2 = ed.fl, w2 = ed.p.w, h2 = ed.p.h, s0 = Math.hypot(f2.a, f2.b);
+          if (s0 * k > 0.01 && s0 * k < 30) {
+            var cx2 = f2.a * w2 / 2 + f2.c * h2 / 2 + f2.e, cy2 = f2.b * w2 / 2 + f2.d * h2 / 2 + f2.f;
+            ed.fl = { a: f2.a * k, b: f2.b * k, c: f2.c * k, d: f2.d * k, e: cx2 + k * (f2.e - cx2), f: cy2 + k * (f2.f - cy2) };
+            flApply(); ed.dirty = true;
+          }
+        } else {
+          var z = m.getZoom() + slV.z * 1.6 * dt;
+          m.setZoom(Math.max(m.getMinZoom(), Math.min(m.getMaxZoom(), z)), { animate: false });
+        }
+      }
+    }
+    slLoop = requestAnimationFrame(function () { slStep(t); });
+  }
+  function showSliders(on) {
+    var m = getMap(); if (!m) return;
+    if (!on) {
+      if (slLoop) cancelAnimationFrame(slLoop); slLoop = 0; slV = { z: 0, r: 0 };
+      if (slEl && slEl.parentNode) slEl.parentNode.removeChild(slEl); slEl = null;
+      if (slSnap !== null) { m.options.zoomSnap = slSnap; slSnap = null; try { m.setZoom(Math.round(m.getZoom()), { animate: false }); } catch (e) {} }
+      return;
+    }
+    if (slEl) return;
+    if (slSnap === null) { slSnap = m.options.zoomSnap; m.options.zoomSnap = 0; }   // zoom continuo mientras se iguala la escala
+    var d = document.createElement('div'); d.id = 'planoSl';
+    d.innerHTML = '<div class="sl" data-k="z" aria-label="Zoom"><i class="u">+</i><i class="d">−</i><b>🔍</b></div><div class="sl" data-k="r" aria-label="Giro"><i class="u">↻</i><i class="d">↺</i><b>⟲</b></div>';
+    m.getContainer().appendChild(d); slEl = d;
+    Array.prototype.forEach.call(d.querySelectorAll('.sl'), function (el) {
+      var key = el.getAttribute('data-k'), th = el.querySelector('b'), y0 = 0, id = null, MAXD = 62;
+      el.addEventListener('pointerdown', function (e) { id = e.pointerId; y0 = e.clientY; el.classList.add('on'); try { el.setPointerCapture(id); } catch (x) {} e.preventDefault(); });
+      el.addEventListener('pointermove', function (e) {
+        if (e.pointerId !== id) return;
+        var dy = Math.max(-MAXD, Math.min(MAXD, e.clientY - y0));
+        th.style.transform = 'translateY(' + dy + 'px)'; var v = -dy / MAXD; slV[key] = v * Math.abs(v);   // arriba = acercar / horario
+      });
+      var up = function (e) { if (e.pointerId !== id) return; id = null; el.classList.remove('on'); th.style.transform = ''; slV[key] = 0; };
+      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      ['touchstart', 'mousedown', 'click', 'dblclick'].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    });
+    slLoop = requestAnimationFrame(function () { slStep(performance.now()); });
+  }
   function fixScale() {
     var m = getMap(); if (!m || !ed || !ed.fl) return;
     var cs = flCorners().map(function (q) { return m.containerPointToLatLng(q); });
@@ -583,7 +643,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-142';   // versi�
   }
   function endEdit(keepMode) {
     if (drag) endDrag();
-    showFloat(false);
+    showFloat(false); showSliders(false);
     dropNails(); clearPins();
     if (ed && ed.layer) ed.layer.remove();
     if (ed && ed.tmpUrl) { try { URL.revokeObjectURL(ed.tmpUrl); } catch (e) {} }

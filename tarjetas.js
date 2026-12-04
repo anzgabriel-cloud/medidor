@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.04-v2-145';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.04-v2-146';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Tarjeta de consulta para anillos y rutas a mano alzada: mismo aspecto y lugar que la Consulta de mediciones y POI,
    con el menú de tres puntos. La usan anillos.js y rutas.js (window.MedidorConsulta). */
 (function () {
@@ -94,14 +94,16 @@ window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.04-v2-145';   // vers
     // Con 'rows' se muestra el menú ⋯; con 'actions', botones abajo del panel (sin menú)
     $('xMenuBtn').classList.toggle('hidden', !(spec.rows && spec.rows.length));
     var ab = $('xActions'); ab.innerHTML = '';
+    var btns = []; spec._btns = btns;
     var grouped = true;   // siempre: los botones se agrupan a la izquierda y el que tenga 'right' queda a la derecha
     (spec.actions || []).forEach(function (a) {
       var b = document.createElement('button'); b.type = 'button';
       b.className = (grouped ? (a.right ? 'ml-auto ' : '') + 'flex items-center justify-center gap-1.5 px-4' : 'flex-1 flex items-center justify-center gap-1.5 px-3') + ' py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-semibold ' + (a.cls || 'text-slate-200');
       b.innerHTML = '<i data-lucide="' + esc(a.icon) + '" class="w-4 h-4"></i> ' + esc(a.label);
       b.onclick = function () { if (a.run) a.run(); };
-      ab.appendChild(b);
+      ab.appendChild(b); btns.push({ b: b, a: a });
     });
+    syncActs();
     ab.classList.toggle('hidden', !(spec.actions && spec.actions.length));
     if (window.lucide) lucide.createIcons();
     el.classList.remove('hidden');
@@ -119,10 +121,11 @@ window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.04-v2-145';   // vers
   if (vm) new MutationObserver(function () { if (vm.getAttribute('aria-pressed') === 'true') close(); }).observe(vm, { attributes: true, attributeFilter: ['aria-pressed'] });
 
   // Actualiza datos de la tarjeta abierta (p. ej. una altitud que llega después); se ignora si ya se cerró o se abrió otra
+  function syncActs() { if (cur && cur._btns) cur._btns.forEach(function (x) { if (typeof x.a.on === 'function') x.b.classList.toggle('on-act', !!x.a.on()); }); }
   function update(spec, patch) {
     if (!cur || cur !== spec) return;
     Object.keys(patch || {}).forEach(function (k) { spec[k] = patch[k]; });
-    $('xMetrics').innerHTML = metricsHtml(spec.metrics, spec.extra);
+    $('xMetrics').innerHTML = metricsHtml(spec.metrics, spec.extra); syncActs();
   }
   window.MedidorConsulta = { open: open, close: close, update: update, isOpen: function () { return !!cur; }, kind: function () { return cur ? (cur.kind || '') : ''; } };
 })();

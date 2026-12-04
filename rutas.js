@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.04-v2-145';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.04-v2-146';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -200,7 +200,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.04-v2-145';   // versió
     }).catch(function () { show('—', '', 'sin conexión o sin datos'); });
   }
   // Editar: siempre se puede cambiar nombre, nota y color (mismo cuadro que al guardar, con selector de color)
-  var COLORS = ['#00ff66', '#ffe600', '#ff6600', '#48cae4', '#3b82f6', '#ff00a0', '#e10600', '#ffffff', '#9ca3af', '#111827', '#8b5a2b'];
+  var COLORS = ['#00ff66', '#1a8f3c', '#ffe600', '#ff6600', '#48cae4', '#3b82f6', '#8a2be2', '#ff00a0', '#e10600', '#ffffff', '#9ca3af', '#111827', '#8b5a2b'];
   function editRoute(rt) {
     var modal = $('saveModal'), ni = $('saveNameInput'), row = $('saveColorRow'), box = $('saveColorSwatches');
     if (!modal || !ni || !row || !box) return;

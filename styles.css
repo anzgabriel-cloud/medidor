@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.04-v2-145"; }
+:root { --app-version: "2026.12.04-v2-146"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1194,3 +1194,19 @@ body.med-focus #stripBottom > :not([data-active]) { display: none !important; }
 #planoMira .pm-g { opacity: .78; }
 #planoMira .pm-g:active { opacity: 1; }
 #planoMira.pm-active .pm-g:not(:active) { opacity: .6; }
+
+/* v2-146: pines de tamaño de POI nítidos (sin sombra ni brillo difusos; contorno de 1 px fijo) */
+#poiSizeRow svg, #poiEditSizeRow svg { filter: none !important; shape-rendering: geometricPrecision; }
+#poiSizeRow .pin-body, #poiEditSizeRow .pin-body { stroke: rgba(0,0,0,.7); stroke-width: 1.25px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+#poiSizeRow .pin-dot, #poiEditSizeRow .pin-dot { fill: #fff; opacity: 1 !important; stroke: rgba(0,0,0,.35); stroke-width: .75px; vector-effect: non-scaling-stroke; }
+#poiSizeRow button[aria-pressed="false"] { color: #64748b; }
+body.ui-min.med2 #poiSizeRow [data-poi-size="s"] svg { width: 11px !important; height: 17px !important; }
+body.ui-min.med2 #poiSizeRow [data-poi-size="m"] svg { width: 15px !important; height: 23px !important; }
+body.ui-min.med2 #poiSizeRow [data-poi-size="l"] svg { width: 22px !important; height: 34px !important; }
+/* distancia entre puntos al grabar recorrido */
+#mainControls[data-mode="track"] #trackStepRow { display: flex !important; align-items: center; gap: 4px; width: 100%; height: 30px; box-sizing: border-box; }
+#trackStepRow label { flex: none; font-size: 11px; color: #fda4af; }
+#trackStepRow input { flex: 1 1 0; width: 0; min-width: 0; height: 30px; box-sizing: border-box; border-radius: 8px; border: 1px solid #fb7185; background: #14080b; color: #fff; padding: 0 6px; font-size: 16px; text-align: right; }
+#trackStepRow span { flex: none; font-size: 12px; color: #fda4af; width: 14px; }
+/* botones de la Consulta con interruptor */
+#xActions button.on-act { border-color: #f59e0b; background: rgba(245,158,11,.18); color: #fde68a; }

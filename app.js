@@ -184,7 +184,7 @@ function loadSettings() {
       if (r.units === 'metric' || r.units === 'imperial') settings.units = r.units;
       if (['dec', 'dms', 'utm', 'gk'].includes(r.coords)) settings.coords = r.coords;
       if ([5, 10, 20, 30, 50].includes(+r.gpsMaxAcc)) settings.gpsMaxAcc = +r.gpsMaxAcc;
-      if (GPS_STEPS.includes(+r.gpsMinStep)) settings.gpsMinStep = +r.gpsMinStep;
+      if (isFinite(+r.gpsMinStep) && +r.gpsMinStep >= 1 && +r.gpsMinStep <= 10000) settings.gpsMinStep = +r.gpsMinStep;
       if (SAT_ZOOMS.includes(String(r.satZoom))) settings.satZoom = String(r.satZoom);
       if (POI_SIZES[r.poiSize]) settings.poiSize = r.poiSize;
       if (CONTOUR_DENS[r.contour]) settings.contour = r.contour;
@@ -335,7 +335,9 @@ function refreshSettingsUI() {
   accSel.innerHTML = [5, 10, 20, 30, 50].map(v => `<option value="${v}">±${u(v)}</option>`).join('');
   stepSel.innerHTML = GPS_STEPS.map(v => `<option value="${v}">${u(v)}</option>`).join('');
   accSel.value = String(settings.gpsMaxAcc);
+  if (!GPS_STEPS.includes(+settings.gpsMinStep)) stepSel.insertAdjacentHTML('beforeend', `<option value="${settings.gpsMinStep}">${u(settings.gpsMinStep)}</option>`);
   stepSel.value = String(settings.gpsMinStep);
+  syncTrackStep();
   const sz = document.getElementById('setSatZoom'); if (sz) sz.value = settings.satZoom;
   const cd = document.getElementById('setContour'); if (cd) cd.value = settings.contour;
   const sn = document.getElementById('setSnap'); if (sn) sn.value = settings.snapAdj === false ? 'off' : 'on';
@@ -431,7 +433,7 @@ function initSettingsUI() {
     if (ok) deletePoi(h.id);
   };
   document.getElementById('setGpsAcc').onchange = (e) => { settings.gpsMaxAcc = +e.target.value; saveSettings(); };
-  document.getElementById('setGpsStep').onchange = (e) => { settings.gpsMinStep = +e.target.value; saveSettings(); };
+  document.getElementById('setGpsStep').onchange = (e) => { settings.gpsMinStep = +e.target.value; saveSettings(); syncTrackStep(); };
   document.getElementById('setDim').onchange = (e) => { settings.dimAfter = +e.target.value; saveSettings(); dimReset(); };
   document.getElementById('setSnap').onchange = (e) => { settings.snapAdj = e.target.value !== 'off'; saveSettings(); };
   document.getElementById('setContour').onchange = (e) => {
@@ -2008,7 +2010,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.04-v2-145';
+const APP_VERSION = '2026.12.04-v2-146';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -5570,6 +5572,38 @@ async function computeContours(item) {
   if (contourCache.size > 12) contourCache.delete(contourCache.keys().next().value);
   return res;
 }
+/** Dibuja las curvas ya calculadas; las etiquetas de las maestras van en el tramo más cercano a "c" */
+function paintContours(res, c) {
+  const n0 = (m) => nf0.format(elevConv(m));
+  const dim = (col, w, o, v) => L.polyline(v.ll, { color: col, weight: w, opacity: o, interactive: false, lineCap: 'round', lineJoin: 'round', smoothFactor: 0 }).addTo(map);
+  res.levels.forEach(l => {
+    contourLayers.push(dim(l.index ? '#d97706' : '#f59e0b', l.index ? 2 : 1, l.index ? 0.95 : 0.75, l));
+    if (!l.index) return;
+    let best = null, bd = Infinity;
+    l.ll.forEach(s => { const m = [(s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2]; const d = Math.hypot(m[0] - c.lat, m[1] - c.lng); if (d < bd) { bd = d; best = m; } });
+    if (best) contourLayers.push(L.marker(best, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'contour-lbl-wrap', html: `<span class="contour-lbl">${n0(l.v)}</span>`, iconSize: [0, 0] }) }).addTo(map));
+  });
+}
+// Anillos: la superficie del círculo (polígono de 72 lados) se trata como una superficie
+const RING_CONTOUR_MAX = 30000;   // radio máximo (m): más allá la grilla del modelo de terreno resulta muy pesada
+function ringContourEligible(a) { return !!a && a.r * a.r * Math.PI >= CONTOUR_MIN_AREA && a.r <= RING_CONTOUR_MAX; }
+function ringItem(a) {
+  const f = turf.circle([a.lng, a.lat], a.r / 1000, { steps: 72, units: 'kilometers' });
+  return { mode: 'polygon', points: f.geometry.coordinates[0].slice(0, -1).map(c => ({ lat: c[1], lng: c[0] })) };
+}
+async function showRingContours(a, onInfo) {
+  const tok = ++contourToken;
+  contourLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} }); contourLayers = [];
+  let res = null;
+  try { res = await computeContours(ringItem(a)); } catch (e) { res = null; }
+  if (tok !== contourToken) return;   // se cerró la consulta o se apagó el interruptor
+  if (!res) { onInfo('No se pudo obtener el relieve (se necesita conexión la primera vez).', false); return; }
+  const unit = elevUnit(), n0 = (m) => nf0.format(elevConv(m));
+  const rel = `Desnivel ${n0(res.max - res.min)} ${unit} (${n0(res.min)}–${n0(res.max)}) · Pend. media ${nf0.format(res.slope)}% (${nf0.format(Math.atan(res.slope / 100) * 180 / Math.PI)}°)`;
+  if (res.flat) { onInfo(`${rel}\nRelieve insuficiente: el desnivel es menor que el error del modelo.`, true); return; }
+  paintContours(res, { lat: a.lat, lng: a.lng });
+  onInfo(`Curvas cada ${n0(res.step)} ${unit}${res.coarse ? ' (resolución reducida)' : ''}\n${rel}`, true);
+}
 async function showContours(item) {
   if (!item || !contourEligible(item)) return;
   const tok = ++contourToken;
@@ -5584,16 +5618,8 @@ async function showContours(item) {
   const unit = elevUnit(), n0 = (m) => nf0.format(elevConv(m));
   const rel = `Desnivel <b>${n0(res.max - res.min)} ${unit}</b> (${n0(res.min)}–${n0(res.max)}) · Pend. media <b>${nf0.format(res.slope)}%</b> (${nf0.format(Math.atan(res.slope / 100) * 180 / Math.PI)}°)`;
   if (res.flat) { say(`${rel}<br><span class="text-slate-400">Relieve insuficiente: el desnivel es menor que el error del modelo.</span>`); return; }
-  const dim = (c, w, o, v) => L.polyline(v.ll, { color: c, weight: w, opacity: o, interactive: false, lineCap: 'round', lineJoin: 'round', smoothFactor: 0 }).addTo(map);
-  res.levels.forEach(l => {
-    contourLayers.push(dim(l.index ? '#d97706' : '#f59e0b', l.index ? 2 : 1, l.index ? 0.95 : 0.75, l));
-    if (!l.index) return;
-    // una etiqueta por curva maestra, sobre el tramo más cercano al centro de la superficie
-    let c; try { const f = turf.pointOnFeature(turf.polygon([item.points.map(p => [p.lng, p.lat]).concat([[item.points[0].lng, item.points[0].lat]])])).geometry.coordinates; c = { lat: f[1], lng: f[0] }; } catch (e) { c = item.points[0]; }
-    let best = null, bd = Infinity;
-    l.ll.forEach(s => { const m = [(s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2]; const d = Math.hypot(m[0] - c.lat, m[1] - c.lng); if (d < bd) { bd = d; best = m; } });
-    if (best) contourLayers.push(L.marker(best, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'contour-lbl-wrap', html: `<span class="contour-lbl">${n0(l.v)}</span>`, iconSize: [0, 0] }) }).addTo(map));
-  });
+  let cen; try { const f = turf.pointOnFeature(turf.polygon([item.points.map(p => [p.lng, p.lat]).concat([[item.points[0].lng, item.points[0].lat]])])).geometry.coordinates; cen = { lat: f[1], lng: f[0] }; } catch (e) { cen = item.points[0]; }
+  paintContours(res, cen);
   say(`Cada <b>${n0(res.step)} ${unit}</b>${res.coarse ? ' <span class="text-slate-400">(resolución reducida)</span>' : ''} · ${rel}`);
 }
 
@@ -5851,6 +5877,32 @@ function setGpsBtnState(active) {
   }
 }
 
+// Distancia entre puntos al grabar (1 a 10.000 m), editable desde el panel de acciones de Recorrido
+function syncTrackStep() {
+  const i = document.getElementById('trackStep'), uEl = document.getElementById('trackStepU');
+  if (uEl) uEl.textContent = isImp() ? 'ft' : 'm';
+  if (!i || document.activeElement === i) return;
+  const m = +settings.gpsMinStep || 3;
+  i.value = String(isImp() ? Math.round(m * FT) : (Math.round(m * 100) / 100)).replace('.', ',');
+}
+function applyTrackStep() {
+  const i = document.getElementById('trackStep'); if (!i) return;
+  let v = parseFloat(String(i.value).replace(',', '.'));
+  if (!isFinite(v) || v <= 0) { i.blur(); syncTrackStep(); return; }
+  let m = isImp() ? v / FT : v;
+  m = Math.min(10000, Math.max(1, m)); m = isImp() ? Math.round(m * 100) / 100 : Math.round(m);
+  settings.gpsMinStep = m; saveSettings();
+  i.blur(); syncTrackStep();
+  try { const sel = document.getElementById('setGpsStep'); if (sel) { if (![...sel.options].some(o => +o.value === m)) sel.insertAdjacentHTML('beforeend', `<option value="${m}">${fmtAcc(m)}</option>`); sel.value = String(m); } } catch (e) {}
+  toast({ type: 'info', title: `Un punto cada ${fmtAcc(m)}`, message: '', duration: 1800 });
+}
+(function () {
+  const i = document.getElementById('trackStep'); if (!i) return;
+  i.addEventListener('focus', () => { try { i.select(); } catch (e) {} });
+  i.addEventListener('change', applyTrackStep);
+  i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyTrackStep(); } });
+  syncTrackStep();
+})();
 function refreshTrackBar() {
   updateModeTheme();
   updateTrackButtons();

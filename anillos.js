@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-145';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-146';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -103,12 +103,24 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-145';   // versi
     var d = a.ts ? new Date(a.ts).toLocaleDateString('es-AR') : '';
     clearHl();
     if (window.flashGeo) window.flashGeo(L.circle([a.lat, a.lng], { radius: r, fill: false, color: '#fff', weight: 10, opacity: 1, interactive: false, className: 'sel-flash' }));
-    window.MedidorConsulta.open({
+    var spec, cOn = false, base = 'Centro de radio: ' + fmtCoord(a.lat, a.lng);
+    var canC = typeof window.ringContourEligible === 'function' && window.ringContourEligible(a);
+    function toggleC() {
+      cOn = !cOn;
+      if (!cOn) { try { window.clearContours(); } catch (e) {} window.MedidorConsulta.update(spec, { extra: base }); return; }
+      window.MedidorConsulta.update(spec, { extra: base + '\nCalculando curvas de nivel…' });
+      window.showRingContours(a, function (txt, ok) {
+        if (!ok) cOn = false;
+        window.MedidorConsulta.update(spec, { extra: base + '\n' + txt });
+      });
+    }
+    spec = {
       kind: 'ring', color: a.color, title: 'Anillo ' + fmt(r), meta: 'Radio desde un punto · ' + d,
       metrics: [[{ label: 'Radio', value: nf.format(R.v), unit: R.u, sub: lenSub(r), cls: 'text-orange-300' }, { label: 'Diámetro', value: nf.format(Di.v), unit: Di.u, sub: lenSub(2 * r) }],
                 [{ label: 'Circunferencia', value: nf.format(Ci.v), unit: Ci.u, sub: lenSub(2 * Math.PI * r) }, { label: 'Superficie', value: nf.format(A.v), unit: A.u, sub: areaSub(area), cls: 'text-emerald-400' }]],
-      extra: 'Centro de radio: ' + fmtCoord(a.lat, a.lng),
+      extra: base,
       actions: [
+        canC ? { icon: 'mountain', label: 'Curvas', cls: 'text-slate-200', on: function () { return cOn; }, run: toggleC } : null,
         { icon: 'pencil', label: 'Editar', cls: 'text-slate-200', run: function () { editRing(a); } },
         { icon: 'trash-2', label: 'Borrar', cls: 'text-red-400', run: function () {
           confirmToast({ title: '¿Borrar el anillo de ' + fmt(r) + '?', message: 'No se puede deshacer.', confirmLabel: 'Borrar', danger: true }).then(function (ok) {
@@ -116,12 +128,13 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-145';   // versi
             rings = rings.filter(function (x) { return x.id !== a.id; }); persist(); renderSaved(); window.MedidorConsulta.close();
           });
         } }
-      ],
-      onClose: clearHl
-    });
+      ].filter(Boolean),
+      onClose: function () { clearHl(); try { window.clearContours(); } catch (e) {} }
+    };
+    window.MedidorConsulta.open(spec);
   }
   // Editar: radio (m o km) y color; el anillo no lleva nombre
-  var RCOLORS = ['#00ff66', '#ffe600', '#ff6600', '#48cae4', '#3b82f6', '#ff00a0', '#e10600', '#ffffff', '#9ca3af', '#111827', '#8b5a2b'];
+  var RCOLORS = ['#00ff66', '#1a8f3c', '#ffe600', '#ff6600', '#48cae4', '#3b82f6', '#8a2be2', '#ff00a0', '#e10600', '#ffffff', '#9ca3af', '#111827', '#8b5a2b'];
   function editRing(a) {
     var modal = $('ringEditModal'), inp = $('ringEditRadius'), ub = $('ringEditUnit'), box = $('ringEditColors'), err = $('ringEditErr');
     if (!modal || !inp || !ub || !box) return;

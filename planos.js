@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-154';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-155';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -533,7 +533,6 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-154';   // versi�
   }
   function flWho(img) {
     if (flEl) flEl.classList.toggle('nodrag', !img);
-    var zt = document.querySelector('#planoSl .sl[data-k="z"] b'); if (zt) zt.textContent = img ? '🖼️' : '🗺️';
     var a = $('planoWhoImg'), b = $('planoWhoMap');
     if (a) a.setAttribute('aria-pressed', img ? 'true' : 'false');
     if (b) b.setAttribute('aria-pressed', img ? 'false' : 'true');
@@ -548,89 +547,54 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-154';   // versi�
     im.src = ed.layer.img.src;
     m.getContainer().appendChild(im);
     flApply();
-    var ptr = {}, one = null;
+    // Con «Mapa imagen» activo, la imagen se acomoda con los dedos: uno arrastra; dos arrastran, escalan y giran (pellizco).
+    var pts = {}, base = null, start = null;
+    function cnt() { return Object.keys(pts).length; }
+    function rebase() {
+      if (!ed || !ed.fl) { base = null; return; }
+      base = Object.assign({}, ed.fl);
+      var ids = Object.keys(pts);
+      start = ids.map(function (k) { return { x: pts[k].x, y: pts[k].y }; });
+    }
+    function moveTo() {
+      if (!base || !start || !ed || !ed.fl) return;
+      var ids = Object.keys(pts);
+      if (ids.length === 1) {
+        var q = pts[ids[0]], p = start[0];
+        ed.fl = { a: base.a, b: base.b, c: base.c, d: base.d, e: base.e + q.x - p.x, f: base.f + q.y - p.y };
+      } else if (ids.length >= 2) {
+        var p1 = start[0], p2 = start[1], q1 = pts[ids[0]], q2 = pts[ids[1]];
+        var dpx = p2.x - p1.x, dpy = p2.y - p1.y, dqx = q2.x - q1.x, dqy = q2.y - q1.y;
+        var lp = Math.hypot(dpx, dpy) || 1, s = Math.hypot(dqx, dqy) / lp;
+        var th = Math.atan2(dqy, dqx) - Math.atan2(dpy, dpx), cs = Math.cos(th) * s, sn = Math.sin(th) * s;
+        var pmx = (p1.x + p2.x) / 2, pmy = (p1.y + p2.y) / 2, qmx = (q1.x + q2.x) / 2, qmy = (q1.y + q2.y) / 2;
+        var ex = base.e - pmx, ey = base.f - pmy;
+        ed.fl = { a: cs * base.a - sn * base.b, b: sn * base.a + cs * base.b, c: cs * base.c - sn * base.d, d: sn * base.c + cs * base.d,
+                  e: qmx + cs * ex - sn * ey, f: qmy + sn * ex + cs * ey };
+      }
+      ed.dirty = true; flApply();
+    }
     im.addEventListener('pointerdown', function (e) {
-      ptr[e.pointerId] = 1;
-      if (Object.keys(ptr).length === 1) { one = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { im.setPointerCapture(e.pointerId); } catch (x) {} }
-      else one = null;   // con dos dedos manda el mapa (zoom)
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      try { im.setPointerCapture(e.pointerId); } catch (x) {}
+      rebase(); e.preventDefault();
     });
     im.addEventListener('pointermove', function (e) {
-      if (!one || e.pointerId !== one.id || !ed || !ed.fl) return;
-      ed.fl.e += e.clientX - one.x; ed.fl.f += e.clientY - one.y; one.x = e.clientX; one.y = e.clientY;
-      ed.dirty = true; flApply();
+      if (!pts[e.pointerId]) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY }; moveTo(); e.preventDefault();
     });
-    var up = function (e) { delete ptr[e.pointerId]; if (one && one.id === e.pointerId) one = null; };
+    var up = function (e) { delete pts[e.pointerId]; rebase(); };
     im.addEventListener('pointerup', up); im.addEventListener('pointercancel', up);
-    ['click', 'dblclick'].forEach(function (t) { im.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    // que el mapa de abajo no haga zoom/arrastre con los mismos dedos
+    ['touchstart', 'touchmove', 'mousedown', 'click', 'dblclick', 'wheel'].forEach(function (t) { im.addEventListener(t, function (e) { e.stopPropagation(); if (e.cancelable && t.indexOf('touch') === 0) e.preventDefault(); }, { passive: false }); });
     flWho(true);
   }
-  // Barras deslizantes: el efecto es proporcional a cuánto se desliza el botón desde donde se lo toca (arriba = acercar / horario).
-  // Se aplica siempre desde el estado inicial del toque (sin acumular), y el botón queda donde se lo suelta.
-  var slEl = null, slSnap = null, SLR = 60;
-  function slApply(key, base, t) {
-    var m = getMap(); if (!m || !ed) return;
-    if (key === 'r' && base.fl) {   // giro de la imagen alrededor de su centro en pantalla (±90°)
-      var th = t * Math.PI / 6, cs = Math.cos(th), sn = Math.sin(th), f = base.fl, w = ed.p.w, h = ed.p.h;
-      var cx = f.a * w / 2 + f.c * h / 2 + f.e, cy = f.b * w / 2 + f.d * h / 2 + f.f, ex = f.e - cx, ey = f.f - cy;
-      ed.fl = { a: cs * f.a - sn * f.b, b: sn * f.a + cs * f.b, c: cs * f.c - sn * f.d, d: sn * f.c + cs * f.d, e: cx + cs * ex - sn * ey, f: cy + sn * ex + cs * ey };
-      flApply(); ed.dirty = true;
-    } else if (key === 'z' && base.fl) {   // escala de la imagen (±2 niveles = ×4 / ÷4)
-      var k = Math.pow(2, 1.2 * t), g = base.fl, w2 = ed.p.w, h2 = ed.p.h;
-      var cx2 = g.a * w2 / 2 + g.c * h2 / 2 + g.e, cy2 = g.b * w2 / 2 + g.d * h2 / 2 + g.f;
-      ed.fl = { a: g.a * k, b: g.b * k, c: g.c * k, d: g.d * k, e: cx2 + k * (g.e - cx2), f: cy2 + k * (g.f - cy2) };
-      flApply(); ed.dirty = true;
-    } else if (key === 'z') {   // zoom del mapa sin recargar mosaicos (como el pellizco): se redibuja al soltar
-      var z = Math.max(m.getMinZoom(), Math.min(m.getMaxZoom(), base.z + 1.2 * t));
-      m._move(base.c, z, { pinch: true, round: false });
-      base.moved = true;
-    }
-  }
+  // Etapa 1: el zoom del mapa es continuo (sin saltos de nivel) para acomodarlo con el pellizco
+  var slSnap = null;
   function showSliders(on) {
     var m = getMap(); if (!m) return;
-    if (!on) {
-      if (slEl && slEl.parentNode) slEl.parentNode.removeChild(slEl); slEl = null;
-      if (slSnap !== null) { m.options.zoomSnap = slSnap; slSnap = null; try { m.setZoom(Math.round(m.getZoom())); } catch (e) {} }
-      return;
-    }
-    if (slEl) return;
+    if (!on) { if (slSnap !== null) { m.options.zoomSnap = slSnap; slSnap = null; try { m.setZoom(Math.round(m.getZoom())); } catch (e) {} } return; }
     if (slSnap === null) { slSnap = m.options.zoomSnap; m.options.zoomSnap = 0; }
-    var d = document.createElement('div'); d.id = 'planoSl';
-    d.innerHTML = '<div class="sl" data-k="z" aria-label="Zoom"><i class="u">+</i><i class="d">−</i><b>🖼️</b></div><div class="sl" data-k="r" aria-label="Giro"><i class="u">↻</i><i class="d">↺</i><b>⟲</b></div>';
-    m.getContainer().appendChild(d); slEl = d;
-    Array.prototype.forEach.call(d.querySelectorAll('.sl'), function (el) {
-      var key = el.getAttribute('data-k'), th = el.querySelector('b'), pos = 0, id = null, y0 = 0, p0 = 0, base = null, raf = 0, cur = 0, tgt = 0;
-      function show() { th.style.transform = 'translateY(' + (-pos * SLR) + 'px)'; }
-      function ease(t) { return 0.3 * t + 0.7 * t * t * t; }   // muy fino cerca del centro
-      function finish() { if (raf) { cancelAnimationFrame(raf); raf = 0; } if (base && base.moved) { try { getMap()._moveEnd(true); } catch (x) {} } base = null; }
-      function tick() {   // el efecto persigue al dedo con suavidad
-        raf = 0; if (!base || !ed) return;
-        cur += (tgt - cur) * 0.22; if (Math.abs(tgt - cur) < 0.0004) cur = tgt;
-        slApply(key, base, cur);
-        if (cur !== tgt) raf = requestAnimationFrame(tick); else if (id === null) finish();
-      }
-      el.addEventListener('pointerdown', function (e) {
-        if (id !== null || !ed || !ed.fl) return;
-        if (base) { cur = tgt; slApply(key, base, cur); finish(); }
-        id = e.pointerId; y0 = e.clientY; el.classList.add('on'); try { el.setPointerCapture(id); } catch (x) {}
-        if (Math.abs(pos) > 0.6) { pos = 0; show(); }   // si quedó cerca de un extremo, vuelve al centro al tocarlo de nuevo
-        p0 = pos; cur = tgt = 0;
-        var tgtImg = !!(flEl && !flEl.classList.contains('nodrag'));
-        base = { fl: (key === 'r' || tgtImg) ? Object.assign({}, ed.fl) : null, z: m.getZoom(), c: m.getCenter() };
-        e.preventDefault();
-      });
-      el.addEventListener('pointermove', function (e) {
-        if (e.pointerId !== id || !base) return;
-        pos = Math.max(-1, Math.min(1, p0 + (y0 - e.clientY) / SLR)); show();
-        tgt = ease(pos - p0);   // efecto: solo lo deslizado desde que se tocó
-        if (!raf) raf = requestAnimationFrame(tick);
-      });
-      var up = function (e) {
-        if (e.pointerId !== id) return; id = null; el.classList.remove('on');
-        if (base && !raf) finish();   // si el efecto sigue persiguiendo, termina solo en tick
-      };
-      el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-      ['touchstart', 'mousedown', 'click', 'dblclick'].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); }); });
-    });
   }
   function fixScale() {
     var m = getMap(); if (!m || !ed || !ed.fl) return;
@@ -793,6 +757,39 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-154';   // versi�
     hiddenN: function () { return planos.filter(function (p) { return p.hidden; }).length; },
     busy: function () { return !!(planoMode && ed); },
     count: function () { return planos.length; },
+    // Copia de seguridad: metadatos + imagen (data URL) de cada plano; se importa con el mismo botón «Importar»
+    exportAll: function () {
+      function dataUrlOf(id) {
+        return idb('readonly', function (st) { return st.get(id); }).then(function (v) {
+          if (!v || !v.buf) return null;
+          return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { rej(fr.error); }; fr.readAsDataURL(new Blob([v.buf], { type: v.type || 'image/jpeg' })); });
+        });
+      }
+      return Promise.all(planos.map(function (p) { return dataUrlOf(p.id).then(function (u) { return u ? Object.assign({}, p, { img: u }) : null; }); })).then(function (a) {
+        return { format: 'medidor-planos', version: 1, date: new Date().toISOString(), planos: a.filter(Boolean) };
+      });
+    },
+    importAll: function (obj) {
+      var list = (obj && Array.isArray(obj.planos)) ? obj.planos : [], added = 0, dupes = 0, bad = 0;
+      function toBlob(u) {
+        var m = /^data:(image\/[a-z+.-]+);base64,(.*)$/i.exec(String(u || '')); if (!m) return null;
+        var bin = atob(m[2]), n = bin.length, ar = new Uint8Array(n); for (var i = 0; i < n; i++) ar[i] = bin.charCodeAt(i);
+        return new Blob([ar], { type: m[1] });
+      }
+      var chain = Promise.resolve();
+      list.forEach(function (it) {
+        chain = chain.then(function () {
+          var blob = null; try { blob = toBlob(it && it.img); } catch (e) {}
+          if (!blob) { bad++; return; }
+          var meta = Object.assign({}, it); delete meta.img;
+          if (planos.some(function (q) { return q.w === meta.w && q.h === meta.h && q.name === meta.name && q.c && meta.c && q.c[0][0] === meta.c[0][0] && q.c[0][1] === meta.c[0][1]; })) { dupes++; return; }
+          meta.id = 'p' + Date.now().toString(36) + Math.random().toString(16).slice(2, 6);
+          if (!valid(meta)) { bad++; return; }
+          return putImg(meta.id, blob).then(function () { planos.push(meta); added++; }, function () { bad++; });
+        });
+      });
+      return chain.then(function () { if (added) { persist(); renderSaved(); } return { added: added, dupes: dupes, bad: bad }; });
+    },
     clear: function () { planos.forEach(function (p) { delImg(p.id); forgetUrl(p.id); }); planos = []; persist(); renderSaved(); }
   };
   if (!ui) return;

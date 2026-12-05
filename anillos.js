@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-154';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-155';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -181,6 +181,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-154';   // versi
       var n = 0, d = 0, have = {}; rings.forEach(function (a) { have[sig(a)] = 1; });
       items.forEach(function (it) {
         var x = { id: 'r' + Date.now().toString(36) + Math.random().toString(16).slice(2, 6), lat: it.lat, lng: it.lng, r: it.r, color: safeColor(it.color), ang: it.ang != null ? it.ang : pickAng(it.lat, it.lng), hidden: false, ts: Date.now() };
+        if (it.name) x.name = String(it.name).slice(0, 60);
         if (have[sig(x)]) { d++; return; }
         have[sig(x)] = 1; rings.push(x); n++;
       });

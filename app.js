@@ -1050,6 +1050,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     e.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') toggle(ev); };
   });
   syncKindEyes();
+  { const ep = document.getElementById('exportPlanosBtn'); if (ep) ep.onclick = exportPlanos; }
   document.getElementById('tileClearSat').onclick = () => clearTileCache('sat');
   document.getElementById('tileClearOsm').onclick = () => clearTileCache('osm');
   document.getElementById('tileClearDem').onclick = () => clearTileCache('dem');
@@ -2022,7 +2023,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-154';
+const APP_VERSION = '2026.12.05-v2-155';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -5130,7 +5131,7 @@ function exportBackup() {
     return;
   }
   const fmt = getBackupFmt();
-  const poiData = pois.map(p => ({ ...p, elev: (typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? p.elev : null }));
+  const poiData = pois.map(p => ({ ...p, active: typeof p.ref === 'number' && settings.elevRefId === p.id, elev: (typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? p.elev : null }));
   const out = buildBackup(fmt, saved, poiData, ex);
   const blob = new Blob([out.text], { type: out.mime });
   const a = document.createElement('a');
@@ -5141,6 +5142,29 @@ function exportBackup() {
   try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); } catch (e) {}
   updateBackupInfo();
   toast({ type: 'success', title: 'Exportado (' + BACKUP_FORMATS[fmt].label + ')', message: `${saved.length} medición(es) y ${pois.length} POI` + extraText(ex) + ' exportados.' });
+}
+
+// Planos superpuestos: copia aparte (JSON con las imágenes dentro)
+async function exportPlanos() {
+  const P = window.MedidorPlanos;
+  if (!P || !P.count()) { toast({ type: 'info', title: 'Sin planos', message: 'Todavía no guardaste planos superpuestos.' }); return; }
+  try {
+    const obj = await P.exportAll();
+    const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `planos_${Date.now()}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast({ type: 'success', title: 'Planos exportados', message: `${obj.planos.length} plano(s) con sus imágenes. Se importan con el botón Importar.` });
+  } catch (e) { toast({ type: 'error', title: 'No se pudieron exportar los planos', message: 'Probá de nuevo.' }); }
+}
+async function importPlanos(text) {
+  try {
+    const rr = await window.MedidorPlanos.importAll(JSON.parse(text));
+    if (!rr.added && !rr.dupes) throw new Error('vacío');
+    toast({ type: rr.bad ? 'warning' : 'success', title: 'Planos importados', duration: 5000, message: `${rr.added} plano(s) importado(s)` + (rr.dupes ? `, ${rr.dupes} ya existía(n)` : '') + (rr.bad ? `, ${rr.bad} inválido(s)` : '') + '.' });
+  } catch (e) { toast({ type: 'error', title: 'Error al importar planos', message: 'El archivo no es una copia de planos válida.' }); }
 }
 
 // Incorpora el modelo leído por backup.js; omite POI duplicados
@@ -5160,6 +5184,7 @@ function applyBackupModel(model) {
     });
     count++;
   });
+  let activeHitoId = null;
   model.pois.forEach(p => {
     if (pois.some(q => q.name === p.name && Math.abs(q.lat - p.lat) < 1e-7 && Math.abs(q.lng - p.lng) < 1e-7)) { dupes++; return; }
     pois.push({
@@ -5168,6 +5193,7 @@ function applyBackupModel(model) {
       lat: p.lat, lng: p.lng, size: POI_SIZES[p.size] ? p.size : 'm', visible: true,
       ...(typeof p.ref === 'number' ? { ref: p.ref } : {})
     });
+    if (p.active && typeof p.ref === 'number') activeHitoId = pois[pois.length - 1].id;
     poiCount++;
   });
   const rr = model.rings && model.rings.length && window.MedidorAnillos ? window.MedidorAnillos.add(model.rings) : { added: 0, dupes: 0 };
@@ -5177,7 +5203,7 @@ function applyBackupModel(model) {
   if (poiCount) {
     persistPois(); renderPois();
     // Si el respaldo trae un hito de altura y no hay otro activo, se vuelve a calibrar con él
-    const hito = !settings.elevRefId && pois.filter(q => typeof q.ref === 'number').pop();
+    const hito = !settings.elevRefId && ((activeHitoId && pois.find(q => q.id === activeHitoId)) || pois.filter(q => typeof q.ref === 'number').pop());
     if (hito) applyHito(hito).catch(() => {});
   }
   const omitted = [];
@@ -5204,6 +5230,7 @@ function importBackup(e) {
   reader.onload = (ev) => {
     try {
       const text = String(ev.target.result || '').replace(/^﻿/, '');
+      if (/^\s*\{/.test(text.slice(0, 200)) && text.slice(0, 400).includes('medidor-planos')) { importPlanos(text); return; }
       const fmt = detectBackupFormat(file.name, text);
       if (!fmt) throw new Error('Formato no reconocido');
       applyBackupModel(parseBackup(fmt, text));

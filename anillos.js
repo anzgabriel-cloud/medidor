@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-148';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-149';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -94,6 +94,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-148';   // versi
   function canSelect() {
     try { return !(window.navActive && window.navActive()) && typeof appView !== 'undefined' && appView === 'ver' && !(typeof poiMode !== 'undefined' && poiMode) && !!window.MedidorConsulta; } catch (e) { return false; }
   }
+  function rname(r) { return (r.name && String(r.name).trim()) || ('Radio ' + fmt(r.r)); }
   function selectRing(a, ev) {
     if (!canSelect()) return;
     if (ev) L.DomEvent.stopPropagation(ev);
@@ -115,14 +116,14 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-148';   // versi
       });
     }
     spec = {
-      kind: 'ring', color: a.color, title: 'Anillo ' + fmt(r), meta: 'Radio desde un punto · ' + d,
+      kind: 'ring', color: a.color, title: (a.name && a.name.trim()) || ('Anillo ' + fmt(r)), meta: (a.name && a.name.trim() ? 'Anillo de ' + fmt(r) + ' · ' : 'Radio desde un punto · ') + d,
       metrics: [[{ label: 'Radio', value: nf.format(R.v), unit: R.u, sub: lenSub(r), cls: 'text-orange-300' }, { label: 'Diámetro', value: nf.format(Di.v), unit: Di.u, sub: lenSub(2 * r) }],
                 [{ label: 'Circunferencia', value: nf.format(Ci.v), unit: Ci.u, sub: lenSub(2 * Math.PI * r) }, { label: 'Superficie', value: nf.format(A.v), unit: A.u, sub: areaSub(area), cls: 'text-emerald-400' }]],
       extra: base,
       actions: [
         { icon: 'pencil', label: 'Editar', cls: 'text-slate-200', run: function () { editRing(a); } },
         { icon: 'trash-2', label: 'Borrar', cls: 'text-red-400', run: function () {
-          confirmToast({ title: '¿Borrar el anillo de ' + fmt(r) + '?', message: 'No se puede deshacer.', confirmLabel: 'Borrar', danger: true }).then(function (ok) {
+          confirmToast({ title: (a.name && a.name.trim() ? '¿Borrar «' + a.name.trim() + '»?' : '¿Borrar el anillo de ' + fmt(r) + '?'), message: 'No se puede deshacer.', confirmLabel: 'Borrar', danger: true }).then(function (ok) {
             if (!ok) return;
             rings = rings.filter(function (x) { return x.id !== a.id; }); persist(); renderSaved(); window.MedidorConsulta.close();
           });
@@ -133,13 +134,14 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-148';   // versi
     };
     window.MedidorConsulta.open(spec);
   }
-  // Editar: radio (m o km) y color; el anillo no lleva nombre
+  // Editar: nombre (opcional), radio (m o km) y color
   var RCOLORS = ['#00ff66', '#1a8f3c', '#ffe600', '#ff6600', '#48cae4', '#3b82f6', '#8a2be2', '#ff00a0', '#e10600', '#ffffff', '#9ca3af', '#111827', '#8b5a2b'];
   function editRing(a) {
-    var modal = $('ringEditModal'), inp = $('ringEditRadius'), ub = $('ringEditUnit'), box = $('ringEditColors'), err = $('ringEditErr');
+    var nameIn = $('ringEditName'), modal = $('ringEditModal'), inp = $('ringEditRadius'), ub = $('ringEditUnit'), box = $('ringEditColors'), err = $('ringEditErr');
     if (!modal || !inp || !ub || !box) return;
     var col = safeColor(a.color), u = a.r >= 1000 ? 'km' : 'm';
     function showR() { var v = u === 'km' ? a.r / 1000 : a.r; inp.value = String(Math.round(v * 1000) / 1000).replace('.', ','); ub.textContent = u; }
+    if (nameIn) nameIn.value = a.name || '';
     showR(); err.classList.add('hidden');
     ub.onclick = function () {
       var v = parseFloat(String(inp.value).replace(',', '.'));
@@ -162,11 +164,12 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-148';   // versi
       var meters = isFinite(v) ? (u === 'km' ? v * 1000 : v) : 0;
       if (!(meters > 0) || meters > 2000000) { err.classList.remove('hidden'); return; }
       a.r = meters; a.color = col;
+      var nm = nameIn ? nameIn.value.trim().slice(0, 60) : ''; if (nm) a.name = nm; else delete a.name;
       persist(); renderSaved(); close();
       selectRing(a);
     };
     modal.classList.remove('hidden');
-    try { inp.focus(); inp.select(); } catch (e) {}
+    try { (nameIn || inp).focus(); } catch (e) {}
   }
   var sig = function (x) { return x.lat.toFixed(6) + ',' + x.lng.toFixed(6) + ',' + Math.round(x.r); };
   window.MedidorAnillos = {
@@ -312,7 +315,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-148';   // versi
     var box = $('ringItems'); box.innerHTML = '';
     var U = window.MVui || {};
     var q = listFilter.trim().toLowerCase();
-    var rows = rings.filter(function (r) { return !q || String('Radio ' + fmt(r.r)).toLowerCase().indexOf(q) >= 0; });
+    var rows = rings.filter(function (r) { return !q || String(rname(r) + ' radio ' + fmt(r.r)).toLowerCase().indexOf(q) >= 0; });
     var P = window.MVprox, ll = P && P.ll();
     function ringDist(r) { var d = L.latLng(ll.lat, ll.lng).distanceTo(L.latLng(r.lat, r.lng)); return d <= r.r ? { d: 0, inside: true } : { d: d - r.r, inside: false }; }
     rows = rows.map(function (r, i) { return { r: r, i: i, dist: ll ? ringDist(r) : null }; });
@@ -326,8 +329,8 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-148';   // versi
       var hid = !!r.hidden;
       card.innerHTML = '<div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" data-dot></span><div class="flex-1 min-w-0"><div class="font-bold text-xs truncate" data-nm></div><div class="text-[10px] text-slate-500" data-sm></div><div class="text-[10px] text-amber-300 font-semibold" data-dist></div></div></div><div class="flex items-center gap-1.5 mt-2" data-btns></div>';
       card.querySelector('[data-dot]').style.background = safeColor(r.color);
-      card.querySelector('[data-nm]').textContent = 'Radio ' + fmt(r.r);
-      card.querySelector('[data-sm]').textContent = r.lat.toFixed(4) + ', ' + r.lng.toFixed(4);
+      card.querySelector('[data-nm]').textContent = rname(r);
+      card.querySelector('[data-sm]').textContent = (r.name && r.name.trim() ? 'Radio ' + fmt(r.r) + ' · ' : '') + r.lat.toFixed(4) + ', ' + r.lng.toFixed(4);
       card.querySelector('[data-dist]').textContent = P ? P.label(x.dist) : '';
       var btns = card.querySelector('[data-btns]');
       function mk(cls, label, html, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.style.cssText = U.IB_STYLE || 'height:40px'; b.title = label; b.setAttribute('aria-label', label); if (label === 'Mostrar' || label === 'Ocultar') b.setAttribute('data-vis', '1'); b.innerHTML = html; b.onclick = fn; btns.appendChild(b); return b; }
@@ -339,7 +342,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-148';   // versi
         closeList();
       });
       var del = mk(U.IB + 'text-red-500', 'Borrar', '<i data-lucide="trash-2" class="w-5 h-5"></i>', function () {
-        var msg = 'Borrar el anillo de ' + fmt(r.r) + '?';
+        var msg = r.name && r.name.trim() ? 'Borrar «' + r.name.trim() + '»?' : 'Borrar el anillo de ' + fmt(r.r) + '?';
         var run = function () { rings = rings.filter(function (x) { return x.id !== r.id; }); persist(); renderSaved(); renderList(); };
         if (typeof window.confirmToast === 'function') window.confirmToast({ title: 'Borrar', message: msg, confirmLabel: 'Borrar', danger: true }).then(function (ok) { if (ok) run(); });
         else if (window.confirm(msg)) run();
@@ -351,7 +354,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-148';   // versi
   window.MedidorAnillos.refreshProx = function () {
     var box = $('ringItems'), P = window.MVprox; if (!box || !P) return;
     var ll = P.ll(), q = listFilter.trim().toLowerCase();
-    var rows = rings.filter(function (r) { return !q || String('Radio ' + fmt(r.r)).toLowerCase().indexOf(q) >= 0; })
+    var rows = rings.filter(function (r) { return !q || String(rname(r) + ' radio ' + fmt(r.r)).toLowerCase().indexOf(q) >= 0; })
       .map(function (r, i) { var d = ll ? L.latLng(ll.lat, ll.lng).distanceTo(L.latLng(r.lat, r.lng)) : null; return { r: r, i: i, dist: ll ? (d <= r.r ? { d: 0, inside: true } : { d: d - r.r, inside: false }) : null }; });
     if (ll) rows.sort(function (a, b) { return (a.dist.d - b.dist.d) || (a.i - b.i); });
     var ids = rows.map(function (x) { return x.r.id; }).join('|');

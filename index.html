@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.04-v2-148">
+  <meta name="app-version" content="2026.12.04-v2-149">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -539,7 +539,7 @@
         </div>
       </div>
       <label id="poiColorLabel" class="text-[10px] uppercase tracking-wide text-slate-500 hidden">Color</label>
-      <div class="hidden items-center gap-1.5 flex-wrap mb-3 mt-1" id="poiColorPicker">
+      <div class="hidden items-center mb-3 mt-1" id="poiColorPicker"><button type="button" id="poiColorLess" class="color-arrow off" aria-label="Ver colores anteriores"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div id="poiPalette">
         <button type="button" class="poi-color w-6 h-6 rounded-full border-2 border-transparent" data-color="#00ff66" style="background:#00ff66"></button>
         <button type="button" class="poi-color w-6 h-6 rounded-full border-2 border-transparent" data-color="#1a8f3c" style="background:#1a8f3c"></button>
         <button type="button" class="poi-color w-6 h-6 rounded-full border-2 border-transparent" data-color="#ffe600" style="background:#ffe600"></button>
@@ -553,7 +553,7 @@
         <button type="button" class="poi-color w-6 h-6 rounded-full border-2 border-transparent" data-color="#94a3b8" style="background:#94a3b8"></button>
         <button type="button" class="poi-color w-6 h-6 rounded-full border-2 border-transparent" data-color="#0f172a" style="background:#0f172a"></button>
         <button type="button" class="poi-color w-6 h-6 rounded-full border-2 border-transparent" data-color="#8b5a2b" style="background:#8b5a2b"></button>
-      </div>
+      </div><button type="button" id="poiColorMore" class="color-arrow off" aria-label="Ver más colores"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
       <label id="poiSizeLabel" class="text-[10px] uppercase tracking-wide text-slate-500 hidden">Tamaño</label>
       <div id="poiEditSizeRow" class="hidden gap-2 mb-3 mt-1.5" role="group" aria-label="Tamaño del POI">
         <button type="button" data-edit-size="s" aria-label="POI chico" aria-pressed="false"><svg width="11" height="17" viewBox="0 0 22 34" aria-hidden="true"><path class="pin-body" d="M11 33C11 33 1 20.4 1 11a10 10 0 0 1 20 0C21 20.4 11 33 11 33Z" fill="currentColor"/><circle class="pin-dot" cx="11" cy="11" r="3.6"/></svg></button>
@@ -829,6 +829,8 @@
   <div id="ringEditModal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 max-w-sm w-full shadow-2xl">
       <h3 class="font-bold text-base mb-3">Editar anillo</h3>
+      <label class="text-[10px] uppercase tracking-wide text-slate-500" for="ringEditName">Nombre (opcional)</label>
+      <input id="ringEditName" type="text" maxlength="60" autocomplete="off" placeholder="Ej: Zona de pastoreo, límite 500 m…" class="w-full mt-1.5 mb-4 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm">
       <label class="text-[10px] uppercase tracking-wide text-slate-500" for="ringEditRadius">Radio</label>
       <div class="flex items-center gap-2 mt-1.5 mb-4">
         <input id="ringEditRadius" type="text" inputmode="decimal" autocomplete="off" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm" aria-label="Radio del anillo">

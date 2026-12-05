@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.04-v2-148"; }
+:root { --app-version: "2026.12.04-v2-149"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1214,3 +1214,12 @@ body.ui-min.med2 #poiSizeRow [data-poi-size="l"] svg { width: 22px !important; h
 /* v2-147: Consulta de anillos y rutas con manija; achicada queda solo el título */
 .x-min #xMetrics, .x-min #xActions, .x-min #xMeta { display: none !important; }
 .x-min .p-3 { padding-top: 0; padding-bottom: 8px; }
+
+/* v2-149: selector de color de Editar POI con flechitas (igual que en los modos de medición) */
+#poiPalette { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; gap: 8px; padding: 4px; box-sizing: border-box; flex: none;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; scroll-snap-type: x mandatory; scroll-padding-left: 4px; }
+#poiPalette::-webkit-scrollbar { display: none; }
+#poiPalette .poi-color { flex: none; scroll-snap-align: start; }
+
+/* v2-149: botón de modo solitario alineado con el [+] (tiras.js calcula --lift) */
+body.med-focus #stripBottom, body.ui-min.med-focus #stripBottom { bottom: calc(var(--strip-bottom, 12px) + var(--lift, 0px)); }

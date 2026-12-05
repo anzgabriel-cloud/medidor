@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.04-v2-148';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.04-v2-149';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -166,6 +166,59 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.04-v2-148';   // versió
     if (window.ResizeObserver) new ResizeObserver(fit).observe(row);
     window.addEventListener('resize', fit);
     fit();
+  })();
+
+
+  // --- Editar POI: mismo selector con flechitas ---
+  (function () {
+    var pal = $('poiPalette'), row = $('poiColorPicker'), less = $('poiColorLess'), more = $('poiColorMore');
+    if (!pal || !row || !less || !more) return;
+    var PITCH = 32;
+    function arrows() {
+      var max = pal.scrollWidth - pal.clientWidth;
+      less.classList.toggle('off', max <= 2 || pal.scrollLeft <= 2);
+      more.classList.toggle('off', max <= 2 || pal.scrollLeft >= max - 2);
+    }
+    function fit() {
+      var w = row.clientWidth; if (!w) return;
+      var total = pal.querySelectorAll('.poi-color').length;
+      var n = Math.max(3, Math.min(total, Math.floor((w - 44 - 8) / PITCH)));
+      pal.style.width = (n * PITCH + 8) + 'px';
+      arrows();
+    }
+    function page(dir) { pal.scrollBy({ left: dir * Math.max(1, Math.round(pal.clientWidth / PITCH) - 1) * PITCH, behavior: 'smooth' }); }
+    less.onclick = function () { page(-1); };
+    more.onclick = function () { page(1); };
+    pal.addEventListener('scroll', arrows, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(row);
+    window.addEventListener('resize', fit);
+    fit();
+  })();
+
+
+  // --- Botón de modo solitario (columna oculta): se alinea en altura con el botón [+] del panel ---
+  (function () {
+    var strip = $('stripBottom'); if (!strip) return;
+    var PLUS = ['newBtn', 'poiPlaceHeaderBtn', 'ringNewBtn', 'freeNewBtn'], busy = false, pend = 0;
+    function lift() {
+      pend = 0; if (busy) return; busy = true;
+      try {
+        strip.style.removeProperty('--lift');
+        if (!document.body.classList.contains('med-focus')) return;
+        var lone = strip.querySelector('[data-active]'); if (!lone) return;
+        var lr = lone.getBoundingClientRect(); if (!lr.width) return;
+        var pr = null;
+        for (var i = 0; i < PLUS.length; i++) { var e = $(PLUS[i]); if (e && e.offsetParent !== null) { var r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) { pr = r; break; } } }
+        if (!pr) return;
+        var d = Math.round((lr.top + lr.height / 2) - (pr.top + pr.height / 2));
+        if (d > 0 && d < 400) strip.style.setProperty('--lift', d + 'px');
+      } finally { busy = false; }
+    }
+    function sched() { if (!pend) pend = requestAnimationFrame(lift); }
+    new MutationObserver(sched).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('resize', sched);
+    if (window.ResizeObserver) { var ro = new ResizeObserver(sched); PLUS.forEach(function (id) { var e = $(id); if (e) ro.observe(e); }); }
+    sched();
   })();
 
   // --- Brújula permanente: si algo la oculta con la interfaz mínima activa (por ejemplo un app.js viejo en el caché), vuelve a mostrarse ---

@@ -2022,7 +2022,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.04-v2-148';
+const APP_VERSION = '2026.12.04-v2-149';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3963,6 +3963,7 @@ function openPoiModal(latlng, existing) {
     document.getElementById('poiColorLabel')?.classList.remove('hidden');
     document.getElementById('poiColorPicker')?.classList.remove('hidden');
     document.getElementById('poiColorPicker')?.classList.add('flex');
+    setTimeout(() => { const sel = [...document.querySelectorAll('.poi-color')].find(b => b.dataset.color === poiColor), pl = document.getElementById('poiPalette'); if (sel && pl && sel.offsetLeft + sel.offsetWidth > pl.scrollLeft + pl.clientWidth) pl.scrollLeft = Math.max(0, sel.offsetLeft - 4); }, 60);
     poiEditSize = POI_SIZES[existing.size] ? existing.size : 'm'; paintEditSize();
     document.getElementById('poiSizeLabel')?.classList.remove('hidden');
     const sr = document.getElementById('poiEditSizeRow'); if (sr) { sr.classList.remove('hidden'); sr.classList.add('flex'); }
@@ -4236,7 +4237,7 @@ function renderPoiList() {
         <button data-nav="${p.id}" style="${IB_STYLE}" title="${navigating ? 'Dejar de navegar' : 'Navegar'}" aria-label="${navigating ? 'Dejar de navegar' : 'Navegar'}" class="${navigating ? NAV_ON_CLS : NAV_BTN_CLS}">${ICO.nav}</button>
         <button data-edit="${p.id}" style="${IB_STYLE}" title="Editar" aria-label="Editar" class="${EDIT_CLS}">${ICO.edit}</button>
         <button data-go="${p.id}" style="${IB_STYLE}" title="Ir" aria-label="Ir" class="${GO_BTN_CLS}">${ICO.go}</button>
-        <button data-del="${p.id}" style="${IB_STYLE}" class="flex-1 inline-flex items-center justify-center text-red-500" title="Eliminar" aria-label="Eliminar"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+        <button data-del="${p.id}" style="${IB_STYLE}" class="${IB}text-red-500" title="Eliminar" aria-label="Eliminar"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
       </div>`;
     list.appendChild(div);
     div.querySelector(`[data-vis="${p.id}"]`).onclick = () => {
@@ -4859,7 +4860,7 @@ function renderSaved() {
         <button data-vis="${item.id}" style="${IB_STYLE}" title="${isVisible ? 'Visible: tocá para ocultar' : 'Oculta: tocá para mostrar'}" aria-label="${isVisible ? 'Ocultar' : 'Mostrar'}" class="${isVisible ? VIS_ON_CLS : VIS_OFF_CLS}">${isVisible ? ICO.eye : ICO.eyeOff}</button>
         <button data-edit="${item.id}" style="${IB_STYLE}" title="Editar" aria-label="Editar" class="${EDIT_CLS}">${ICO.edit}</button>
         <button data-focus="${item.id}" ${savedInView(item) ? 'disabled' : ''} style="${IB_STYLE}" title="${savedInView(item) ? 'Ud está aquí' : 'Ir'}" aria-label="${savedInView(item) ? 'Ud está aquí' : 'Ir'}" class="${savedInView(item) ? HERE_BTN_CLS : GO_BTN_CLS}">${ICO.go}</button>
-        <button data-del="${item.id}" style="${IB_STYLE}" class="flex-1 inline-flex items-center justify-center text-red-500" title="Eliminar" aria-label="Eliminar"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+        <button data-del="${item.id}" style="${IB_STYLE}" class="${IB}text-red-500" title="Eliminar" aria-label="Eliminar"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
       </div>`;
     list.appendChild(div);
 

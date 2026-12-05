@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-157';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-158';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -522,7 +522,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-157';   // versi�
     ['planoStep0', 'planoStep1', 'planoStep2', 'planoStepS'].forEach(function (id, i) { var e = $(id); if (e) e.classList.toggle('pl-off', i !== n); });
     var nm = $('planoName'); if (nm) nm.textContent = (ed && ed.name) || '';
     showMira(n === 1 && !!ed);
-    showSliders(n === 3 && !!ed);
+    showSliders(!!ed);   // con una imagen en edición el zoom del mapa es continuo (sin saltos al soltar)
     if (n === 1 && ed) placePins(); else clearPins();
     syncUI();
   }
@@ -578,7 +578,11 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-157';   // versi�
         var p1 = start[0], p2 = start[1], q1 = pts[ids[0]], q2 = pts[ids[1]];
         var dpx = p2.x - p1.x, dpy = p2.y - p1.y, dqx = q2.x - q1.x, dqy = q2.y - q1.y;
         var lp = Math.hypot(dpx, dpy) || 1, s = Math.hypot(dqx, dqy) / lp;
-        var th = Math.atan2(dqy, dqx) - Math.atan2(dpy, dpx), cs = Math.cos(th) * s, sn = Math.sin(th) * s;
+        var th = Math.atan2(dqy, dqx) - Math.atan2(dpy, dpx);
+        while (th > Math.PI) th -= 2 * Math.PI; while (th < -Math.PI) th += 2 * Math.PI;
+        var wt = Math.max(0, Math.min(1, (lp - 20) / 40)); wt = wt * wt * (3 - 2 * wt);   // dedos muy juntos: escala y giro se atenúan (evita saltos); desde 60 px es exacto
+        s = Math.pow(Math.max(s, 0.01), wt); th *= wt;
+        var cs = Math.cos(th) * s, sn = Math.sin(th) * s;
         var pmx = (p1.x + p2.x) / 2, pmy = (p1.y + p2.y) / 2, qmx = (q1.x + q2.x) / 2, qmy = (q1.y + q2.y) / 2;
         var ex = base.e - pmx, ey = base.f - pmy;
         ed.fl = { a: cs * base.a - sn * base.b, b: sn * base.a + cs * base.b, c: cs * base.c - sn * base.d, d: sn * base.c + cs * base.d,
@@ -605,7 +609,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-157';   // versi�
   var slSnap = null;
   function showSliders(on) {
     var m = getMap(); if (!m) return;
-    if (!on) { if (slSnap !== null) { m.options.zoomSnap = slSnap; slSnap = null; try { m.setZoom(Math.round(m.getZoom())); } catch (e) {} } return; }
+    if (!on) { if (slSnap !== null) { m.options.zoomSnap = slSnap; slSnap = null; } return; }
     if (slSnap === null) { slSnap = m.options.zoomSnap; m.options.zoomSnap = 0; }
   }
   function fixScale() {

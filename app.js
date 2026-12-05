@@ -2022,7 +2022,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-152';
+const APP_VERSION = '2026.12.05-v2-153';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -5753,7 +5753,9 @@ function loadInfoElevForPoi(p) {
     return;
   }
   if (typeof p.elev === 'number' && p.elevAt === key) {
-    setInfoElev(`<div class="text-[10px] text-slate-400 uppercase">Altitud s.n.m.</div><div class="text-base font-bold text-amber-300">${fmtElev(p.elev)}</div>`, p);
+    const rh = settings.elevRefId && pois.find(q => q.id === settings.elevRefId && typeof q.ref === 'number');
+    const rtag = `<div class="text-[10px] text-slate-500 truncate" style="max-width:11rem">${rh ? 'Ref.: ▲ ' + escapeHtml(rh.name) : 'Sin referencia (modelo)'}</div>`;
+    setInfoElev(`<div class="text-[10px] text-slate-400 uppercase">Altitud s.n.m.</div><div class="text-base font-bold text-amber-300">${fmtElev(p.elev)}</div>${rtag}`, p);
     return;
   }
   setInfoElev(elevMsg('Calculando…'), p);

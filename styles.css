@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.05-v2-153"; }
+:root { --app-version: "2026.12.05-v2-154"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1236,3 +1236,8 @@ body.med-focus #stripBottom, body.ui-min.med-focus #stripBottom { bottom: calc(v
 
 #folderMenu .fm-ph { flex: none; width: 46px; height: 44px; margin: 0 14px 0 10px; border-left: 1px solid rgba(217, 119, 6, .45); }
 #folderMenu .fm-sepline { height: 1px; margin: 3px 8px; background: rgba(217, 119, 6, .6); }
+
+#planoActs { margin-bottom: 0; }
+#planoActs2 { margin-top: 0; }
+#planoActs .pl-ic, #planoActs2 .pl-ic { flex: 0 0 auto; width: 46px; }
+#planoActs2 { gap: 6px; }

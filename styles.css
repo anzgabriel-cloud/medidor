@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.04-v2-149"; }
+:root { --app-version: "2026.12.04-v2-150"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1223,3 +1223,13 @@ body.ui-min.med2 #poiSizeRow [data-poi-size="l"] svg { width: 22px !important; h
 
 /* v2-149: botón de modo solitario alineado con el [+] (tiras.js calcula --lift) */
 body.med-focus #stripBottom, body.ui-min.med-focus #stripBottom { bottom: calc(var(--strip-bottom, 12px) + var(--lift, 0px)); }
+
+/* v2-149: panel del plano con la misma botonera de iconos que los demás modos */
+.pl-acts { display: flex; align-items: center; gap: 6px; margin: 6px 0 4px; }
+.pl-ic { flex: 1 1 0; min-width: 0; max-width: 46px; height: 40px; display: grid; place-items: center; border-radius: 10px; border: 1px solid #ec4899; background: rgba(236, 72, 153, .14); color: #fbcfe8; padding: 0; }
+.pl-ic.pl-main { background: rgba(236, 72, 153, .3); }
+.pl-ic.pl-icdel { border-color: #f87171; background: rgba(248, 113, 113, .12); color: #f87171; }
+.pl-ic:disabled { opacity: .35; }
+.pl-sep { flex: none; width: 1px; height: 26px; background: rgba(236, 72, 153, .45); }
+#planoStep1 > .pl-row:last-child, #planoDiscardS { display: none !important; }
+#planoStepS .pl-row:last-child .pl-save { flex: 1 1 100%; }

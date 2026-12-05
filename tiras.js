@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.04-v2-149';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.04-v2-150';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -127,6 +127,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.04-v2-149';   // versió
     updatePop();
   };
   $('fmPoi').onclick = function () { closeFolder(); click('poiBtn'); };
+  if ($('fmHito')) $('fmHito').onclick = function () { closeFolder(); if (typeof openPoiDrawer === 'function') openPoiDrawer('hito'); };
   ['polygon', 'line', 'track'].forEach(function (k) {
     $('fm' + k.charAt(0).toUpperCase() + k.slice(1)).onclick = function () { closeFolder(); if (typeof openSaved === 'function') openSaved(k); };
   });
@@ -199,7 +200,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.04-v2-149';   // versió
   // --- Botón de modo solitario (columna oculta): se alinea en altura con el botón [+] del panel ---
   (function () {
     var strip = $('stripBottom'); if (!strip) return;
-    var PLUS = ['newBtn', 'poiPlaceHeaderBtn', 'ringNewBtn', 'freeNewBtn'], busy = false, pend = 0;
+    var PLUS = ['newBtn', 'poiPlaceHeaderBtn', 'ringNewBtn', 'freeNewBtn', 'planoPick'], busy = false, pend = 0;
     function lift() {
       pend = 0; if (busy) return; busy = true;
       try {

@@ -2022,7 +2022,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.04-v2-149';
+const APP_VERSION = '2026.12.04-v2-150';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -4115,10 +4115,7 @@ function persistPois() {
     if (!h) { settings.elevOffset = 0; settings.elevRefId = ''; try { saveSettings(); } catch (e) {} pois.forEach(q => { delete q.elev; delete q.elevAt; }); try { window.MVrefreshElev && window.MVrefreshElev(); } catch (e) {} }
   }
   try { localStorage.setItem('medidor_pois', JSON.stringify(pois)); } catch (e) {}
-  const badge = document.getElementById('poiBadge');
-  if (badge) badge.textContent = pois.length;
-  const btn = document.getElementById('poiBtn');
-  if (btn) btn.disabled = pois.length === 0;
+  syncPoiCounts();
   try { refreshBackupUI(); } catch (e) {}
 }
 
@@ -4207,15 +4204,26 @@ const normTxt = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]
 let poiFilter = '', savedFilter = '';
 /** Filtra filas ya ordenadas por nombre (sin distinguir mayúsculas ni tildes) */
 const applyFilter = (rows, q) => { const n = normTxt(q); return n ? rows.filter(r => normTxt(r.it.name).includes(n)) : rows; };
+let poiListKind = 'poi';   // la lista de POI y la de hitos de altura comparten el panel
+const isHito = (p) => typeof p.ref === 'number';
+const listPois = () => pois.filter(p => poiListKind === 'hito' ? isHito(p) : !isHito(p));
+function syncPoiCounts() {
+  const nh = pois.filter(isHito).length, np = pois.length - nh;
+  const b = document.getElementById('poiBadge'); if (b) b.textContent = np;
+  const h = document.getElementById('fmHitoN'); if (h) h.textContent = nh;
+  const bt = document.getElementById('poiBtn'); if (bt) bt.disabled = np === 0;
+}
 function renderPoiList() {
   const list = document.getElementById('poiList');
   if (!list) return;
   list.innerHTML = '';
-  if (!pois.length) {
-    list.innerHTML = '<div class="text-center py-10 text-slate-500 text-xs">Sin puntos de interés</div>';
+  syncPoiCounts();
+  const hitoK = poiListKind === 'hito', LP = listPois();
+  if (!LP.length) {
+    list.innerHTML = hitoK ? '<div class="text-center py-10 text-slate-500 text-xs px-4">Sin hitos de altura. Creá uno desde Ajustes → Altitud → «Crear hito de altura».</div>' : '<div class="text-center py-10 text-slate-500 text-xs">Sin puntos de interés</div>';
     return;
   }
-  const rows = applyFilter(sortByProximity(pois, (p, ll) => ({ d: ll.distanceTo(L.latLng(p.lat, p.lng)), inside: false })), poiFilter);
+  const rows = applyFilter(sortByProximity(LP, (p, ll) => ({ d: ll.distanceTo(L.latLng(p.lat, p.lng)), inside: false })), poiFilter);
   list.dataset.order = rows.map(r => r.it.id).join('|');
   if (!rows.length) { list.innerHTML = `<div class="text-center py-10 text-slate-500 text-xs">Sin resultados para «${escapeHtml(poiFilter)}»</div>`; return; }
   if (!userLL()) list.insertAdjacentHTML('beforeend', `<div class="text-[10px] text-slate-500 px-1 pb-1">${NO_GPS_HINT}</div>`);
@@ -4224,17 +4232,21 @@ function renderPoiList() {
     div.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3';
     const navigating = navPoi && navPoi.id === p.id;
     const isVis = p.visible !== false;
+    const isRef = hitoK && settings.elevRefId === p.id;
+    const midBtn = hitoK
+      ? `<button data-ref="${p.id}" style="${IB_STYLE}" title="${isRef ? 'Quitar como referencia' : 'Usar como referencia de altura'}" aria-label="${isRef ? 'Quitar como referencia' : 'Usar como referencia de altura'}" class="${isRef ? IB + 'bg-emerald-500/25 text-emerald-300 border-emerald-400' : IB + 'text-slate-200'}"><i data-lucide="${isRef ? 'check-circle-2' : 'circle'}" class="w-5 h-5"></i></button>`
+      : `<button data-nav="${p.id}" style="${IB_STYLE}" title="${navigating ? 'Dejar de navegar' : 'Navegar'}" aria-label="${navigating ? 'Dejar de navegar' : 'Navegar'}" class="${navigating ? NAV_ON_CLS : NAV_BTN_CLS}">${ICO.nav}</button>`;
     div.innerHTML = `
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${safeColor(p.color, POI_DEFAULT_COLOR)}"></span>
         <div class="flex-1 min-w-0">
-          <div class="font-bold text-xs truncate">${typeof p.ref === 'number' ? '▲ ' : ''}${escapeHtml(p.name)}</div>
+          <div class="font-bold text-xs truncate">${typeof p.ref === 'number' ? '▲ ' : ''}${escapeHtml(p.name)}${hitoK && settings.elevRefId === p.id ? ' <span class="text-emerald-400">· REFERENCIA</span>' : ''}</div>
           <div class="text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${(typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : ''}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
         </div>
       </div>
       <div class="flex items-center gap-1.5 mt-2">
         <button data-vis="${p.id}" style="${IB_STYLE}" title="${isVis ? 'Visible: tocá para ocultar' : 'Oculto: tocá para mostrar'}" aria-label="${isVis ? 'Ocultar' : 'Mostrar'}" class="${isVis ? VIS_ON_CLS : VIS_OFF_CLS}">${isVis ? ICO.eye : ICO.eyeOff}</button>
-        <button data-nav="${p.id}" style="${IB_STYLE}" title="${navigating ? 'Dejar de navegar' : 'Navegar'}" aria-label="${navigating ? 'Dejar de navegar' : 'Navegar'}" class="${navigating ? NAV_ON_CLS : NAV_BTN_CLS}">${ICO.nav}</button>
+        ${midBtn}
         <button data-edit="${p.id}" style="${IB_STYLE}" title="Editar" aria-label="Editar" class="${EDIT_CLS}">${ICO.edit}</button>
         <button data-go="${p.id}" style="${IB_STYLE}" title="Ir" aria-label="Ir" class="${GO_BTN_CLS}">${ICO.go}</button>
         <button data-del="${p.id}" style="${IB_STYLE}" class="${IB}text-red-500" title="Eliminar" aria-label="Eliminar"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
@@ -4248,7 +4260,13 @@ function renderPoiList() {
       list.scrollTop = sc;
     };
     div.querySelector(`[data-edit="${p.id}"]`).onclick = () => openPoiModal(L.latLng(p.lat, p.lng), p);
-    div.querySelector(`[data-nav="${p.id}"]`).onclick = () => toggleNavPoi(p);
+    if (hitoK) div.querySelector(`[data-ref="${p.id}"]`).onclick = async () => {
+      const sc = list.scrollTop;
+      if (settings.elevRefId === p.id) { clearElevCalibration(); toast({ type: 'info', title: 'Referencia quitada', message: 'Las alturas vuelven a las del modelo.', duration: 2500 }); }
+      else await applyHito(p);
+      renderPoiList(); list.scrollTop = sc;
+    };
+    else div.querySelector(`[data-nav="${p.id}"]`).onclick = () => toggleNavPoi(p);
     div.querySelector(`[data-go="${p.id}"]`).onclick = () => goToPoi(p);
     div.querySelector(`[data-del="${p.id}"]`).onclick = () => confirmDeletePoi(p);
   });
@@ -4343,7 +4361,7 @@ const HERE_BTN_CLS = IB + 'bg-slate-800 text-slate-500 border-slate-700 opacity-
 const VIS_ON_CLS = IB + 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
 const VIS_OFF_CLS = IB + 'bg-slate-800 text-slate-500 border-slate-700';
 const EDIT_CLS = IB + 'bg-slate-800 text-white border-slate-600';
-window.MVui = { ICO, IB, IB_STYLE, GO_BTN_CLS, VIS_ON_CLS, VIS_OFF_CLS };
+window.MVui = { ICO, IB, IB_STYLE, EDIT_CLS, GO_BTN_CLS, VIS_ON_CLS, VIS_OFF_CLS };
 function syncNavButtons() {
   document.querySelectorAll('#poiList [data-nav]').forEach(btn => {
     const p = pois.find(x => x.id === btn.dataset.nav);
@@ -4439,7 +4457,14 @@ function deletePoi(id) {
   toast({ type: 'info', title: wasRef ? 'Hito eliminado: calibración quitada' : 'POI eliminado', duration: wasRef ? 3500 : 1600 });
 }
 
-function openPoiDrawer() {
+function openPoiDrawer(kind) {
+  poiListKind = kind === 'hito' ? 'hito' : 'poi';
+  const h = poiListKind === 'hito', $q = (id) => document.getElementById(id);
+  if ($q('poiDrawerTitle')) $q('poiDrawerTitle').textContent = h ? 'Altitud (hitos)' : 'Puntos de interés';
+  if ($q('poiDrawerSub')) $q('poiDrawerSub').textContent = h ? 'Puntos de altura conocida' : 'Ordenados por cercanía a tu ubicación (GPS)';
+  if ($q('poiDrawerHint')) $q('poiDrawerHint').textContent = h ? 'Elegí con ✓ el hito que usás como referencia: todas las alturas se ajustan a él. Podés tener varios, a distintas alturas, y cambiar de referencia cuando quieras.' : 'Tocá POI y después el mapa para agregar. Tocá un pin o Editar para cambiar nombre, ver coordenadas o eliminar. Los POI complementan las mediciones.';
+  if ($q('poiSearch')) $q('poiSearch').placeholder = h ? 'Buscar hito por nombre' : 'Buscar POI por nombre';
+  const ic = $q('poiDrawerIcon'); if (ic) { ic.innerHTML = `<i data-lucide="${h ? 'triangle' : 'map-pin'}" class="w-5 h-5 text-amber-400"></i>`; lucide.createIcons(); }
   renderPoiList();
   document.getElementById('poiDrawer').classList.remove('hidden');
 }
@@ -4642,7 +4667,7 @@ function refreshListsByDistance(force) {
   if (open('savedDrawer')) refreshOneList('savedList', applyFilter(sortByProximity(savedOfKind(), savedDistance), savedFilter), renderSaved);
   try { if (open('freeList') && window.MedidorRutas && MedidorRutas.refreshProx) MedidorRutas.refreshProx(); } catch (e) {}
   try { if (open('ringList') && window.MedidorAnillos && MedidorAnillos.refreshProx) MedidorAnillos.refreshProx(); } catch (e) {}
-  if (open('poiDrawer')) { refreshOneList('poiList', applyFilter(sortByProximity(pois, (p, ll) => ({ d: ll.distanceTo(L.latLng(p.lat, p.lng)), inside: false })), poiFilter), renderPoiList); syncNavButtons(); }
+  if (open('poiDrawer')) { refreshOneList('poiList', applyFilter(sortByProximity(listPois(), (p, ll) => ({ d: ll.distanceTo(L.latLng(p.lat, p.lng)), inside: false })), poiFilter), renderPoiList); syncNavButtons(); }
 }
 function refreshOneList(listId, rows, rerender) {
   const list = document.getElementById(listId);

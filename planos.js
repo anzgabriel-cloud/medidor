@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-149';   // versi√≥n: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-150';   // versi√≥n: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano ‚Üí elegir imagen ‚Üí queda en el centro con 4 chinches en las esquinas ‚Üí se arrastran con la mira
    (como los v√©rtices de una superficie) hasta que coincida con el terreno ‚Üí transparencia graduable ‚Üí guardar.
@@ -356,14 +356,29 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-149';   // versi√
   // ---------- Clavos: puntos que quedan fijos mientras se sigue ajustando otro sector ----------
   function nailIcon() { return L.divIcon({ className: 'pl-nailmk', html: '<span></span>', iconSize: [30, 30], iconAnchor: [15, 15] }); }
   function dropNails() { var m = getMap(); if (ed && ed.nails) ed.nails.forEach(function (n) { if (n.mk && m) m.removeLayer(n.mk); }); if (ed) ed.nails = []; }
+  // Deshacer / rehacer (etapa 2): instant√°neas de la malla y de los clavos
+  var undoS = [], redoS = [], curStep = 0;
+  function snap() { return { g: ed.grid.slice(), w: ed.warped, n: ed.nails.map(function (n) { return { u: n.u, v: n.v, P: n.P }; }) }; }
+  function pushUndo() { if (!ed) return; undoS.push(snap()); if (undoS.length > 40) undoS.shift(); redoS = []; syncUI(); }
+  function restoreSnap(s) {
+    dropNails(); applyGrid(s.g, s.w);
+    s.n.forEach(function (x) { mkNail(x.u, x.v, x.P); });
+    ed.dirty = true; updateHint(); syncUI();
+  }
+  function doUndo() { if (!ed || drag || !undoS.length || curStep !== 1) return; redoS.push(snap()); restoreSnap(undoS.pop()); }
+  function doRedo() { if (!ed || drag || !redoS.length || curStep !== 1) return; undoS.push(snap()); restoreSnap(redoS.pop()); }
+  function mkNail(u, v, P) {
+    var m = getMap(); if (!m || !ed) return null;
+    var n = { u: u, v: v, P: P };
+    n.mk = L.marker(unprojC(P), { icon: nailIcon(), interactive: true, keyboard: false, zIndexOffset: 700 }).addTo(m);
+    n.mk.on('click', function (ev) { if (ev.originalEvent) { L.DomEvent.stopPropagation(ev); } pushUndo(); ed.nails = ed.nails.filter(function (x) { return x !== n; }); m.removeLayer(n.mk); updateHint(); say({ type: 'info', title: 'Clavo quitado', message: '', duration: 1200 }); });
+    ed.nails.push(n); return n;
+  }
   function addNail() {
     var m = getMap(); if (!m || !ed || drag) return;
     var P = projC(m.containerPointToLatLng(L.point(mira.x, mira.y))), uv = meshUV(ed.grid, P);
     if (!uv) { say({ type: 'info', title: 'Clavo', message: 'La mira est√° fuera del plano: ponela sobre un punto del plano.', duration: 2500 }); return; }
-    var n = { u: uv.u, v: uv.v, P: P };
-    n.mk = L.marker(unprojC(P), { icon: nailIcon(), interactive: true, keyboard: false, zIndexOffset: 700 }).addTo(m);
-    n.mk.on('click', function (ev) { if (ev.originalEvent) { L.DomEvent.stopPropagation(ev); } ed.nails = ed.nails.filter(function (x) { return x !== n; }); m.removeLayer(n.mk); updateHint(); say({ type: 'info', title: 'Clavo quitado', message: '', duration: 1200 }); });
-    ed.nails.push(n); updateHint();
+    pushUndo(); mkNail(uv.u, uv.v, P); updateHint();
   }
   function updateHint() {
     var h = $('planoModeHint'); if (!h || !ed) return;
@@ -377,6 +392,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-149';   // versi√
     var rect = m.getContainer().getBoundingClientRect();
     var P0 = projC(m.containerPointToLatLng(L.point(mira.x, mira.y)));   // el punto bajo la mira queda clavado
     var g0 = projC(m.containerPointToLatLng(L.point(mira.x + GRIP[k][0], mira.y + GRIP[k][1])));
+    pushUndo();
     drag = { k: k, id: e.pointerId, base: ed.grid.slice(), nails: ed.nails.map(function (n) { return { p: meshPos(ed.grid, n.u, n.v), q: n.P }; }), P0: P0, g0: g0, f0: { x: e.clientX - rect.left, y: e.clientY - rect.top }, fx: 0, fy: 0, el: e.currentTarget };
     drag.fx = drag.f0.x; drag.fy = drag.f0.y;
     body.classList.add('is-dragging'); miraEl.classList.add('pm-active'); if (ed.layer) ed.layer.setFast(true);
@@ -414,6 +430,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-149';   // versi√
     e.preventDefault(); e.stopPropagation();
     var rect = m.getContainer().getBoundingClientRect(), fx = e.clientX - rect.left, fy = e.clientY - rect.top;
     var curPx = m.latLngToContainerPoint(ed.corners[idx]);
+    pushUndo();
     drag = { k: 'k', idx: idx, base: ed.grid.slice(), corn: cornersP(ed.grid).slice(), nails: ed.nails.map(function (n) { return { p: meshPos(ed.grid, n.u, n.v), q: n.P }; }),
       x: fx, y: fy, ox: curPx.x - fx, oy: curPx.y - fy, id: e.pointerId, anim: null };
     body.classList.add('is-dragging');
@@ -488,11 +505,13 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-149';   // versi√
   }
 
   function setStep(n) {
+    curStep = n;
     ['planoStep0', 'planoStep1', 'planoStep2', 'planoStepS'].forEach(function (id, i) { var e = $(id); if (e) e.classList.toggle('pl-off', i !== n); });
     var nm = $('planoName'); if (nm) nm.textContent = (ed && ed.name) || '';
     showMira(n === 1 && !!ed);
     showSliders(n === 3 && !!ed);
     if (n === 1 && ed) placePins(); else clearPins();
+    syncUI();
   }
   function setOpacityUI(op) {
     var v = Math.round(op * 100), r = $('planoOp'); if (r) r.value = String(v);
@@ -644,6 +663,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-149';   // versi√
     ed = { id: p.id, isNew: !o.id, name: o.name || '', blob: o.blob || null, corners: corners, op: p.op, p: p, dirty: false, nails: [], warped: !!o.g };
     ed.grid = gridFromMeta(p);
     if (ed.id && !ed.isNew) renderSaved();   // el guardado se oculta mientras se ajusta
+    undoS = []; redoS = [];
     ed.layer = new Overlay(p, o.url);
     setOpacityUI(p.op); closeBar();
     if (fl0) { ed.fl = fl0; ed.layer.hide(true); showFloat(true); setStep(3); }   // imagen nueva: etapa 1 (escala gruesa)
@@ -657,7 +677,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-149';   // versi√
     dropNails(); clearPins();
     if (ed && ed.layer) ed.layer.remove();
     if (ed && ed.tmpUrl) { try { URL.revokeObjectURL(ed.tmpUrl); } catch (e) {} }
-    ed = null; compareOn = false;
+    ed = null; compareOn = false; undoS = []; redoS = [];
     renderSaved();
     if (keepMode && planoMode) setStep(0); else showMira(false);
     syncUI();
@@ -665,6 +685,10 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-149';   // versi√
   function syncUI() {
     var busy = !!ed;
     var s = $('planoSave'); if (s) { s.disabled = !busy; s.style.opacity = busy ? '' : '.4'; }
+    function dis(id, v) { var e = $(id); if (e) e.disabled = !!v; }
+    dis('planoPick', busy); dis('planoActSave', !busy || curStep !== 1); dis('planoActDel', !busy);
+    dis('planoUndo', !busy || curStep !== 1 || !undoS.length); dis('planoRedo', !busy || curStep !== 1 || !redoS.length);
+    dis('planoActEdit', !busy || curStep !== 1);
   }
 
   function askDiscard(then) {
@@ -852,6 +876,10 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.04-v2-149';   // versi√
   $('planoWhoMap').onclick = function () { flWho(false); };
   $('planoFix').onclick = fixScale;
   $('planoRescale').onclick = rescale;
+  $('planoUndo').onclick = doUndo; $('planoRedo').onclick = doRedo;
+  $('planoActEdit').onclick = rescale;
+  $('planoActSave').onclick = function () { $('planoSave').click(); };
+  $('planoActDel').onclick = function () { $('planoDiscard').click(); };
 
   $('planoDiscard').onclick = $('planoDiscardS').onclick = function () {
     if (!ed) return;

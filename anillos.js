@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-149';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-150';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -136,7 +136,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-149';   // versi
   }
   // Editar: nombre (opcional), radio (m o km) y color
   var RCOLORS = ['#00ff66', '#1a8f3c', '#ffe600', '#ff6600', '#48cae4', '#3b82f6', '#8a2be2', '#ff00a0', '#e10600', '#ffffff', '#9ca3af', '#111827', '#8b5a2b'];
-  function editRing(a) {
+  function editRing(a, after) {
     var nameIn = $('ringEditName'), modal = $('ringEditModal'), inp = $('ringEditRadius'), ub = $('ringEditUnit'), box = $('ringEditColors'), err = $('ringEditErr');
     if (!modal || !inp || !ub || !box) return;
     var col = safeColor(a.color), u = a.r >= 1000 ? 'km' : 'm';
@@ -166,7 +166,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-149';   // versi
       a.r = meters; a.color = col;
       var nm = nameIn ? nameIn.value.trim().slice(0, 60) : ''; if (nm) a.name = nm; else delete a.name;
       persist(); renderSaved(); close();
-      selectRing(a);
+      if (after) after(); else selectRing(a);
     };
     modal.classList.remove('hidden');
     try { (nameIn || inp).focus(); } catch (e) {}
@@ -341,6 +341,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.04-v2-149';   // versi
         try { m.fitBounds(L.latLng(r.lat, r.lng).toBounds(r.r * 2), { padding: [30, 30] }); } catch (e) {}
         closeList();
       });
+      mk(U.EDIT_CLS || (U.IB + 'text-slate-200'), 'Editar', U.ICO.edit || '<i data-lucide="pencil" class="w-5 h-5"></i>', function () { editRing(r, function () { renderList(); }); });
       var del = mk(U.IB + 'text-red-500', 'Borrar', '<i data-lucide="trash-2" class="w-5 h-5"></i>', function () {
         var msg = r.name && r.name.trim() ? 'Borrar «' + r.name.trim() + '»?' : 'Borrar el anillo de ' + fmt(r.r) + '?';
         var run = function () { rings = rings.filter(function (x) { return x.id !== r.id; }); persist(); renderSaved(); renderList(); };

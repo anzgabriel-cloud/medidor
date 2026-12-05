@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-155';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-156';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -226,7 +226,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-155';   // versi�
       tc.width = Math.max(1, Math.round(this.p.w * sc0)); tc.height = Math.max(1, Math.round(this.p.h * sc0));
       tc.getContext('2d').drawImage(this.img, 0, 0, tc.width, tc.height); this.tex = tc; this.sc = tc.width / this.p.w;
     }
-    var sz = m.getSize(), dpr = Math.min(2, window.devicePixelRatio || 1), cv = this.cv;
+    var tStart = performance.now(), sz = m.getSize(), dpr = Math.min(2, window.devicePixelRatio || 1), cv = this.cv;
     if (!cv) { cv = this.cv = document.createElement('canvas'); cv.className = 'pl-cv'; cv.style.opacity = this.img.style.opacity; this.pane.appendChild(cv); }
     var W = Math.round(sz.x * dpr), H = Math.round(sz.y * dpr);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; cv.style.width = sz.x + 'px'; cv.style.height = sz.y + 'px'; }
@@ -253,13 +253,14 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-155';   // versi�
       if (bw > 0 && bh > 0) ctx.drawImage(img, bx, by, bw, bh, bx, by, bw, bh);
       ctx.restore();
     }
-    var st = this.fast ? 2 : 1;   // mientras se arrastra se usa la mitad de la resolución de la malla
+    var st = (this.fast && (this.est == null || this.est > 12)) ? 2 : 1;   // al arrastrar se usa media resolución de malla solo si el dibujo completo tarda (si no, no hay cambio visible al tocar/soltar)
     for (j = 0; j < NG; j += st) for (i = 0; i < NG; i += st) {
       var k00 = j * (NG + 1) + i, k10 = k00 + st, k01 = k00 + st * (NG + 1), k11 = k01 + st;
       var t00 = { x: i / NG * w, y: j / NG * h }, t10 = { x: (i + st) / NG * w, y: j / NG * h }, t01 = { x: i / NG * w, y: (j + st) / NG * h }, t11 = { x: (i + st) / NG * w, y: (j + st) / NG * h };
       tri(pts[k00], pts[k10], pts[k01], t00, t10, t01);
       tri(pts[k10], pts[k11], pts[k01], t10, t11, t01);
     }
+    var ms = performance.now() - tStart; this.est = st === 2 ? ms * 3 : ms;
   };
   Overlay.prototype.set = function (grid, warped) { this.grid = grid; this.warped = !!warped; this.update(); };
   Overlay.prototype.setFast = function (on) { this.fast = !!on; if (!on && this.warped) this.draw(); };
@@ -404,9 +405,26 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-155';   // versi�
   function onMove(e) {
     if (!drag || (drag.id != null && e.pointerId !== drag.id)) return;
     e.preventDefault();
-    var m = getMap(), rect = m.getContainer().getBoundingClientRect();
-    if (drag.k === 'k') { drag.x = e.clientX - rect.left; drag.y = e.clientY - rect.top; moveTo(); return; }
-    drag.fx = e.clientX - rect.left; drag.fy = e.clientY - rect.top; moveGrip();
+    var m = getMap(), rect = m.getContainer().getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
+    if (drag.k === 'k') { drag.rx = x; drag.ry = y; } else { drag.rfx = x; drag.rfy = y; }
+    drag.dirty = true;
+    if (!drag.fr) drag.fr = requestAnimationFrame(flushDrag);   // un solo cálculo por cuadro con la última posición del dedo
+  }
+  var SLOP = 4, LIFT_D = 90;
+  function slopped(d, x, y, x0, y0) {   // zona muerta de 4 px al tocar, sin salto: el movimiento arranca desde cero al superarla
+    var dx = x - x0, dy = y - y0;
+    if (!d.engaged) { var l = Math.sqrt(dx * dx + dy * dy); if (l < SLOP) return [x0, y0]; d.engaged = true; d.sx = dx / l * SLOP; d.sy = dy / l * SLOP; }
+    return [x - d.sx, y - d.sy];
+  }
+  function flushDrag() {
+    var d = drag; if (!d) return; d.fr = 0; if (!d.dirty) return; d.dirty = false;
+    var p;
+    if (d.k === 'k') {
+      p = slopped(d, d.rx, d.ry, d.x0, d.y0); d.x = p[0]; d.y = p[1];
+      var mv = Math.sqrt((d.x - d.x0) * (d.x - d.x0) + (d.y - d.y0) * (d.y - d.y0)), t = Math.min(1, mv / LIFT_D), k = t * t * (3 - 2 * t);
+      d.ox = d.fox * (1 - k); d.oy = d.foy + (-OFF() - d.foy) * k;   // la esquina sube hacia la mira de a poco, según cuánto se movió el dedo (no al tocar)
+      moveTo();
+    } else { p = slopped(d, d.rfx, d.rfy, d.f0.x, d.f0.y); d.fx = p[0]; d.fy = p[1]; moveGrip(); }
   }
 
   // ---------- Chinches de las 4 esquinas: tiran de las puntas (con clavos el plano se estira como masa; sin clavos escala y gira rígido) ----------
@@ -440,14 +458,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-155';   // versi�
     drag.aim = L.marker(ed.corners[idx], { icon: L.divIcon({ className: 'vertex-marker dragging pl-aim', iconSize: [64, 64], iconAnchor: [32, 32] }), interactive: false, keyboard: false, zIndexOffset: 1000 }).addTo(m);
     window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
-    var t0 = performance.now(), dur = 400, fox = drag.ox, foy = drag.oy;   // la esquina se despega del dedo y sube hasta la mira
-    (function frame(now) {
-      if (!drag || drag.k !== 'k') return;
-      var t = Math.min(1, (now - t0) / dur), k = 1 - Math.pow(1 - t, 3);
-      drag.ox = fox * (1 - k); drag.oy = foy + (-OFF() - foy) * k;
-      moveTo();
-      if (t < 1) drag.anim = requestAnimationFrame(frame); else drag.anim = null;
-    })(t0);
+    drag.x0 = fx; drag.y0 = fy; drag.fox = drag.ox; drag.foy = drag.oy;
   }
   function moveTo() {
     var m = getMap(), d = drag; if (!m || !d || !ed || d.k !== 'k') return;
@@ -495,6 +506,8 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-155';   // versi�
   function endDrag() {
     var m = getMap(); if (!drag) return;
     window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', endDrag); window.removeEventListener('pointercancel', endDrag);
+    if (drag.fr) { cancelAnimationFrame(drag.fr); drag.fr = 0; }
+    if (drag.dirty) flushDrag();
     var k = drag.k;
     if (k === 'k') { if (drag.anim) cancelAnimationFrame(drag.anim); [drag.aim, drag.guide].forEach(function (l) { if (l && m) m.removeLayer(l); }); pins.forEach(function (pk) { var el = pk.getElement(); if (el) el.style.opacity = ''; }); }
     drag = null;

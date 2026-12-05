@@ -2022,7 +2022,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.04-v2-150';
+const APP_VERSION = '2026.12.05-v2-151';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -4241,7 +4241,7 @@ function renderPoiList() {
         <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${safeColor(p.color, POI_DEFAULT_COLOR)}"></span>
         <div class="flex-1 min-w-0">
           <div class="font-bold text-xs truncate">${typeof p.ref === 'number' ? '▲ ' : ''}${escapeHtml(p.name)}${hitoK && settings.elevRefId === p.id ? ' <span class="text-emerald-400">· REFERENCIA</span>' : ''}</div>
-          <div class="text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${(typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : ''}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
+          <div class="text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${typeof p.ref === 'number' ? ' · ' + fmtElev(p.ref) + ' s.n.m.' : ((typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : '')}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
         </div>
       </div>
       <div class="flex items-center gap-1.5 mt-2">
@@ -5748,6 +5748,10 @@ function loadInfoElevForItem(item) {
 }
 function loadInfoElevForPoi(p) {
   const key = elevStamp(p);
+  if (typeof p.ref === 'number') {   // hito de altura: se muestra la altura fijada, sin la corrección de la referencia
+    setInfoElev(`<div class="text-[10px] text-slate-400 uppercase">Altitud s.n.m.</div><div class="text-base font-bold text-amber-300">${fmtElev(p.ref)}</div>`, p);
+    return;
+  }
   if (typeof p.elev === 'number' && p.elevAt === key) {
     setInfoElev(`<div class="text-[10px] text-slate-400 uppercase">Altitud s.n.m.</div><div class="text-base font-bold text-amber-300">${fmtElev(p.elev)}</div>`, p);
     return;

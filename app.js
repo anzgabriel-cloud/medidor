@@ -2022,7 +2022,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-151';
+const APP_VERSION = '2026.12.05-v2-152';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2923,6 +2923,7 @@ function removeLockedLayer(id) {
 
 // --- Ver / ocultar por tipo (el ojo del menú de listas): no toca el "ojo" de cada medición, solo el filtro general ---
 const HIDE_KEY = 'medidor_hidden_kinds';
+let poiListKind = 'poi';   // la lista de POI y la de hitos de altura comparten el panel
 let hiddenKinds = new Set((() => { try { const a = JSON.parse(localStorage.getItem(HIDE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })());
 function syncKindEyes() {
   document.querySelectorAll('#folderMenu .fm-eye').forEach(e => {
@@ -2935,9 +2936,9 @@ function syncKindEyes() {
 }
 // Avisos de "hay algo oculto": punto ámbar en la carpeta (tipo oculto con el ojo general, o mediciones ocultas una por una),
 // punto junto al nombre del tipo en el menú, y un aviso dentro de cada lista cuando su tipo está oculto en el mapa
-const KIND_LABEL = { poi: 'Los POI', polygon: 'Las superficies', line: 'Las distancias', track: 'Los recorridos', free: 'Las rutas', ring: 'Los anillos', plano: 'Los planos' };
+const KIND_LABEL = { poi: 'Los POI', polygon: 'Las superficies', line: 'Las distancias', track: 'Los recorridos', free: 'Las rutas', ring: 'Los anillos', plano: 'Los planos', hito: 'Los hitos de altura' };
 function itemsHiddenByKind() {
-  const n = { poi: pois.filter(p => p.visible === false).length, polygon: 0, line: 0, track: 0, free: 0, ring: 0, plano: 0 };
+  const n = { poi: pois.filter(p => p.visible === false && typeof p.ref !== 'number').length, hito: pois.filter(p => p.visible === false && typeof p.ref === 'number').length, polygon: 0, line: 0, track: 0, free: 0, ring: 0, plano: 0 };
   saved.forEach(s => { if (s.visible === false) n[savedKindOf(s)]++; });
   try { n.free = window.MedidorRutas && MedidorRutas.hiddenN ? MedidorRutas.hiddenN() : 0; } catch (e) {}
   try { n.ring = window.MedidorAnillos && MedidorAnillos.hiddenN ? MedidorAnillos.hiddenN() : 0; } catch (e) {}
@@ -2948,7 +2949,7 @@ function syncHiddenWarnings() {
   if (document.hidden) return;
   const n = itemsHiddenByKind();
   let any = hiddenKinds.size > 0;
-  const rows = { poi: 'fmPoi', polygon: 'fmPolygon', line: 'fmLine', track: 'fmTrack', free: 'fmFree', ring: 'fmRing', plano: 'fmPlano' };
+  const rows = { hito: 'fmHito', poi: 'fmPoi', polygon: 'fmPolygon', line: 'fmLine', track: 'fmTrack', free: 'fmFree', ring: 'fmRing', plano: 'fmPlano' };
   Object.keys(rows).forEach(k => {
     const b = document.getElementById(rows[k]); if (!b) return;
     b.classList.toggle('has-item-hidden', n[k] > 0 && !hiddenKinds.has(k));
@@ -2957,7 +2958,7 @@ function syncHiddenWarnings() {
   });
   const f = document.getElementById('tpFolder'); if (f) f.classList.toggle('has-hidden', any);
   // aviso dentro de cada lista
-  const panels = [['poiDrawerPanel', 'poi', 1], ['savedDrawerPanel', savedKind, 1], ['ringList', 'ring', 0], ['freeList', 'free', 0], ['planoList', 'plano', 0]];
+  const panels = [['poiDrawerPanel', poiListKind === 'hito' ? 'hito' : 'poi', 1], ['savedDrawerPanel', savedKind, 1], ['ringList', 'ring', 0], ['freeList', 'free', 0], ['planoList', 'plano', 0]];
   panels.forEach(([id, k, inner]) => {
     const el = document.getElementById(id); if (!el) return;
     let bn = el.querySelector(':scope > .kind-banner');
@@ -2978,7 +2979,7 @@ function setKindHidden(k, hide) {
   if (hide) hiddenKinds.add(k); else hiddenKinds.delete(k);
   try { localStorage.setItem(HIDE_KEY, JSON.stringify([...hiddenKinds])); } catch (e) {}
   syncKindEyes();
-  if (k === 'poi') renderPois();
+  if (k === 'poi' || k === 'hito') renderPois();
   else if (k === 'free') { if (window.MedidorRutas && MedidorRutas.refresh) MedidorRutas.refresh(); }
   else if (k === 'ring') { if (window.MedidorAnillos && MedidorAnillos.refresh) MedidorAnillos.refresh(); }
   else if (k === 'plano') { if (window.MedidorPlanos && MedidorPlanos.refresh) MedidorPlanos.refresh(); }
@@ -4180,9 +4181,9 @@ function refreshPoiSizeUI() {
 function renderPois() {
   poiLayers.forEach(l => map.removeLayer(l));
   poiLayers = [];
-  if (hiddenKinds.has('poi')) return;
   pois.forEach(p => {
     if (p.visible === false) return;
+    if (hiddenKinds.has(typeof p.ref === 'number' ? 'hito' : 'poi')) return;
     const marker = L.marker([p.lat, p.lng], { icon: poiIcon(p.color, p.size, typeof p.ref === 'number'), zIndexOffset: 1200 }).addTo(map);
     marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: 'top', className: 'poi-label', offset: poiTipOffset(p.size, typeof p.ref === 'number') });
     marker.on('click', (e) => {
@@ -4204,7 +4205,6 @@ const normTxt = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]
 let poiFilter = '', savedFilter = '';
 /** Filtra filas ya ordenadas por nombre (sin distinguir mayúsculas ni tildes) */
 const applyFilter = (rows, q) => { const n = normTxt(q); return n ? rows.filter(r => normTxt(r.it.name).includes(n)) : rows; };
-let poiListKind = 'poi';   // la lista de POI y la de hitos de altura comparten el panel
 const isHito = (p) => typeof p.ref === 'number';
 const listPois = () => pois.filter(p => poiListKind === 'hito' ? isHito(p) : !isHito(p));
 function syncPoiCounts() {

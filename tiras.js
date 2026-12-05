@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-158';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-159';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -31,10 +31,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-158';   // versió
   // Si se abre buscar/carpeta estando en medición, se pasa a Ver (así la regla se desmarca)
   function leaveMeasure() { if ($('viewMedirBtn').getAttribute('aria-pressed') === 'true') click('viewVerBtn'); }
   $('tpSearch').onclick = function () {
-    if (typeof lineBusy === 'function' && lineBusy()) {
-      if (typeof toast === 'function') toast({ type: 'info', title: 'Medición en curso', message: 'Guardala o cancelala antes de abrir Buscar o las listas.', duration: 2500 });
-      return;
-    }
+    if (pendBusy()) { warnPend(); return; }
     var open = !body.classList.contains('search-open');
     closeFolder();
     if (!open) { closeSearch(); return; }
@@ -45,6 +42,17 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-158';   // versió
   };
 
   // --- Modos de medición: columna única. Tocar un modo entra en medición con ese modo; tocar el modo activo vuelve a Vista (cierra el panel) ---
+  // Trabajo sin terminar (medición con puntos, grabación, ruta, anillo, POI sin guardar, plano en edición): no se puede salir a Vista, ni abrir Buscar o las listas, hasta guardar o descartar
+  function pendBusy() {
+    var lb = typeof lineBusy === 'function' && lineBusy();
+    var ts = typeof trackSession === 'function' && trackSession();
+    var fr = !!(window.MedidorRutas && window.MedidorRutas.busy && window.MedidorRutas.busy());
+    var rg = !!(window.MedidorAnillos && window.MedidorAnillos.busy && window.MedidorAnillos.busy());
+    var pb = (typeof poiMode !== 'undefined' && poiMode && typeof poiSession !== 'undefined' && poiSession.length > 0);
+    var pl = !!(window.MedidorPlanos && window.MedidorPlanos.busy && window.MedidorPlanos.busy());
+    return !!(lb || ts || fr || rg || pb || pl);
+  }
+  function warnPend() { if (typeof toast === 'function') toast({ type: 'info', title: 'Hay algo sin terminar', message: 'Guardalo o descartalo (borrar) antes de salir de la medición, abrir Buscar o las listas.', duration: 3500 }); }
   var MODE_OF = { modePoiBtn: 'poi', modePolyBtn: 'polygon', modeLineBtn: 'line', modeTrackBtn: 'track', modeFreeBtn: 'free', modeRingBtn: 'ring', modePlanoBtn: 'plano' };
   function curMode() {
     return (typeof poiMode !== 'undefined' && poiMode) ? 'poi' : (typeof trackMode !== 'undefined' && trackMode) ? 'track' : ($('mainControls') ? $('mainControls').getAttribute('data-mode') : '');
@@ -56,6 +64,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-158';   // versió
     closeAll();
     if (!medir) { click('viewMedirBtn'); return; }                       // entra en medición y el botón elige su modo
     var rec = typeof trackSession === 'function' && trackSession();
+    if (k === curMode() && pendBusy()) { e.stopPropagation(); e.preventDefault(); warnPend(); return; }   // con trabajo sin terminar no se vuelve a la columna de modos
     if (k === curMode() && !rec) { e.stopPropagation(); e.preventDefault(); click('viewVerBtn'); }   // modo activo: vuelve a Vista
   }, true);
 
@@ -102,7 +111,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-158';   // versió
     var nv = (typeof navPoi !== 'undefined' && !!navPoi);   // navegando hacia un POI: Buscar, Medir y Listas quedan inactivos
     if (nv && !wasNav) { closeAll(); if (!busy) leaveMeasure(); }   // al empezar a navegar se cierran los paneles abiertos
     wasNav = nv;
-    lockEl('tpSearch', lb || dl || nv); lockEl('tpFolder', lb || dl || nv);
+    lockEl('tpSearch', lb || dl || nv || busy); lockEl('tpFolder', lb || dl || nv || busy);
     Object.keys(TOOLS).forEach(function (k) {
       var lock = nv || (busy && k !== cur);   // navegando hacia un POI: los modos quedan inactivos
       if (ts && k === cur && !nv) lock = false;            // el botón del recorrido en curso nunca se bloquea a sí mismo
@@ -115,10 +124,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-158';   // versió
 
   // --- Guardados: menú con POI y Mediciones (abren las listas de siempre) ---
   $('tpFolder').onclick = function () {
-    if (typeof lineBusy === 'function' && lineBusy()) {
-      if (typeof toast === 'function') toast({ type: 'info', title: 'Medición en curso', message: 'Guardala o cancelala antes de abrir Buscar o las listas.', duration: 2500 });
-      return;
-    }
+    if (pendBusy()) { warnPend(); return; }
     var m = $('folderMenu'), open = m.classList.contains('hidden');
     closeSearch();
     if (open) leaveMeasure();

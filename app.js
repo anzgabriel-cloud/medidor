@@ -2023,7 +2023,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-158';
+const APP_VERSION = '2026.12.05-v2-159';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3396,7 +3396,13 @@ function keepUserInView() {
   if (!(navPoi || recording) || !userLocMarker || !map) return;
   if (Date.now() - navUserTouchT < 8000) return;
   try {
-    // grabando, el panel de medición y la barra de datos ocupan más abajo: se deja más margen inferior
+    if (recording) {   // grabando: el punto GPS se mantiene centrado en la parte libre de la pantalla (entre la barra de arriba y los paneles de abajo)
+      const sz = map.getSize(), tgt = L.point(sz.x / 2, (150 + (sz.y - 290)) / 2), cur = map.latLngToContainerPoint(userLocMarker.getLatLng());
+      const d = cur.subtract(tgt);
+      if (Math.abs(d.x) > 6 || Math.abs(d.y) > 6) map.panBy(d, { animate: true, duration: 0.8, easeLinearity: 0.5 });
+      return;
+    }
+    // el panel de medición y la barra de datos ocupan más abajo: se deja más margen inferior
     map.panInside(userLocMarker.getLatLng(), { paddingTopLeft: [70, 150], paddingBottomRight: [40, recording ? 290 : 200], animate: true, duration: 0.6 });
   } catch (e) {}
 }
@@ -4507,9 +4513,34 @@ function confirmSave() {
   commitSave(name, noteEl ? noteEl.value.trim() : '');
 }
 
+/** Simplifica un trazo grabado: quita los puntos intermedios de los tramos rectos (o casi: dentro de eps metros, por la oscilación del GPS). Siempre quedan el primero y el último. */
+function simplifyTrack(pts, eps) {
+  const n = pts.length; if (n < 3) return pts.slice();
+  const lat0 = pts[0].lat * Math.PI / 180, kx = 111320 * Math.cos(lat0), ky = 110540;
+  const X = pts.map(p => (p.lng - pts[0].lng) * kx), Y = pts.map(p => (p.lat - pts[0].lat) * ky);
+  const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1;
+  const stack = [[0, n - 1]];
+  while (stack.length) {
+    const [s, e] = stack.pop(); if (e - s < 2) continue;
+    const dx = X[e] - X[s], dy = Y[e] - Y[s], len2 = dx * dx + dy * dy;
+    let md = -1, mi = -1;
+    for (let i = s + 1; i < e; i++) {
+      let d;
+      if (len2 < 1e-9) d = Math.hypot(X[i] - X[s], Y[i] - Y[s]);
+      else { const t = Math.max(0, Math.min(1, ((X[i] - X[s]) * dx + (Y[i] - Y[s]) * dy) / len2)); d = Math.hypot(X[i] - (X[s] + t * dx), Y[i] - (Y[s] + t * dy)); }
+      if (d > md) { md = d; mi = i; }
+    }
+    if (md > eps) { keep[mi] = 1; stack.push([s, mi], [mi, e]); }
+  }
+  return pts.filter((p, i) => keep[i]);
+}
+
 function commitSave(name, note) {
   if (points.length < 2) return toast({ type: 'warning', title: 'Muy pocos puntos', message: 'Agregá al menos 2 puntos.' });
-  const pts = points.map(p => ({ lat: p.lat, lng: p.lng }));
+  let pts = points.map(p => ({ lat: p.lat, lng: p.lng }));
+  const rawN = pts.length;
+  if (trackMode && !editingId && rawN > 2) pts = simplifyTrack(pts, Math.max(3, Math.min(8, (settings.gpsMaxAcc || 20) / 4)));   // recorrido grabado: se descartan los puntos de los lados rectos
+  const dropped = rawN - pts.length;
   let item;
   const wasEdit = !!editingId;
   const savedMode = mode;
@@ -4537,7 +4568,7 @@ function commitSave(name, note) {
   toast({
     type: 'success',
     title: wasEdit ? 'Cambios guardados' : 'Guardado',
-    message: wasEdit ? `"${name}" se actualizó correctamente.` : `"${name}" se guardó correctamente.`
+    message: (wasEdit ? `"${name}" se actualizó correctamente.` : `"${name}" se guardó correctamente.`) + (dropped > 0 ? ` Se simplificó el trazo: ${rawN} → ${pts.length} puntos (se quitaron los de los tramos rectos).` : '')
   });
 }
 

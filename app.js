@@ -838,6 +838,14 @@ function init() {
   document.getElementById('trackStopBtn').onclick = () => {
     const ph = trackPhase();
     if (ph !== 'rec' && ph !== 'paused') return;
+    if (points.length < 2) {   // sin puntos suficientes no hay nada que guardar: se descarta y queda listo para grabar de nuevo
+      const n = points.length;
+      clearActiveMeasurement({ keepDrawing: false });
+      enterTrackMode();
+      toast({ type: 'warning', title: 'Recorrido sin puntos suficientes', duration: 8000,
+        message: `${n ? 'Solo se registró 1 punto' : 'No se registró ningún punto'}: hay que moverse más de ${fmtAcc(settings.gpsMinStep)} entre puntos y con señal mejor que ±${fmtAcc(settings.gpsMaxAcc)}. Se descartó; tocá + para grabar de nuevo.` });
+      return;
+    }
     trackEnded = true;
     if (ph === 'rec') stopGpsTracking({ keepMode: true });
     else { refreshTrackBar(); updateSessionButtons(); }
@@ -867,7 +875,11 @@ function init() {
         clearConfirmOpen = false;
         if (!ok) return;
         if (poiClear) clearPoiSession();
-        else clearActiveMeasurement({ keepDrawing: drawingActive });
+        else {
+          const wasTrack = trackMode;
+          clearActiveMeasurement({ keepDrawing: drawingActive });
+          if (wasTrack) enterTrackMode();   // borrar lo grabado deja el modo Recorrido listo para grabar de nuevo (no pasa a Distancia)
+        }
       });
   };
   document.getElementById('saveBtn').onclick = () => {
@@ -2010,7 +2022,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.04-v2-147';
+const APP_VERSION = '2026.12.04-v2-148';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -5984,6 +5996,8 @@ function startGpsRecording() {
   gpsLive.recStart = Date.now();
   gpsSoftWarned = false;
   trackStarted = true; trackEnded = false;
+  // al reanudar, la distancia mínima se cuenta desde el último punto grabado (parado en el lugar no se suman puntos repetidos)
+  lastGpsPoint = points.length ? L.latLng(points[points.length - 1].lat, points[points.length - 1].lng) : null;
   const wakeOk = acquireWakeLock();
   setGpsBtnState(true);
 

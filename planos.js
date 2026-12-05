@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-156';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-157';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -384,7 +384,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-156';   // versi�
   function updateHint() {
     var h = $('planoModeHint'); if (!h || !ed) return;
     var k = ed.nails.length;
-    h.textContent = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo). Las chinches tiran de las puntas.' : 'Mira: ✥ mueve, ↔ escala, ⟲ gira y 📌 clava el punto. Las chinches 1-4 tiran de las puntas.';
+    h.textContent = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo). Las chinches tiran de las puntas. Cuando esté listo, Guardar.' : '3 · Ajuste fino con la mira: ✥ mueve, ↔ escala, ⟲ gira y 📌 clava el punto; las chinches 1-4 tiran de las puntas. Cuando esté listo, Guardar. El candado vuelve a acomodar.';
   }
 
   function startGrip(k, e) {
@@ -538,7 +538,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-156';   // versi�
   }
 
   // ---------- Etapa 1: la imagen flota fija en la pantalla y el mapa se mueve y hace zoom por su cuenta ----------
-  var flEl = null;
+  var flEl = null, flImg = true;
   function flApply() { if (!flEl || !ed || !ed.fl) return; var f = ed.fl; flEl.style.transform = 'matrix(' + f.a + ',' + f.b + ',' + f.c + ',' + f.d + ',' + f.e + ',' + f.f + ')'; }
   function flCorners() {
     var f = ed.fl, w = ed.p.w, h = ed.p.h;
@@ -546,9 +546,8 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-156';   // versi�
   }
   function flWho(img) {
     if (flEl) flEl.classList.toggle('nodrag', !img);
-    var a = $('planoWhoImg'), b = $('planoWhoMap');
-    if (a) a.setAttribute('aria-pressed', img ? 'true' : 'false');
-    if (b) b.setAttribute('aria-pressed', img ? 'false' : 'true');
+    flImg = !!img;
+    var a = $('planoMove'); if (a) a.setAttribute('aria-pressed', img ? 'true' : 'false');
   }
   function showFloat(on) {
     var m = getMap(); if (!m) return;
@@ -622,7 +621,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-156';   // versi�
     if (ed.warped || ed.nails.length) { say({ type: 'info', title: 'Ya tiene clavos o deformación', message: 'No se puede volver a la etapa de escala sin perderlos. Quitá los clavos o ajustá con las asas.', duration: 4500 }); return; }
     var c = ed.corners.map(function (q) { return m.latLngToContainerPoint(q); }), w = ed.p.w, h = ed.p.h;
     ed.fl = { a: (c[1].x - c[0].x) / w, b: (c[1].y - c[0].y) / w, c: (c[3].x - c[0].x) / h, d: (c[3].y - c[0].y) / h, e: c[0].x, f: c[0].y };
-    ed.layer.hide(true); showFloat(true); setStep(3);
+    ed.layer.hide(true); showFloat(true); flWho(true); setStep(3);
   }
 
   /** Pone la imagen en el centro del mapa, entera */
@@ -643,7 +642,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-156';   // versi�
     undoS = []; redoS = [];
     ed.layer = new Overlay(p, o.url);
     setOpacityUI(p.op); closeBar();
-    if (fl0) { ed.fl = fl0; ed.layer.hide(true); showFloat(true); setStep(3); }   // imagen nueva: etapa 1 (escala gruesa)
+    if (fl0) { ed.fl = fl0; ed.layer.hide(true); showFloat(true); flWho(true); setStep(3); }   // imagen nueva: etapa 1 (escala gruesa)
     else setStep(1);
     updateHint();
     syncUI();
@@ -665,8 +664,13 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-156';   // versi�
     function dis(id, v) { var e = $(id); if (e) e.disabled = !!v; }
     dis('planoPick', busy); dis('planoActSave', !busy || curStep !== 1); dis('planoActDel', !busy);
     dis('planoUndo', !busy || curStep !== 1 || !undoS.length); dis('planoRedo', !busy || curStep !== 1 || !redoS.length);
-    dis('planoActEdit', !busy || curStep !== 1);
+    var st1 = busy && curStep === 3, st2 = busy && curStep === 1;
+    dis('planoMove', !st1); dis('planoLock', !(st1 || st2));
+    var mv = $('planoMove'); if (mv) mv.setAttribute('aria-pressed', st1 && flImg ? 'true' : 'false');
+    var lk = $('planoLock'); if (lk) { lk.setAttribute('aria-pressed', st2 ? 'true' : 'false'); lk.innerHTML = st2 ? LOCK_ON : LOCK_OFF; lk.title = st2 ? 'Desbloquear (volver a acomodar la imagen)' : 'Bloquear: la imagen queda fija en el mapa'; }
   }
+  var SVG0 = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var LOCK_ON = SVG0 + '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>', LOCK_OFF = SVG0 + '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>';
 
   function askDiscard(then) {
     if (typeof confirmToast === 'function') confirmToast({ title: '¿Descartar el plano?', message: 'Se pierde el ajuste que hiciste y no se guarda.', confirmLabel: 'Descartar', danger: true }).then(function (ok) { if (ok) then(); });
@@ -882,16 +886,14 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-156';   // versi�
     applyOp(op.value);
   });
   $('planoOpS').addEventListener('input', function () { applyOp(this.value); });
-  $('planoWhoImg').onclick = function () { flWho(true); };
-  $('planoWhoMap').onclick = function () { flWho(false); };
-  $('planoFix').onclick = fixScale;
+  $('planoMove').onclick = function () { if (curStep === 3) { flWho(!flImg); syncUI(); } };
+  $('planoLock').onclick = function () { if (curStep === 3) fixScale(); else if (curStep === 1) rescale(); };
   $('planoRescale').onclick = rescale;
   $('planoUndo').onclick = doUndo; $('planoRedo').onclick = doRedo;
-  $('planoActEdit').onclick = rescale;
   $('planoActSave').onclick = function () { $('planoSave').click(); };
   $('planoActDel').onclick = function () { $('planoDiscard').click(); };
 
-  $('planoDiscard').onclick = $('planoDiscardS').onclick = function () {
+  $('planoDiscard').onclick = function () {
     if (!ed) return;
     askDiscard(function () { var wasSaved = !ed.isNew; endEdit(true); if (wasSaved) { var b = $('viewVerBtn'); if (b) b.click(); } });
   };

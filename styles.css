@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.05-v2-156"; }
+:root { --app-version: "2026.12.05-v2-157"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1245,3 +1245,7 @@ body.med-focus #stripBottom, body.ui-min.med-focus #stripBottom { bottom: calc(v
 /* v2-155: el menú de listas se estira a la derecha para los rótulos largos */
 body.ui-min #folderMenu { min-width: 236px; }
 #folderMenu button span { white-space: nowrap; }
+
+/* v2-157: plano — botones de cruz (mover imagen) y candado (bloquear) */
+.pl-ic[aria-pressed="true"] { background: #db2777; color: #fff; border-color: #fff; }
+#planoStepS .pl-row:last-child .pl-save { flex: none; }

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.05-v2-161"; }
+:root { --app-version: "2026.12.05-v2-162"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1257,7 +1257,7 @@ body.ui-min #folderMenu { min-width: 236px; }
 }
 .inspect-seg-label, .inspect-angle-text { background: radial-gradient(closest-side at center, var(--inspect-label-center, rgba(0,255,102,0.5)) 0%, var(--inspect-label-mid, rgba(0,255,102,0.2)) 58%, transparent 100%); }
 
-/* v2-161: selector de color de Editar anillo con flechitas (una sola fila) */
+/* v2-162: selector de color de Editar anillo con flechitas (una sola fila) */
 #ringEditColors { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; gap: 8px; padding: 4px; box-sizing: border-box; flex: none;
   scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; scroll-snap-type: x mandatory; scroll-padding-left: 4px; }
 #ringEditColors::-webkit-scrollbar { display: none; }
@@ -1267,3 +1267,25 @@ body.ui-min #folderMenu { min-width: 236px; }
 .ref-check .rc-box { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid #94a3b8; display: grid; place-items: center; color: transparent; background: #020617; }
 .ref-check[aria-checked="true"] { border-color: #34d399; color: #6ee7b7; background: rgba(16,185,129,.12); }
 .ref-check[aria-checked="true"] .rc-box { border-color: #34d399; background: #10b981; color: #022c22; }
+
+/* v2-162: avisos unificados — fondo claro cálido (distinto de paneles y menús), barra de color por tipo, siempre abajo del todo */
+body #toastContainer, body.ui-min #toastContainer {
+  position: fixed !important; left: 10px !important; right: 10px !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px) !important;
+  width: auto !important; margin: 0 !important; z-index: 90 !important; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none;
+}
+body .toast { margin-inline: auto;
+  width: 100%; max-width: 34rem; pointer-events: none;
+  background: #fdf6e3 !important; color: #1e293b !important; border: 1.5px solid #1e293b !important; border-left: 7px solid var(--tc, #2563eb) !important;
+  border-radius: 12px; padding: 10px 12px; font-size: 12.5px; font-weight: 500; box-shadow: 0 8px 26px rgba(0,0,0,.55); backdrop-filter: none;
+}
+body .toast.info { --tc: #2563eb; } body .toast.success { --tc: #16a34a; } body .toast.warning { --tc: #d97706; } body .toast.error { --tc: #dc2626; }
+body .toast .toast-icon { color: var(--tc) !important; }
+body .toast .toast-title { color: #0f172a !important; font-size: 13px; }
+body .toast.toast-tip, body .toast:has(.toast-actions) { pointer-events: auto; }
+body .toast-btn { padding: 7px 14px; border-radius: 9px; font-weight: 700; font-size: 12.5px; }
+body .toast-btn-primary { background: #0f172a !important; color: #fff !important; }
+body .toast.success .toast-btn-primary, body .toast.warning .toast-btn-primary { background: #0f172a !important; color: #fff !important; }
+body .toast-btn-secondary { background: #e2e8f0 !important; color: #0f172a !important; border: 1px solid #94a3b8; }
+body .toast-btn-danger { background: #dc2626 !important; color: #fff !important; }
+.toast-hide { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(15,23,42,.18); font-size: 11.5px; font-weight: 600; color: #334155; }
+.toast-hide input { width: 18px; height: 18px; accent-color: #0f172a; flex: none; }

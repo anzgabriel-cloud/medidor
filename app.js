@@ -445,6 +445,8 @@ function initSettingsUI() {
     settings.satZoom = e.target.value; saveSettings();
     if (currentTiles === 'esri' && map && tileLayer) { map.removeLayer(tileLayer); tileLayer = makeTileLayer(tiles.esri).addTo(map); }
   };
+  const sTips = document.getElementById('setTipsReset');
+  if (sTips) sTips.onclick = () => { resetTips(); toast({ type: 'success', title: 'Avisos restablecidos', message: 'Vuelven a mostrarse los avisos que habías ocultado.', duration: 2500 }); };
   document.getElementById('setReset').onclick = () => {
     settings = { ...DEFAULT_SETTINGS }; saveSettings(); setDeclOverride(null);
     refreshSettingsUI(); applySettings();
@@ -614,8 +616,19 @@ const touchIcon = L.divIcon({ className: 'touch-dot', iconSize: [16, 16], iconAn
 const kinkIcon = L.divIcon({ className: 'kink-marker', iconSize: [22, 22], iconAnchor: [11, 11] });
 
 // ========== TOASTS ==========
+// Avisos informativos / consejos: se les puede tildar «No volver a mostrar». Los de advertencia, error, confirmación y peligro no (siempre salen).
+const TIP_RE = /^(Modo POI|Modo recorrido|Medición en pausa|Grabación en pausa|Recorrido detenido|Medición cancelada|Punto borrado|Nueva medición|POI guardados?|Hito de altura|Centrando mapa|Edición activa|Brújula (lista|asentándose|imprecisa)|Navegando|Navegación cancelada|Un punto cada|Grabando: un punto cada|Queda como recorrido|Pegá manualmente|Calibración quitada|Referencia quitada|Polígono cerrado|Buscando ubicación|Medición recuperada)/;
+const TIPS_KEY = 'medidor_avisos_off';
+let tipsOff = null;
+function loadTipsOff() { if (tipsOff) return tipsOff; try { tipsOff = new Set(JSON.parse(localStorage.getItem(TIPS_KEY)) || []); } catch (e) { tipsOff = new Set(); } return tipsOff; }
+function saveTipsOff() { try { localStorage.setItem(TIPS_KEY, JSON.stringify([...tipsOff])); } catch (e) {} }
+const tipKey = (title) => String(title).replace(/[0-9.,]+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 60);
+function resetTips() { tipsOff = new Set(); saveTipsOff(); }
 function toast({ type = 'info', title = '', message = '', duration = 3500, actions = [], autoClose = false }) {
   const container = document.getElementById('toastContainer');
+  const canHide = !actions.length && TIP_RE.test(String(title));
+  const tk = canHide ? tipKey(title) : '';
+  if (canHide && loadTipsOff().has(tk)) return document.createElement('div');   // ya pidió no verlo más
   if (!actions.length) {
     [...container.children].forEach(c => c.remove());
   }
@@ -652,10 +665,19 @@ function toast({ type = 'info', title = '', message = '', duration = 3500, actio
     });
     body.appendChild(wrap);
   }
+  if (canHide) {
+    const lab = document.createElement('label'); lab.className = 'toast-hide';
+    const cb = document.createElement('input'); cb.type = 'checkbox';
+    const sp = document.createElement('span'); sp.textContent = 'No volver a mostrar este aviso';
+    lab.appendChild(cb); lab.appendChild(sp); body.appendChild(lab);
+    cb.onchange = () => { if (cb.checked) { loadTipsOff().add(tk); saveTipsOff(); } else { loadTipsOff().delete(tk); saveTipsOff(); } clearTimeout(el._t); if (cb.checked) setTimeout(() => dismissToast(el), 700); };
+    el.classList.add('toast-tip');
+    duration = Math.max(duration, 5000);
+  }
   el.appendChild(body);
   container.appendChild(el);
   lucide.createIcons();
-  if (duration > 0 && (!actions.length || autoClose)) setTimeout(() => dismissToast(el), duration);
+  if (duration > 0 && (!actions.length || autoClose)) el._t = setTimeout(() => dismissToast(el), duration);
   return el;
 }
 function dismissToast(el) {
@@ -675,10 +697,11 @@ function confirmToast({ title, message = '', confirmLabel = 'Confirmar', cancelL
     });
     if (el) {
       el.style.position = 'fixed';
-      el.style.left = '16px';
-      el.style.right = '16px';
-      el.style.bottom = 'max(24px, env(safe-area-inset-bottom))';
-      el.style.zIndex = '70';
+      el.style.left = '10px';
+      el.style.right = '10px';
+      el.style.bottom = 'calc(env(safe-area-inset-bottom, 0px) + 10px)';   // mismo lugar que el resto de los avisos
+      el.style.zIndex = '90';
+      el.style.width = 'auto'; el.style.boxSizing = 'border-box';   // con left+right fijos, width:100% se salía por la derecha
       document.body.appendChild(el);
     }
     setTimeout(() => done(false), 20000);
@@ -2023,7 +2046,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-161';
+const APP_VERSION = '2026.12.05-v2-162';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;

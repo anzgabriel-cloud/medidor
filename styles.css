@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.05-v2-160"; }
+:root { --app-version: "2026.12.05-v2-161"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1256,3 +1256,14 @@ body.ui-min #folderMenu { min-width: 236px; }
   background: radial-gradient(closest-side at center, var(--label-center, var(--inspect-label-center, rgba(0,255,102,0.5))) 0%, var(--label-mid, var(--inspect-label-mid, rgba(0,255,102,0.2))) 58%, transparent 100%);
 }
 .inspect-seg-label, .inspect-angle-text { background: radial-gradient(closest-side at center, var(--inspect-label-center, rgba(0,255,102,0.5)) 0%, var(--inspect-label-mid, rgba(0,255,102,0.2)) 58%, transparent 100%); }
+
+/* v2-161: selector de color de Editar anillo con flechitas (una sola fila) */
+#ringEditColors { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; gap: 8px; padding: 4px; box-sizing: border-box; flex: none;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; scroll-snap-type: x mandatory; scroll-padding-left: 4px; }
+#ringEditColors::-webkit-scrollbar { display: none; }
+#ringEditColors .color-swatch { flex: none; scroll-snap-align: start; }
+/* casilla «usar como referencia» de la lista de hitos de altitud */
+.ref-check { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px; padding: 6px 8px; border-radius: 10px; border: 1px solid #334155; background: rgba(15,23,42,.6); color: #cbd5e1; font-size: 12px; font-weight: 600; text-align: left; }
+.ref-check .rc-box { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid #94a3b8; display: grid; place-items: center; color: transparent; background: #020617; }
+.ref-check[aria-checked="true"] { border-color: #34d399; color: #6ee7b7; background: rgba(16,185,129,.12); }
+.ref-check[aria-checked="true"] .rc-box { border-color: #34d399; background: #10b981; color: #022c22; }

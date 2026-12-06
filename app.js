@@ -2023,7 +2023,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-160';
+const APP_VERSION = '2026.12.05-v2-161';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -4240,9 +4240,8 @@ function renderPoiList() {
     const navigating = navPoi && navPoi.id === p.id;
     const isVis = p.visible !== false;
     const isRef = hitoK && settings.elevRefId === p.id;
-    const midBtn = hitoK
-      ? `<button data-ref="${p.id}" style="${IB_STYLE}" title="${isRef ? 'Quitar como referencia' : 'Usar como referencia de altura'}" aria-label="${isRef ? 'Quitar como referencia' : 'Usar como referencia de altura'}" class="${isRef ? IB + 'bg-emerald-500/25 text-emerald-300 border-emerald-400' : IB + 'text-slate-200'}"><i data-lucide="${isRef ? 'check-circle-2' : 'circle'}" class="w-5 h-5"></i></button>`
-      : `<button data-nav="${p.id}" style="${IB_STYLE}" title="${navigating ? 'Dejar de navegar' : 'Navegar'}" aria-label="${navigating ? 'Dejar de navegar' : 'Navegar'}" class="${navigating ? NAV_ON_CLS : NAV_BTN_CLS}">${ICO.nav}</button>`;
+    const midBtn = hitoK ? '' : `<button data-nav="${p.id}" style="${IB_STYLE}" title="${navigating ? 'Dejar de navegar' : 'Navegar'}" aria-label="${navigating ? 'Dejar de navegar' : 'Navegar'}" class="${navigating ? NAV_ON_CLS : NAV_BTN_CLS}">${ICO.nav}</button>`;
+    const refRow = hitoK ? `<button type="button" role="checkbox" aria-checked="${isRef ? 'true' : 'false'}" data-ref="${p.id}" class="ref-check"><span class="rc-box"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>${isRef ? 'Referencia de altura (tocá para quitar)' : 'Tildar para usar como referencia'}</span></button>` : '';
     div.innerHTML = `
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${safeColor(p.color, POI_DEFAULT_COLOR)}"></span>
@@ -4251,6 +4250,7 @@ function renderPoiList() {
           <div class="text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${typeof p.ref === 'number' ? ' · ' + fmtElev(p.ref) + ' s.n.m.' : ((typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : '')}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
         </div>
       </div>
+      ${refRow}
       <div class="flex items-center gap-1.5 mt-2">
         <button data-vis="${p.id}" style="${IB_STYLE}" title="${isVis ? 'Visible: tocá para ocultar' : 'Oculto: tocá para mostrar'}" aria-label="${isVis ? 'Ocultar' : 'Mostrar'}" class="${isVis ? VIS_ON_CLS : VIS_OFF_CLS}">${isVis ? ICO.eye : ICO.eyeOff}</button>
         ${midBtn}

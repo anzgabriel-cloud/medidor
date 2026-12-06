@@ -2023,7 +2023,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-159';
+const APP_VERSION = '2026.12.05-v2-160';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -4493,8 +4493,20 @@ function openSaveModal() {
   if (title) title.textContent = existing ? 'Guardar cambios' : (isTrack ? 'Guardar recorrido' : 'Guardar Medición');
   const confirmBtn = document.getElementById('confirmSaveBtn');
   if (confirmBtn) confirmBtn.textContent = existing ? 'Guardar cambios' : 'Guardar';
+  // Recorrido grabado nuevo: se pregunta si se simplifica el trazo (quitar puntos de los tramos rectos)
+  const sr = document.getElementById('saveSimplifyRow');
+  if (sr) {
+    const pts0 = points.map(p => ({ lat: p.lat, lng: p.lng })), canSimp = isTrack && !existing && pts0.length > 2;
+    sr.style.display = canSimp ? 'flex' : 'none';
+    if (canSimp) {
+      const n2 = simplifyTrack(pts0, simplifyEps()).length;
+      document.getElementById('saveSimplifyInfo').textContent = n2 < pts0.length ? `Quita los puntos de los tramos rectos: ${pts0.length} → ${n2} puntos.` : 'No hay tramos rectos que simplificar.';
+      document.getElementById('saveSimplify').checked = n2 < pts0.length;
+    }
+  }
   document.getElementById('saveModal').classList.remove('hidden');
 }
+function simplifyEps() { return Math.max(3, Math.min(8, (settings.gpsMaxAcc || 20) / 4)); }
 
 function hideSaveColorRow() { ['saveColorRow', 'saveStyleRow'].forEach(id => { const r = document.getElementById(id); if (r) r.style.display = 'none'; }); }
 
@@ -4539,7 +4551,8 @@ function commitSave(name, note) {
   if (points.length < 2) return toast({ type: 'warning', title: 'Muy pocos puntos', message: 'Agregá al menos 2 puntos.' });
   let pts = points.map(p => ({ lat: p.lat, lng: p.lng }));
   const rawN = pts.length;
-  if (trackMode && !editingId && rawN > 2) pts = simplifyTrack(pts, Math.max(3, Math.min(8, (settings.gpsMaxAcc || 20) / 4)));   // recorrido grabado: se descartan los puntos de los lados rectos
+  const simpOn = document.getElementById('saveSimplifyRow') && document.getElementById('saveSimplifyRow').style.display !== 'none' && document.getElementById('saveSimplify').checked;
+  if (trackMode && !editingId && rawN > 2 && simpOn) pts = simplifyTrack(pts, simplifyEps());   // recorrido grabado: se descartan los puntos de los lados rectos
   const dropped = rawN - pts.length;
   let item;
   const wasEdit = !!editingId;
@@ -5984,29 +5997,24 @@ function setGpsBtnState(active) {
 }
 
 // Distancia entre puntos al grabar (1 a 10.000 m), editable desde el panel de acciones de Recorrido
+function stepLabel(m) { return isImp() ? `${Math.round(m * FT).toLocaleString('es-AR')} ft` : `${m.toLocaleString('es-AR')} m`; }
 function syncTrackStep() {
-  const i = document.getElementById('trackStep'), uEl = document.getElementById('trackStepU');
-  if (uEl) uEl.textContent = isImp() ? 'ft' : 'm';
-  if (!i || document.activeElement === i) return;
+  const i = document.getElementById('trackStep'); if (!i) return;
   const m = +settings.gpsMinStep || 3;
-  i.value = String(isImp() ? Math.round(m * FT) : (Math.round(m * 100) / 100)).replace('.', ',');
+  const list = GPS_STEPS.includes(m) ? GPS_STEPS : GPS_STEPS.concat([m]).sort((x, y) => x - y);
+  i.innerHTML = list.map(v => `<option value="${v}">${stepLabel(v)}</option>`).join('');   // la misma lista que en Ajustes
+  i.value = String(m);
 }
 function applyTrackStep() {
   const i = document.getElementById('trackStep'); if (!i) return;
-  let v = parseFloat(String(i.value).replace(',', '.'));
-  if (!isFinite(v) || v <= 0) { i.blur(); syncTrackStep(); return; }
-  let m = isImp() ? v / FT : v;
-  m = Math.min(10000, Math.max(1, m)); m = isImp() ? Math.round(m * 100) / 100 : Math.round(m);
+  const m = +i.value; if (!isFinite(m) || m <= 0) { syncTrackStep(); return; }
   settings.gpsMinStep = m; saveSettings();
-  i.blur(); syncTrackStep();
-  try { const sel = document.getElementById('setGpsStep'); if (sel) { if (![...sel.options].some(o => +o.value === m)) sel.insertAdjacentHTML('beforeend', `<option value="${m}">${fmtAcc(m)}</option>`); sel.value = String(m); } } catch (e) {}
+  try { const sel = document.getElementById('setGpsStep'); if (sel) sel.value = String(m); } catch (e) {}
   toast({ type: 'info', title: `Un punto cada ${fmtAcc(m)}`, message: '', duration: 1800 });
 }
 (function () {
   const i = document.getElementById('trackStep'); if (!i) return;
-  i.addEventListener('focus', () => { try { i.select(); } catch (e) {} });
   i.addEventListener('change', applyTrackStep);
-  i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyTrackStep(); } });
   syncTrackStep();
 })();
 function refreshTrackBar() {

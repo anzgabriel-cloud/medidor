@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-167';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-168';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -366,7 +366,11 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-167';   // versi�
     s.n.forEach(function (x) { mkNail(x.u, x.v, x.P); });
     ed.dirty = true; updateHint(); syncUI();
   }
-  function doUndo() { if (!ed || drag || !undoS.length || curStep !== 1) return; redoS.push(snap()); restoreSnap(undoS.pop()); }
+  function doUndo() {
+    if (!ed || drag || curStep !== 1) return;
+    if (!undoS.length) { rescale(); return; }   // sin ajustes por deshacer: «deshacer» retrocede de etapa (desbloquea y vuelve a acomodar)
+    redoS.push(snap()); restoreSnap(undoS.pop());
+  }
   function doRedo() { if (!ed || drag || !redoS.length || curStep !== 1) return; undoS.push(snap()); restoreSnap(redoS.pop()); }
   function mkNail(u, v, P) {
     var m = getMap(); if (!m || !ed) return null;
@@ -669,7 +673,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-167';   // versi�
     var s = $('planoSave'); if (s) { s.disabled = !busy; s.style.opacity = busy ? '' : '.4'; }
     function dis(id, v) { var e = $(id); if (e) e.disabled = !!v; }
     dis('planoPick', busy); dis('planoActSave', !busy || curStep !== 1); dis('planoActDel', !busy);
-    dis('planoUndo', !busy || curStep !== 1 || !undoS.length); dis('planoRedo', !busy || curStep !== 1 || !redoS.length);
+    dis('planoUndo', !busy || curStep !== 1); dis('planoRedo', !busy || curStep !== 1 || !redoS.length);
     var st1 = busy && curStep === 3, st2 = busy && curStep === 1;
     dis('planoMove', !st1); dis('planoLock', !(st1 || st2));
     var mv = $('planoMove'); if (mv) mv.setAttribute('aria-pressed', st1 && flImg ? 'true' : 'false');
@@ -884,7 +888,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-167';   // versi�
       ed.tmpUrl = u;
     }).catch(function () {
       say({ type: 'error', title: 'No se pudo abrir la imagen', message: 'Probá con una captura o una foto (JPG o PNG). Los PDF todavía no: sacales una captura y recortala.', duration: 6000 });
-    }).then(function () { b.disabled = false; b.style.opacity = ''; });
+    }).then(function () { b.style.opacity = ''; syncUI(); });   // syncUI decide si «Subir imagen» queda habilitado (no si ya hay una imagen en edición)
   };
 
   var op = $('planoOp');

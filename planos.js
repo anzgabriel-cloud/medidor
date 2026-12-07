@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-163';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-164';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -520,7 +520,8 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-163';   // versi�
   function setStep(n) {
     curStep = n;
     ['planoStep0', 'planoStep1', 'planoStep2', 'planoStepS'].forEach(function (id, i) { var e = $(id); if (e) e.classList.toggle('pl-off', i !== n); });
-    var nm = $('planoName'); if (nm) nm.textContent = (ed && ed.name) || '';
+    var nr = $('planoNameRow'); if (nr) nr.classList.toggle('pl-off', !ed || n === 0);
+    if (ed && !ed._nameSet) { ed._nameSet = true; $('planoNameIn').value = ed.name || ''; }
     showMira(n === 1 && !!ed);
     showSliders(!!ed);   // con una imagen en edición el zoom del mapa es continuo (sin saltos al soltar)
     if (n === 1 && ed) placePins(); else clearPins();
@@ -894,19 +895,13 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-163';   // versi�
   $('planoLock').onclick = function () { if (curStep === 3) fixScale(); else if (curStep === 1) rescale(); };
   $('planoRescale').onclick = rescale;
   $('planoUndo').onclick = doUndo; $('planoRedo').onclick = doRedo;
-  $('planoActSave').onclick = function () { $('planoSave').click(); };
+  $('planoActSave').onclick = function () { if (ed && curStep === 1) finishSave(); };
   $('planoActDel').onclick = function () { $('planoDiscard').click(); };
 
   $('planoDiscard').onclick = function () {
     if (!ed) return;
     askDiscard(function () { var wasSaved = !ed.isNew; endEdit(true); if (wasSaved) { var b = $('viewVerBtn'); if (b) b.click(); } });
   };
-  $('planoSave').onclick = function () {
-    if (!ed) return;
-    var inp = $('planoNameIn'); inp.value = ed.name || ''; setStep(2);
-    try { inp.focus(); inp.select(); } catch (e) {}
-  };
-  $('planoNameBack').onclick = function () { setStep(1); };
   function finishSave() {
     var name = $('planoNameIn').value.trim().slice(0, 60) || 'Plano ' + (planos.length + 1);
     var cs = ed.corners.map(function (c) { return [c.lat, c.lng]; });
@@ -928,8 +923,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-163';   // versi�
       });
     } else done();
   }
-  $('planoNameOk').onclick = finishSave;
-  $('planoNameIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); finishSave(); } });
+  $('planoNameIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (ed && curStep === 1) finishSave(); else e.target.blur(); } });
 
   // Barra de transparencia (planos guardados)
   $('planoBarOp').addEventListener('input', function () {

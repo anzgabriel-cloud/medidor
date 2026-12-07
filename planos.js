@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-168';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-169';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -703,8 +703,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-168';   // versi�
     body.classList.add('plano-on');
     forceMode(); closeBar();
     $('planoPanel').classList.remove('pl-off');
-    // el plano solo sirve sobre la foto satelital
-    try { if (typeof currentTiles !== 'undefined' && currentTiles !== 'esri' && typeof cycleLayer === 'function') { cycleLayer(); say({ type: 'info', title: 'Mapa satelital', message: 'El plano se ajusta sobre la foto satelital: cambié la capa.', duration: 3500 }); } } catch (e) {}
+    // la capa del mapa (satelital o calles) la elige el usuario: se respeta la que estaba abierta
     setStep(0); syncUI();
     if (pendingEdit) {
       var id = pendingEdit; pendingEdit = null;

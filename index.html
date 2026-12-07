@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-164">
+  <meta name="app-version" content="2026.12.05-v2-165">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -894,8 +894,8 @@
       <p class="pl-hint">1 · Subí una imagen (captura de un plano de mensura, folleto, croquis; conviene recortar antes los márgenes). Después la acomodás sobre el mapa satelital.</p>
     </div>
     <div id="planoStepS" class="pl-step pl-off pl-compact">
+      <div class="pl-row"><label for="planoOpS">Transparencia</label><input id="planoOpS" type="range" min="5" max="100" step="1" value="60"><b id="planoOpSV">60%</b></div>
       <p class="pl-hint">2 · Acomodá la imagen con 1 o 2 dedos (arrastrar, pellizcar, girar) hasta que coincida con el satélite. Con la cruz apagada movés el mapa. Cuando coincida, tocá el candado.</p>
-      <div class="pl-row"><label for="planoOpS">Transp.</label><input id="planoOpS" type="range" min="5" max="100" step="1" value="60"><b id="planoOpSV">60%</b></div>
     </div>
     <div id="planoStep1" class="pl-step pl-off">
       <div class="pl-row"><label for="planoOp">Transparencia</label><input id="planoOp" type="range" min="5" max="100" step="1" value="60"><b id="planoOpV">60%</b></div>

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-164';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-165';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -384,7 +384,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-164';   // versi�
   function updateHint() {
     var h = $('planoModeHint'); if (!h || !ed) return;
     var k = ed.nails.length;
-    h.textContent = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo). Las chinches tiran de las puntas. Cuando esté listo, Guardar.' : '3 · Ajuste fino con la mira: ✥ mueve, ↔ escala, ⟲ gira y 📌 clava el punto; las chinches 1-4 tiran de las puntas. Cuando esté listo, Guardar. El candado vuelve a acomodar.';
+    h.textContent = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo). Los puntos de presión ☝ tiran de las puntas. Cuando esté listo, tocá el disquete para guardar.' : '3 · Ajuste fino con la mira: ✥ mueve, ↔ escala, ⟲ gira y 📌 clava el punto; los puntos ☝ de las esquinas tiran de las puntas. Cuando esté listo, tocá el disquete para guardar. El candado vuelve a acomodar.';
   }
 
   function startGrip(k, e) {
@@ -410,11 +410,11 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-164';   // versi�
     drag.dirty = true;
     if (!drag.fr) drag.fr = requestAnimationFrame(flushDrag);   // un solo cálculo por cuadro con la última posición del dedo
   }
-  var SLOP = 4, LIFT_D = 90;
+  var SLOP = 4, LIFT_D = 70, GAIN = 0.55;   // GAIN: la mira/asa recorre solo ~55 % de lo que se mueve el dedo (más control y precisión)
   function slopped(d, x, y, x0, y0) {   // zona muerta de 4 px al tocar, sin salto: el movimiento arranca desde cero al superarla
     var dx = x - x0, dy = y - y0;
     if (!d.engaged) { var l = Math.sqrt(dx * dx + dy * dy); if (l < SLOP) return [x0, y0]; d.engaged = true; d.sx = dx / l * SLOP; d.sy = dy / l * SLOP; }
-    return [x - d.sx, y - d.sy];
+    return [x0 + (x - d.sx - x0) * GAIN, y0 + (y - d.sy - y0) * GAIN];
   }
   function flushDrag() {
     var d = drag; if (!d) return; d.fr = 0; if (!d.dirty) return; d.dirty = false;
@@ -429,7 +429,8 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-164';   // versi�
 
   // ---------- Chinches de las 4 esquinas: tiran de las puntas (con clavos el plano se estira como masa; sin clavos escala y gira rígido) ----------
   var pins = [];
-  function pinIcon(i) { return L.divIcon({ className: 'pl-pin pl-k', html: '<span>' + (i + 1) + '</span>', iconSize: [44, 44], iconAnchor: [22, 22] }); }
+  var FINGER = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>';
+  function pinIcon(i) { return L.divIcon({ className: 'pl-pin pl-k', html: '<span>' + FINGER + '</span>', iconSize: [44, 44], iconAnchor: [22, 22] }); }
   function clearPins() { var m = getMap(); pins.forEach(function (k) { if (m) m.removeLayer(k); }); pins = []; }
   function placePins() {
     var m = getMap(); if (!m || !ed) return;

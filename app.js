@@ -1939,6 +1939,10 @@ function scheduleMeasureElev(sig) {
   }, 900);
 }
 function removeMeasureCard() { document.getElementById('measureCard')?.classList.remove('on'); }
+setInterval(() => {   // el tiempo de grabación avanza solo, sin esperar a un punto nuevo
+  const t = document.getElementById('mcTime');
+  if (t && gpsLive.recStart) t.textContent = dimClock((gpsLive.recMs + Date.now() - gpsLive.recStart) / 1000);
+}, 1000);
 function renderMeasureCard() {
   const el = document.getElementById('measureCard');
   if (!el) return;
@@ -1963,7 +1967,10 @@ function renderMeasureCard() {
   }
   scheduleMeasureElev(measureElevSig());
   // grabando: la altura media va en una segunda fila (en una sola no entra en pantallas angostas)
-  if (trackMode) html = '<div class="mc-row">' + html + '</div><div class="mc-row mc-row2">' + cell('Alt. media', mcElev.text, 'mc-alt') + '</div>';
+  if (trackMode) {
+    const tsecs = (gpsLive.recMs + (gpsLive.recStart ? Date.now() - gpsLive.recStart : 0)) / 1000;
+    html = '<div class="mc-row">' + html + '</div><div class="mc-row mc-row2">' + cell('Tiempo', `<span id="mcTime">${dimClock(tsecs)}</span>`, 'mc-time') + cell('Alt. media', mcElev.text, 'mc-alt') + '</div>';
+  }
   else {
     html += cell('Alt. media', mcElev.text, 'mc-alt');
     if (poly && liveSelfIntersect) html += cell('Atención', 'Se cruza', 'mc-warn');
@@ -2024,6 +2031,7 @@ function updateLiveBadge() {
     const avg = secs > 5 && liveDist > 0 ? liveDist / secs : null;
     html = item('Recorrido', fmtLenShort(liveDist))
       + brgHtml
+      + item('Tiempo', dimClock(secs))
       + item('Velocidad', speedTxt(gpsLive.speed), avg !== null ? `prom. ${speedTxt(avg)}` : '')
       + (gpsLive.msg ? item('GPS', gpsLive.msg) : '');
   } else if (mode === 'polygon' && points.length >= 3) {
@@ -2046,7 +2054,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-162';
+const APP_VERSION = '2026.12.05-v2-163';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2296,12 +2304,19 @@ function updateCompassSettle() {
   }
 }
 /** Rumbo a mostrar: el sensor del teléfono; el GPS solo como respaldo si el sensor no da datos */
+let fastGps = false;
 function pickHeading() {
   const now = Date.now();
   const gpsOk = compassGps.h !== null && now - compassGps.t < 5000;
   const senOk = compassSensor.h !== null && now - compassSensor.t < 3000;
   // La flecha indica hacia dónde apunta el teléfono (aunque camines en otro sentido): manda siempre el sensor.
   // El rumbo del GPS es la dirección de desplazamiento y solo sirve de respaldo cuando el sensor no da datos.
+  // En vehículo (≥ 8 m/s ≈ 29 km/h, y hasta bajar de 5 m/s) manda el rumbo de marcha del GPS: el sensor magnético se desvía
+  // por la chapa y la electrónica del auto, y a esa velocidad el frente del vehículo coincide con el desplazamiento.
+  if (gpsOk) {
+    if (compassGps.speed >= 8) fastGps = true; else if (compassGps.speed < 5) fastGps = false;
+  } else fastGps = false;
+  if (fastGps) { return { h: compassGps.h, src: 'GPS' }; }
   if (senOk) { return { h: compassSensor.h, src: 'sensor', poor: sensorPoor() }; }
   if (gpsOk && compassGps.speed >= 1) { return { h: compassGps.h, src: 'GPS' }; }
   return null;

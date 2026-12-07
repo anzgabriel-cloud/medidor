@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-162">
+  <meta name="app-version" content="2026.12.05-v2-163">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -864,7 +864,7 @@
       <label class="text-[10px] uppercase tracking-wide text-slate-500">Nota</label>
       <textarea id="saveNoteInput" rows="2" maxlength="2000" placeholder="Opcional: detalle, referencia..."
         class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm mb-4 mt-1 resize-none focus:outline-none focus:border-emerald-500"></textarea>
-      <label id="saveSimplifyRow" style="display:none" class="flex items-start gap-2 mb-4 text-xs text-slate-300"><input id="saveSimplify" type="checkbox" checked class="mt-0.5"><span><b>Simplificar el trazo</b><br><span id="saveSimplifyInfo" class="text-slate-500"></span></span></label>
+      <label id="saveSimplifyRow" style="display:none" class="flex items-start gap-3 mb-4 p-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-sm text-slate-100"><input id="saveSimplify" type="checkbox" checked style="width:24px;height:24px;accent-color:#f59e0b;flex:none" class="mt-0.5"><span><b class="text-amber-300 text-base">Simplificar el trazo</b><br><span id="saveSimplifyInfo" class="text-slate-300 text-xs"></span></span></label>
       <div id="saveColorRow" style="display:none" class="mb-4"><label class="text-[10px] uppercase tracking-wide text-slate-500">Color</label><div id="saveColorSwatches" class="flex flex-wrap gap-2 mt-1.5"></div></div>
       <div id="saveStyleRow" style="display:none" class="mb-4"><label class="text-[10px] uppercase tracking-wide text-slate-500">Tipo de línea</label><div class="flex gap-2 mt-1.5"><button type="button" data-save-style="dash" aria-pressed="true" aria-label="Línea de rayas" title="Rayas"><svg width="30" height="8" viewBox="0 0 30 8" aria-hidden="true"><path d="M1 4H8M12 4H19M23 4H29" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg></button><button type="button" data-save-style="dot" aria-pressed="false" aria-label="Línea punteada" title="Puntos"><svg width="30" height="8" viewBox="0 0 30 8" aria-hidden="true"><path d="M2 4H2.1M8 4H8.1M14 4H14.1M20 4H20.1M26 4H26.1" stroke="currentColor" stroke-width="4" stroke-linecap="round" fill="none"/></svg></button></div></div>
       <div class="flex justify-end gap-2">

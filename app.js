@@ -664,6 +664,7 @@ function toast({ type = 'info', title = '', message = '', duration = 3500, actio
       wrap.appendChild(btn);
     });
     body.appendChild(wrap);
+    el.classList.add('toast-act');   // clase propia (no :has, que los iPhone viejos no entienden): los botones deben poder tocarse
   }
   if (canHide) {
     const lab = document.createElement('label'); lab.className = 'toast-hide';
@@ -2054,7 +2055,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-170';
+const APP_VERSION = '2026.12.05-v2-171';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -5049,7 +5050,6 @@ function checkBackupReminder() {
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
 // píxeles). La pantalla sigue encendida para que el GPS no se corte. Se vuelve con tres toques seguidos.
 let dimEl = null, dimLast = Date.now(), dimTaps = [], dimMoveT = 0;
-const dimOn = () => !!dimEl;
 function dimBlockers() {
   // No se oscurece con un panel o aviso que espera una respuesta
   const open = (id) => { const e = document.getElementById(id); return !!(e && !e.classList.contains('hidden')); };

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-170';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-171';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -76,12 +76,6 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-170';   // versió
     var b = $(TOOLS[k]);
     if (b) b.addEventListener('click', function () { try { localStorage.setItem(TOOL_KEY, k); } catch (e) {} });
   });
-  function openLastTool() {
-    if (typeof hasPendingWork === 'function' && hasPendingWork()) return;    // hay una medición o grabación en curso: no se pisa
-    var k = 'poi'; try { k = localStorage.getItem(TOOL_KEY) || 'poi'; } catch (e) {}
-    if (!TOOLS[k]) k = 'poi';
-    click(TOOLS[k]);
-  }
   // --- Bloqueo: con una medición en curso, lo que la interrumpiría queda desactivado (el POI sigue libre durante un recorrido) ---
   function lockEl(id, on) { var e = $(id); if (!e) return; if (on) { e.setAttribute('data-locked', '1'); e.setAttribute('aria-disabled', 'true'); } else { e.removeAttribute('data-locked'); e.removeAttribute('aria-disabled'); } }
   // Los botones de las otras herramientas se desactivan desde que se pulsa [+] (o se coloca algo) y hasta guardar o cancelar.

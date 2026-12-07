@@ -1,8 +1,8 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-170';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-171';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
-   Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
-   (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
-   La imagen se deforma con una transformación de perspectiva (CSS matrix3d) calculada con las 4 esquinas.
+   Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
+   candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
+   transparencia graduable → guardar (el nombre se edita arriba). La imagen es una malla (grilla) deformable por clavos.
    Metadatos en localStorage ('medidor_planos'); la imagen (JPEG reducido) en IndexedDB ('medidor_planos_db'). */
 (function () {
   'use strict';
@@ -104,25 +104,6 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-170';   // versi�
     var x = new Array(n);
     for (i = n - 1; i >= 0; i--) { var s = B[i]; for (c = i + 1; c < n; c++) s -= A[i][c] * x[c]; x[i] = s / A[i][i]; }
     return x;
-  }
-  /** Homografía del cuadrado unidad (u,v) a 4 puntos proyectados (TL, TR, BR, BL): f(u,v) → punto, g(punto) → {u,v} */
-  function homog(P) {
-    var o = P[0], s = [[0, 0], [1, 0], [1, 1], [0, 1]], A = [], B = [], i;
-    for (i = 0; i < 4; i++) {
-      var u = s[i][0], v = s[i][1], x = P[i].x - o.x, y = P[i].y - o.y;
-      A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]); B.push(x);
-      A.push([0, 0, 0, u, v, 1, -u * y, -v * y]); B.push(y);
-    }
-    var k = solve8(A, B); if (!k) return null;
-    for (i = 0; i < 8; i++) if (!isFinite(k[i])) return null;
-    var a = k[0], b = k[1], c = k[2], d = k[3], e = k[4], f = k[5], g = k[6], h = k[7];
-    var det = a * (e - f * h) - b * (d - f * g) + c * (d * h - e * g);
-    if (!isFinite(det) || Math.abs(det) < 1e-30) return null;
-    var I = [[(e - f * h), -(b - c * h), (b * f - c * e)], [-(d - f * g), (a - c * g), -(a * f - c * d)], [(d * h - e * g), -(a * h - b * g), (a * e - b * d)]];
-    return {
-      f: function (u, v) { var w = g * u + h * v + 1; return L.point(o.x + (a * u + b * v + c) / w, o.y + (d * u + e * v + f) / w); },
-      g: function (q) { var x = q.x - o.x, y = q.y - o.y, X = I[0][0] * x + I[0][1] * y + I[0][2], Y = I[1][0] * x + I[1][1] * y + I[1][2], Z = I[2][0] * x + I[2][1] * y + I[2][2]; return { u: X / Z, v: Y / Z }; }
-    };
   }
   /** Transformación CSS que lleva la imagen (w×h px) sobre 4 puntos de pantalla (TL, TR, BR, BL) */
   function cssFor(w, h, d) {
@@ -302,7 +283,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-170';   // versi�
   // Una sola herramienta: la MIRA, fija en pantalla (no se aleja con el zoom). El punto del mapa que queda bajo la mira es el pivote.
   // Tres asas a su alrededor: ✥ mueve el plano, ↔ cambia la escala y ⟲ lo gira; al tocar ↔ o ⟲ el plano queda «clavado» en la mira.
   // Para trabajar otro sector se mueve el mapa hasta que ese sector quede bajo la mira.
-  var planoMode = false, ed = null, pendingEdit = null, drag = null, compareOn = false;
+  var planoMode = false, ed = null, pendingEdit = null, drag = null;
   var $p = function (s) { return $('planoPanel').querySelector(s); };
 
   function projC(c) { return M.project(c); }
@@ -524,7 +505,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-170';   // versi�
 
   function setStep(n) {
     curStep = n;
-    ['planoStep0', 'planoStep1', 'planoStep2', 'planoStepS'].forEach(function (id, i) { var e = $(id); if (e) e.classList.toggle('pl-off', i !== n); });
+    ['planoStep0', 'planoStep1', null, 'planoStepS'].forEach(function (id, i) { var e = id && $(id); if (e) e.classList.toggle('pl-off', i !== n); });
     var nr = $('planoNameRow'); if (nr) nr.classList.toggle('pl-off', !ed || n === 0);
     if (ed && !ed._nameSet) { ed._nameSet = true; $('planoNameIn').value = ed.name || ''; }
     showMira(n === 1 && !!ed);
@@ -663,14 +644,13 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-170';   // versi�
     dropNails(); clearPins();
     if (ed && ed.layer) ed.layer.remove();
     if (ed && ed.tmpUrl) { try { URL.revokeObjectURL(ed.tmpUrl); } catch (e) {} }
-    ed = null; compareOn = false; undoS = []; redoS = [];
+    ed = null; undoS = []; redoS = [];
     renderSaved();
     if (keepMode && planoMode) setStep(0); else showMira(false);
     syncUI();
   }
   function syncUI() {
     var busy = !!ed;
-    var s = $('planoSave'); if (s) { s.disabled = !busy; s.style.opacity = busy ? '' : '.4'; }
     function dis(id, v) { var e = $(id); if (e) e.disabled = !!v; }
     dis('planoPick', busy); dis('planoActSave', !busy || curStep !== 1); dis('planoActDel', !busy);
     dis('planoUndo', !busy || curStep !== 1); dis('planoRedo', !busy || curStep !== 1 || !redoS.length);
@@ -907,12 +887,10 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-170';   // versi�
     g.addEventListener('touchmove', function (e) { if (y0 === null) return; var dy = e.touches[0].clientY - y0; if (dy > 24) { apply(true); y0 = null; } else if (dy < -24) { apply(false); y0 = null; } e.preventDefault(); }, { passive: false });
     g.addEventListener('touchend', function () { y0 = null; });
   })();
-  $('planoRescale').onclick = rescale;
   $('planoUndo').onclick = doUndo; $('planoRedo').onclick = doRedo;
   $('planoActSave').onclick = function () { if (ed && curStep === 1) finishSave(); };
-  $('planoActDel').onclick = function () { $('planoDiscard').click(); };
 
-  $('planoDiscard').onclick = function () {
+  $('planoActDel').onclick = function () {
     if (!ed) return;
     askDiscard(function () { var wasSaved = !ed.isNew; endEdit(true); if (wasSaved) { var b = $('viewVerBtn'); if (b) b.click(); } });
   };

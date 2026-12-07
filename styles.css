@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.05-v2-165"; }
+:root { --app-version: "2026.12.05-v2-166"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1257,7 +1257,7 @@ body.ui-min #folderMenu { min-width: 236px; }
 }
 .inspect-seg-label, .inspect-angle-text { background: radial-gradient(closest-side at center, var(--inspect-label-center, rgba(0,255,102,0.5)) 0%, var(--inspect-label-mid, rgba(0,255,102,0.2)) 58%, transparent 100%); }
 
-/* v2-165: selector de color de Editar anillo con flechitas (una sola fila) */
+/* v2-166: selector de color de Editar anillo con flechitas (una sola fila) */
 #ringEditColors { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; gap: 8px; padding: 4px; box-sizing: border-box; flex: none;
   scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; scroll-snap-type: x mandatory; scroll-padding-left: 4px; }
 #ringEditColors::-webkit-scrollbar { display: none; }
@@ -1268,7 +1268,7 @@ body.ui-min #folderMenu { min-width: 236px; }
 .ref-check[aria-checked="true"] { border-color: #34d399; color: #6ee7b7; background: rgba(16,185,129,.12); }
 .ref-check[aria-checked="true"] .rc-box { border-color: #34d399; background: #10b981; color: #022c22; }
 
-/* v2-165: avisos unificados — fondo claro cálido (distinto de paneles y menús), barra de color por tipo, siempre abajo del todo */
+/* v2-166: avisos unificados — fondo claro cálido (distinto de paneles y menús), barra de color por tipo, siempre abajo del todo */
 body #toastContainer, body.ui-min #toastContainer {
   position: fixed !important; left: 10px !important; right: 10px !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px) !important;
   width: auto !important; margin: 0 !important; z-index: 90 !important; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none;

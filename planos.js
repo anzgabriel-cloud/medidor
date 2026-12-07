@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-165';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-166';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -384,7 +384,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-165';   // versi�
   function updateHint() {
     var h = $('planoModeHint'); if (!h || !ed) return;
     var k = ed.nails.length;
-    h.textContent = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo). Los puntos de presión ☝ tiran de las puntas. Cuando esté listo, tocá el disquete para guardar.' : '3 · Ajuste fino con la mira: ✥ mueve, ↔ escala, ⟲ gira y 📌 clava el punto; los puntos ☝ de las esquinas tiran de las puntas. Cuando esté listo, tocá el disquete para guardar. El candado vuelve a acomodar.';
+    h.textContent = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo). Los puntos ✥ de las esquinas tiran de las puntas. Cuando esté listo, tocá el disquete para guardar.' : '3 · Ajuste fino con la mira: ✥ mueve, ↔ escala, ⟲ gira y 📌 clava el punto; los puntos ✥ de las esquinas tiran de las puntas. Cuando esté listo, tocá el disquete para guardar. El candado vuelve a acomodar.';
   }
 
   function startGrip(k, e) {
@@ -429,7 +429,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-165';   // versi�
 
   // ---------- Chinches de las 4 esquinas: tiran de las puntas (con clavos el plano se estira como masa; sin clavos escala y gira rígido) ----------
   var pins = [];
-  var FINGER = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>';
+  var FINGER = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>';
   function pinIcon(i) { return L.divIcon({ className: 'pl-pin pl-k', html: '<span>' + FINGER + '</span>', iconSize: [44, 44], iconAnchor: [22, 22] }); }
   function clearPins() { var m = getMap(); pins.forEach(function (k) { if (m) m.removeLayer(k); }); pins = []; }
   function placePins() {

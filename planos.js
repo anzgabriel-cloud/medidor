@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-169';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-170';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -725,6 +725,11 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-169';   // versi�
 
   // ---------- Barra de transparencia de un plano guardado ----------
   var barId = null;
+  function askRemove(p) {   // borrar un plano guardado (desde la lista y desde la barra de consulta), con confirmación
+    var run = function () { planos = planos.filter(function (x) { return x.id !== p.id; }); persist(); delImg(p.id); forgetUrl(p.id); if (barId === p.id) closeBar(); renderSaved(); renderList(); };
+    if (typeof window.confirmToast === 'function') window.confirmToast({ title: 'Borrar', message: '¿Borrar el plano «' + (p.name || 'Plano') + '»?', confirmLabel: 'Borrar', danger: true }).then(function (ok) { if (ok) run(); });
+    else if (window.confirm('¿Borrar el plano?')) run();
+  }
   function closeBar() { barId = null; var b = $('planoBar'); if (b) b.classList.add('pl-off'); }
   function openBar(p, ev) {
     if (!ui || planoMode) return;
@@ -768,11 +773,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-169';   // versi�
         fit(p); closeList(); setTimeout(function () { openBar(p); }, 350);
       });
       mk(U.IB + 'text-slate-200', 'Ajustar', '<i data-lucide="pencil" class="w-5 h-5"></i>', function () { editSaved(p.id); });
-      mk(U.IB + 'text-red-500', 'Borrar', '<i data-lucide="trash-2" class="w-5 h-5"></i>', function () {
-        var run = function () { planos = planos.filter(function (x) { return x.id !== p.id; }); persist(); delImg(p.id); forgetUrl(p.id); if (barId === p.id) closeBar(); renderSaved(); renderList(); };
-        if (typeof window.confirmToast === 'function') window.confirmToast({ title: 'Borrar', message: '¿Borrar el plano «' + (p.name || 'Plano') + '»?', confirmLabel: 'Borrar', danger: true }).then(function (ok) { if (ok) run(); });
-        else if (window.confirm('¿Borrar el plano?')) run();
-      });
+      mk(U.IB + 'text-red-500', 'Borrar', '<i data-lucide="trash-2" class="w-5 h-5"></i>', function () { askRemove(p); });
       box.appendChild(card);
     });
     if (window.lucide) lucide.createIcons();
@@ -947,6 +948,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-169';   // versi�
   $('planoBarOp').addEventListener('change', function () { persist(); });
   $('planoBarClose').onclick = closeBar;
   $('planoBarEdit').onclick = function () { if (barId) editSaved(barId); };
+  $('planoBarDel').onclick = function () { var q = barId && byId(barId); if (q) askRemove(q); };
 
   // Lista
   var sIn = $('planoSearch'); if (sIn) sIn.oninput = function () { listFilter = sIn.value; renderList(); };

@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-166">
+  <meta name="app-version" content="2026.12.05-v2-167">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -877,6 +877,7 @@
   <!-- Plano georreferenciado: panel de ajuste y barra de transparencia -->
   <input id="planoFile" type="file" accept="image/*" style="display:none">
   <div id="planoPanel" class="pl-box pl-off" role="group" aria-label="Plano georreferenciado">
+    <button id="planoGrab" type="button" class="pl-grab" aria-label="Achicar o agrandar el panel" aria-expanded="true"><span></span></button>
     <div class="pl-head"><b class="pl-title">Imagen de plano superpuesto</b></div>
     <div id="planoNameRow" class="pl-row pl-off"><label for="planoNameIn">Nombre</label><input id="planoNameIn" type="text" maxlength="60" autocomplete="off" placeholder="Plano de mensura…"></div>
     <div id="planoActs" class="pl-acts" role="group" aria-label="Acciones del plano">

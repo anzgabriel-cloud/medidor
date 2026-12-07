@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-166';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-167';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -224,7 +224,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-166';   // versió
     function sched() { if (!pend) pend = requestAnimationFrame(lift); }
     new MutationObserver(sched).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('resize', sched);
-    if (window.ResizeObserver) { var ro = new ResizeObserver(sched); PLUS.forEach(function (id) { var e = $(id); if (e) ro.observe(e); }); }
+    if (window.ResizeObserver) { var ro = new ResizeObserver(sched); PLUS.concat(['planoPanel', 'bottomToolbar']).forEach(function (id) { var e = $(id); if (e) ro.observe(e); }); }   // el panel cambia de alto al pasar de paso o al achicarlo: el botón de modo lo sigue
     sched();
   })();
 

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-166';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-167';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → elegir imagen → queda en el centro con 4 chinches en las esquinas → se arrastran con la mira
    (como los vértices de una superficie) hasta que coincida con el terreno → transparencia graduable → guardar.
@@ -894,6 +894,15 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-166';   // versi�
   $('planoOpS').addEventListener('input', function () { applyOp(this.value); });
   $('planoMove').onclick = function () { if (curStep === 3) { flWho(!flImg); syncUI(); } };
   $('planoLock').onclick = function () { if (curStep === 3) fixScale(); else if (curStep === 1) rescale(); };
+  (function () {   // manija: toque o deslizar hacia abajo/arriba achica/agranda el panel (quedan título e íconos)
+    var g = $('planoGrab'), panel = $('planoPanel'); if (!g || !panel) return;
+    function apply(min) { panel.classList.toggle('pl-min', !!min); g.setAttribute('aria-expanded', String(!min)); }
+    g.onclick = function () { apply(!panel.classList.contains('pl-min')); };
+    var y0 = null;
+    g.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; }, { passive: true });
+    g.addEventListener('touchmove', function (e) { if (y0 === null) return; var dy = e.touches[0].clientY - y0; if (dy > 24) { apply(true); y0 = null; } else if (dy < -24) { apply(false); y0 = null; } e.preventDefault(); }, { passive: false });
+    g.addEventListener('touchend', function () { y0 = null; });
+  })();
   $('planoRescale').onclick = rescale;
   $('planoUndo').onclick = doUndo; $('planoRedo').onclick = doRedo;
   $('planoActSave').onclick = function () { if (ed && curStep === 1) finishSave(); };

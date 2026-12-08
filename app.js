@@ -2055,7 +2055,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-173';
+const APP_VERSION = '2026.12.05-v2-174';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2338,7 +2338,7 @@ function renderCompass() {
     compassShown = wrap360(compassShown + shortDiff(compassShown, target) * 0.3);   // suaviza el temblor
     rose.setAttribute('transform', `rotate(${(-compassShown).toFixed(1)} 32 32)`);
     const rv = wrap360(p.h + 180), rm = wrap360(mag + 180);   // rumbo recíproco (opuesto)
-    txt = capGrid(`${brg0(p.h)}° V`, `${brg0(mag)}° M`, bearingCardinal(p.h) + (p.src === 'GPS' ? ' GPS' : ''), `${brg0(rv)}° V`, `${brg0(rm)}° M`, true);
+    txt = capGrid(`${brg0(p.h)}° V`, `${brg0(mag)}° M`, bearingCardinal(p.h) + (p.src === 'GPS' ? ' <span class="gps-live">GPS</span>' : ''), `${brg0(rv)}° V`, `${brg0(rm)}° M`, true);
   } else txt = compassNeedsTap() ? 'Tocá la brújula' : 'Sin rumbo…';
   if (txt !== compassLastTxt) { cap.innerHTML = txt; compassLastTxt = txt; }
   try { updateCompassSettle(); } catch (e) {}
@@ -3433,10 +3433,11 @@ function updateUserLocation(lat, lng, accuracy) {
 let navUserTouchT = 0;
 function keepUserInView() {
   const recording = gpsWatchId !== null && trackMode;
-  if (!(navPoi || recording) || !userLocMarker || !map) return;
+  const moving = (navSpeed() || 0) >= 1.5;   // viajando (≥ ~5 km/h): el punto y la flecha se mantienen en el centro aunque no haya navegación ni grabación
+  if (!(navPoi || recording || moving) || !userLocMarker || !map) return;
   if (Date.now() - navUserTouchT < 8000) return;
   try {
-    if (recording) {   // grabando: el punto GPS se mantiene centrado en la parte libre de la pantalla (entre la barra de arriba y los paneles de abajo)
+    if (recording || (moving && !navPoi)) {   // grabando: el punto GPS se mantiene centrado en la parte libre de la pantalla (entre la barra de arriba y los paneles de abajo)
       const sz = map.getSize(), tgt = L.point(sz.x / 2, (150 + (sz.y - 290)) / 2), cur = map.latLngToContainerPoint(userLocMarker.getLatLng());
       const d = cur.subtract(tgt);
       if (Math.abs(d.x) > 6 || Math.abs(d.y) > 6) map.panBy(d, { animate: true, duration: 0.8, easeLinearity: 0.5 });
@@ -4546,7 +4547,7 @@ function openSaveModal() {
   }
   document.getElementById('saveModal').classList.remove('hidden');
 }
-function simplifyEps() { return Math.max(3, Math.min(8, (settings.gpsMaxAcc || 20) / 4)); }
+function simplifyEps() { return Math.max(2, Math.min(5, (settings.gpsMaxAcc || 20) / 6)); }   // tolerancia chica: un tramo se reemplaza por una recta solo si se aparta menos de ~2–5 m
 
 function hideSaveColorRow() { ['saveColorRow', 'saveStyleRow'].forEach(id => { const r = document.getElementById(id); if (r) r.style.display = 'none'; }); }
 

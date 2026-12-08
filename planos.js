@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-172';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-173';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -710,9 +710,10 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-172';   // versi�
     if (typeof window.confirmToast === 'function') window.confirmToast({ title: 'Borrar', message: '¿Borrar el plano «' + (p.name || 'Plano') + '»?', confirmLabel: 'Borrar', danger: true }).then(function (ok) { if (ok) run(); });
     else if (window.confirm('¿Borrar el plano?')) run();
   }
-  function closeBar() { barId = null; var b = $('planoBar'); if (b) b.classList.add('pl-off'); }
+  function closeBar() { var n0 = $('planoBarName'); if (n0 && n0.tagName === 'INPUT') n0.blur(); barId = null; var b = $('planoBar'); if (b) b.classList.add('pl-off'); }
   function openBar(p, ev) {
     if (!ui || planoMode) return;
+    var n0 = $('planoBarName'); if (n0 && n0.tagName === 'INPUT') n0.blur();
     barId = p.id;
     $('planoBarName').textContent = p.name || 'Plano';
     var v = Math.round((p.op == null ? 0.6 : p.op) * 100); $('planoBarOp').value = String(v); $('planoBarOpV').textContent = v + '%';
@@ -926,6 +927,21 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-172';   // versi�
   $('planoBarOp').addEventListener('change', function () { persist(); });
   $('planoBarClose').onclick = closeBar;
   $('planoBarEdit').onclick = function () { if (barId) editSaved(barId); };
+  // Lápiz: edita el nombre del plano guardado (el título de la barra pasa a ser un campo de texto)
+  $('planoBarRename').onclick = function () {
+    var p = barId && byId(barId), nm = $('planoBarName'); if (!p || !nm || nm.tagName === 'INPUT') return;
+    var inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 60; inp.className = 'pl-nm-in'; inp.id = 'planoBarName'; inp.value = p.name || ''; inp.setAttribute('aria-label', 'Nombre del plano'); inp.autocomplete = 'off';
+    var done = false;
+    function back(save) {
+      if (done) return; done = true;
+      if (save) { var v = inp.value.trim().slice(0, 60); if (v) p.name = v; else delete p.name; persist(); try { renderList(); } catch (e) {} }
+      var b = document.createElement('b'); b.id = 'planoBarName'; b.textContent = p.name || 'Plano';
+      if (inp.parentNode) inp.parentNode.replaceChild(b, inp);
+    }
+    inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); back(true); } else if (e.key === 'Escape') back(false); };
+    inp.onblur = function () { back(true); };
+    nm.parentNode.replaceChild(inp, nm); inp.focus(); inp.select();
+  };
   $('planoBarDel').onclick = function () { var q = barId && byId(barId); if (q) askRemove(q); };
 
   // Lista

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-172';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-173';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -139,15 +139,17 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-172';   // versi
   function editRing(a, after) {
     var nameIn = $('ringEditName'), modal = $('ringEditModal'), inp = $('ringEditRadius'), ub = $('ringEditUnit'), box = $('ringEditColors'), err = $('ringEditErr');
     if (!modal || !inp || !ub || !box) return;
-    var col = safeColor(a.color), u = a.r >= 1000 ? 'km' : 'm';
-    function showR() { var v = u === 'km' ? a.r / 1000 : a.r; inp.value = String(Math.round(v * 1000) / 1000).replace('.', ','); ub.textContent = u; }
+    var col = safeColor(a.color), big = a.r >= M_BIG();
+    function setSw() {
+      ub.setAttribute('data-pos', big ? '1' : '0'); ub.setAttribute('aria-checked', big ? 'true' : 'false');
+      $('ringEditUnitS').textContent = imp() ? 'ft' : 'm'; $('ringEditUnitB').textContent = imp() ? 'mi' : 'km';
+    }
+    function fmtV(m) { return String(Math.round(m / (big ? M_BIG() : M_SMALL()) * 1000) / 1000).replace('.', ','); }
+    function curMeters() { var v = parseFloat(String(inp.value).replace(',', '.')); return isFinite(v) ? v * (big ? M_BIG() : M_SMALL()) : NaN; }
     if (nameIn) nameIn.value = a.name || '';
-    showR(); err.classList.add('hidden');
-    ub.onclick = function () {
-      var v = parseFloat(String(inp.value).replace(',', '.'));
-      if (isFinite(v) && v > 0) { var meters = u === 'km' ? v * 1000 : v; u = u === 'km' ? 'm' : 'km'; var nv = u === 'km' ? meters / 1000 : meters; inp.value = String(Math.round(nv * 1000) / 1000).replace('.', ','); }
-      else u = u === 'km' ? 'm' : 'km';
-      ub.textContent = u;
+    inp.value = fmtV(a.r); setSw(); err.classList.add('hidden');
+    ub.onclick = function () {   // conserva el número escrito y cambia la unidad (igual que en Nuevo anillo)
+      big = !big; setSw();
     };
     function paint() { Array.prototype.forEach.call(box.children, function (b) { b.classList.toggle('active', b.getAttribute('data-color').toLowerCase() === col.toLowerCase()); }); }
     box.innerHTML = '';
@@ -160,8 +162,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-172';   // versi
     function close() { modal.classList.add('hidden'); }
     $('ringEditCancel').onclick = close;
     $('ringEditOk').onclick = function () {
-      var v = parseFloat(String(inp.value).replace(',', '.'));
-      var meters = isFinite(v) ? (u === 'km' ? v * 1000 : v) : 0;
+      var meters = curMeters(); if (!isFinite(meters)) meters = 0;
       if (!(meters > 0) || meters > 2000000) { err.classList.remove('hidden'); return; }
       a.r = meters; a.color = col;
       var nm = nameIn ? nameIn.value.trim().slice(0, 60) : ''; if (nm) a.name = nm; else delete a.name;

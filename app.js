@@ -2055,7 +2055,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-172';
+const APP_VERSION = '2026.12.05-v2-173';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3410,6 +3410,7 @@ function updateUserLocation(lat, lng, accuracy) {
   } else {
     userLocMarker.setLatLng(ll);
   }
+  if (navArrow) navArrow.setLatLng(ll);   // la flecha se mueve junto con el punto, en el mismo instante (no espera al reloj de la brújula)
   if (!userAccCircle) {
     userAccCircle = L.circle(ll, {
       radius: acc,

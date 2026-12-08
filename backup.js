@@ -3,7 +3,7 @@
 //   mediciones: { name, mode: 'polygon' | 'line', color: '#rrggbb', date, points: [{ lat, lng }] }
 //   POI:        { name, note, color: '#rrggbb', size: 's'|'m'|'l', lat, lng, elev?, ref? (hito de altura, m) }
 //   anillos:    { lat, lng, r (metros), color, ang? }        rutas a mano alzada: { pts: [[lat, lng]], color, date }
-const BACKUP_VERSION = '2026.12.05-v2-171';
+const BACKUP_VERSION = '2026.12.05-v2-172';
 const BACKUP_FORMATS = {
   geojson: {
     label: 'GeoJSON', ext: 'geojson', mime: 'application/geo+json',
@@ -62,7 +62,7 @@ function buildGeoJSON(saved, pois, ex) {
   ((ex && ex.routes) || []).forEach(r => {
     const coords = (r.pts || []).filter(p => bkValidLL(+p[0], +p[1])).map(p => [+p[1], +p[0]]);
     if (coords.length < 2) return;
-    features.push({ type: 'Feature', properties: { kind: 'route', name: r.name || 'Ruta a mano alzada', note: r.note || '', style: r.style === 'dot' ? 'dot' : 'dash', color: r.color, date: r.date || null }, geometry: { type: 'LineString', coordinates: coords } });
+    features.push({ type: 'Feature', properties: { kind: 'route', name: r.name || 'Ruta a mano alzada', note: r.note || '', style: bkStyle(r.style), color: r.color, date: r.date || null }, geometry: { type: 'LineString', coordinates: coords } });
   });
   return JSON.stringify({ type: 'FeatureCollection', features }, null, 2);
 }
@@ -121,7 +121,7 @@ function buildKML(saved, pois, ex) {
       `<name>${bkEsc(r.name || 'Ruta a mano alzada')}</name>`,
       `<description>${bkEsc(r.note || '')}</description>`,
       `<Style><LineStyle><color>${bkKmlColor(r.color, 'ff')}</color><width>3</width></LineStyle></Style>`,
-      `<ExtendedData>${data('kind', 'route')}${data('color', bkColor(r.color, '#00ff66'))}${data('date', r.date || '')}${data('style', r.style === 'dot' ? 'dot' : 'dash')}</ExtendedData>`,
+      `<ExtendedData>${data('kind', 'route')}${data('color', bkColor(r.color, '#00ff66'))}${data('date', r.date || '')}${data('style', bkStyle(r.style))}</ExtendedData>`,
       `<LineString><tessellate>1</tessellate><coordinates>${pts.map(p => `${bkFix(p[1])},${bkFix(p[0])},0`).join(' ')}</coordinates></LineString>`,
       '</Placemark>');
   });
@@ -163,7 +163,7 @@ function buildGPX(saved, pois, ex) {
     const pts = (r.pts || []).filter(p => bkValidLL(+p[0], +p[1]));
     if (pts.length < 2) return;
     out.push('<trk>', `<name>${bkEsc(r.name || 'Ruta a mano alzada')}</name>`, `<desc>${bkEsc((r.date || '') + (r.note ? ' | ' + r.note : ''))}</desc>`, '<type>route</type>',
-      `<extensions><md:color>${bkColor(r.color, '#00ff66')}</md:color><md:style>${r.style === 'dot' ? 'dot' : 'dash'}</md:style></extensions>`, '<trkseg>',
+      `<extensions><md:color>${bkColor(r.color, '#00ff66')}</md:color><md:style>${bkStyle(r.style)}</md:style></extensions>`, '<trkseg>',
       ...pts.map(p => `<trkpt lat="${bkFix(p[0])}" lon="${bkFix(p[1])}"/>`), '</trkseg>', '</trk>');
   });
   out.push('</gpx>');
@@ -207,12 +207,13 @@ function bkAddRing(model, { lat, lng, r, color, ang, title }) {
   if (!bkValidLL(+lat, +lng) || !(+r > 0) || +r > 2e7) { model.invalid++; return; }
   model.rings.push({ lat: +lat, lng: +lng, r: +r, color: bkColor(color, '#00ff66'), ...(title && String(title).trim() ? { name: String(title).replace(/[<>&"']/g, '').trim().slice(0, 60) } : {}), ...(Number.isFinite(+ang) && ang !== null && ang !== '' ? { ang: ((Math.round(+ang) % 360) + 360) % 360 } : {}) });
 }
+const bkStyle = (s) => (s === 'dot' || s === 'dashdot' ? s : 'dash');   // tipo de línea de las rutas a mano alzada
 function bkAddRoute(model, { coords, color, date, name, note, style }) {
   const c = (coords || []).filter(x => Array.isArray(x) && bkValidLL(+x[1], +x[0])).map(x => [+x[1], +x[0]]);   // [lat, lng]
   if (c.length < 2) { model.invalid++; return; }
   const nm = String(name || '').trim().slice(0, 100);
   model.routes.push({ pts: c, color: bkColor(color, '#00ff66'), date: date ? String(date).replace(/[<>&"']/g, '').slice(0, 40) : null,
-    name: nm === 'Ruta a mano alzada' ? '' : nm, note: bkDateRe.test(String(note || '').trim()) ? '' : String(note || '').slice(0, 2000), style: style === 'dot' ? 'dot' : 'dash' });
+    name: nm === 'Ruta a mano alzada' ? '' : nm, note: bkDateRe.test(String(note || '').trim()) ? '' : String(note || '').slice(0, 2000), style: bkStyle(style) });
 }
 
 function parseGeoJSON(text) {

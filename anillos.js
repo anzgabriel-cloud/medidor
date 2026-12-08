@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-171';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-172';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -14,7 +14,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-171';   // versi
   var draftLayer = null;       // L.layerGroup del borrador
   var savedLayers = {};        // id -> L.layerGroup
   var rings = load();
-  var unit = 'km';
+  var unit = 'big';
   var sessionIds = [];         // anillos guardados en esta sesión del modo (para deshacer)
   var redoStack = [];          // { kind:'draft', d } | { kind:'saved', r }
 
@@ -264,7 +264,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-171';   // versi
     draft = { lat: c.lat, lng: c.lng, r: 1000, color: curColor(), ang: pickAng(c.lat, c.lng) };
     setCross(false); drawDraft(); showRow(true); syncButtons();
     var inp = $('ringRadius');
-    unit = 'km'; $('ringUnit').textContent = 'km'; inp.value = '1';
+    setUnit('big'); inp.value = '1';
     applyRadius(false);
     // sin foco automático: el teclado no tapa el panel; se abre solo si se toca el campo de radio
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
@@ -272,7 +272,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-171';   // versi
   function parseRadius() {
     var v = parseFloat(String($('ringRadius').value).replace(',', '.'));
     if (!isFinite(v) || v <= 0) return 0;
-    return unit === 'km' ? v * 1000 : v;
+    return toMeters(v);
   }
   function applyRadius(fit) {
     if (!draft) return;
@@ -286,11 +286,23 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-171';   // versi
   // Confirmar el radio: se ve el anillo completo y la fila de radio se cierra (queda [+] [guardar])
   function confirmRadius() { applyRadius(true); $('ringRadius').blur(); if (draft && draft.r > 0) showRow(false); }
   $('ringRadius').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); confirmRadius(); } });
-  $('ringUnit').onclick = function () { unit = unit === 'km' ? 'm' : 'km'; this.textContent = unit; applyRadius(false); };
+  // Unidad del radio: 'small' (m / ft) o 'big' (km / mi), según el sistema elegido en Ajustes
+  function imp() { try { return typeof isImp === 'function' && isImp(); } catch (e) { return false; } }
+  var M_SMALL = function () { return imp() ? 0.3048 : 1; }, M_BIG = function () { return imp() ? 1609.344 : 1000; };
+  function toMeters(v) { return v * (unit === 'big' ? M_BIG() : M_SMALL()); }
+  function setUnit(u) {
+    unit = u; var sw = $('ringUnit'); if (!sw) return;
+    $('ringUnitS').textContent = imp() ? 'ft' : 'm'; $('ringUnitB').textContent = imp() ? 'mi' : 'km';
+    sw.setAttribute('data-pos', u === 'big' ? '1' : '0'); sw.setAttribute('aria-checked', u === 'big' ? 'true' : 'false');
+  }
+  $('ringUnit').onclick = function () {
+    var nu = unit === 'big' ? 'small' : 'big';   // conserva el número que está escrito, cambia la unidad
+    setUnit(nu); applyRadius(false);
+  };
   function setRadiusInput(r) {
     var inp = $('ringRadius'); if (!inp) return;
-    unit = r >= 1000 ? 'km' : 'm'; $('ringUnit').textContent = unit;
-    var v = unit === 'km' ? r / 1000 : r;
+    setUnit(r >= M_BIG() ? 'big' : 'small');
+    var v = r / (unit === 'big' ? M_BIG() : M_SMALL());
     inp.value = String(Math.round(v * 1000) / 1000).replace('.', ',');
   }
   $('ringClearBtn').onclick = function () { if (draft) { redoStack = []; startAiming(); } };

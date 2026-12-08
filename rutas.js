@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-171';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-172';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -67,21 +67,17 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-171';   // versió
 
   // --- Dibujo ---
   // Tipo de línea: rayas (raya - espacio) o puntos (punto - espacio); se recuerda la última elegida
-  var lstyle = (function () { try { return localStorage.getItem('medidor_ruta_estilo') === 'dot' ? 'dot' : 'dash'; } catch (e) { return 'dash'; } })();
-  function dashOf(s) { return s === 'dot' ? '1,11' : '9,6'; }
-  // Flechas de sentido: inicio rojo, final azul (apuntan en el sentido en que se dibujó)
-  var RED = '#800020', BLUE = '#1e40af';   // bordó y azul oscuro: se distinguen del punto azul del GPS y su flecha
-  function bearingDeg(a, b) { var dx = (b[1] - a[1]) * Math.cos((a[0] + b[0]) / 2 * Math.PI / 180), dy = b[0] - a[0]; return Math.atan2(dx, dy) * 180 / Math.PI; }
+  // Tipo de línea: 'dash' (-  -  -), 'dot' (·  ·  ·) o 'dashdot' (- · - · -)
+  function normStyle(s) { return s === 'dot' || s === 'dashdot' ? s : 'dash'; }
+  var lstyle = (function () { try { return normStyle(localStorage.getItem('medidor_ruta_estilo')); } catch (e) { return 'dash'; } })();
+  function dashOf(s) { return s === 'dot' ? '1,11' : s === 'dashdot' ? '9,7,1,7' : '9,6'; }
+  // Extremos: «A» (inicio, bordó) y «B» (final, azul oscuro), en círculos con borde blanco
+  var RED = '#800020', BLUE = '#1e40af';   // se distinguen del punto azul del GPS y su flecha
   function arrowMarker(pts, atEnd, fill) {
     var m = getMap(); if (!m || pts.length < 2) return null;
-    var p0 = atEnd ? pts[pts.length - 1] : pts[0], q = null, i;
-    for (i = 1; i < pts.length; i++) {          // primer punto a más de ~3 m, para que la dirección sea estable
-      var c = atEnd ? pts[pts.length - 1 - i] : pts[i];
-      if (m.distance(p0, c) > 3 || i === pts.length - 1) { q = c; break; }
-    }
-    var deg = atEnd ? bearingDeg(q, p0) : bearingDeg(p0, q);
-    var svg = '<svg width="22" height="22" viewBox="0 0 22 22" style="transform:rotate(' + deg.toFixed(1) + 'deg)" aria-hidden="true"><polygon points="11,1.8 19,15.6 3,15.6" fill="' + fill + '" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';   // triángulo equilátero (distinto de la flecha de navegación)
-    return L.marker(p0, { icon: L.divIcon({ className: 'free-arrow', html: svg, iconSize: [22, 22], iconAnchor: [11, 11] }), interactive: false, keyboard: false });
+    var p0 = atEnd ? pts[pts.length - 1] : pts[0];
+    var html = '<div class="free-ab" style="background:' + fill + '">' + (atEnd ? 'B' : 'A') + '</div>';
+    return L.marker(p0, { icon: L.divIcon({ className: 'free-arrow', html: html, iconSize: [24, 24], iconAnchor: [12, 12] }), interactive: false, keyboard: false });
   }
   var MAGNET_R = 17, SNAP_R = 36, SNAP_EXIT = 20;   // radio visible del imán, radio de captura y distancia que debe alejarse el dedo
   function drawDraft() {
@@ -113,7 +109,27 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-171';   // versió
     var el = $('freeNum'); if (!el) return;
     el.classList.toggle('on', active && d > 0);
     $('freeNumV').textContent = '≈ ' + fmtKm(d);
+    scheduleElev(d > 0 ? allPts() : []);
     placeNum();
+  }
+  // Altitud media de lo dibujado (se consulta con una pausa para no pedirla en cada movimiento del dedo)
+  var elevSig = '', elevT = null;
+  function scheduleElev(pts) {
+    var out = $('freeNumE'); if (!out) return;
+    var sig = pts.length < 2 ? '' : pts.length + '|' + pts[0][0].toFixed(5) + ',' + pts[0][1].toFixed(5) + '|' + pts[pts.length - 1][0].toFixed(5) + ',' + pts[pts.length - 1][1].toFixed(5);
+    if (sig === elevSig) return;
+    elevSig = sig; clearTimeout(elevT);
+    if (!sig || typeof lineSamples !== 'function' || typeof fetchElevations !== 'function') { out.textContent = '—'; return; }
+    out.textContent = '…';
+    var ll = pts.map(function (p) { return L.latLng(p[0], p[1]); });
+    elevT = setTimeout(function () {
+      var smp = lineSamples(ll); if (!smp) { out.textContent = '—'; return; }
+      fetchElevations(smp.samples.map(function (x) { return x.ll; })).then(function (z) {
+        if (elevSig !== sig) return;      // mientras tanto cambió el trazo
+        var v = z.filter(function (q) { return q !== null; });
+        out.textContent = v.length ? fmtElev(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : '—';
+      }).catch(function () { if (elevSig === sig) out.textContent = '—'; });
+    }, 900);
   }
   /** La etiqueta va pegada arriba del panel de acción, a su borde derecho (igual que en las otras mediciones) */
   function placeNum() {
@@ -214,7 +230,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-171';   // versió
       box.appendChild(b);
     });
     paint(); row.style.display = '';
-    var sty = rt.style === 'dot' ? 'dot' : 'dash', srow = $('saveStyleRow');
+    var sty = normStyle(rt.style), srow = $('saveStyleRow');
     function paintSty() { if (srow) Array.prototype.forEach.call(srow.querySelectorAll('[data-save-style]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-save-style') === sty ? 'true' : 'false'); }); }
     if (srow) {
       Array.prototype.forEach.call(srow.querySelectorAll('[data-save-style]'), function (b) { b.onclick = function () { sty = b.getAttribute('data-save-style'); paintSty(); }; });
@@ -245,12 +261,12 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-171';   // versió
     refresh: function () { renderSaved(); },
     hiddenN: function () { return saved.filter(function (r) { return r.hidden; }).length; },
     busy: function () { return !!(active && (strokes.length || drawing)); },
-    list: function () { return saved.map(function (r) { return { pts: r.pts, name: r.name || '', note: r.note || '', style: r.style === 'dot' ? 'dot' : 'dash', color: r.color, date: r.date || new Date(r.ts || Date.now()).toLocaleDateString('es-AR'), dist: r.dist || 0 }; }); },
+    list: function () { return saved.map(function (r) { return { pts: r.pts, name: r.name || '', note: r.note || '', style: normStyle(r.style), color: r.color, date: r.date || new Date(r.ts || Date.now()).toLocaleDateString('es-AR'), dist: r.dist || 0 }; }); },
     add: function (items) {
       var n = 0, d = 0, have = {}; saved.forEach(function (r) { have[sig(r)] = 1; });
       items.forEach(function (it) {
         var pts = it.pts.map(function (p) { return [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]; });
-        var x = { id: 'g' + Date.now().toString(36) + Math.random().toString(16).slice(2, 6), pts: pts, color: safeColor(it.color), dist: 0, hidden: false, ts: Date.now(), date: it.date || null, name: it.name || '', note: it.note || '', style: it.style === 'dot' ? 'dot' : 'dash' };
+        var x = { id: 'g' + Date.now().toString(36) + Math.random().toString(16).slice(2, 6), pts: pts, color: safeColor(it.color), dist: 0, hidden: false, ts: Date.now(), date: it.date || null, name: it.name || '', note: it.note || '', style: normStyle(it.style) };
         if (have[sig(x)]) { d++; return; }
         have[sig(x)] = 1;
         var m = getMap(), t = 0; for (var i = 1; i < pts.length; i++) t += (m ? m.distance(pts[i - 1], pts[i]) : 0);
@@ -431,7 +447,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-171';   // versió
   }
   document.querySelectorAll('#freeStyleRow [data-free-style]').forEach(function (b) {
     b.onclick = function () {
-      lstyle = b.getAttribute('data-free-style') === 'dot' ? 'dot' : 'dash';
+      lstyle = normStyle(b.getAttribute('data-free-style'));
       try { localStorage.setItem('medidor_ruta_estilo', lstyle); } catch (e) {}
       syncStyleBtns(); drawDraft();
     };

@@ -1340,7 +1340,14 @@ function moveVertex(clientX, clientY) {
   dragStartFinger = { x, y };
   let target = map.containerPointToLatLng(L.point(x + dragGrabOffsetX, y + dragGrabOffsetY));
   const snapTo = (mode === 'polygon' || mode === 'line') ? snapToNeighbors(target) : null;   // imán a los vértices y lados de otras mediciones
+  let closeSnap = null;   // imán de cierre: el extremo se PEGA exacto al otro extremo (modo distancia)
+  if (!snapTo && mode === 'line' && points.length >= 3 && (dragIndex === 0 || dragIndex === points.length - 1)) {
+    const other = dragIndex === 0 ? points[points.length - 1] : points[0];
+    if (target.distanceTo(other) <= closeThresholdMeters()) { closeSnap = L.latLng(other.lat, other.lng); target = closeSnap; }
+  }
   if (snapTo) target = snapTo;
+  if (closeSnap && !closeSnapWas) { try { navigator.vibrate && navigator.vibrate(18); } catch (e) {} }
+  closeSnapWas = !!closeSnap;
   points[dragIndex] = target;
   markers[dragIndex].setLatLng(target);
   updateDragVisuals(x, y, target);
@@ -1348,12 +1355,10 @@ function moveVertex(clientX, clientY) {
   updateLiveSegmentLabels();
   // Imán visual al acercar un extremo al otro en modo distancia
   if (snapTo) showCloseMagnet(snapTo);
-  else if (mode === 'line' && points.length >= 3 && (dragIndex === 0 || dragIndex === points.length - 1)) {
-    const other = dragIndex === 0 ? points[points.length - 1] : points[0];
-    if (target.distanceTo(other) <= closeThresholdMeters()) showCloseMagnet(other);
-    else hideCloseMagnet();
-  } else hideCloseMagnet();
+  else if (closeSnap) showCloseMagnet(closeSnap, true);
+  else hideCloseMagnet();
 }
+let closeSnapWas = false;
 function endDrag(ev) {
   if (!dragging) return;
   const cancelled = ev && /cancel/.test(ev.type || '');
@@ -1372,6 +1377,7 @@ function endDrag(ev) {
   if (touchDot) { map.removeLayer(touchDot); touchDot = null; }
   clearLiveSegmentLabels();
   hideCloseMagnet();
+  closeSnapWas = false;
   const endedIndex = dragIndex;
   const last = undoHistory[historyIndex];
   const current = snapshotPoints();
@@ -1389,7 +1395,18 @@ function endDrag(ev) {
     const a = points[0];
     const b = points[points.length - 1];
     if (a.distanceTo(b) <= closeThresholdMeters()) offerClosePolygon();
+    else hintNearEnds();
   }
+}
+/** Extremos a ≤10 m sin estar pegados: explica cómo cerrar el polígono (máx. una vez cada 15 s) */
+let hintNearT = 0;
+function hintNearEnds() {
+  if (mode !== 'line' || points.length < 3 || (gpsWatchId !== null && trackMode)) return;
+  const d = points[0].distanceTo(points[points.length - 1]);
+  if (d > 10 || Date.now() - hintNearT < 15000) return;
+  hintNearT = Date.now();
+  toast({ type: 'info', title: `Los extremos están a ${d < 1 ? d.toFixed(1) : Math.round(d)} m`,
+    message: '¿Querés cerrar un polígono? Arrastrá el último punto hasta «pegarlo» con el primer punto de inicio: cuando aparezca el círculo ámbar y se pegue, soltalo y elegí «Cerrar polígono».', duration: 9000 });
 }
 
 // ========== LIVE LABELS ==========
@@ -1659,6 +1676,7 @@ function addPoint(latlng, insertAt = null) {
       if (d > thr * 2) recCloseArmed = true;
       if (recCloseArmed && recMaxFromStart >= thr * 2.5 && d <= thr) { recCloseArmed = false; offerClosePolygon(); }
     } else if (last.distanceTo(points[0]) <= closeThresholdMeters()) offerClosePolygon();
+    else hintNearEnds();
   }
 }
 
@@ -1721,14 +1739,13 @@ function closeThresholdMeters() {
   return Math.max(4, c.distanceTo(b));
 }
 
-function showCloseMagnet(at) {
+function showCloseMagnet(at, strong) {
+  const st = strong ? { radius: 22, weight: 4, opacity: 1, fillOpacity: 0.4 } : { radius: 18, weight: 2, opacity: 0.95, fillOpacity: 0.18 };
   if (!closeMagnet) {
-    closeMagnet = L.circleMarker(at, {
-      radius: 18, color: '#fbbf24', weight: 2, opacity: 0.95,
-      fillColor: '#fbbf24', fillOpacity: 0.18, interactive: false
-    }).addTo(map);
+    closeMagnet = L.circleMarker(at, Object.assign({ color: '#fbbf24', fillColor: '#fbbf24', interactive: false }, st)).addTo(map);
   } else {
     closeMagnet.setLatLng(at);
+    closeMagnet.setStyle(st); closeMagnet.setRadius(st.radius);
   }
 }
 function hideCloseMagnet() {
@@ -2055,7 +2072,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-181';
+const APP_VERSION = '2026.12.05-v2-182';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2957,7 +2974,44 @@ function addLockedLayer(item) {
   let areaM2 = 0;
   if (polyForSort) { try { areaM2 = computeItemStats(item).area || 0; } catch (e) {} }
   lockedLayers.push({ id: item.id, layers, poly: polyForSort, area: areaM2 });
-  if (polyForSort) reorderAreas();
+  if (polyForSort) { reorderAreas(); scheduleSharedEdges(); }
+}
+
+/** Lados linderos: donde dos superficies visibles de distinto color comparten un lado (pegado con el imán), se dibuja una línea bicolor */
+let sharedEdgeLayers = [], sharedEdgeT = null;
+function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTimeout(rebuildSharedEdges, 60); }
+function rebuildSharedEdges() {
+  sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
+  sharedEdgeLayers = [];
+  if (!map || settings.sharedEdges === false) return;
+  const polys = lockedLayers.map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && it.points && it.points.length >= 3);
+  if (polys.length < 2) return;
+  const lat0 = polys[0].points[0].lat, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540, TOL = 0.35;
+  const xy = p => ({ x: p.lng * kx, y: p.lat * ky });
+  const back = (x, y) => L.latLng(y / ky, x / kx);
+  const edges = it => it.points.map((p, i) => [xy(p), xy(it.points[(i + 1) % it.points.length])]);
+  for (let i = 0; i < polys.length; i++) for (let j = i + 1; j < polys.length; j++) {
+    const A = polys[i], B = polys[j];
+    const ca = safeColor(A.color), cb = safeColor(B.color);
+    if (ca === cb) continue;
+    const eb = edges(B);
+    edges(A).forEach(([p, q]) => {
+      const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy);
+      if (len < 0.3) return;
+      const ux = dx / len, uy = dy / len;
+      eb.forEach(([r, t]) => {
+        const dr = Math.abs((r.x - p.x) * uy - (r.y - p.y) * ux), dt = Math.abs((t.x - p.x) * uy - (t.y - p.y) * ux);
+        if (dr > TOL || dt > TOL) return;   // no colineal
+        let a = (r.x - p.x) * ux + (r.y - p.y) * uy, b = (t.x - p.x) * ux + (t.y - p.y) * uy;
+        if (a > b) { const w = a; a = b; b = w; }
+        a = Math.max(a, 0); b = Math.min(b, len);
+        if (b - a < 0.3) return;
+        const ll = [back(p.x + ux * a, p.y + uy * a), back(p.x + ux * b, p.y + uy * b)];
+        sharedEdgeLayers.push(L.polyline(ll, { color: ca, weight: 5, opacity: 1, interactive: false, lineCap: 'butt' }).addTo(map));
+        sharedEdgeLayers.push(L.polyline(ll, { color: cb, weight: 5, opacity: 1, dashArray: '7 7', interactive: false, lineCap: 'butt' }).addTo(map));
+      });
+    });
+  }
 }
 
 /** Superficies superpuestas: las más chicas quedan arriba, así una superficie pequeña dentro de otra grande se puede tocar */
@@ -2970,6 +3024,7 @@ function removeLockedLayer(id) {
   if (entry) {
     entry.layers.forEach(l => map.removeLayer(l));
     lockedLayers = lockedLayers.filter(l => l.id !== id);
+    scheduleSharedEdges();
   }
 }
 

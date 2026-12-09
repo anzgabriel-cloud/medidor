@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-186';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-187';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Tarjeta de consulta para anillos y rutas a mano alzada: mismo aspecto y lugar que la Consulta de mediciones y POI,
    con el menú de tres puntos. La usan anillos.js y rutas.js (window.MedidorConsulta). */
 (function () {
@@ -19,7 +19,7 @@ window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-186';   // vers
     '<div class="flex items-start justify-between gap-2 mb-1.5">' +
     '<div class="min-w-0">' +
     '<p id="xLabel" class="hidden text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-0.5">Consulta</p>' +
-    '<div class="flex items-center gap-2"><span id="xColor" class="w-2.5 h-2.5 rounded-full flex-shrink-0 ring-2 ring-white/20"></span>' +
+    '<div class="flex items-center gap-2"><span id="xTypeIcon" class="flex-shrink-0 hidden"></span><span id="xColor" class="w-2.5 h-2.5 rounded-full flex-shrink-0 ring-2 ring-white/20"></span>' +
     '<h3 id="xName" class="font-bold text-sm text-slate-50 truncate">—</h3></div>' +
     '<p id="xMeta" class="text-[10px] text-slate-400 mt-0.5"></p></div>' +
     '<div class="flex items-center gap-1.5 flex-shrink-0">' +
@@ -89,6 +89,11 @@ window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-186';   // vers
     try { if (typeof inspectItem !== 'undefined' && (inspectItem || inspectPoi) && typeof hideMeasurementInfo === 'function') hideMeasurementInfo(); } catch (e) {}
     cur = spec;
     $('xColor').style.background = /^#[0-9a-f]{6}$/i.test(spec.color || '') ? spec.color : '#00ff66';
+    (function () {   // mismo ícono y color que la columna de herramientas (anillo, ruta a mano alzada)
+      var kd = window.MVkind && window.MVkind[spec.kind], ti = $('xTypeIcon');
+      if (ti) { ti.classList.toggle('hidden', !kd); if (kd) { ti.innerHTML = kd.h; ti.style.color = kd.c; } }
+      $('xColor').classList.toggle('hidden', !!kd);
+    })();
     $('xName').textContent = spec.title || '';
     $('xMeta').textContent = spec.meta || '';
     $('xMetrics').innerHTML = metricsHtml(spec.metrics, spec.extra);

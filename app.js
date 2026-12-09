@@ -1287,11 +1287,26 @@ function startDrag(index, e) {
     dragGrabOffsetX = markerPx.x - touchX;
     dragGrabOffsetY = markerPx.y - touchY;
     dragStartFinger = { x: touchX, y: touchY };
-    updateDragVisuals(touchX, touchY, points[index]);
+    // El punto NO se mueve al tocarlo: aparece la manija (abajo del punto) y el arrastre empieza recién cuando el dedo llega a ella
+    dragArmed = true;
+    showArmHandle();
     updateLiveSegmentLabels();
-    startOffsetEase();
   }
 }
+let dragArmed = false, armRing = null;
+const ARM_R = 30;   // px: radio de la manija
+function armPos() { const mp = map.latLngToContainerPoint(points[dragIndex]); return { x: mp.x, y: mp.y + OFFSET, mx: mp.x, my: mp.y }; }
+function showArmHandle() {
+  if (dragIndex < 0 || !points[dragIndex]) return;
+  const h = armPos(), hl = map.containerPointToLatLng(L.point(h.x, h.y));
+  if (!armRing) armRing = L.circleMarker(hl, { radius: 24, color: themeColor, weight: 2.5, opacity: 0.95, fillColor: themeColor, fillOpacity: 0.18, dashArray: '4,4', interactive: false }).addTo(map);
+  else armRing.setLatLng(hl);
+  if (!guideLine) guideLine = L.polyline([points[dragIndex], hl], { color: themeColor, weight: 1.5, opacity: 0.55, dashArray: '3,3', interactive: false }).addTo(map);
+  else guideLine.setLatLngs([points[dragIndex], hl]);
+  if (!touchDot) touchDot = L.marker(hl, { icon: touchIcon, interactive: false }).addTo(map);
+  else touchDot.setLatLng(hl);
+}
+function clearArmHandle() { dragArmed = false; if (armRing) { map.removeLayer(armRing); armRing = null; } }
 function startOffsetEase() {
   if (dragAnim) cancelAnimationFrame(dragAnim);
   const fromX = dragGrabOffsetX, fromY = dragGrabOffsetY, toX = 0, toY = -OFFSET;
@@ -1338,6 +1353,14 @@ function moveVertex(clientX, clientY) {
   const rect = map.getContainer().getBoundingClientRect();
   const x = clientX - rect.left, y = clientY - rect.top;
   dragStartFinger = { x, y };
+  if (dragArmed) {
+    const h = armPos();
+    if (Math.hypot(x - h.x, y - h.y) > ARM_R) return;   // todavía no llegó a la manija: el punto no se mueve
+    // llegó: el punto queda exactamente donde está (sin salto) y desde acá acompaña al dedo
+    dragGrabOffsetX = h.mx - x; dragGrabOffsetY = h.my - y;
+    clearArmHandle();
+    try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+  }
   let target = map.containerPointToLatLng(L.point(x + dragGrabOffsetX, y + dragGrabOffsetY));
   const snapTo = (mode === 'polygon' || mode === 'line') ? snapToNeighbors(target) : null;   // imán a los vértices y lados de otras mediciones
   let closeSnap = null;   // imán de cierre: el extremo se PEGA exacto al otro extremo (modo distancia)
@@ -1373,6 +1396,7 @@ function endDrag(ev) {
   dragStartFinger = null;
   map.dragging.enable(); map.touchZoom.enable(); map.doubleClickZoom.enable(); map.scrollWheelZoom.enable();
   if (dragIndex >= 0 && markers[dragIndex]) markers[dragIndex].setIcon(vertexIcon(false));
+  clearArmHandle();
   if (guideLine) { map.removeLayer(guideLine); guideLine = null; }
   if (touchDot) { map.removeLayer(touchDot); touchDot = null; }
   clearLiveSegmentLabels();
@@ -2072,7 +2096,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-186';
+const APP_VERSION = '2026.12.05-v2-187';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2998,7 +3022,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-186): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-187): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4623,6 +4647,17 @@ const ICO = {
   edit: `<svg ${SVG_ATTR}><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`,
   go: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></svg>`
 };
+/** Ícono y color de cada tipo de elemento: los mismos que la columna de herramientas (se usan a la izquierda del título de las Consultas) */
+const KIND_ICON = {
+  poi: { c: '#fbbf24', h: '<i data-lucide="map-pin" class="w-5 h-5"></i>' },
+  hito: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><path d="M12 4 L21 20 H3 Z"/><circle cx="12" cy="15" r="1.6"/></svg>` },
+  polygon: { c: '#4ade80', h: '<i data-lucide="pentagon" class="w-5 h-5"></i>' },
+  line: { c: '#38bdf8', h: `<svg ${SVG_ATTR}><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg>` },
+  track: { c: '#fb7185', h: '<i data-lucide="route" class="w-5 h-5"></i>' },
+  free: { c: '#a78bfa', h: `<svg ${SVG_ATTR}><circle cx="6" cy="19" r="3"/><path d="M9 19h5a4 4 0 0 0 4-4v-3.5"/><path d="M18 11.5l-3.2-.8-6.5-6.5 2.4-2.4 6.5 6.5z"/></svg>` },
+  ring: { c: '#fb923c', h: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.3"/><path d="M13 12h7"/></svg>` }
+};
+window.MVkind = KIND_ICON;
 const IB = 'flex-1 inline-flex items-center justify-center rounded-lg border ';
 const IB_STYLE = 'height:40px';
 const GO_BTN_CLS = IB + 'bg-slate-800 text-white border-slate-500';   // Ir: blanco
@@ -5065,9 +5100,9 @@ function setInfoActions(poi, item) {
   document.getElementById('infoColorDot').classList.add('hidden');
   document.getElementById('infoMeta').classList.remove('hidden');
   const ic = document.getElementById('infoTypeIcon');
-  const icon = poi ? 'map-pin' : (item && item.mode === 'polygon' ? 'pentagon' : 'ruler');
-  ic.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5"></i>`;
-  ic.style.color = poi ? safeColor(poi.color, '#f59e0b') : safeColor(item && item.color, '#00ff66');
+  const kd = KIND_ICON[poi ? (typeof poi.ref === 'number' ? 'hito' : 'poi') : savedKindOf(item || {})] || KIND_ICON.line;
+  ic.innerHTML = kd.h;
+  ic.style.color = kd.c;
   ic.classList.remove('hidden');
   box.classList.remove('hidden');
   const rows = infoActionRows(item || null, poi || null);

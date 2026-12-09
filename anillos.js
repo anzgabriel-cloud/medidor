@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-183';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -26,7 +26,13 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
   }
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(rings)); } catch (e) {} }
   function getMap() { try { return (typeof map !== 'undefined' && map && map.getContainer) ? map : null; } catch (e) { return null; } }
-  function fmt(r) {
+  function fmt(r, u) {
+    if (u === 'small' || u === 'big') {   // respeta la unidad con la que se escribió el radio (metros → «1500 m», no «1,5 km»)
+      var ip = false; try { ip = typeof isImp === 'function' && isImp(); } catch (e) {}
+      var big = u === 'big', div = big ? (ip ? 1609.344 : 1000) : (ip ? 0.3048 : 1), v = r / div;
+      var t = (big ? Math.round(v * 1000) / 1000 : Math.round(v)).toString().replace('.', ',');
+      return t + ' ' + (big ? (ip ? 'mi' : 'km') : (ip ? 'ft' : 'm'));
+    }
     if (Math.round(r) >= 1000) { var k = r / 1000; return (k >= 10 ? Math.round(k * 10) / 10 : Math.round(k * 100) / 100).toString().replace('.', ',') + ' km'; }
     return Math.round(r).toString() + ' m';
   }
@@ -55,7 +61,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
     L.circleMarker(c, { radius: 5, color: '#fff', weight: 2, fillColor: col, fillOpacity: 1, interactive: false }).addTo(g);
     var mid = L.latLng((a.lat + e.lat) / 2, (a.lng + e.lng) / 2);
     L.marker(mid, { interactive: false, keyboard: false, icon: L.divIcon({
-      className: 'ring-label', html: '<span style="border-color:' + col + '">' + fmt(a.r) + '</span>', iconSize: [0, 0]
+      className: 'ring-label', html: '<span style="border-color:' + col + '">' + fmt(a.r, a.u) + '</span>', iconSize: [0, 0]
     }) }).addTo(g);
     if (firstAtCenter(a)) {   // etiqueta del centro (una sola por centro, aunque haya anillos concéntricos)
       L.marker(c, { interactive: false, keyboard: false, icon: L.divIcon({
@@ -94,13 +100,14 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
   function canSelect() {
     try { return !(window.navActive && window.navActive()) && typeof appView !== 'undefined' && appView === 'ver' && !(typeof poiMode !== 'undefined' && poiMode) && !!window.MedidorConsulta; } catch (e) { return false; }
   }
-  function rname(r) { return (r.name && String(r.name).trim()) || ('Radio ' + fmt(r.r)); }
+  function rname(r) { return (r.name && String(r.name).trim()) || ('Radio ' + fmt(r.r, r.u)); }
   function selectRing(a, ev) {
     if (!canSelect()) return;
     if (ev) L.DomEvent.stopPropagation(ev);
     var m = getMap(); if (!m) return;
     var nf = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
     var r = a.r, R = lenMain(r), Di = lenMain(2 * r), Ci = lenMain(2 * Math.PI * r), area = Math.PI * r * r, A = areaMain(area);
+    if (a.u === 'small' && !imp()) R = { v: r, u: 'm' };
     var d = a.ts && typeof createdTs === 'function' ? createdTs(a.ts) : (a.ts ? new Date(a.ts).toLocaleDateString('es-AR') : '');
     clearHl();
     if (window.flashGeo) window.flashGeo(L.circle([a.lat, a.lng], { radius: r, fill: false, color: '#fff', weight: 10, opacity: 1, interactive: false, className: 'sel-flash' }));
@@ -116,14 +123,14 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
       });
     }
     spec = {
-      kind: 'ring', color: a.color, title: (a.name && a.name.trim()) || ('Anillo ' + fmt(r)), meta: (a.name && a.name.trim() ? 'Anillo de ' + fmt(r) + ' · ' : 'Radio desde un punto · ') + d,
+      kind: 'ring', color: a.color, title: (a.name && a.name.trim()) || ('Anillo ' + fmt(r, a.u)), meta: (a.name && a.name.trim() ? 'Anillo de ' + fmt(r, a.u) + ' · ' : 'Radio desde un punto · ') + d,
       metrics: [[{ label: 'Radio', value: nf.format(R.v), unit: R.u, sub: lenSub(r), cls: 'text-orange-300' }, { label: 'Diámetro', value: nf.format(Di.v), unit: Di.u, sub: lenSub(2 * r) }],
                 [{ label: 'Circunferencia', value: nf.format(Ci.v), unit: Ci.u, sub: lenSub(2 * Math.PI * r) }, { label: 'Superficie', value: nf.format(A.v), unit: A.u, sub: areaSub(area), cls: 'text-emerald-400' }]],
       extra: base,
       actions: [
-        { icon: 'pencil', label: 'Editar', cls: 'text-slate-200', run: function () { editRing(a); } },
+        { icon: 'pencil', label: 'Editar', cls: 'text-amber-300', run: function () { editRing(a); } },
         { icon: 'trash-2', label: 'Borrar', cls: 'text-red-400', run: function () {
-          confirmToast({ title: (a.name && a.name.trim() ? '¿Borrar «' + a.name.trim() + '»?' : '¿Borrar el anillo de ' + fmt(r) + '?'), message: 'No se puede deshacer.', confirmLabel: 'Borrar', danger: true }).then(function (ok) {
+          confirmToast({ title: (a.name && a.name.trim() ? '¿Borrar «' + a.name.trim() + '»?' : '¿Borrar el anillo de ' + fmt(r, a.u) + '?'), message: 'No se puede deshacer.', confirmLabel: 'Borrar', danger: true }).then(function (ok) {
             if (!ok) return;
             rings = rings.filter(function (x) { return x.id !== a.id; }); persist(); renderSaved(); window.MedidorConsulta.close();
           });
@@ -139,7 +146,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
   function editRing(a, after) {
     var nameIn = $('ringEditName'), modal = $('ringEditModal'), inp = $('ringEditRadius'), ub = $('ringEditUnit'), box = $('ringEditColors'), err = $('ringEditErr');
     if (!modal || !inp || !ub || !box) return;
-    var col = safeColor(a.color), big = a.r >= M_BIG();
+    var col = safeColor(a.color), big = a.u ? a.u === 'big' : a.r >= M_BIG();
     function setSw() {
       ub.setAttribute('data-pos', big ? '1' : '0'); ub.setAttribute('aria-checked', big ? 'true' : 'false');
       $('ringEditUnitS').textContent = imp() ? 'ft' : 'm'; $('ringEditUnitB').textContent = imp() ? 'mi' : 'km';
@@ -164,7 +171,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
     $('ringEditOk').onclick = function () {
       var meters = curMeters(); if (!isFinite(meters)) meters = 0;
       if (!(meters > 0) || meters > 2000000) { err.classList.remove('hidden'); return; }
-      a.r = meters; a.color = col;
+      a.r = meters; a.color = col; a.u = big ? 'big' : 'small';
       var nm = nameIn ? nameIn.value.trim().slice(0, 60) : ''; if (nm) a.name = nm; else delete a.name;
       persist(); renderSaved(); close();
       if (after) after(); else selectRing(a);
@@ -279,7 +286,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
     if (!draft) return;
     var r = parseRadius();
     if (!r) { syncButtons(); return; }
-    draft.r = Math.min(r, 2000000);
+    draft.r = Math.min(r, 2000000); draft.u = unit;
     drawDraft(); syncButtons();
     if (fit) { var m = getMap(); if (m && draftLayer) { try { m.fitBounds(L.latLng(draft.lat, draft.lng).toBounds(draft.r * 2), { padding: [30, 30], animate: true }); } catch (e) {} } }
   }
@@ -303,6 +310,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
   function setRadiusInput(r) {
     var inp = $('ringRadius'); if (!inp) return;
     setUnit(r >= M_BIG() ? 'big' : 'small');
+    if (draft) draft.u = unit;
     var v = r / (unit === 'big' ? M_BIG() : M_SMALL());
     inp.value = String(Math.round(v * 1000) / 1000).replace('.', ',');
   }
@@ -323,12 +331,12 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
   };
   $('ringSaveBtn').onclick = function () {
     if (!draft || !(draft.r > 0)) return;
-    var nr = { id: 'r' + Date.now().toString(36) + Math.random().toString(16).slice(2, 5), lat: draft.lat, lng: draft.lng, r: draft.r, color: draft.color, ang: draft.ang, hidden: false, ts: Date.now() };
+    var nr = { id: 'r' + Date.now().toString(36) + Math.random().toString(16).slice(2, 5), lat: draft.lat, lng: draft.lng, r: draft.r, color: draft.color, ang: draft.ang, u: unit, hidden: false, ts: Date.now() };
     rings.push(nr); sessionIds.push(nr.id); redoStack = [];
     persist(); renderSaved();
-    var r = draft.r;
+    var r = draft.r, ru = unit;
     startAiming();
-    if (typeof toast === 'function') toast({ type: 'success', title: 'Anillo guardado', message: 'Radio ' + fmt(r) + '. Lo ves en Guardados > Anillos.', duration: 2500 });
+    if (typeof toast === 'function') toast({ type: 'success', title: 'Anillo guardado', message: 'Radio ' + fmt(r, ru) + '. Lo ves en Guardados > Anillos.', duration: 2500 });
   };
   // Cambiar el color con el anillo caído lo repinta
   var pal = $('colorPalette');
@@ -344,7 +352,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
     var box = $('ringItems'); box.innerHTML = '';
     var U = window.MVui || {};
     var q = listFilter.trim().toLowerCase();
-    var rows = rings.filter(function (r) { return !q || String(rname(r) + ' radio ' + fmt(r.r)).toLowerCase().indexOf(q) >= 0; });
+    var rows = rings.filter(function (r) { return !q || String(rname(r) + ' radio ' + fmt(r.r, r.u)).toLowerCase().indexOf(q) >= 0; });
     var P = window.MVprox, ll = P && P.ll();
     function ringDist(r) { var d = L.latLng(ll.lat, ll.lng).distanceTo(L.latLng(r.lat, r.lng)); return d <= r.r ? { d: 0, inside: true } : { d: d - r.r, inside: false }; }
     rows = rows.map(function (r, i) { return { r: r, i: i, dist: ll ? ringDist(r) : null }; });
@@ -359,7 +367,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
       card.innerHTML = '<div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full flex-shrink-0" data-dot></span><div class="flex-1 min-w-0"><div class="font-bold text-xs truncate" data-nm></div><div class="text-[10px] text-slate-500" data-sm></div><div class="text-[10px] text-amber-300 font-semibold" data-dist></div></div></div><div class="flex items-center gap-1.5 mt-2" data-btns></div>';
       card.querySelector('[data-dot]').style.background = safeColor(r.color);
       card.querySelector('[data-nm]').textContent = rname(r);
-      card.querySelector('[data-sm]').textContent = (r.name && r.name.trim() ? 'Radio ' + fmt(r.r) + ' · ' : '') + r.lat.toFixed(4) + ', ' + r.lng.toFixed(4);
+      card.querySelector('[data-sm]').textContent = (r.name && r.name.trim() ? 'Radio ' + fmt(r.r, r.u) + ' · ' : '') + r.lat.toFixed(4) + ', ' + r.lng.toFixed(4);
       card.querySelector('[data-dist]').textContent = P ? P.label(x.dist) : '';
       var btns = card.querySelector('[data-btns]');
       function mk(cls, label, html, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.style.cssText = U.IB_STYLE || 'height:40px'; b.title = label; b.setAttribute('aria-label', label); if (label === 'Mostrar' || label === 'Ocultar') b.setAttribute('data-vis', '1'); b.innerHTML = html; b.onclick = fn; btns.appendChild(b); return b; }
@@ -371,8 +379,8 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
         closeList();
       });
       mk(U.EDIT_CLS || (U.IB + 'text-slate-200'), 'Editar', U.ICO.edit || '<i data-lucide="pencil" class="w-5 h-5"></i>', function () { editRing(r, function () { renderList(); }); });
-      var del = mk(U.IB + 'text-red-500', 'Borrar', '<i data-lucide="trash-2" class="w-5 h-5"></i>', function () {
-        var msg = r.name && r.name.trim() ? 'Borrar «' + r.name.trim() + '»?' : 'Borrar el anillo de ' + fmt(r.r) + '?';
+      var del = mk((U.DEL_CLS || (U.IB + 'text-red-500')), 'Borrar', '<i data-lucide="trash-2" class="w-5 h-5"></i>', function () {
+        var msg = r.name && r.name.trim() ? 'Borrar «' + r.name.trim() + '»?' : 'Borrar el anillo de ' + fmt(r.r, r.u) + '?';
         var run = function () { rings = rings.filter(function (x) { return x.id !== r.id; }); persist(); renderSaved(); renderList(); };
         if (typeof window.confirmToast === 'function') window.confirmToast({ title: 'Borrar', message: msg, confirmLabel: 'Borrar', danger: true }).then(function (ok) { if (ok) run(); });
         else if (window.confirm(msg)) run();
@@ -384,7 +392,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-182';   // versi
   window.MedidorAnillos.refreshProx = function () {
     var box = $('ringItems'), P = window.MVprox; if (!box || !P) return;
     var ll = P.ll(), q = listFilter.trim().toLowerCase();
-    var rows = rings.filter(function (r) { return !q || String(rname(r) + ' radio ' + fmt(r.r)).toLowerCase().indexOf(q) >= 0; })
+    var rows = rings.filter(function (r) { return !q || String(rname(r) + ' radio ' + fmt(r.r, r.u)).toLowerCase().indexOf(q) >= 0; })
       .map(function (r, i) { var d = ll ? L.latLng(ll.lat, ll.lng).distanceTo(L.latLng(r.lat, r.lng)) : null; return { r: r, i: i, dist: ll ? (d <= r.r ? { d: 0, inside: true } : { d: d - r.r, inside: false }) : null }; });
     if (ll) rows.sort(function (a, b) { return (a.dist.d - b.dist.d) || (a.i - b.i); });
     var ids = rows.map(function (x) { return x.r.id; }).join('|');

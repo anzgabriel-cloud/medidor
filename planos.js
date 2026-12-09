@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-182';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-183';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -753,8 +753,8 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-182';   // versi�
         if (p.hidden) { p.hidden = false; persist(); renderSaved(); }
         fit(p); closeList(); setTimeout(function () { openBar(p); }, 350);
       });
-      mk(U.IB + 'text-slate-200', 'Ajustar', '<i data-lucide="pencil" class="w-5 h-5"></i>', function () { editSaved(p.id); });
-      mk(U.IB + 'text-red-500', 'Borrar', '<i data-lucide="trash-2" class="w-5 h-5"></i>', function () { askRemove(p); });
+      mk(U.EDIT_CLS, 'Ajustar', U.ICO.edit, function () { editSaved(p.id); });
+      mk((U.DEL_CLS || (U.IB + 'text-red-500')), 'Borrar', '<i data-lucide="trash-2" class="w-5 h-5"></i>', function () { askRemove(p); });
       box.appendChild(card);
     });
     if (window.lucide) lucide.createIcons();

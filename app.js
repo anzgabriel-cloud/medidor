@@ -2072,7 +2072,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-182';
+const APP_VERSION = '2026.12.05-v2-183';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -4487,7 +4487,7 @@ function renderPoiList() {
         ${midBtn}
         <button data-edit="${p.id}" style="${IB_STYLE}" title="Editar" aria-label="Editar" class="${EDIT_CLS}">${ICO.edit}</button>
         <button data-go="${p.id}" style="${IB_STYLE}" title="Ir" aria-label="Ir" class="${GO_BTN_CLS}">${ICO.go}</button>
-        <button data-del="${p.id}" style="${IB_STYLE}" class="${IB}text-red-500" title="Eliminar" aria-label="Eliminar"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+        <button data-del="${p.id}" style="${IB_STYLE}" class="${DEL_CLS}" title="Eliminar" aria-label="Eliminar"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
       </div>`;
     list.appendChild(div);
     div.querySelector(`[data-vis="${p.id}"]`).onclick = () => {
@@ -4592,14 +4592,15 @@ const ICO = {
 };
 const IB = 'flex-1 inline-flex items-center justify-center rounded-lg border ';
 const IB_STYLE = 'height:40px';
-const GO_BTN_CLS = IB + 'bg-slate-800 text-slate-200 border-slate-700';
+const GO_BTN_CLS = IB + 'bg-slate-800 text-white border-slate-500';   // Ir: blanco
 const NAV_BTN_CLS = IB + 'bg-sky-500/15 text-sky-400 border-sky-500/40';
 const NAV_ON_CLS = IB + 'bg-rose-500/20 text-rose-300 border-rose-500/50';
 const HERE_BTN_CLS = IB + 'bg-slate-800 text-slate-500 border-slate-700 opacity-60';
 const VIS_ON_CLS = IB + 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
 const VIS_OFF_CLS = IB + 'bg-slate-800 text-slate-500 border-slate-700';
-const EDIT_CLS = IB + 'bg-slate-800 text-white border-slate-600';
-window.MVui = { ICO, IB, IB_STYLE, EDIT_CLS, GO_BTN_CLS, VIS_ON_CLS, VIS_OFF_CLS };
+const EDIT_CLS = IB + 'bg-amber-500/15 text-amber-300 border-amber-500/40';   // Editar: amarillo
+const DEL_CLS = IB + 'bg-red-500/15 text-red-400 border-red-500/40';   // Borrar: rojo
+window.MVui = { ICO, IB, IB_STYLE, EDIT_CLS, DEL_CLS, GO_BTN_CLS, VIS_ON_CLS, VIS_OFF_CLS };
 function syncNavButtons() {
   document.querySelectorAll('#poiList [data-nav]').forEach(btn => {
     const p = pois.find(x => x.id === btn.dataset.nav);
@@ -4972,7 +4973,7 @@ function onInfoMenuOutside(e) {
 /** Acciones de la Consulta (las usa el menú ⋯ de las mediciones y los botones a la vista de los POI) */
 function infoActionRows(item, poi) {
   const rows = [];
-  rows.push({ key: 'edit', icon: 'pencil', label: 'Editar', cls: 'text-sky-300', run: () => { if (poi) { hideMeasurementInfo(); openPoiModal(L.latLng(poi.lat, poi.lng), poi); } else startEditSaved(item); } });
+  rows.push({ key: 'edit', icon: 'pencil', label: 'Editar', cls: 'text-amber-300', run: () => { if (poi) { hideMeasurementInfo(); openPoiModal(L.latLng(poi.lat, poi.lng), poi); } else startEditSaved(item); } });
   if (poi) {
     const navigating = navPoi && navPoi.id === poi.id;
     const here = !navigating && standingOnPoi(poi);
@@ -4994,8 +4995,8 @@ function infoActionRows(item, poi) {
   const hereGo = poi ? standingOnPoi(poi) : savedInView(item);
   if (!poi && !onSurface) rows.push(hereGo
     ? { key: 'go', icon: 'crosshair', label: 'Ud está aquí', short: 'Ir', cls: 'text-slate-500', off: true, run: () => {} }
-    : { key: 'go', icon: 'crosshair', label: 'Ir', cls: 'text-slate-200', run: () => { if (poi) goToPoi(poi); else focusSaved(item); } });
-  if (poi) rows.push({ key: 'gmaps', icon: 'corner-up-right', svg: ROUTE_ICON, label: 'Ruta en auto (Apple Maps, Google Maps, Waze)', short: 'Ruta', cls: 'text-emerald-300', run: () => openRouteApp(poi.lat, poi.lng, poi.name) });   // solo POI: cómo llegar en auto
+    : { key: 'go', icon: 'crosshair', label: 'Ir', cls: 'text-white', run: () => { if (poi) goToPoi(poi); else focusSaved(item); } });
+  if (poi) rows.push({ key: 'gmaps', icon: 'corner-up-right', svg: ROUTE_ICON, label: 'Ruta en auto (Apple Maps, Google Maps, Waze)', short: 'Ruta', cls: 'text-sky-300', run: () => openRouteApp(poi.lat, poi.lng, poi.name) });   // solo POI: cómo llegar en auto
   rows.push({ key: 'del', icon: 'trash-2', label: 'Eliminar', short: 'Borrar', cls: 'text-red-400', run: () => { if (poi) confirmDeletePoi(poi); else deleteSavedItem(item); } });
   if (!poi && item && item.mode === 'line') rows.push({ key: 'profile', icon: 'mountain', label: 'Ver perfil', short: 'Ver perfil', cls: 'text-amber-300', run: () => openProfile(item) });   // a la derecha
   return rows;
@@ -5184,7 +5185,7 @@ function renderSaved() {
         <button data-vis="${item.id}" style="${IB_STYLE}" title="${isVisible ? 'Visible: tocá para ocultar' : 'Oculta: tocá para mostrar'}" aria-label="${isVisible ? 'Ocultar' : 'Mostrar'}" class="${isVisible ? VIS_ON_CLS : VIS_OFF_CLS}">${isVisible ? ICO.eye : ICO.eyeOff}</button>
         <button data-edit="${item.id}" style="${IB_STYLE}" title="Editar" aria-label="Editar" class="${EDIT_CLS}">${ICO.edit}</button>
         <button data-focus="${item.id}" ${savedInView(item) ? 'disabled' : ''} style="${IB_STYLE}" title="${savedInView(item) ? 'Ud está aquí' : 'Ir'}" aria-label="${savedInView(item) ? 'Ud está aquí' : 'Ir'}" class="${savedInView(item) ? HERE_BTN_CLS : GO_BTN_CLS}">${ICO.go}</button>
-        <button data-del="${item.id}" style="${IB_STYLE}" class="${IB}text-red-500" title="Eliminar" aria-label="Eliminar"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+        <button data-del="${item.id}" style="${IB_STYLE}" class="${DEL_CLS}" title="Eliminar" aria-label="Eliminar"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
       </div>`;
     list.appendChild(div);
 

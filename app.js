@@ -2055,7 +2055,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-177';
+const APP_VERSION = '2026.12.05-v2-178';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3635,18 +3635,11 @@ function parseCoordForm(fmt, v) {
 let gotoMarker = null;
 function clearGotoMarker() { if (gotoMarker) { map.removeLayer(gotoMarker); gotoMarker = null; } }
 let gotoLabel = '', gotoIsPlace = false, gotoAskSeq = 0;
-/** Resultado de búsqueda: marca de mira celeste (no es un POI; no se guarda salvo que se acepte) */
-function searchPinIcon() {
-  return L.divIcon({
-    className: '', iconSize: [34, 34], iconAnchor: [17, 17],
-    html: '<svg class="poi-pin" style="width:34px;height:34px" viewBox="0 0 34 34" xmlns="http://www.w3.org/2000/svg"><circle cx="17" cy="17" r="12" fill="rgba(56,189,248,.16)" stroke="#38bdf8" stroke-width="2.5"/><path d="M17 2v8M17 24v8M2 17h8M24 17h8" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/><circle cx="17" cy="17" r="3.2" fill="#fff" stroke="#0c4a6e" stroke-width="1.2"/></svg>'
-  });
-}
 function showGotoMarker(lat, lng, label, opts = {}) {
   clearGotoMarker();
   gotoLabel = label; gotoIsPlace = !!opts.place;
-  gotoMarker = L.marker([lat, lng], { icon: searchPinIcon(), zIndexOffset: 1200 }).addTo(map);
-  gotoMarker.bindTooltip(escapeHtml(label), { permanent: true, direction: 'top', className: 'poi-label', offset: [0, -20] });
+  gotoMarker = L.marker([lat, lng], { icon: poiIcon(POI_DEFAULT_COLOR, 'm'), zIndexOffset: 1200 }).addTo(map);   // se ve como un POI (pin), todavía sin guardar
+  gotoMarker.bindTooltip(escapeHtml(label), { permanent: true, direction: 'top', className: 'poi-label', offset: poiTipOffset('m') });
   gotoMarker.on('click', (e) => { L.DomEvent.stopPropagation(e); askGotoPoi(false); });   // tocar el pin: ¿guardar como POI o quitarlo?
   if (opts.ask) {   // al llegar al lugar buscado se pregunta una vez (si el mapa ya está ahí o no se mueve, igual a los 2,5 s)
     const token = ++gotoAskSeq;
@@ -3660,12 +3653,13 @@ function askGotoPoi(auto) {
   const ll = gotoMarker.getLatLng();
   const name = gotoIsPlace ? gotoLabel : '';
   toast({
-    type: 'info', title: gotoIsPlace ? `¿Guardar «${name}» como POI?` : '¿Guardar este punto como POI?',
-    message: auto ? 'Queda en tu Lista de POI, en este mismo punto. Si elegís «No», se quita la marca celeste del mapa.' : 'Podés guardarlo como POI en este punto o quitar la marca.',
-    duration: auto ? 10000 : 0, autoClose: !!auto,
+    type: 'info', title: name ? `«${name}»` : 'Punto marcado',
+    message: 'Todavía no está guardado como POI.',
+    duration: 0, autoClose: false,
     actions: [
-      { label: 'No', style: 'secondary', onClick: () => clearGotoMarker() },
-      { label: 'Guardar como POI', style: 'primary', onClick: () => {
+      { label: 'Cancelar', style: 'secondary', onClick: () => clearGotoMarker() },
+      { label: 'Navegar', style: 'secondary', onClick: () => startNavToPoi({ id: 'goto:tmp', name: name || 'Punto marcado', lat: ll.lat, lng: ll.lng, color: POI_DEFAULT_COLOR }) },
+      { label: 'Guardar POI', style: 'primary', onClick: () => {
         openPoiModal(ll);
         if (name) { const inp = document.getElementById('poiNameInput'); if (inp) { inp.value = name; inp.select(); } }   // nombre del lugar buscado
       } }

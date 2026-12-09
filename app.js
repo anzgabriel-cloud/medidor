@@ -2055,7 +2055,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-178';
+const APP_VERSION = '2026.12.05-v2-179';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -4940,9 +4940,17 @@ function infoActionRows(item, poi) {
   if (!poi && !onSurface) rows.push(hereGo
     ? { key: 'go', icon: 'crosshair', label: 'Ud está aquí', short: 'Ir', cls: 'text-slate-500', off: true, run: () => {} }
     : { key: 'go', icon: 'crosshair', label: 'Ir', cls: 'text-slate-200', run: () => { if (poi) goToPoi(poi); else focusSaved(item); } });
+  { const g = poi ? { lat: poi.lat, lng: poi.lng } : navTargetForItem(item);   // cómo llegar en auto desde donde estás (abre la app de Google Maps o su web)
+    if (g) rows.push({ key: 'gmaps', icon: 'map', label: 'Ruta en Google Maps', short: 'Maps', cls: 'text-emerald-300', run: () => openGoogleRoute(g.lat, g.lng) }); }
   rows.push({ key: 'del', icon: 'trash-2', label: 'Eliminar', short: 'Borrar', cls: 'text-red-400', run: () => { if (poi) confirmDeletePoi(poi); else deleteSavedItem(item); } });
   if (!poi && item && item.mode === 'line') rows.push({ key: 'profile', icon: 'mountain', label: 'Ver perfil', short: 'Ver perfil', cls: 'text-amber-300', run: () => openProfile(item) });   // a la derecha
   return rows;
+}
+/** Abre Google Maps con la ruta en auto hasta el punto (el origen es tu ubicación actual) */
+function openGoogleRoute(lat, lng) {
+  const url = `https://www.google.com/maps/dir/?api=1&destination=${(+lat).toFixed(6)},${(+lng).toFixed(6)}&travelmode=driving`;
+  const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  document.body.appendChild(a); a.click(); a.remove();
 }
 /** Consulta (POI y mediciones): encabezado con ícono y acciones a la vista (Editar | Navegar | Borrar (POI) · + Ir (mediciones)) */
 function setInfoActions(poi, item) {
@@ -4959,7 +4967,7 @@ function setInfoActions(poi, item) {
   ic.classList.remove('hidden');
   box.classList.remove('hidden');
   const rows = infoActionRows(item || null, poi || null);
-  if (poi) { const ord = { edit: 0, del: 1, nav: 2 }; rows.sort((x, y) => (ord[x.key] ?? 9) - (ord[y.key] ?? 9)); }   // POI: Editar y Borrar a la izquierda, Navegar a la derecha
+  if (poi) { const ord = { edit: 0, del: 1, gmaps: 2, nav: 3 }; rows.sort((x, y) => (ord[x.key] ?? 9) - (ord[y.key] ?? 9)); }   // POI: Editar y Borrar a la izquierda, Navegar a la derecha
   box.classList.toggle('for-poi', !!poi);
   box.innerHTML = rows.map((r, i) => `<button type="button" data-i="${i}" class="poi-act poi-act-${r.key}${r.off ? ' off' : ''}"${r.off ? ' aria-disabled="true"' : ''}><span>${escapeHtml(r.short || r.label)}</span><i data-lucide="${r.icon}" class="w-4 h-4"></i></button>`).join('');
   box.querySelectorAll('button').forEach(b => b.onclick = () => { const r = rows[+b.dataset.i]; if (r && !r.off) r.run(); });

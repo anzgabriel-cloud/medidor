@@ -2055,7 +2055,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-180';
+const APP_VERSION = '2026.12.05-v2-181';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -4416,7 +4416,7 @@ function renderPoiList() {
     const navigating = navPoi && navPoi.id === p.id;
     const isVis = p.visible !== false;
     const isRef = hitoK && settings.elevRefId === p.id;
-    const midBtn = hitoK ? '' : `<button data-nav="${p.id}" style="${IB_STYLE}" title="${navigating ? 'Dejar de navegar' : 'Navegar'}" aria-label="${navigating ? 'Dejar de navegar' : 'Navegar'}" class="${navigating ? NAV_ON_CLS : NAV_BTN_CLS}">${ICO.nav}</button>`;
+    const midBtn = hitoK ? '' : `<button data-nav="${p.id}" style="${IB_STYLE}" title="${navigating ? 'Dejar de navegar' : 'Navegar'}" aria-label="${navigating ? 'Dejar de navegar' : 'Navegar'}" class="${navigating ? NAV_ON_CLS : NAV_BTN_CLS}">${ICO.nav}</button><button data-route="${p.id}" style="${IB_STYLE}" title="Ruta en auto (Apple Maps, Google Maps, Waze)" aria-label="Ruta en auto" class="${NAV_BTN_CLS} ri-btn"><span class="ri-svg">${ROUTE_ICON}</span></button>`;
     const refRow = hitoK ? `<button type="button" role="checkbox" aria-checked="${isRef ? 'true' : 'false'}" data-ref="${p.id}" class="ref-check"><span class="rc-box"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>${isRef ? 'Referencia de altura (tocá para quitar)' : 'Tildar para usar como referencia'}</span></button>` : '';
     div.innerHTML = `
       <div class="flex items-center gap-2">
@@ -4449,7 +4449,7 @@ function renderPoiList() {
       else await applyHito(p);
       renderPoiList(); list.scrollTop = sc;
     };
-    else div.querySelector(`[data-nav="${p.id}"]`).onclick = () => toggleNavPoi(p);
+    else { div.querySelector(`[data-nav="${p.id}"]`).onclick = () => toggleNavPoi(p); div.querySelector(`[data-route="${p.id}"]`).onclick = () => openRouteApp(p.lat, p.lng, p.name); }
     div.querySelector(`[data-go="${p.id}"]`).onclick = () => goToPoi(p);
     div.querySelector(`[data-del="${p.id}"]`).onclick = () => confirmDeletePoi(p);
   });
@@ -4940,14 +4940,14 @@ function infoActionRows(item, poi) {
   if (!poi && !onSurface) rows.push(hereGo
     ? { key: 'go', icon: 'crosshair', label: 'Ud está aquí', short: 'Ir', cls: 'text-slate-500', off: true, run: () => {} }
     : { key: 'go', icon: 'crosshair', label: 'Ir', cls: 'text-slate-200', run: () => { if (poi) goToPoi(poi); else focusSaved(item); } });
-  { const g = poi ? { lat: poi.lat, lng: poi.lng } : navTargetForItem(item);   // cómo llegar en auto desde donde estás (abre la app de Google Maps o su web)
-    if (g) rows.push({ key: 'gmaps', icon: 'corner-up-right', label: 'Ruta en auto (Google Maps, Apple Maps, Waze)', short: 'Ruta', cls: 'text-emerald-300', run: () => openRouteApp(g.lat, g.lng, poi ? poi.name : (item && item.name)) }); }
+  if (poi) rows.push({ key: 'gmaps', icon: 'corner-up-right', svg: ROUTE_ICON, label: 'Ruta en auto (Apple Maps, Google Maps, Waze)', short: 'Ruta', cls: 'text-emerald-300', run: () => openRouteApp(poi.lat, poi.lng, poi.name) });   // solo POI: cómo llegar en auto
   rows.push({ key: 'del', icon: 'trash-2', label: 'Eliminar', short: 'Borrar', cls: 'text-red-400', run: () => { if (poi) confirmDeletePoi(poi); else deleteSavedItem(item); } });
   if (!poi && item && item.mode === 'line') rows.push({ key: 'profile', icon: 'mountain', label: 'Ver perfil', short: 'Ver perfil', cls: 'text-amber-300', run: () => openProfile(item) });   // a la derecha
   return rows;
 }
 /** Ruta en auto hasta el punto con una app de mapas del teléfono (el origen es tu ubicación). Una página web no puede saber qué apps hay instaladas:
  *  se ofrece elegir entre las tres más comunes (cada enlace abre la app si está instalada) y se recuerda la última usada. */
+const ROUTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.6L21.4 12 12 21.4 2.6 12z"/><path d="M9.6 15.4v-2.6a1.6 1.6 0 0 1 1.6-1.6h3.6"/><path d="M13.2 9.4l1.9 1.8-1.9 1.8"/></svg>';   // «cómo llegar»: rombo con flecha que dobla a la derecha
 const ROUTE_APPS = {
   apple: { label: 'Apple Maps', url: (la, lo) => `https://maps.apple.com/?daddr=${la},${lo}&dirflg=d` },
   google: { label: 'Google Maps', url: (la, lo) => `https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=driving` },
@@ -4984,7 +4984,7 @@ function setInfoActions(poi, item) {
   const rows = infoActionRows(item || null, poi || null);
   if (poi) { const ord = { edit: 0, del: 1, gmaps: 2, nav: 3 }; rows.sort((x, y) => (ord[x.key] ?? 9) - (ord[y.key] ?? 9)); }   // POI: Editar y Borrar a la izquierda, Navegar a la derecha
   box.classList.toggle('for-poi', !!poi);
-  box.innerHTML = rows.map((r, i) => `<button type="button" data-i="${i}" class="poi-act poi-act-${r.key}${r.off ? ' off' : ''}"${r.off ? ' aria-disabled="true"' : ''}><span>${escapeHtml(r.short || r.label)}</span><i data-lucide="${r.icon}" class="w-4 h-4"></i></button>`).join('');
+  box.innerHTML = rows.map((r, i) => `<button type="button" data-i="${i}" class="poi-act poi-act-${r.key}${r.off ? ' off' : ''}"${r.off ? ' aria-disabled="true"' : ''}><span>${escapeHtml(r.short || r.label)}</span>${r.svg ? '<span class="ri-svg">' + r.svg + '</span>' : `<i data-lucide="${r.icon}" class="w-4 h-4"></i>`}</button>`).join('');
   box.querySelectorAll('button').forEach(b => b.onclick = () => { const r = rows[+b.dataset.i]; if (r && !r.off) r.run(); });
 }
 /** Destino de "Navegar" para una medición: su punto más cercano a vos (o el primero si aún no hay GPS) */

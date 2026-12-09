@@ -2055,7 +2055,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-176';
+const APP_VERSION = '2026.12.05-v2-177';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3990,7 +3990,17 @@ function catChips() {
   wrap.appendChild(row);
   return wrap;
 }
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+// Términos que entiende Nominatim (respaldo cuando Overpass no responde)
+const CAT_NOM = { farm: ['pharmacy'], fuel: ['fuel', 'gas station'], salud: ['hospital', 'clinic'], aloj: ['hotel', 'hostel', 'guest house', 'camp site'], comida: ['restaurant', 'cafe'], super: ['supermarket', 'convenience'], ferre: ['hardware'], banco: ['bank', 'atm'], taller: ['car repair', 'tyres'], agua: ['drinking water'] };
+async function fetchJsonTo(url, opts, ms) {
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(url, { ...opts, signal: ctl.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } finally { clearTimeout(tm); }
+}
 async function searchCategory(cat) {
   const box = document.getElementById('searchResults');
   const info = (html) => { box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">${html}</div>`; box.classList.remove('hidden'); };
@@ -4002,19 +4012,32 @@ async function searchCategory(cat) {
   const bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(x => x.toFixed(5)).join(',');
   const parts = [];
   cat.tags.forEach(t => { const [k, v] = t.split('='); parts.push(`nwr["${k}"~"^(${v})$"](${bb});`); });
-  const ql = `[out:json][timeout:20];(${parts.join('')});out center 120;`;
-  let data = null;
-  for (const ep of OVERPASS) {
-    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 14000);
+  const ql = `[out:json][timeout:15];(${parts.join('')});out center 120;`;
+  let elements = null, via = '', lastErr = '';
+  for (const ep of OVERPASS) {   // 1) Overpass (consulta por rubro exacta)
     try {
-      const res = await fetch(ep + '?data=' + encodeURIComponent(ql), { signal: ctl.signal });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      data = await res.json(); break;
-    } catch (e) { /* se prueba el servidor siguiente */ } finally { clearTimeout(tm); }
+      const data = await fetchJsonTo(ep, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: 'data=' + encodeURIComponent(ql) }, 9000);
+      if (data && Array.isArray(data.elements)) { elements = data.elements; break; }
+      lastErr = 'respuesta vacía';
+    } catch (e) { lastErr = String(e && e.message || e); }
     if (seq !== searchSeq) return;
   }
+  if (elements === null) {   // 2) respaldo: buscador de lugares (Nominatim) limitado al mapa visible
+    const vb = `${b.getWest().toFixed(5)},${b.getNorth().toFixed(5)},${b.getEast().toFixed(5)},${b.getSouth().toFixed(5)}`;
+    const terms = CAT_NOM[cat.id] || [];
+    try {
+      const lists = await Promise.all(terms.map(t => fetchJsonTo(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&limit=40&bounded=1&viewbox=${vb}&q=${encodeURIComponent(t)}`, {}, 10000).catch(() => null)));
+      if (lists.some(l => Array.isArray(l))) {
+        elements = [];
+        lists.forEach(l => (l || []).forEach(it => elements.push({ lat: +it.lat, lon: +it.lon, tags: { name: String(it.name || '').trim() || String(it.display_name || '').split(',')[0] } })));
+        via = ' (por el buscador de lugares)';
+      }
+    } catch (e) { lastErr += ' / ' + String(e && e.message || e); }
+  }
   if (seq !== searchSeq) return;
-  if (!data) return info('No se pudo consultar el mapa (sin señal o el servicio está ocupado). Probá de nuevo.');
+  const data = elements === null ? null : { elements };
+  if (seq !== searchSeq) return;
+  if (!data) return info('No se pudo consultar el mapa (sin señal o el servicio está ocupado). Probá de nuevo.<br><span class="text-[10px] text-slate-500">Detalle: ' + escapeHtml(lastErr || 'sin respuesta') + '</span>');
   const seen = {};
   const rows = (data.elements || []).map(e => {
     const lat = e.lat != null ? e.lat : (e.center && e.center.lat), lon = e.lon != null ? e.lon : (e.center && e.center.lon), tg = e.tags || {};
@@ -4027,7 +4050,7 @@ async function searchCategory(cat) {
   if (!rows.length) return info('No hay ' + escapeHtml(cat.label.toLowerCase()) + ' cargados en OpenStreetMap dentro de esta zona. Probá alejando un poco el mapa.');
   box.innerHTML = '';
   const hd = document.createElement('div'); hd.className = 'sh-head';
-  hd.innerHTML = '<span></span>'; hd.firstChild.textContent = cat.label + ' · ' + rows.length + (rows.length >= 120 ? '+' : '') + ' en la zona (cercanos al centro del mapa)';
+  hd.innerHTML = '<span></span>'; hd.firstChild.textContent = cat.label + ' · ' + rows.length + (rows.length >= 120 ? '+' : '') + ' en la zona' + via + ' · cercanos al centro del mapa';
   box.appendChild(hd);
   rows.slice(0, 40).forEach(r => {
     const div = document.createElement('div');

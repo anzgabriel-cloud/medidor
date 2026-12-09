@@ -2055,7 +2055,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-174';
+const APP_VERSION = '2026.12.05-v2-175';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3853,15 +3853,15 @@ function goSearchHist(h) {
 function showSearchHist() {
   const box = document.getElementById('searchResults');
   const a = loadSearchHist();
-  if (!a.length) { box.classList.add('hidden'); return; }
   box.innerHTML = '';
+  box.appendChild(catChips());
   const head = document.createElement('div');
   head.className = 'sh-head';
   const t = document.createElement('span'); t.textContent = 'Búsquedas recientes';
   const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'sh-clear'; clr.textContent = 'Borrar historial';
   clr.onclick = (e) => { e.stopPropagation(); saveSearchHist([]); box.classList.add('hidden'); };
   head.append(t, clr);
-  box.appendChild(head);
+  if (a.length) box.appendChild(head);
   a.forEach((h, i) => {
     const row = document.createElement('div');
     row.className = 'sh-row';
@@ -3899,13 +3899,18 @@ async function doSearch(q) {
     const tm = setTimeout(() => ctl.abort(), 10000);
     let data;
     try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&limit=6&q=${encodeURIComponent(q)}`, { signal: ctl.signal });
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&limit=8${viewboxParam()}&q=${encodeURIComponent(q)}`, { signal: ctl.signal });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       data = await res.json();
     } finally { clearTimeout(tm); }
     if (seq !== searchSeq) return; // llegó una respuesta vieja
-    if (!data.length) return info('Sin resultados. Probá con otro nombre o agregá la localidad.');
+    const cat = catMatch(q);
+    if (!data.length) {
+      if (!cat) return info('Sin resultados. Probá con otro nombre o agregá la localidad.');
+      box.innerHTML = ''; box.appendChild(catRow(cat)); lucide.createIcons(); box.classList.remove('hidden'); return;
+    }
     box.innerHTML = '';
+    if (cat) box.appendChild(catRow(cat));
     data.forEach(item => {
       const div = document.createElement('div');
       div.className = 'p-2.5 text-xs text-slate-200 hover:bg-slate-800 cursor-pointer border-b border-slate-800/50 flex items-center gap-2';
@@ -3926,6 +3931,107 @@ async function doSearch(q) {
     if (seq !== searchSeq) return;
     info('No se pudo conectar con el buscador (tardó demasiado o no hay señal). Probá de nuevo.');
   }
+}
+
+// ========== Búsqueda por rubro cerca (OpenStreetMap vía Overpass) ==========
+const CAT_SEARCH = [
+  { id: 'farm', label: 'Farmacias', one: 'Farmacia', tags: ['amenity=pharmacy'], kw: ['farmacia', 'farmacias'] },
+  { id: 'fuel', label: 'Combustible', one: 'Estación de servicio', tags: ['amenity=fuel'], kw: ['nafta', 'combustible', 'estacion de servicio', 'estaciones de servicio', 'surtidor', 'gasolinera'] },
+  { id: 'salud', label: 'Salud', one: 'Centro de salud', tags: ['amenity=hospital|clinic|doctors'], kw: ['hospital', 'hospitales', 'clinica', 'sanatorio', 'salita', 'centro de salud', 'guardia'] },
+  { id: 'aloj', label: 'Alojamiento', one: 'Alojamiento', tags: ['tourism=hotel|hostel|guest_house|motel|chalet|apartment|camp_site'], kw: ['hotel', 'hoteles', 'hostel', 'alojamiento', 'hospedaje', 'cabanas', 'camping'] },
+  { id: 'comida', label: 'Comida', one: 'Comida', tags: ['amenity=restaurant|cafe|fast_food|bar'], kw: ['restaurante', 'restaurantes', 'comer', 'parrilla', 'cafe', 'bar'] },
+  { id: 'super', label: 'Almacén / súper', one: 'Comercio', tags: ['shop=supermarket|convenience|general|greengrocer|bakery'], kw: ['supermercado', 'supermercados', 'almacen', 'autoservicio', 'panaderia'] },
+  { id: 'ferre', label: 'Ferretería', one: 'Ferretería', tags: ['shop=hardware|doityourself|trade'], kw: ['ferreteria', 'ferreterias', 'corralon'] },
+  { id: 'banco', label: 'Bancos / cajeros', one: 'Banco / cajero', tags: ['amenity=bank|atm'], kw: ['banco', 'bancos', 'cajero', 'cajeros', 'atm'] },
+  { id: 'taller', label: 'Taller / gomería', one: 'Taller', tags: ['shop=car_repair|tyres|motorcycle|motorcycle_repair', 'craft=mechanic'], kw: ['taller', 'gomeria', 'mecanico', 'neumaticos', 'mecanica'] },
+  { id: 'agua', label: 'Agua potable', one: 'Agua potable', tags: ['amenity=drinking_water'], kw: ['agua potable', 'agua', 'bebedero'] }
+];
+const noAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+function catMatch(q) { const n = noAccent(q); if (!n) return null; return CAT_SEARCH.find(c => c.kw.indexOf(n) >= 0) || null; }
+/** Sesgo (no filtro) hacia el mapa visible para las búsquedas de lugares: lo cercano aparece primero */
+function viewboxParam() {
+  try {
+    if (!map || map.getZoom() < 8) return '';
+    const b = map.getBounds();
+    return `&viewbox=${b.getWest().toFixed(4)},${b.getNorth().toFixed(4)},${b.getEast().toFixed(4)},${b.getSouth().toFixed(4)}`;
+  } catch (e) { return ''; }
+}
+function catRow(cat) {
+  const div = document.createElement('div');
+  div.className = 'p-2.5 text-xs font-bold text-amber-300 cursor-pointer border-b border-slate-800/50 flex items-center gap-2';
+  div.innerHTML = '<i data-lucide="map-pin" class="w-4 h-4 text-amber-400 flex-shrink-0"></i><span class="truncate"></span>';
+  div.querySelector('span').textContent = 'Ver ' + cat.label.toLowerCase() + ' en el mapa visible';
+  div.onclick = () => searchCategory(cat);
+  return div;
+}
+function catChips() {
+  const wrap = document.createElement('div');
+  wrap.className = 'cat-chips';
+  const t = document.createElement('div'); t.className = 'sh-head'; t.innerHTML = '<span>Buscar en el mapa visible</span>';
+  wrap.appendChild(t);
+  const row = document.createElement('div'); row.className = 'cat-row';
+  CAT_SEARCH.forEach(c => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cat-chip'; b.textContent = c.label;
+    b.onclick = (e) => { e.stopPropagation(); searchCategory(c); };
+    row.appendChild(b);
+  });
+  wrap.appendChild(row);
+  return wrap;
+}
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+async function searchCategory(cat) {
+  const box = document.getElementById('searchResults');
+  const info = (html) => { box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">${html}</div>`; box.classList.remove('hidden'); };
+  if (navigator.onLine === false) return info('Sin conexión: esta búsqueda necesita internet.');
+  if (map.getZoom() < 11) return info('Acercá el mapa (zoom) a la zona donde querés buscar: la búsqueda se hace dentro de lo que ves.');
+  const seq = ++searchSeq;
+  info('Buscando ' + escapeHtml(cat.label.toLowerCase()) + ' en el mapa visible…');
+  const b = map.getBounds(), ctr = map.getCenter();
+  const bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(x => x.toFixed(5)).join(',');
+  const parts = [];
+  cat.tags.forEach(t => { const [k, v] = t.split('='); parts.push(`nwr["${k}"~"^(${v})$"](${bb});`); });
+  const ql = `[out:json][timeout:20];(${parts.join('')});out center 120;`;
+  let data = null;
+  for (const ep of OVERPASS) {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 14000);
+    try {
+      const res = await fetch(ep + '?data=' + encodeURIComponent(ql), { signal: ctl.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      data = await res.json(); break;
+    } catch (e) { /* se prueba el servidor siguiente */ } finally { clearTimeout(tm); }
+    if (seq !== searchSeq) return;
+  }
+  if (seq !== searchSeq) return;
+  if (!data) return info('No se pudo consultar el mapa (sin señal o el servicio está ocupado). Probá de nuevo.');
+  const seen = {};
+  const rows = (data.elements || []).map(e => {
+    const lat = e.lat != null ? e.lat : (e.center && e.center.lat), lon = e.lon != null ? e.lon : (e.center && e.center.lon), tg = e.tags || {};
+    if (lat == null || lon == null) return null;
+    const name = tg.name || tg.brand || tg.operator || '';
+    const addr = [tg['addr:street'], tg['addr:housenumber']].filter(Boolean).join(' ');
+    return { lat, lon, name: name || cat.one, named: !!name, addr, d: ctr.distanceTo(L.latLng(lat, lon)) };
+  }).filter(r => { if (!r) return false; const k = r.lat.toFixed(4) + r.lon.toFixed(4) + r.name; if (seen[k]) return false; seen[k] = 1; return true; });
+  rows.sort((x, y) => (x.d - y.d));
+  if (!rows.length) return info('No hay ' + escapeHtml(cat.label.toLowerCase()) + ' cargados en OpenStreetMap dentro de esta zona. Probá alejando un poco el mapa.');
+  box.innerHTML = '';
+  const hd = document.createElement('div'); hd.className = 'sh-head';
+  hd.innerHTML = '<span></span>'; hd.firstChild.textContent = cat.label + ' · ' + rows.length + (rows.length >= 120 ? '+' : '') + ' en la zona (cercanos al centro del mapa)';
+  box.appendChild(hd);
+  rows.slice(0, 40).forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'sh-row';
+    div.innerHTML = '<i data-lucide="map-pin" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i><span class="sh-txt"><b></b><small></small></span>';
+    div.querySelector('b').textContent = r.name;
+    div.querySelector('small').textContent = (r.addr ? r.addr + ' · ' : '') + 'a ' + fmtLenShort(r.d) + ' del centro';
+    div.onclick = () => {
+      box.classList.add('hidden');
+      showGotoMarker(r.lat, r.lon, r.name, { place: true, ask: true });
+      map.flyTo([r.lat, r.lon], 17, { duration: 1.1 });
+    };
+    box.appendChild(div);
+  });
+  lucide.createIcons();
+  box.classList.remove('hidden');
 }
 
 // ========== POIs ==========

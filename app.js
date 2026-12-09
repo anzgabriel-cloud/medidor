@@ -630,7 +630,7 @@ function toast({ type = 'info', title = '', message = '', duration = 3500, actio
   const tk = canHide ? tipKey(title) : '';
   if (canHide && loadTipsOff().has(tk)) return document.createElement('div');   // ya pidió no verlo más
   if (!actions.length) {
-    [...container.children].forEach(c => c.remove());
+    [...container.children].forEach(c => { if (!c.classList.contains('toast-act')) c.remove(); });   // un aviso común no tapa uno con botones (elegir app de ruta, guardar el punto buscado…)
   }
   const el = document.createElement('div');
   el.className = `toast ${type}`;
@@ -2055,7 +2055,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-179';
+const APP_VERSION = '2026.12.05-v2-180';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -4941,16 +4941,31 @@ function infoActionRows(item, poi) {
     ? { key: 'go', icon: 'crosshair', label: 'Ud está aquí', short: 'Ir', cls: 'text-slate-500', off: true, run: () => {} }
     : { key: 'go', icon: 'crosshair', label: 'Ir', cls: 'text-slate-200', run: () => { if (poi) goToPoi(poi); else focusSaved(item); } });
   { const g = poi ? { lat: poi.lat, lng: poi.lng } : navTargetForItem(item);   // cómo llegar en auto desde donde estás (abre la app de Google Maps o su web)
-    if (g) rows.push({ key: 'gmaps', icon: 'map', label: 'Ruta en Google Maps', short: 'Maps', cls: 'text-emerald-300', run: () => openGoogleRoute(g.lat, g.lng) }); }
+    if (g) rows.push({ key: 'gmaps', icon: 'corner-up-right', label: 'Ruta en auto (Google Maps, Apple Maps, Waze)', short: 'Ruta', cls: 'text-emerald-300', run: () => openRouteApp(g.lat, g.lng, poi ? poi.name : (item && item.name)) }); }
   rows.push({ key: 'del', icon: 'trash-2', label: 'Eliminar', short: 'Borrar', cls: 'text-red-400', run: () => { if (poi) confirmDeletePoi(poi); else deleteSavedItem(item); } });
   if (!poi && item && item.mode === 'line') rows.push({ key: 'profile', icon: 'mountain', label: 'Ver perfil', short: 'Ver perfil', cls: 'text-amber-300', run: () => openProfile(item) });   // a la derecha
   return rows;
 }
-/** Abre Google Maps con la ruta en auto hasta el punto (el origen es tu ubicación actual) */
-function openGoogleRoute(lat, lng) {
-  const url = `https://www.google.com/maps/dir/?api=1&destination=${(+lat).toFixed(6)},${(+lng).toFixed(6)}&travelmode=driving`;
-  const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-  document.body.appendChild(a); a.click(); a.remove();
+/** Ruta en auto hasta el punto con una app de mapas del teléfono (el origen es tu ubicación). Una página web no puede saber qué apps hay instaladas:
+ *  se ofrece elegir entre las tres más comunes (cada enlace abre la app si está instalada) y se recuerda la última usada. */
+const ROUTE_APPS = {
+  apple: { label: 'Apple Maps', url: (la, lo) => `https://maps.apple.com/?daddr=${la},${lo}&dirflg=d` },
+  google: { label: 'Google Maps', url: (la, lo) => `https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=driving` },
+  waze: { label: 'Waze', url: (la, lo) => `https://waze.com/ul?ll=${la},${lo}&navigate=yes` }
+};
+function openRouteApp(lat, lng, name) {
+  const la = (+lat).toFixed(6), lo = (+lng).toFixed(6);
+  let last = ''; try { last = localStorage.getItem('medidor_ruta_app') || ''; } catch (e) {}
+  const keys = Object.keys(ROUTE_APPS).sort((x, y) => (y === last) - (x === last));   // la última usada primero
+  const go = (k) => {
+    try { localStorage.setItem('medidor_ruta_app', k); } catch (e) {}
+    const a = document.createElement('a'); a.href = ROUTE_APPS[k].url(la, lo); a.target = '_blank'; a.rel = 'noopener noreferrer';
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  toast({
+    type: 'info', title: 'Ruta en auto' + (name ? ' a «' + name + '»' : ''), message: 'Elegí la app de mapas (se abre si la tenés instalada):', duration: 9000, autoClose: true,
+    actions: keys.map((k, i) => ({ label: ROUTE_APPS[k].label, style: i === 0 ? 'primary' : 'secondary', onClick: () => go(k) }))
+  });
 }
 /** Consulta (POI y mediciones): encabezado con ícono y acciones a la vista (Editar | Navegar | Borrar (POI) · + Ir (mediciones)) */
 function setInfoActions(poi, item) {

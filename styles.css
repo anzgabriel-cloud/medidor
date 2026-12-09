@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.05-v2-179"; }
+:root { --app-version: "2026.12.05-v2-180"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1250,7 +1250,7 @@ body.ui-min #folderMenu { min-width: 236px; }
 }
 .inspect-seg-label, .inspect-angle-text { background: radial-gradient(closest-side at center, var(--inspect-label-center, rgba(0,255,102,0.5)) 0%, var(--inspect-label-mid, rgba(0,255,102,0.2)) 58%, transparent 100%); }
 
-/* v2-179: selector de color de Editar anillo con flechitas (una sola fila) */
+/* v2-180: selector de color de Editar anillo con flechitas (una sola fila) */
 #ringEditColors { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; gap: 8px; padding: 4px; box-sizing: border-box; flex: none;
   scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; scroll-snap-type: x mandatory; scroll-padding-left: 4px; }
 #ringEditColors::-webkit-scrollbar { display: none; }
@@ -1261,7 +1261,7 @@ body.ui-min #folderMenu { min-width: 236px; }
 .ref-check[aria-checked="true"] { border-color: #34d399; color: #6ee7b7; background: rgba(16,185,129,.12); }
 .ref-check[aria-checked="true"] .rc-box { border-color: #34d399; background: #10b981; color: #022c22; }
 
-/* v2-179: avisos unificados — fondo claro cálido (distinto de paneles y menús), barra de color por tipo, siempre abajo del todo */
+/* v2-180: avisos unificados — fondo claro cálido (distinto de paneles y menús), barra de color por tipo, siempre abajo del todo */
 body #toastContainer, body.ui-min #toastContainer {
   position: fixed !important; left: 10px !important; right: 10px !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px) !important;
   width: auto !important; margin: 0 !important; z-index: 90 !important; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none;
@@ -1283,47 +1283,47 @@ body .toast-btn-danger { background: #dc2626 !important; color: #fff !important;
 .toast-hide { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(15,23,42,.18); font-size: 11.5px; font-weight: 600; color: #334155; }
 .toast-hide input { width: 18px; height: 18px; accent-color: #0f172a; flex: none; }
 
-/* v2-179: manija del panel del plano (achicar/agrandar; achicado quedan título e íconos) */
+/* v2-180: manija del panel del plano (achicar/agrandar; achicado quedan título e íconos) */
 .pl-grab { display: flex; justify-content: center; align-items: center; width: 100%; height: 20px; margin: -6px 0 -4px; background: transparent; border: 0; padding: 0; touch-action: none; }
 .pl-grab span { width: 44px; height: 5px; border-radius: 3px; background: rgba(244,114,182,.75); }
 .pl-grab:active span { background: #f472b6; }
 #planoPanel.pl-min #planoNameRow, #planoPanel.pl-min .pl-step, #planoPanel.pl-min #planoActs2 { display: none !important; }
 
-/* v2-179: «Subir imagen» activo lleva el mismo rosado lleno que «Mover» encendido */
+/* v2-180: «Subir imagen» activo lleva el mismo rosado lleno que «Mover» encendido */
 #planoPick:not(:disabled) { background: #db2777; color: #fff; border-color: #fff; }
 
-/* v2-179: barra del plano guardado: «Ajustar posición» más chico + tacho rojo de borrar */
+/* v2-180: barra del plano guardado: «Ajustar posición» más chico + tacho rojo de borrar */
 .pl-barrow { gap: 8px; }
 .pl-barrow .pl-btn { flex: 1 1 0; height: 36px; font-size: 13px; }
 .pl-barrow .pl-ic { flex: 0 0 auto; width: 46px; height: 36px; max-width: none; }
 
-/* v2-179: radio del anillo: campo más corto y selector m|km (o ft|mi) con el mismo estilo que los interruptores de la brújula */
+/* v2-180: radio del anillo: campo más corto y selector m|km (o ft|mi) con el mismo estilo que los interruptores de la brújula */
 #ringRow input { flex: 0 0 92px; width: 92px; }
 #ringRow button.cmp-sw { width: 78px; height: 34px; border-radius: 17px; border: 1px solid #fb923c; background: rgba(15,23,42,.88); color: #fdba74; font-size: 13px; display: grid; }
 #ringRow button.cmp-sw .cmp-sw-th { top: 3px; left: 3px; width: calc(50% - 3px); height: 26px; border-radius: 13px; background: #fb923c; }
 
-/* v2-179: interruptor de unidad en "Editar anillo" (igual al de Nuevo anillo) y nombre editable en la barra del plano */
+/* v2-180: interruptor de unidad en "Editar anillo" (igual al de Nuevo anillo) y nombre editable en la barra del plano */
 #ringEditUnit.cmp-sw { flex: none; width: 78px; height: 38px; border-radius: 19px; border: 1px solid #fb923c; background: rgba(15,23,42,.88); color: #fdba74; font-size: 13px; }
 #ringEditUnit.cmp-sw .cmp-sw-th { top: 3px; left: 3px; width: calc(50% - 3px); height: 30px; border-radius: 15px; background: #fb923c; }
 #planoBarName.pl-nm-in { flex: 1 1 auto; min-width: 0; height: 28px; border-radius: 8px; border: 1px solid #f472b6; background: #12100c; color: #fff; padding: 0 8px; font: 600 13px/1 Inter, system-ui, sans-serif; text-transform: none; letter-spacing: 0; }
 
-/* v2-179: "GPS" en la etiqueta de la brújula titila suave mientras el rumbo viene del GPS */
+/* v2-180: "GPS" en la etiqueta de la brújula titila suave mientras el rumbo viene del GPS */
 .gps-live { color: #38bdf8; animation: gpsLive 1.4s ease-in-out infinite; }
 @keyframes gpsLive { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .gps-live { animation: none; } }
 
-/* v2-179: búsqueda por rubro (chips en el desplegable del buscador) */
+/* v2-180: búsqueda por rubro (chips en el desplegable del buscador) */
 #searchResults .cat-row { display:flex; flex-wrap:wrap; gap:6px; padding:2px 10px 10px; }
 #searchResults .cat-chip { padding:6px 10px; border-radius:999px; border:1px solid #fb923c; background:rgba(251,146,60,.1); color:#fdba74; font-size:12px; font-weight:700; }
 #searchResults .cat-chip:active { background:rgba(251,146,60,.3); }
 
-/* v2-179: «Ubicar punto cada…» con el campo corto y flechita amarilla de menú desplegable */
+/* v2-180: «Ubicar punto cada…» con el campo corto y flechita amarilla de menú desplegable */
 #trackStepRow label { font-size: 12px; }
 #trackStepRow select { flex: 0 0 auto; width: 104px; -webkit-appearance: none; appearance: none; padding: 0 26px 0 8px; text-align: left; text-align-last: left; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 7px center; background-size: 14px 14px; }
 
-/* v2-179: el aviso del punto buscado tiene tres botones (Cancelar · Navegar · Guardar como POI): pueden pasar a otra línea */
+/* v2-180: el aviso del punto buscado tiene tres botones (Cancelar · Navegar · Guardar como POI): pueden pasar a otra línea */
 .toast-actions { flex-wrap: wrap; }
 
-/* v2-179: botón «Maps» (ruta en Google Maps) en la Consulta de POI: ocupa la 3.ª columna */
+/* v2-180: botón «Maps» (ruta en Google Maps) en la Consulta de POI: ocupa la 3.ª columna */
 #infoActions.for-poi .poi-act-gmaps { grid-column: 3; }
 #infoActions .poi-act-gmaps svg, #infoActions .poi-act-gmaps i { color: #34d399; }

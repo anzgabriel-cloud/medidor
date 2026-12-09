@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-175';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-176';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -744,7 +744,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-175';   // versi�
       var card = document.createElement('div'); card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3'; card.dataset.id = p.id;
       card.innerHTML = '<div class="flex items-center gap-2"><img data-th alt="" class="pl-th"><div class="flex-1 min-w-0"><div class="font-bold text-xs truncate" data-nm></div><div class="text-[10px] text-slate-500" data-sm></div></div></div><div class="flex items-center gap-1.5 mt-2" data-btns></div>';
       card.querySelector('[data-nm]').textContent = p.name || 'Plano';
-      card.querySelector('[data-sm]').textContent = (p.ts ? new Date(p.ts).toLocaleDateString('es-AR') : '') + ' · transparencia ' + Math.round((p.op == null ? .6 : p.op) * 100) + '%';
+      card.querySelector('[data-sm]').textContent = (p.ts ? (typeof createdTs === 'function' ? createdTs(p.ts) : new Date(p.ts).toLocaleDateString('es-AR')) : '') + ' · transparencia ' + Math.round((p.op == null ? .6 : p.op) * 100) + '%';
       var th = card.querySelector('[data-th]'); imgUrl(p.id).then(function (u) { th.src = u; }).catch(function () { th.style.visibility = 'hidden'; });
       var btns = card.querySelector('[data-btns]'), hid = !!p.hidden;
       function mk(cls, label, html, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.style.cssText = U.IB_STYLE || 'height:40px'; b.title = label; b.setAttribute('aria-label', label); if (label === 'Mostrar' || label === 'Ocultar') b.setAttribute('data-vis', '1'); b.innerHTML = html; b.onclick = fn; btns.appendChild(b); return b; }

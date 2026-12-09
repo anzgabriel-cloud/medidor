@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-175">
+  <meta name="app-version" content="2026.12.05-v2-176">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -342,7 +342,7 @@
               <i data-lucide="save" class="w-3.5 h-3.5"></i>
               <span id="saveBtnLabel">Guardar medición</span>
             </button>
-            <div id="trackStepRow" class="act-track" role="group" aria-label="Distancia entre puntos al grabar"><label for="trackStep">Punto cada</label><select id="trackStep" aria-label="Distancia entre puntos al grabar"></select></div>
+            <div id="trackStepRow" class="act-track" role="group" aria-label="Distancia entre puntos al grabar"><label for="trackStep">Ubicar punto cada…</label><select id="trackStep" aria-label="Distancia entre puntos al grabar"></select></div>
             <button id="poiPlaceHeaderBtn" class="text-xs font-semibold rounded-md inline-flex items-center justify-center gap-1 h-8 px-2 act-btn act-poi bg-amber-500 text-slate-950 border border-amber-400" aria-label="Nuevo POI" disabled>
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nuevo POI
             </button>
@@ -771,6 +771,10 @@
           <input type="file" id="importInput" accept=".json,.geojson,.kml,.gpx" class="hidden">
         </label>
       </div>
+      <button id="exportDxfBtn" type="button" class="w-full mt-1 mb-1 bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-40">
+        <i data-lucide="ruler" class="w-3.5 h-3.5 text-orange-400"></i> Exportar superficies a CAD (DXF · AutoCAD)
+      </button>
+      <div class="text-[11px] text-slate-500 mb-2">Archivo DXF en coordenadas UTM (metros): AutoCAD lo abre directamente y desde ahí se guarda como DWG. Cada superficie queda en su propia capa, con su nombre y área.</div>
       <button id="exportPlanosBtn" type="button" class="w-full mb-2 bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
         <i data-lucide="image" class="w-3.5 h-3.5 text-pink-400"></i> Exportar planos superpuestos (con imágenes)
       </button>

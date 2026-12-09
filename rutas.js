@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-175';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-176';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -172,7 +172,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-175';   // versió
     var pts = rt.pts, a = L.latLng(pts[0][0], pts[0][1]), b = L.latLng(pts[pts.length - 1][0], pts[pts.length - 1][1]);
     var total = rt.dist || dist(pts);
     var T = lenMain(total);
-    var d = rt.ts ? new Date(rt.ts).toLocaleDateString('es-AR') : (rt.date || '');
+    var d = rt.ts && typeof createdTs === 'function' ? createdTs(rt.ts) : (rt.ts ? new Date(rt.ts).toLocaleDateString('es-AR') : (rt.date ? 'Fecha ' + rt.date : ''));
     clearHl();
     if (window.flashGeo) window.flashGeo(L.polyline(pts, { color: '#fff', weight: 10, opacity: 1, interactive: false, className: 'sel-flash', lineJoin: 'round', lineCap: 'round' }));
     var spec = {

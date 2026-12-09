@@ -2055,7 +2055,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-175';
+const APP_VERSION = '2026.12.05-v2-176';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2609,6 +2609,18 @@ function updateInfoToggleUI() {
 
 }
 
+/** Fecha y hora de creación para las tarjetas de consulta (mediciones, POI, anillos, rutas): «Creado 9/12/2026 04:16» */
+function createdTs(t) {
+  if (!(+t > 0)) return '';
+  const d = new Date(+t);
+  return 'Creado ' + d.toLocaleDateString('es-AR') + ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+/** Mediciones y POI nuevos usan la hora de creación como id (13 dígitos); los importados no: ahí solo se muestra la fecha guardada */
+function createdOf(o, fallbackDate) {
+  const m = /^(\d{13})$/.exec(String((o && o.id) || ''));
+  if (m) return createdTs(+m[1]);
+  return fallbackDate ? 'Fecha ' + fallbackDate : '';
+}
 function showMeasurementInfo(item) {
   if (navPoi) return;   // navegando a un POI: no se abren Consultas de mediciones (solo la del POI de destino)
   if (inspectItem !== item) flashShape(item);   // solo al seleccionar, no al refrescar la tarjeta
@@ -2628,7 +2640,7 @@ function showMeasurementInfo(item) {
   setInfoActions(null, item);
   document.getElementById('infoColorDot').style.background = color;
   document.getElementById('infoName').textContent = item.name || 'Medición';
-  document.getElementById('infoMeta').textContent = `${stats.latlngs.length} puntos`;
+  document.getElementById('infoMeta').textContent = [`${stats.latlngs.length} puntos`, createdOf(item, item.date)].filter(Boolean).join(' · ');
   const noteBox = document.getElementById('infoNote');
   if (noteBox) { noteBox.textContent = item.note || ''; noteBox.classList.toggle('hidden', !item.note); }
   const metrics = document.getElementById('infoMetrics');
@@ -2761,7 +2773,7 @@ function showPoiInfo(p) {
   const color = safeColor(p.color, '#f59e0b');
   document.getElementById('infoColorDot').style.background = color;
   document.getElementById('infoName').textContent = p.name || 'POI';
-  document.getElementById('infoMeta').textContent = typeof p.ref === 'number' ? 'Hito de altura · ' + fmtElev(p.ref) + ' (referencia)' : 'Punto de interés';
+  document.getElementById('infoMeta').textContent = [typeof p.ref === 'number' ? 'Hito de altura · ' + fmtElev(p.ref) + ' (referencia)' : 'Punto de interés', createdOf(p, '')].filter(Boolean).join(' · ');
   document.getElementById('infoNote')?.classList.add('hidden');
   setInfoActions(p, null);
   let distHtml = '<div class="text-[11px] text-slate-500">Sin ubicación</div>';
@@ -4922,7 +4934,7 @@ function setInfoActions(poi, item) {
   if (menuBtn) menuBtn.classList.add('hidden');
   document.getElementById('infoKicker').classList.add('hidden');
   document.getElementById('infoColorDot').classList.add('hidden');
-  document.getElementById('infoMeta').classList.toggle('hidden', !!poi || !(item && item.mode === 'polygon'));
+  document.getElementById('infoMeta').classList.remove('hidden');
   const ic = document.getElementById('infoTypeIcon');
   const icon = poi ? 'map-pin' : (item && item.mode === 'polygon' ? 'pentagon' : 'ruler');
   ic.innerHTML = `<i data-lucide="${icon}" class="w-5 h-5"></i>`;
@@ -5298,6 +5310,7 @@ function refreshBackupUI() {
   const ex0 = extraData();
   const empty = !saved.length && !pois.length && !ex0.rings.length && !ex0.routes.length;
   ['exportBtn', 'dataResetBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = empty; });
+  const dx = document.getElementById('exportDxfBtn'); if (dx) dx.disabled = !saved.some(s => s.mode === 'polygon');
   updateBackupInfo();
 }
 // Anillos y rutas a mano alzada viven en anillos.js / rutas.js (se guardan aparte)
@@ -5333,6 +5346,54 @@ function exportBackup() {
   updateBackupInfo();
   toast({ type: 'success', title: 'Exportado (' + BACKUP_FORMATS[fmt].label + ')', message: `${saved.length} medición(es) y ${pois.length} POI` + extraText(ex) + ' exportados.' });
 }
+
+// ---- Exportar superficies a CAD (DXF, AutoCAD): polígonos cerrados en UTM (metros), una capa por superficie con nombre y área ----
+function buildDxf(polys) {
+  const asc = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7E]/g, '?');
+  const first = polys[0].points;
+  const cLat = first.reduce((s, p) => s + p.lat, 0) / first.length, cLng = first.reduce((s, p) => s + p.lng, 0) / first.length;
+  const zone = Math.min(60, Math.max(1, Math.floor((cLng + 180) / 6) + 1)), south = cLat < 0, cm = zone * 6 - 183;
+  const proj = (p) => { const r = tmForward(p.lat, p.lng, cm, 0.9996, 500000); return [r.E, r.N + (south ? 10000000 : 0)]; };
+  const ACI = [[1, 255, 0, 0], [2, 255, 255, 0], [3, 0, 255, 0], [4, 0, 255, 255], [5, 0, 0, 255], [6, 255, 0, 255], [7, 255, 255, 255], [30, 255, 127, 0]];
+  const aci = (hex) => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ''); if (!m) return 7; const r = parseInt(m[1], 16), g = parseInt(m[2], 16), b = parseInt(m[3], 16); let best = 7, bd = 1e9; ACI.forEach(c => { const d = (c[1] - r) ** 2 + (c[2] - g) ** 2 + (c[3] - b) ** 2; if (d < bd) { bd = d; best = c[0]; } }); return best; };
+  const used = {}, layers = [], ents = [];
+  const f3 = (v) => v.toFixed(3);
+  polys.forEach((it, i) => {
+    let base = asc(it.name || 'Superficie').replace(/[<>\/\\":;?*|=`',]/g, '_').trim().slice(0, 28) || 'Superficie';
+    let ln = base, k = 2; while (used[ln.toUpperCase()]) ln = base + '_' + (k++);
+    used[ln.toUpperCase()] = 1; layers.push([ln, aci(it.color)]);
+    const xy = it.points.map(proj);
+    ents.push('0', 'POLYLINE', '8', ln, '66', '1', '70', '1');
+    xy.forEach(v => ents.push('0', 'VERTEX', '8', ln, '10', f3(v[0]), '20', f3(v[1]), '30', '0.0'));
+    ents.push('0', 'SEQEND', '8', ln);
+    const xs = xy.map(v => v[0]), ys = xy.map(v => v[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    const st = computeItemStats(it);
+    const label = asc(it.name || 'Superficie') + ' - ' + Math.round(st.area).toLocaleString('en-US') + ' m2';
+    ents.push('0', 'TEXT', '8', ln, '10', f3(cx), '20', f3(cy), '30', '0.0', '40', f3(Math.max(0.5, diag / 40)), '1', label, '72', '1', '11', f3(cx), '21', f3(cy), '31', '0.0');
+  });
+  const out = ['0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '0', 'ENDSEC',
+    '0', 'SECTION', '2', 'TABLES',
+    '0', 'TABLE', '2', 'LTYPE', '70', '1', '0', 'LTYPE', '2', 'CONTINUOUS', '70', '0', '3', 'Solid line', '72', '65', '73', '0', '40', '0.0', '0', 'ENDTAB',
+    '0', 'TABLE', '2', 'LAYER', '70', String(layers.length)];
+  layers.forEach(l => out.push('0', 'LAYER', '2', l[0], '70', '0', '62', String(l[1]), '6', 'CONTINUOUS'));
+  out.push('0', 'ENDTAB', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES', ...ents, '0', 'ENDSEC', '0', 'EOF');
+  return { text: out.join('\r\n') + '\r\n', zone, south };
+}
+function exportDxf() {
+  const polys = saved.filter(s => s.mode === 'polygon' && Array.isArray(s.points) && s.points.length >= 3);
+  if (!polys.length) { toast({ type: 'warning', title: 'Sin superficies', message: 'Todavía no hay mediciones de superficie guardadas para exportar.' }); return; }
+  const out = buildDxf(polys);
+  const blob = new Blob([out.text], { type: 'application/dxf' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `superficies_UTM${out.zone}${out.south ? 'S' : 'N'}_${Date.now()}.dxf`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast({ type: 'success', title: 'Exportado a CAD (DXF)', message: `${polys.length} superficie(s) en UTM zona ${out.zone}${out.south ? ' Sur' : ' Norte'} (WGS84), en metros.`, duration: 5000 });
+}
+document.getElementById('exportDxfBtn').onclick = exportDxf;
 
 // Planos superpuestos: copia aparte (JSON con las imágenes dentro)
 async function exportPlanos() {

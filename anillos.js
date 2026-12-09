@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-175';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-176';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -101,7 +101,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-175';   // versi
     var m = getMap(); if (!m) return;
     var nf = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
     var r = a.r, R = lenMain(r), Di = lenMain(2 * r), Ci = lenMain(2 * Math.PI * r), area = Math.PI * r * r, A = areaMain(area);
-    var d = a.ts ? new Date(a.ts).toLocaleDateString('es-AR') : '';
+    var d = a.ts && typeof createdTs === 'function' ? createdTs(a.ts) : (a.ts ? new Date(a.ts).toLocaleDateString('es-AR') : '');
     clearHl();
     if (window.flashGeo) window.flashGeo(L.circle([a.lat, a.lng], { radius: r, fill: false, color: '#fff', weight: 10, opacity: 1, interactive: false, className: 'sel-flash' }));
     var spec, cOn = false, base = 'Centro de radio: ' + fmtCoord(a.lat, a.lng);

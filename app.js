@@ -2072,7 +2072,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-183';
+const APP_VERSION = '2026.12.05-v2-184';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2898,7 +2898,7 @@ window.MedidorPick = (function () {
 
 function addLockedLayer(item) {
   removeLockedLayer(item.id);
-  if (hiddenKinds.has(item.mode === 'polygon' ? 'polygon' : (item.track ? 'track' : 'line'))) return;   // tipo oculto con el ojo del menú de listas
+  if (hiddenKinds.has(item.mode === 'polygon' ? 'polygon' : (item.track ? 'track' : 'line'))) { scheduleSharedEdges(); return; }   // tipo oculto con el ojo del menú de listas
   const latlngs = item.points.map(p => L.latLng(p.lat, p.lng));
   if (latlngs.length < 2) return;
   const color = item.color || '#00ff66';
@@ -2978,13 +2978,22 @@ function addLockedLayer(item) {
 }
 
 /** Lados linderos: donde dos superficies visibles de distinto color comparten un lado (pegado con el imán), se dibuja una línea bicolor */
-let sharedEdgeLayers = [], sharedEdgeT = null;
+let sharedEdgeLayers = [], sharedEdgeT = null, sharedZoomHooked = false;
+function pointInPts(ll, pts) {
+  let ins = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const a = pts[i], b = pts[j];
+    if ((a.lat > ll.lat) !== (b.lat > ll.lat) && ll.lng < (b.lng - a.lng) * (ll.lat - a.lat) / (b.lat - a.lat) + a.lng) ins = !ins;
+  }
+  return ins;
+}
 function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTimeout(rebuildSharedEdges, 60); }
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
   if (!map || settings.sharedEdges === false) return;
-  const polys = lockedLayers.map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && it.points && it.points.length >= 3);
+  if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
+  const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
   const lat0 = polys[0].points[0].lat, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540, TOL = 0.35;
   const xy = p => ({ x: p.lng * kx, y: p.lat * ky });
@@ -3007,8 +3016,19 @@ function rebuildSharedEdges() {
         a = Math.max(a, 0); b = Math.min(b, len);
         if (b - a < 0.3) return;
         const ll = [back(p.x + ux * a, p.y + uy * a), back(p.x + ux * b, p.y + uy * b)];
-        sharedEdgeLayers.push(L.polyline(ll, { color: ca, weight: 5, opacity: 1, interactive: false, lineCap: 'butt' }).addTo(map));
-        sharedEdgeLayers.push(L.polyline(ll, { color: cb, weight: 5, opacity: 1, dashArray: '7 7', interactive: false, lineCap: 'butt' }).addTo(map));
+        // Bicolor a lo largo del lado, 50/50: cada color corre en paralelo del lado de SU superficie
+        const p1 = map.latLngToContainerPoint(ll[0]), p2 = map.latLngToContainerPoint(ll[1]);
+        const dxp = p2.x - p1.x, dyp = p2.y - p1.y, lp = Math.hypot(dxp, dyp);
+        if (lp < 1) return;
+        const nx = -dyp / lp, ny = dxp / lp, OFF = 1.6;
+        const mid = L.point((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+        const probe = map.containerPointToLatLng(L.point(mid.x + nx * 5, mid.y + ny * 5));
+        const sgn = pointInPts(probe, A.points) ? 1 : -1;   // hacia dónde queda la superficie A
+        const line = (col, sg) => L.polyline([
+          map.containerPointToLatLng(L.point(p1.x + nx * OFF * sg, p1.y + ny * OFF * sg)),
+          map.containerPointToLatLng(L.point(p2.x + nx * OFF * sg, p2.y + ny * OFF * sg))
+        ], { color: col, weight: 3.2, opacity: 1, interactive: false, lineCap: 'butt' }).addTo(map);
+        sharedEdgeLayers.push(line(ca, sgn), line(cb, -sgn));
       });
     });
   }
@@ -3096,6 +3116,7 @@ function refreshLockedLayers() {
   lockedLayers.forEach(e => e.layers.forEach(l => map.removeLayer(l)));
   lockedLayers = [];
   saved.forEach(item => { if (item.visible !== false) addLockedLayer(item); });
+  scheduleSharedEdges();
 }
 
 /** Limpia solo la medición activa (no borra las guardadas) y desbloquea el editor */

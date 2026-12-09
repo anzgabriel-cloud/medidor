@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-183';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-184';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -105,12 +105,15 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-183';   // versió
     var nv = (typeof navPoi !== 'undefined' && !!navPoi);   // navegando hacia un POI: Buscar, Medir y Listas quedan inactivos
     if (nv && !wasNav) { closeAll(); if (!busy) leaveMeasure(); }   // al empezar a navegar se cierran los paneles abiertos
     wasNav = nv;
-    lockEl('tpSearch', lb || dl || nv || busy); lockEl('tpFolder', lb || dl || nv || busy);
+    // Buscar abierto: las mediciones y las listas quedan inactivas hasta cerrarlo. Una lista abierta: Buscar y las mediciones quedan inactivos hasta cerrarla
+    var searching = body.classList.contains('search-open');
+    var listing = ['savedDrawer', 'poiDrawer', 'ringList', 'planoList', 'freeList'].some(function (id) { var e = $(id); return e && !e.classList.contains('hidden'); });
+    lockEl('tpSearch', lb || dl || nv || busy || listing); lockEl('tpFolder', lb || dl || nv || busy || searching);
     Object.keys(TOOLS).forEach(function (k) {
-      var lock = nv || (busy && k !== cur);   // navegando hacia un POI: los modos quedan inactivos
-      if (ts && k === cur && !nv) lock = false;            // el botón del recorrido en curso nunca se bloquea a sí mismo
-      if (k === 'poi' && ts && !nv) lock = false;          // ubicar un POI sobre la marcha, sin cortar la grabación
-      if (k === 'track' && ts && cur === 'poi' && !nv) lock = false;   // y volver al recorrido
+      var lock = nv || (busy && k !== cur) || searching || listing;   // navegando hacia un POI: los modos quedan inactivos
+      if (ts && k === cur && !nv && !searching && !listing) lock = false;            // el botón del recorrido en curso nunca se bloquea a sí mismo
+      if (k === 'poi' && ts && !nv && !searching && !listing) lock = false;          // ubicar un POI sobre la marcha, sin cortar la grabación
+      if (k === 'track' && ts && cur === 'poi' && !nv && !searching && !listing) lock = false;   // y volver al recorrido
       lockEl(TOOLS[k], lock);
     });
   }

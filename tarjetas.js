@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-184';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-185';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Tarjeta de consulta para anillos y rutas a mano alzada: mismo aspecto y lugar que la Consulta de mediciones y POI,
    con el menú de tres puntos. La usan anillos.js y rutas.js (window.MedidorConsulta). */
 (function () {
@@ -100,7 +100,7 @@ window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-184';   // vers
     (spec.actions || []).forEach(function (a) {
       var b = document.createElement('button'); b.type = 'button';
       b.className = (grouped ? (a.right ? 'ml-auto ' : '') + 'flex items-center justify-center gap-1.5 px-3 whitespace-nowrap' : 'flex-1 flex items-center justify-center gap-1.5 px-3') + ' py-2 rounded-lg bg-slate-800 border border-slate-600 text-xs font-semibold ' + (a.cls || 'text-slate-200');
-      b.innerHTML = '<i data-lucide="' + esc(a.icon) + '" class="w-4 h-4"></i> ' + esc(a.label);
+      b.innerHTML = '<i data-lucide="' + esc(a.icon) + '" class="w-5 h-5"></i> ' + esc(a.label);
       b.onclick = function () { if (a.run) a.run(); };
       ab.appendChild(b); btns.push({ b: b, a: a });
     });

@@ -2072,7 +2072,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-184';
+const APP_VERSION = '2026.12.05-v2-185';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2641,7 +2641,9 @@ function createdOf(o, fallbackDate) {
 function showMeasurementInfo(item) {
   if (navPoi) return;   // navegando a un POI: no se abren Consultas de mediciones (solo la del POI de destino)
   if (inspectItem !== item) flashShape(item);   // solo al seleccionar, no al refrescar la tarjeta
+  if (inspectItem && inspectItem !== item) setLockedDots(inspectItem.id, false);
   inspectItem = item;
+  setLockedDots(item.id, true);
   inspectStraight = false;
   inspectShowContours = false; clearContours();
   inspectShowAlts = false; altTok++;
@@ -2855,6 +2857,7 @@ function hideMeasurementInfo() {
   updateModeTheme();
   clearInspectLayers();
   inspectShowContours = false; clearContours();
+  if (inspectItem) setLockedDots(inspectItem.id, false);
   inspectItem = null;
   syncFixedCompass();
 }
@@ -2934,8 +2937,12 @@ function addLockedLayer(item) {
     layers.push(hit);
     lineEntry = window.MedidorPick.add({ map, hit, d: window.MedidorPick.lineDist(latlngs), open: (e) => { L.DomEvent.stopPropagation(e); if (e.originalEvent) e.originalEvent.stopPropagation(); showMeasurementInfo(item); } });
   }
+  // Puntos de los vértices: en reposo las superficies y distancias se ven limpias; los puntos aparecen al abrir su Consulta
+  const dots = [];
+  const dotsOn = !!item.track || (inspectItem && inspectItem.id === item.id);
   latlngs.forEach(ll => {
-    layers.push(L.circleMarker(ll, { radius: 5, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1, interactive: false }).addTo(map));
+    const d = L.circleMarker(ll, { radius: 5, color: '#fff', weight: 2, fillColor: color, fillOpacity: dotsOn ? 1 : 0, opacity: dotsOn ? 1 : 0, interactive: false }).addTo(map);
+    dots.push(d); layers.push(d);
   });
   try {
     let labelLL;
@@ -2973,7 +2980,7 @@ function addLockedLayer(item) {
   } catch (e) {}
   let areaM2 = 0;
   if (polyForSort) { try { areaM2 = computeItemStats(item).area || 0; } catch (e) {} }
-  lockedLayers.push({ id: item.id, layers, poly: polyForSort, area: areaM2 });
+  lockedLayers.push({ id: item.id, layers, poly: polyForSort, area: areaM2, dots: item.track ? null : dots });
   if (polyForSort) { reorderAreas(); scheduleSharedEdges(); }
 }
 
@@ -3039,6 +3046,11 @@ function reorderAreas() {
   lockedLayers.filter(e => e.poly).sort((a, b) => b.area - a.area).forEach(e => { try { e.poly.bringToFront(); } catch (x) {} });
 }
 
+function setLockedDots(id, on) {
+  const e = lockedLayers.find(l => l.id === id);
+  if (!e || !e.dots) return;
+  e.dots.forEach(d => d.setStyle({ opacity: on ? 1 : 0, fillOpacity: on ? 1 : 0 }));
+}
 function removeLockedLayer(id) {
   const entry = lockedLayers.find(l => l.id === id);
   if (entry) {

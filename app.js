@@ -2096,7 +2096,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-187';
+const APP_VERSION = '2026.12.05-v2-188';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3022,7 +3022,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-187): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-188): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4654,7 +4654,7 @@ const KIND_ICON = {
   polygon: { c: '#4ade80', h: '<i data-lucide="pentagon" class="w-5 h-5"></i>' },
   line: { c: '#38bdf8', h: `<svg ${SVG_ATTR}><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg>` },
   track: { c: '#fb7185', h: '<i data-lucide="route" class="w-5 h-5"></i>' },
-  free: { c: '#a78bfa', h: `<svg ${SVG_ATTR}><circle cx="6" cy="19" r="3"/><path d="M9 19h5a4 4 0 0 0 4-4v-3.5"/><path d="M18 11.5l-3.2-.8-6.5-6.5 2.4-2.4 6.5 6.5z"/></svg>` },
+  free: { c: '#a78bfa', h: `<svg ${SVG_ATTR}><circle cx="5.5" cy="18.5" r="3"/><path d="M9.2 15.2l3.6-.7 7.2-7.2-3-3-7.2 7.2z"/></svg>` },
   ring: { c: '#fb923c', h: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.3"/><path d="M13 12h7"/></svg>` }
 };
 window.MVkind = KIND_ICON;

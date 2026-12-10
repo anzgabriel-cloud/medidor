@@ -1516,6 +1516,8 @@ function hintNearEnds() {
 
 // ========== LIVE LABELS ==========
 function clearLiveSegmentLabels() { liveLabels.forEach(l => map.removeLayer(l)); liveLabels = []; }
+/** Factor de tamaño de las medidas vivas (mientras se arrastra): crecen al acercar el zoom */
+const liveK = () => Math.max(1.15, Math.min(1.75, 1.15 * Math.pow(1.1, map.getZoom() - 15)));
 function updateLiveSegmentLabels() {
   clearLiveSegmentLabels();
   const n = points.length;
@@ -1541,9 +1543,9 @@ function updateLiveSegmentLabels() {
     const dx = bPx.x - aPx.x, dy = bPx.y - aPx.y;
     const len = Math.sqrt(dx * dx + dy * dy);
     if (len < 46) continue;      // lado demasiado corto en pantalla: la etiqueta no entra
-    const labelPx = L.point((aPx.x + bPx.x) / 2 + (-dy / len) * 16, (aPx.y + bPx.y) / 2 + (dx / len) * 16);
+    const labelPx = L.point((aPx.x + bPx.x) / 2 + (-dy / len) * 16 * liveK(), (aPx.y + bPx.y) / 2 + (dx / len) * 16 * liveK());
     liveLabels.push(L.marker(map.containerPointToLatLng(labelPx), {
-      icon: L.divIcon({ className: 'dist-label-fixed', html: fmtLenShort(a.distanceTo(b)), iconSize: [64, 20], iconAnchor: [32, 10] }),
+      icon: L.divIcon({ className: 'dist-label-fixed', html: `<span style="font-size:${(12.5 * liveK()).toFixed(1)}px">${fmtLenShort(a.distanceTo(b))}</span>`, iconSize: [Math.round(70 * liveK()), Math.round(22 * liveK())], iconAnchor: [Math.round(35 * liveK()), Math.round(11 * liveK())] }),
       interactive: false, zIndexOffset: 900
     }).addTo(map));
   }
@@ -1552,20 +1554,21 @@ function updateLiveSegmentLabels() {
     const dist = a.distanceTo(b);
     const distTxt = fmtLenShort(dist);
     let html = distTxt;
-    let iconW = 70, iconH = 22;
+    let iconW = Math.round(70 * liveK()), iconH = Math.round(22 * liveK());
+    html = `<span style="font-size:${(13 * liveK()).toFixed(1)}px">${distTxt}</span>`;
     if (mode === 'line') {
       const brg = trueBearing(a, b);
       const decl = magneticDeclination((a.lat + b.lat) / 2, (a.lng + b.lng) / 2);
       const mag = magneticBearing(brg, decl);
       const brgShown = compassNorth === 'M' ? mag : brg;    // el norte elegido en Ajustes
-      html = `<span style="line-height:1.2;display:block;text-align:center"><span style="font-size:14px">${distTxt}</span><br><span style="font-size:13px;color:#fbbf24;font-weight:800">${brg0(brgShown)}° ${compassNorth === 'M' ? 'M' : 'V'}</span></span>`;
-      iconW = 96; iconH = 42;
+      html = `<span style="line-height:1.2;display:block;text-align:center"><span style="font-size:${(14 * liveK()).toFixed(1)}px">${distTxt}</span><br><span style="font-size:${(13 * liveK()).toFixed(1)}px;color:#fbbf24;font-weight:800">${brg0(brgShown)}° ${compassNorth === 'M' ? 'M' : 'V'}</span></span>`;
+      iconW = Math.round(96 * liveK()); iconH = Math.round(42 * liveK());
     }
     const aPx = map.latLngToContainerPoint(a), bPx = map.latLngToContainerPoint(b);
     const midPx = L.point((aPx.x + bPx.x) / 2, (aPx.y + bPx.y) / 2);
     const dx = bPx.x - aPx.x, dy = bPx.y - aPx.y;
     const len = Math.sqrt(dx * dx + dy * dy) || 1;
-    const labelPx = L.point(midPx.x + (-dy / len) * 22, midPx.y + (dx / len) * 22);
+    const labelPx = L.point(midPx.x + (-dy / len) * 22 * liveK(), midPx.y + (dx / len) * 22 * liveK());
     const labelLL = map.containerPointToLatLng(labelPx);
     const marker = L.marker(labelLL, {
       icon: L.divIcon({ className: 'dist-label-live', html, iconSize: [iconW, iconH], iconAnchor: [iconW / 2, iconH / 2] }),
@@ -1605,13 +1608,14 @@ function updateLiveSegmentLabels() {
     const offset = isMain ? 36 : 28;
     const labelPx = L.point(vPx.x + Math.cos(g.mid) * offset, vPx.y + Math.sin(g.mid) * offset);
     const labelLL = map.containerPointToLatLng(labelPx);
-    const txt = `<span style="font-size:${isMain ? 11 : 10}px">${ang.toFixed(1)}°</span>`;
+    const kA = liveK();
+    const txt = `<span style="font-size:${((isMain ? 12 : 11) * kA).toFixed(1)}px">${ang.toFixed(1)}°</span>`;
     const marker = L.marker(labelLL, {
       icon: L.divIcon({
         className: 'angle-label-live',
         html: txt,
-        iconSize: [isMain ? 56 : 48, isMain ? 24 : 20],
-        iconAnchor: [isMain ? 28 : 24, isMain ? 12 : 10]
+        iconSize: [Math.round((isMain ? 56 : 48) * kA), Math.round((isMain ? 24 : 20) * kA)],
+        iconAnchor: [Math.round((isMain ? 28 : 24) * kA), Math.round((isMain ? 12 : 10) * kA)]
       }),
       interactive: false,
       zIndexOffset: isMain ? 1100 : 1050
@@ -1959,7 +1963,7 @@ function redraw() {
     const distTxt = fmtLenShort(dist);
     const zDraw = map.getZoom();
     const scaleDraw = Math.pow(1.18, zDraw - 15);
-    const fontDraw = Math.max(8, Math.min(15, 9 * scaleDraw));
+    const fontDraw = Math.max(10, Math.min(22, 11.5 * scaleDraw));
     let html, iconW, iconH;
     if (mode === 'line') {
       const brg = trueBearing(a, b);
@@ -2179,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-200';
+const APP_VERSION = '2026.12.05-v2-201';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2522,7 +2526,7 @@ function refreshInspectOverlays() {
   if (inspectShowSegs || inspectShowBearings) {
     const z = map.getZoom();
     const scale = Math.pow(1.18, z - 15);
-    const fontPx = Math.max(8, Math.min(15, 9.5 * scale));
+    const fontPx = Math.max(10, Math.min(22, 11.5 * scale));
     const segCount = stats.isPoly ? n : n - 1;
     for (let i = 0; i < segCount; i++) {
       const a = latlngs[i], b = latlngs[(i + 1) % n];
@@ -2571,7 +2575,7 @@ function refreshInspectOverlays() {
     const z = map.getZoom();
     const scale = Math.pow(1.18, z - 15);
     const ARC_R = Math.max(16, Math.min(56, 28 * scale));
-    const fontPx = Math.max(8, Math.min(15, 9.5 * scale));
+    const fontPx = Math.max(10, Math.min(22, 11.5 * scale));
     const ccw = closed ? polygonIsCCW(latlngs) : true;
     for (let i = 0; i < n; i++) {
       const info = vertexAngleInfo(latlngs, i, closed, ccw);
@@ -2617,7 +2621,7 @@ function refreshInspectOverlays() {
     // Puntos numerados en el orden en que se crearon, hacia afuera de la superficie
     const z = map.getZoom();
     const scale = Math.pow(1.18, z - 15);
-    const fontPx = Math.max(10, Math.min(15, 11 * scale));
+    const fontPx = Math.max(11, Math.min(21, 12.5 * scale));
     let cPx = null;
     try {
       const coords = latlngs.map(p => [p.lng, p.lat]); coords.push(coords[0]);
@@ -2652,7 +2656,7 @@ function refreshInspectOverlays() {
       if (altTk !== altTok || !inspectShowAlts || inspectItem !== item) return;   // llegó tarde: ya se cambió de vista
       const z = map.getZoom();
       const scale = Math.pow(1.18, z - 15);
-      const fontPx = Math.max(9, Math.min(14, 10 * scale));
+      const fontPx = Math.max(10.5, Math.min(20, 12 * scale));
       let cPx = null;
       try { const co = latlngs.map(p => [p.lng, p.lat]); co.push(co[0]); const c = turf.centroid(turf.polygon([co])); cPx = map.latLngToContainerPoint(L.latLng(c.geometry.coordinates[1], c.geometry.coordinates[0])); } catch (e) {}
       latlngs.forEach((ll, vi) => {
@@ -2677,7 +2681,7 @@ function refreshInspectOverlays() {
   if (inspectShowCoords) {
     const z = map.getZoom();
     const scale = Math.pow(1.18, z - 15);
-    const fontPx = Math.max(7, Math.min(13, 8.5 * scale));
+    const fontPx = Math.max(9.5, Math.min(18, 11 * scale));
     let centroidPx = null;
     if (stats.isPoly && n >= 3) {
       try {
@@ -3112,7 +3116,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-200): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-201): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

@@ -581,7 +581,7 @@ function positionVertexBtn() {
   const pt = map.latLngToContainerPoint(points[selectedVertex]);
   const x = Math.min(window.innerWidth - 80, Math.max(80, rect.left + pt.x));
   let y = rect.top + pt.y - 56;                  // arriba del punto
-  if (y < 200) y = rect.top + pt.y + OFFSET + 44;   // si queda bajo la barra superior, abajo de la manija (que está a OFFSET px debajo del punto)
+  if (y < 200) y = rect.top + pt.y + OFFSET + 30 + 34 + 8;   // si queda bajo la barra superior: debajo de la etiqueta «Mover» (que ocupa de OFFSET+30 a OFFSET+64 px bajo el punto), sin pisarla
   btn.style.left = x + 'px';
   btn.style.top = y + 'px';
   btn.classList.remove('hidden');
@@ -2179,7 +2179,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-199';
+const APP_VERSION = '2026.12.05-v2-200';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3112,7 +3112,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-199): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-200): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

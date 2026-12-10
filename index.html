@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-190">
+  <meta name="app-version" content="2026.12.05-v2-191">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -208,9 +208,7 @@
           <p class="text-[10px] text-slate-400">Zonas por radio guardadas</p>
         </div>
       </div>
-      <button type="button" id="ringListClose" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold">
-        <i data-lucide="x" class="w-4 h-4"></i> Cerrar
-      </button>
+      <button type="button" id="ringListClose" class="x-close" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     </div>
     <div class="relative mt-3">
       <input id="ringSearch" type="search" placeholder="Buscar anillo" autocomplete="off" autocapitalize="off" spellcheck="false"
@@ -228,9 +226,7 @@
           <p class="text-[10px] text-slate-400">Imágenes ajustadas sobre el mapa</p>
         </div>
       </div>
-      <button type="button" id="planoListClose" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold">
-        <i data-lucide="x" class="w-4 h-4"></i> Cerrar
-      </button>
+      <button type="button" id="planoListClose" class="x-close" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     </div>
     <div class="relative mt-3">
       <input id="planoSearch" type="search" placeholder="Buscar plano" autocomplete="off" autocapitalize="off" spellcheck="false"
@@ -248,9 +244,7 @@
           <p class="text-[10px] text-slate-400">Rutas y senderos a mano alzada</p>
         </div>
       </div>
-      <button type="button" id="freeListClose" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold">
-        <i data-lucide="x" class="w-4 h-4"></i> Cerrar
-      </button>
+      <button type="button" id="freeListClose" class="x-close" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     </div>
     <div class="relative mt-3">
       <input id="freeSearch" type="search" placeholder="Buscar ruta por nombre" autocomplete="off" autocapitalize="off" spellcheck="false"
@@ -431,9 +425,7 @@
             <p class="text-[10px] text-slate-400">Ordenados por cercanía a tu ubicación (GPS)</p>
           </div>
         </div>
-        <button id="closeSavedBtn" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold">
-          <i data-lucide="x" class="w-4 h-4"></i> Cerrar
-        </button>
+        <button type="button" id="closeSavedBtn" class="x-close" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </div>
       <div class="relative mt-3 mb-3">
         <input id="savedSearch" type="search" placeholder="Buscar medición por nombre" autocomplete="off" autocapitalize="off" spellcheck="false"
@@ -465,9 +457,7 @@
             <button id="infoMenuBtn" class="flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 flex-shrink-0" aria-label="Más opciones" aria-haspopup="true">
               <svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
             </button>
-            <button id="infoCloseBtn" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold flex-shrink-0" aria-label="Cerrar consulta">
-              <i data-lucide="x" class="w-4 h-4"></i> Cerrar
-            </button>
+            <button type="button" id="infoCloseBtn" class="x-close" aria-label="Cerrar consulta" title="Cerrar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
           </div>
         </div>
         <div id="infoMetrics" class="grid grid-cols-2 gap-1.5 mb-1.5"></div>
@@ -505,9 +495,7 @@
           <i data-lucide="mountain" class="w-5 h-5 text-amber-400 flex-shrink-0"></i>
           <h2 id="profileTitle" class="font-bold text-base truncate">Perfil de altura</h2>
         </div>
-        <button id="profileCloseBtn" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold flex-shrink-0">
-          <i data-lucide="x" class="w-4 h-4"></i> Cerrar
-        </button>
+        <button type="button" id="profileCloseBtn" class="x-close" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </div>
       <div id="profileBody" class="mt-3"></div>
     </div>
@@ -588,9 +576,7 @@
             <p id="poiDrawerSub" class="text-[10px] text-slate-400">Ordenados por cercanía a tu ubicación (GPS)</p>
           </div>
         </div>
-        <button id="closePoiBtn" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold">
-          <i data-lucide="x" class="w-4 h-4"></i> Cerrar
-        </button>
+        <button type="button" id="closePoiBtn" class="x-close" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </div>
       <p id="poiDrawerHint" class="text-[11px] text-slate-500 mt-3">Tocá POI y después el mapa para agregar. Tocá un pin o Editar para cambiar nombre, ver coordenadas o eliminar. Los POI complementan las mediciones.</p>
       <div class="relative mt-3">
@@ -608,9 +594,7 @@
       <div class="set-sticky" id="setSticky">
       <div class="flex items-center justify-between mb-2">
         <h3 class="font-bold text-base">Ajustes</h3>
-        <button id="closeSettingsBtn" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold">
-          <i data-lucide="x" class="w-4 h-4"></i> Cerrar
-        </button>
+        <button type="button" id="closeSettingsBtn" class="x-close" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       </div>
         <div class="set-chips">
           <button type="button" data-goto="setG1">Pantalla</button>
@@ -909,7 +893,7 @@
     </div>
   </div>
   <div id="planoBar" class="pl-box pl-off" role="group" aria-label="Transparencia del plano">
-    <div class="pl-head"><b id="planoBarName">Plano</b><button id="planoBarClose" type="button" class="pl-x" aria-label="Cerrar">×</button></div>
+    <div class="pl-head"><b id="planoBarName">Plano</b><button id="planoBarClose" type="button" class="x-close" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
     <div class="pl-row"><label for="planoBarOp">Transparencia</label><input id="planoBarOp" type="range" min="5" max="100" step="1" value="60"><b id="planoBarOpV">60%</b></div>
     <div class="pl-row pl-barrow"><button id="planoBarEdit" type="button" class="pl-btn">Ajustar posición</button><button id="planoBarRename" type="button" class="pl-ic pl-icedit" aria-label="Editar nombre" title="Editar nombre"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button><button id="planoBarDel" type="button" class="pl-ic pl-icdel" aria-label="Borrar plano" title="Borrar plano"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg></button></div>
   </div>

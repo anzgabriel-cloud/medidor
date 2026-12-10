@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-190';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-191';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Tarjeta de consulta para anillos y rutas a mano alzada: mismo aspecto y lugar que la Consulta de mediciones y POI,
    con el menú de tres puntos. La usan anillos.js y rutas.js (window.MedidorConsulta). */
 (function () {
@@ -25,8 +25,8 @@ window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-190';   // vers
     '<div class="flex items-center gap-1.5 flex-shrink-0">' +
     '<button id="xMenuBtn" type="button" class="flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 flex-shrink-0" aria-label="Más opciones" aria-haspopup="true">' +
     '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>' +
-    '<button id="xCloseBtn" type="button" class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold flex-shrink-0" aria-label="Cerrar consulta">' +
-    '<i data-lucide="x" class="w-4 h-4"></i> Cerrar</button></div></div>' +
+    '<button id="xCloseBtn" type="button" class="x-close" aria-label="Cerrar consulta" title="Cerrar">' +
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div></div>' +
     '<div id="xMetrics" class="grid grid-cols-1 gap-1.5"></div>' +
     '<div id="xActions" class="hidden flex gap-1.5 mt-2"></div>' +
     '</div></div>';

@@ -2157,7 +2157,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-192';
+const APP_VERSION = '2026.12.05-v2-193';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3083,7 +3083,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-192): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-193): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -3616,7 +3616,8 @@ function updateUserLocation(lat, lng, accuracy) {
 /** Al navegar a un POI, el punto azul no debe salirse de la pantalla: si sale de la zona segura (sin tapar con los paneles),
  *  el mapa se corre lo mínimo para traerlo de vuelta. Si moviste el mapa vos, se espera unos segundos antes de volver a seguirte. */
 let navUserTouchT = 0;
-function keepUserInView() {
+function keepUserInView(force) {
+  if (!force && (dragging || selectedVertex >= 0 || (drawingActive && !trackMode))) return;   // editando/midiendo a mano: la pantalla no se va sola al punto GPS
   const recording = gpsWatchId !== null && trackMode;
   const moving = (navSpeed() || 0) >= 1.5;   // viajando (≥ ~5 km/h): el punto y la flecha se mantienen en el centro aunque no haya navegación ni grabación
   if (!(navPoi || recording || moving) || !userLocMarker || !map) return;
@@ -4806,7 +4807,7 @@ function startNavToPoi(p) {
     startUserLocationWatch(true);
   } else {
     updateNavLine();
-    navUserTouchT = 0; keepUserInView();
+    navUserTouchT = 0; keepUserInView(true);
   }
   toast({ type: 'success', title: 'Navegando', message: `Hacia «${p.name}». Para cancelar tocá el botón rojo de la etiqueta.`, duration: 2600 });
 }

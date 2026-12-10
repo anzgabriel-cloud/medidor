@@ -581,7 +581,7 @@ function positionVertexBtn() {
   const pt = map.latLngToContainerPoint(points[selectedVertex]);
   const x = Math.min(window.innerWidth - 80, Math.max(80, rect.left + pt.x));
   let y = rect.top + pt.y - 56;                  // arriba del punto
-  if (y < 200) y = rect.top + pt.y + 28;         // si queda bajo la barra superior, abajo del punto
+  if (y < 200) y = rect.top + pt.y + OFFSET + 44;   // si queda bajo la barra superior, abajo de la manija (que está a OFFSET px debajo del punto)
   btn.style.left = x + 'px';
   btn.style.top = y + 'px';
   btn.classList.remove('hidden');
@@ -1308,7 +1308,7 @@ function startDrag(index, e) {
     updateLiveSegmentLabels();
   }
 }
-let dragArmed = false, armRing = null;
+let dragArmed = false, armRing = null, fromHandle = false;
 const DRAG_GAIN = 0.5;   // la mira recorre solo ~50 % de lo que se mueve el dedo (más control)
 let dragAnchor = null;     // { fx, fy, vx, vy }: dedo y punto (px) al empezar el arrastre
 const ARM_R = 30;   // px: radio de la manija
@@ -1344,7 +1344,7 @@ function hookHandleTouch() {
     dragIndex = selectedVertex;
     dragOrig = L.latLng(points[dragIndex].lat, points[dragIndex].lng);
     dragT0 = performance.now(); dragTravel = 0; dragClient0 = { x: t.clientX, y: t.clientY };
-    dragging = true; dragArmed = false;
+    dragging = true; dragArmed = false; fromHandle = true;
     document.body.classList.add('is-dragging');
     map.dragging.disable(); map.touchZoom.disable(); map.doubleClickZoom.disable(); map.scrollWheelZoom.disable();
     if (markers[dragIndex]) markers[dragIndex].setIcon(vertexIcon(true));
@@ -1440,7 +1440,8 @@ let closeSnapWas = false;
 function endDrag(ev) {
   if (!dragging) return;
   const cancelled = ev && /cancel/.test(ev.type || '');
-  const armedLeft = dragArmed;   // tocó el punto, apareció la manija y levantó el dedo sin llegar a ella
+  const armedLeft = dragArmed;
+  const fromH = fromHandle; fromHandle = false;   // tocó el punto, apareció la manija y levantó el dedo sin llegar a ella
   const wasTap = !cancelled && dragIndex >= 0 && (armedLeft || (dragTravel < TAP_MAX_PX && performance.now() - dragT0 < TAP_MAX_MS)) && canSelectVertex();
   if (wasTap && dragOrig && points[dragIndex]) {   // un toque no debe mover el punto: se restituye la posición original
     points[dragIndex] = dragOrig;
@@ -1466,7 +1467,8 @@ function endDrag(ev) {
   redraw();
   if (moved) pushHistory();
   if (wasTap) {
-    if (armedLeft && dragTravel >= TAP_MAX_PX) selectVertex(endedIndex);   // quedó seleccionado y con la manija a la vista
+    if (fromH) selectVertex(endedIndex);   // toque sobre la manija fija: sigue seleccionado
+    else if (armedLeft && dragTravel >= TAP_MAX_PX) selectVertex(endedIndex);   // quedó seleccionado y con la manija a la vista
     else if (selectedVertex === endedIndex) deselectVertex(); else selectVertex(endedIndex);
     return;
   }
@@ -1882,6 +1884,7 @@ function makeVertexMarker(ll, idx) {
 }
 function rebuildMarkers() {
   selectedVertex = -1; positionVertexBtn();
+  try { updatePinnedHandle(); } catch (e) {}   // sin selección no queda manija, línea ni punto flotando (ej. tras «Borrar punto», deshacer, limpiar)
   markers.forEach(m => map.removeLayer(m));
   markers = [];
   points.forEach((ll, idx) => markers.push(makeVertexMarker(ll, idx)));
@@ -1908,6 +1911,7 @@ function updateGeometry() {
 }
 function redraw() {
   try { syncLineBusy(); } catch (e) {}
+  try { if (!dragging && (selectedVertex >= points.length || (selectedVertex < 0 && (armRing || guideLine || touchDot)))) { if (selectedVertex >= points.length) selectedVertex = -1; positionVertexBtn(); updatePinnedHandle(); } } catch (e) {}   // red de seguridad: nada flotando sin selección
   scheduleDraftSave();
   midMarkers.forEach(m => map.removeLayer(m));
   labels.forEach(l => map.removeLayer(l));
@@ -2153,7 +2157,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-191';
+const APP_VERSION = '2026.12.05-v2-192';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3079,7 +3083,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-191): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-192): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

@@ -742,6 +742,7 @@ function init() {
   map.createPane('areaPane').style.zIndex = 395;
   // El punto azul del GPS y su flecha van en un plano propio, por encima de marcadores, etiquetas y mediciones
   { const np = map.createPane('navPane'); np.style.zIndex = 655; np.style.pointerEvents = 'none'; }   // la cuerda de navegación, justo debajo del punto GPS
+  { const ap = map.createPane('armPane'); ap.style.zIndex = 670; ap.style.pointerEvents = 'none'; }   // mira/manija de edición: siempre por encima de cualquier punto
   { const up = map.createPane('userPane'); up.style.zIndex = 660; up.style.pointerEvents = 'none'; }
   // Capa de mapa: la primera vez satélite; después, la última que usaste (así no se cargan mosaicos de una capa que no usás)
   try { const s = localStorage.getItem('medidor_capa'); if (s && tiles[s]) currentTiles = s; } catch (e) {}
@@ -1312,7 +1313,7 @@ function startDrag(index, e) {
   }
 }
 let dragArmed = false, armRing = null, fromHandle = false, armLabel = null, lastTouchEvT = 0;
-const armLabelIcon = L.divIcon({ className: 'arm-lbl', html: '<span>✥ Mover</span>', iconSize: [76, 22], iconAnchor: [38, -32] });
+const armLabelIcon = L.divIcon({ className: 'arm-lbl', html: '<span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3.5 3.5M12 2l3.5 3.5M12 22l-3.5-3.5M12 22l3.5-3.5M2 12l3.5-3.5M2 12l3.5 3.5M22 12l-3.5-3.5M22 12l-3.5 3.5"/></svg>Mover</span>', iconSize: [104, 38], iconAnchor: [52, -30] });
 const DRAG_GAIN = 0.5;   // la mira recorre solo ~50 % de lo que se mueve el dedo (más control)
 let dragAnchor = null;     // { fx, fy, vx, vy }: dedo y punto (px) al empezar el arrastre
 const ARM_R = 30;   // px: radio de la manija
@@ -1321,13 +1322,13 @@ function showArmHandle(idx) {
   if (idx == null) idx = dragIndex;
   if (idx < 0 || !points[idx]) return;
   const h = armPos(idx), hl = map.containerPointToLatLng(L.point(h.x, h.y));
-  if (!armRing) armRing = L.circleMarker(hl, { radius: 24, color: themeColor, weight: 2.5, opacity: 0.95, fillColor: themeColor, fillOpacity: 0.18, dashArray: '4,4', interactive: false }).addTo(map);
+  if (!armRing) armRing = L.circleMarker(hl, { radius: 24, color: themeColor, weight: 2.5, opacity: 0.95, fillColor: themeColor, fillOpacity: 0.18, dashArray: '4,4', interactive: false, pane: 'armPane' }).addTo(map);
   else armRing.setLatLng(hl);
-  if (!guideLine) guideLine = L.polyline([points[idx], hl], { color: themeColor, weight: 1.5, opacity: 0.55, dashArray: '3,3', interactive: false }).addTo(map);
+  if (!guideLine) guideLine = L.polyline([points[idx], hl], { color: themeColor, weight: 1.5, opacity: 0.55, dashArray: '3,3', interactive: false, pane: 'armPane' }).addTo(map);
   else guideLine.setLatLngs([points[idx], hl]);
-  if (!touchDot) touchDot = L.marker(hl, { icon: touchIcon, interactive: false }).addTo(map);
+  if (!touchDot) touchDot = L.marker(hl, { icon: touchIcon, interactive: false, pane: 'armPane' }).addTo(map);
   else touchDot.setLatLng(hl);
-  if (!armLabel) armLabel = L.marker(hl, { icon: armLabelIcon, interactive: false, keyboard: false }).addTo(map);
+  if (!armLabel) armLabel = L.marker(hl, { icon: armLabelIcon, interactive: false, keyboard: false, pane: 'armPane' }).addTo(map);
   else armLabel.setLatLng(hl);
 }
 function clearArmHandle() { dragArmed = false; if (armRing) { map.removeLayer(armRing); armRing = null; } if (armLabel) { map.removeLayer(armLabel); armLabel = null; } }
@@ -1350,8 +1351,9 @@ function hookHandleTouch() {
     const h = armPos(selectedVertex);
     const dh = Math.hypot(x - h.x, y - h.y);
     if (dh > ARM_R + 12) return;
+    const onRing = dh <= 26;   // dentro del aro la manija siempre gana, aunque haya puntos debajo
     // otro punto más cerca del dedo que la manija: ese toque es para el punto, no para la manija
-    for (let i = 0; i < points.length; i++) { if (i === selectedVertex) continue; const q = map.latLngToContainerPoint(points[i]); const dv = Math.hypot(x - q.x, y - q.y); if (dv < 24 && dv < dh) return; }
+    for (let i = 0; i < points.length && !onRing; i++) { if (i === selectedVertex) continue; const q = map.latLngToContainerPoint(points[i]); const dv = Math.hypot(x - q.x, y - q.y); if (dv < 24 && dv < dh) return; }
     e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
     dragIndex = selectedVertex;
     dragOrig = L.latLng(points[dragIndex].lat, points[dragIndex].lng);
@@ -2169,7 +2171,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-196';
+const APP_VERSION = '2026.12.05-v2-197';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3102,7 +3104,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-196): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-197): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

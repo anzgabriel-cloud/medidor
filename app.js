@@ -1313,7 +1313,7 @@ function startDrag(index, e) {
   }
 }
 let dragArmed = false, armRing = null, fromHandle = false, armLabel = null, lastTouchEvT = 0;
-const armLabelIcon = L.divIcon({ className: 'arm-lbl', html: '<span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3.5 3.5M12 2l3.5 3.5M12 22l-3.5-3.5M12 22l3.5-3.5M2 12l3.5-3.5M2 12l3.5 3.5M22 12l-3.5-3.5M22 12l-3.5 3.5"/></svg>Mover</span>', iconSize: [104, 38], iconAnchor: [52, -30] });
+const armLabelIcon = L.divIcon({ className: 'arm-lbl', html: '<span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3.5 3.5M12 2l3.5 3.5M12 22l-3.5-3.5M12 22l3.5-3.5M2 12l3.5-3.5M2 12l3.5 3.5M22 12l-3.5-3.5M22 12l-3.5 3.5"/></svg>Mover</span>', iconSize: [122, 34], iconAnchor: [61, -30] });
 const DRAG_GAIN = 0.5;   // la mira recorre solo ~50 % de lo que se mueve el dedo (más control)
 let dragAnchor = null;     // { fx, fy, vx, vy }: dedo y punto (px) al empezar el arrastre
 const ARM_R = 30;   // px: radio de la manija
@@ -1400,7 +1400,9 @@ function startOffsetEase() {
   dragAnim = requestAnimationFrame(frame);
 }
 function updateDragVisuals(touchX, touchY, targetLatLng) {
-  const finger = map.containerPointToLatLng(L.point(touchX, touchY));
+  // Con el arrastre amortiguado (DRAG_GAIN) el dedo se aleja del punto; la guía no lo sigue: queda siempre a OFFSET px debajo del punto (sin efecto elástico)
+  const tp = map.latLngToContainerPoint(targetLatLng);
+  const finger = map.containerPointToLatLng(L.point(tp.x, tp.y + OFFSET));
   if (!guideLine) {
     guideLine = L.polyline([finger, targetLatLng], { color: themeColor, weight: 1.5, opacity: 0.45, dashArray: '3,3', interactive: false }).addTo(map);
   } else {
@@ -2171,7 +2173,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-197';
+const APP_VERSION = '2026.12.05-v2-198';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3104,7 +3106,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-197): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-198): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

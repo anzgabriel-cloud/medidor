@@ -2157,7 +2157,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-194';
+const APP_VERSION = '2026.12.05-v2-195';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2355,7 +2355,14 @@ function noteGpsSpeed(c) {
   }
   gpsPrevFix = { lat: c.latitude, lng: c.longitude, t: now };
   gpsSpeed = { v, t: now };
+  // «En marcha» con histéresis: hacen falta 3 fijos seguidos rápidos y buenos para empezar a seguirte, y 2 lentos para dejar de hacerlo.
+  // Un fijo suelto con velocidad falsa (pasa con el teléfono quieto y mala señal) ya no recentra el mapa.
+  const sp = v || 0, good = !c.accuracy || c.accuracy <= 65;
+  if (sp >= 1.8 && good) { movFast++; movSlow = 0; } else if (sp < 1) { movSlow++; movFast = 0; } else movFast = 0;
+  if (movFast >= 3) movingFlag = true; else if (movSlow >= 2) movingFlag = false;
 }
+let movFast = 0, movSlow = 0, movingFlag = false;
+const isTravelling = () => movingFlag && Date.now() - gpsSpeed.t < 8000;
 const navSpeed = () => (Date.now() - gpsSpeed.t < 8000 ? gpsSpeed.v : null);
 function noteGpsHeading(c) {
   const sp = (typeof c.speed === 'number' && isFinite(c.speed)) ? c.speed : 0;
@@ -3083,7 +3090,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-194): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-195): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -3619,7 +3626,7 @@ let navUserTouchT = 0;
 function keepUserInView(force) {
   if (!force && (dragging || selectedVertex >= 0 || (drawingActive && !trackMode))) return;   // editando/midiendo a mano: la pantalla no se va sola al punto GPS
   const recording = gpsWatchId !== null && trackMode;
-  const moving = (navSpeed() || 0) >= 1.5;   // viajando (≥ ~5 km/h): el punto y la flecha se mantienen en el centro aunque no haya navegación ni grabación
+  const moving = isTravelling();   // viajando (≥ ~5 km/h): el punto y la flecha se mantienen en el centro aunque no haya navegación ni grabación
   if (!(navPoi || recording || moving) || !userLocMarker || !map) return;
   if (Date.now() - navUserTouchT < 8000) return;
   try {

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-189';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-190';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -395,7 +395,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-189';   // versi�
     drag.dirty = true;
     if (!drag.fr) drag.fr = requestAnimationFrame(flushDrag);   // un solo cálculo por cuadro con la última posición del dedo
   }
-  var SLOP = 4, LIFT_D = 70, GAIN = 0.55;   // GAIN: la mira/asa recorre solo ~55 % de lo que se mueve el dedo (más control y precisión)
+  var SLOP = 4, LIFT_D = 70, GAIN = 0.4;   // GAIN: la mira/asa recorre solo ~40 % de lo que se mueve el dedo (más control y precisión)
   function slopped(d, x, y, x0, y0) {   // zona muerta de 4 px al tocar, sin salto: el movimiento arranca desde cero al superarla
     var dx = x - x0, dy = y - y0;
     if (!d.engaged) { var l = Math.sqrt(dx * dx + dy * dy); if (l < SLOP) return [x0, y0]; d.engaged = true; d.sx = dx / l * SLOP; d.sy = dy / l * SLOP; }
@@ -547,6 +547,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-189';   // versi�
     m.getContainer().appendChild(im);
     flApply();
     // Con «Mapa imagen» activo, la imagen se acomoda con los dedos: uno arrastra; dos arrastran, escalan y giran (pellizco).
+    var IMG_GAIN = 0.5;   // etapa 1: la imagen recorre ~50 % de lo que se mueve el dedo (el pellizco escala y gira igual)
     var pts = {}, base = null, start = null;
     function cnt() { return Object.keys(pts).length; }
     function rebase() {
@@ -560,7 +561,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-189';   // versi�
       var ids = Object.keys(pts);
       if (ids.length === 1) {
         var q = pts[ids[0]], p = start[0];
-        ed.fl = { a: base.a, b: base.b, c: base.c, d: base.d, e: base.e + q.x - p.x, f: base.f + q.y - p.y };
+        ed.fl = { a: base.a, b: base.b, c: base.c, d: base.d, e: base.e + (q.x - p.x) * IMG_GAIN, f: base.f + (q.y - p.y) * IMG_GAIN };
       } else if (ids.length >= 2) {
         var p1 = start[0], p2 = start[1], q1 = pts[ids[0]], q2 = pts[ids[1]];
         var dpx = p2.x - p1.x, dpy = p2.y - p1.y, dqx = q2.x - q1.x, dqy = q2.y - q1.y;
@@ -570,7 +571,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-189';   // versi�
         var wt = Math.max(0, Math.min(1, (lp - 20) / 40)); wt = wt * wt * (3 - 2 * wt);   // dedos muy juntos: escala y giro se atenúan (evita saltos); desde 60 px es exacto
         s = Math.pow(Math.max(s, 0.01), wt); th *= wt;
         var cs = Math.cos(th) * s, sn = Math.sin(th) * s;
-        var pmx = (p1.x + p2.x) / 2, pmy = (p1.y + p2.y) / 2, qmx = (q1.x + q2.x) / 2, qmy = (q1.y + q2.y) / 2;
+        var pmx = (p1.x + p2.x) / 2, pmy = (p1.y + p2.y) / 2, qmx = pmx + ((q1.x + q2.x) / 2 - pmx) * IMG_GAIN, qmy = pmy + ((q1.y + q2.y) / 2 - pmy) * IMG_GAIN;
         var ex = base.e - pmx, ey = base.f - pmy;
         ed.fl = { a: cs * base.a - sn * base.b, b: sn * base.a + cs * base.b, c: cs * base.c - sn * base.d, d: sn * base.c + cs * base.d,
                   e: qmx + cs * ex - sn * ey, f: qmy + sn * ex + cs * ey };

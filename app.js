@@ -175,7 +175,7 @@ const SETTINGS_KEY = 'medidor_settings';
 const GPS_STEPS = [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];   // distancia mínima entre puntos al grabar (m)
 const SAT_ZOOMS = ['auto', '16', '17', '18'];
 const POI_SIZES = { s: 0.72, m: 1, l: 1.4 };   // chico / actual / grande
-const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', contour: 'normal', snapAdj: true, dimAfter: 60 };
+const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', elevPending: '', contour: 'normal', snapAdj: true, dimAfter: 60 };
 let settings = { ...DEFAULT_SETTINGS };
 function loadSettings() {
   try {
@@ -192,6 +192,7 @@ function loadSettings() {
       if ([0, 30, 60, 120, 300].includes(r.dimAfter)) settings.dimAfter = r.dimAfter;
       if (isFinite(+r.elevOffset) && Math.abs(+r.elevOffset) <= 300) settings.elevOffset = +r.elevOffset;
       if (typeof r.elevRefId === 'string') settings.elevRefId = r.elevRefId.slice(0, 60);
+      if (typeof r.elevPending === 'string') settings.elevPending = r.elevPending.slice(0, 60);
     }
   } catch (e) {}
 }
@@ -405,11 +406,13 @@ function initSettingsUI() {
   // Altitud: la única calibración es un POI «hito de altura» (se crea desde un POI nuevo); acá solo se muestra el estado
   const refreshElevUI = () => {
     const o = +settings.elevOffset || 0;
-    const hito = settings.elevRefId && pois.find(q => q.id === settings.elevRefId);
-    document.getElementById('setElevHint').textContent = (o && hito)
-      ? `Hito activo: «${hito.name}» (${hito.ref} m). Corrección ${o > 0 ? '+' : ''}${o} m sobre las alturas del modelo.`
-      : 'Sin hito de altura: se muestran las alturas del modelo tal cual.';
-    const on = !!(o && hito);
+    const hito = settings.elevRefId && pois.find(q => q.id === settings.elevRefId && typeof q.ref === 'number');
+    const pend = settings.elevPending && pois.find(q => q.id === settings.elevPending);
+    document.getElementById('setElevHint').textContent = (hito
+      ? `Hito activo: «${hito.name}» (${hito.ref} m). Corrección ${o > 0 ? '+' : ''}${o} m sobre las alturas del modelo${o === 0 ? ' (el modelo ya coincide con el hito)' : ''}.`
+      : 'Sin hito de altura: se muestran las alturas del modelo tal cual.')
+      + (pend ? ` ⚠ Falta aplicar «${pend.name}»: se hará solo cuando haya conexión.` : '');
+    const on = !!hito;   // (antes dependía de que la corrección fuera distinta de 0: con corrección 0 el hito activo parecía no existir)
     document.getElementById('setHitoGo').classList.toggle('hidden', !on);
     document.getElementById('setHitoDel').classList.toggle('hidden', !on);
     document.getElementById('setHitoNew').textContent = on ? 'Crear otro hito de altura' : 'Crear hito de altura';
@@ -849,6 +852,14 @@ function init() {
   window.addEventListener('pointercancel', endDrag, { capture: true });
   window.addEventListener('touchend', endDrag, { capture: true });
   window.addEventListener('touchcancel', endDrag, { capture: true });
+  const retryElevPending = () => {
+    const id = settings.elevPending; if (!id) return;
+    const p = pois.find(q => q.id === id && typeof q.ref === 'number');
+    if (!p) { settings.elevPending = ''; saveSettings(); try { refreshOpenElev(); } catch (e) {} return; }
+    applyHito(p);
+  };
+  window.addEventListener('online', retryElevPending);
+  setTimeout(retryElevPending, 5000);
   window.addEventListener('beforeunload', stopGpsTracking);
   window.addEventListener('pagehide', stopGpsTracking);
 
@@ -1292,12 +1303,14 @@ function startDrag(index, e) {
     dragGrabOffsetY = markerPx.y - touchY;
     dragStartFinger = { x: touchX, y: touchY };
     // El punto NO se mueve al tocarlo: aparece la manija (abajo del punto) y el arrastre empieza recién cuando el dedo llega a ella
-    dragArmed = true;
+    dragArmed = true; dragAnchor = null;
     showArmHandle();
     updateLiveSegmentLabels();
   }
 }
 let dragArmed = false, armRing = null;
+const DRAG_GAIN = 0.5;   // la mira recorre solo ~50 % de lo que se mueve el dedo (más control)
+let dragAnchor = null;     // { fx, fy, vx, vy }: dedo y punto (px) al empezar el arrastre
 const ARM_R = 30;   // px: radio de la manija
 function armPos(i) { const mp = map.latLngToContainerPoint(points[i == null ? dragIndex : i]); return { x: mp.x, y: mp.y + OFFSET, mx: mp.x, my: mp.y }; }
 function showArmHandle(idx) {
@@ -1336,6 +1349,7 @@ function hookHandleTouch() {
     map.dragging.disable(); map.touchZoom.disable(); map.doubleClickZoom.disable(); map.scrollWheelZoom.disable();
     if (markers[dragIndex]) markers[dragIndex].setIcon(vertexIcon(true));
     dragGrabOffsetX = h.mx - x; dragGrabOffsetY = h.my - y;   // el punto queda donde está: sin salto
+    dragAnchor = { fx: x, fy: y, vx: h.mx, vy: h.my };
     dragStartFinger = { x, y };
     if (armRing) { map.removeLayer(armRing); armRing = null; }
     updateDragVisuals(x, y, points[dragIndex]);
@@ -1396,10 +1410,13 @@ function moveVertex(clientX, clientY) {
     if (Math.hypot(x - h.x, y - h.y) > ARM_R) return;   // todavía no llegó a la manija: el punto no se mueve
     // llegó: el punto queda exactamente donde está (sin salto) y desde acá acompaña al dedo
     dragGrabOffsetX = h.mx - x; dragGrabOffsetY = h.my - y;
+    dragAnchor = { fx: x, fy: y, vx: h.mx, vy: h.my };
     clearArmHandle();
     try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
   }
-  let target = map.containerPointToLatLng(L.point(x + dragGrabOffsetX, y + dragGrabOffsetY));
+  let target = dragAnchor
+    ? map.containerPointToLatLng(L.point(dragAnchor.vx + (x - dragAnchor.fx) * DRAG_GAIN, dragAnchor.vy + (y - dragAnchor.fy) * DRAG_GAIN))
+    : map.containerPointToLatLng(L.point(x + dragGrabOffsetX, y + dragGrabOffsetY));
   const snapTo = (mode === 'polygon' || mode === 'line') ? snapToNeighbors(target) : null;   // imán a los vértices y lados de otras mediciones
   let closeSnap = null;   // imán de cierre: el extremo se PEGA exacto al otro extremo (modo distancia)
   if (!snapTo && mode === 'line' && points.length >= 3 && (dragIndex === 0 || dragIndex === points.length - 1)) {
@@ -2136,7 +2153,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-189';
+const APP_VERSION = '2026.12.05-v2-190';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3062,7 +3079,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-189): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-190): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4391,22 +4408,55 @@ function confirmPoi() {
   else if (hitoTarget && hitoTarget.id === settings.elevRefId) { clearElevCalibration(); toast({ type: 'info', title: 'Calibración quitada', message: 'Ese POI ya no es un hito de altura.', duration: 3000 }); }
   else toast({ type: 'success', title: 'POI guardado', message: `"${name}" quedó actualizado.`, duration: 2000 });
 }
-/** Calibra todas las alturas con un hito: altura real conocida en esa coordenada */
-async function applyHito(p) {
-  const raw = (await fetchElevations([L.latLng(p.lat, p.lng)], { raw: true }))[0];
-  if (typeof raw !== 'number') { toast({ type: 'info', title: 'Hito guardado, sin calibrar', message: 'No se pudo consultar la altura del modelo (sin conexión). Editá el hito con internet para calibrar.', duration: 5000 }); return; }
-  settings.elevOffset = Math.max(-300, Math.min(300, Math.round((p.ref - raw) * 10) / 10));
-  settings.elevRefId = p.id; saveSettings();
+/** Altura del MODELO de terreno en el hito (sin corrección). Se guarda en el hito (refRaw) para poder recalcular sin conexión */
+const rawTried = new Set();
+async function hitoRaw(p) {
+  const k = elevKey(p);
+  if (typeof p.refRaw === 'number' && p.refRawK === k) return p.refRaw;
+  const r = await fetchElevations([L.latLng(p.lat, p.lng)], { raw: true });
+  const raw = r[0];
+  if (typeof raw !== 'number') return null;
+  if (!r.doubtful) { p.refRaw = raw; p.refRawK = k; persistPois(); }
+  return raw;
+}
+/** Vuelve a mostrar con la referencia nueva lo que está abierto (Ajustes, Consulta, curvas de nivel) */
+function refreshOpenElev() {
+  try { window.MVrefreshElev && window.MVrefreshElev(); } catch (e) {}
+  try {
+    if (inspectPoi) loadInfoElevForPoi(inspectPoi);
+    else if (inspectItem) { loadInfoElevForItem(inspectItem); if (inspectShowContours) { clearContours(); showContours(inspectItem); } }
+  } catch (e) {}
+}
+/** Calibra todas las alturas con un hito: altura real conocida en esa coordenada. Devuelve true si se aplicó */
+async function applyHito(p, opts) {
+  const raw = await hitoRaw(p);
+  if (typeof raw !== 'number') {
+    settings.elevPending = p.id; saveSettings(); refreshOpenElev();
+    toast({ type: 'warning', title: 'Referencia SIN aplicar', message: `No se pudo leer la altura del modelo en «${p.name}» (sin conexión). Las alturas siguen con la referencia anterior; se aplicará sola cuando vuelva la conexión.`, duration: 9000 });
+    return false;
+  }
+  const off = Math.round((p.ref - raw) * 10) / 10;
+  if (Math.abs(off) > 300) {
+    if (settings.elevPending === p.id) { settings.elevPending = ''; saveSettings(); }
+    toast({ type: 'warning', title: 'Referencia sin aplicar', message: `El modelo marca ${Math.round(raw)} m y el hito dice ${Math.round(p.ref)} m: ${Math.abs(Math.round(off))} m de diferencia. Revisá la altura escrita del hito (¿unidad o dígito?).`, duration: 9000 });
+    return false;
+  }
+  const prevOff = +settings.elevOffset || 0, prevId = settings.elevRefId;
+  settings.elevOffset = off; settings.elevRefId = p.id; settings.elevPending = ''; saveSettings();
   pois.forEach(q => { delete q.elev; delete q.elevAt; });
   persistPois(); renderPoiList();
-  try { window.MVrefreshElev && window.MVrefreshElev(); } catch (e) {}
-  toast({ type: 'success', title: 'Alturas calibradas', message: `Con el hito "${p.name}": el modelo marcaba ${Math.round(raw)} m y ahora marca ${Math.round(p.ref)} m (corrección ${settings.elevOffset > 0 ? '+' : ''}${settings.elevOffset} m).`, duration: 7000 });
+  refreshOpenElev();
+  const sg = (v) => (v > 0 ? '+' : '') + v;
+  const was = prevId === p.id ? ` (antes ${sg(prevOff)} m)` : (prevId ? ' (cambió de referencia)' : '');
+  toast({ type: 'success', title: 'Alturas calibradas', message: `Con el hito «${p.name}»: el modelo marca ${Math.round(raw)} m y el hito ${Math.round(p.ref * 10) / 10} m → corrección ${sg(off)} m${was}.`, duration: 8000 });
+  return true;
 }
 function clearElevCalibration() {
-  settings.elevOffset = 0; settings.elevRefId = ''; saveSettings();
+  settings.elevOffset = 0; settings.elevRefId = ''; settings.elevPending = ''; saveSettings();
   pois.forEach(q => { delete q.elev; delete q.elevAt; });
+  settings.elevPending = ''; saveSettings();
   persistPois(); renderPoiList();
-  try { window.MVrefreshElev && window.MVrefreshElev(); } catch (e) {}
+  refreshOpenElev();
 }
 
 function undoPoi() {
@@ -4448,7 +4498,7 @@ function persistPois() {
   // La calibración de alturas solo existe mientras exista el POI hito que la originó (si falta, se quita)
   if ((+settings.elevOffset || 0) !== 0 || settings.elevRefId) {
     const h = settings.elevRefId && pois.find(q => q.id === settings.elevRefId && typeof q.ref === 'number');
-    if (!h) { settings.elevOffset = 0; settings.elevRefId = ''; try { saveSettings(); } catch (e) {} pois.forEach(q => { delete q.elev; delete q.elevAt; }); try { window.MVrefreshElev && window.MVrefreshElev(); } catch (e) {} }
+    if (!h) { settings.elevOffset = 0; settings.elevRefId = ''; try { saveSettings(); } catch (e) {} pois.forEach(q => { delete q.elev; delete q.elevAt; }); refreshOpenElev(); }
   }
   try { localStorage.setItem('medidor_pois', JSON.stringify(pois)); } catch (e) {}
   syncPoiCounts();
@@ -4567,6 +4617,7 @@ function renderPoiList() {
     div.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3';
     const navigating = navPoi && navPoi.id === p.id;
     const isVis = p.visible !== false;
+    if (hitoK && !(typeof p.refRaw === 'number' && p.refRawK === elevKey(p)) && !rawTried.has(p.id)) { rawTried.add(p.id); hitoRaw(p).then(v => { if (typeof v === 'number') renderPoiList(); }).catch(() => {}); }
     const isRef = hitoK && settings.elevRefId === p.id;
     const midBtn = hitoK ? '' : `<button data-nav="${p.id}" style="${IB_STYLE}" title="${navigating ? 'Dejar de navegar' : 'Navegar'}" aria-label="${navigating ? 'Dejar de navegar' : 'Navegar'}" class="${navigating ? NAV_ON_CLS : NAV_BTN_CLS}">${ICO.nav}</button><button data-route="${p.id}" style="${IB_STYLE}" title="Ruta en auto (Apple Maps, Google Maps, Waze)" aria-label="Ruta en auto" class="${NAV_BTN_CLS} ri-btn"><span class="ri-svg">${ROUTE_ICON}</span></button>`;
     const refRow = hitoK ? `<button type="button" role="checkbox" aria-checked="${isRef ? 'true' : 'false'}" data-ref="${p.id}" class="ref-check"><span class="rc-box"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>${isRef ? 'Referencia de altura (tocá para quitar)' : 'Tildar para usar como referencia'}</span></button>` : '';
@@ -4575,7 +4626,7 @@ function renderPoiList() {
         <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${safeColor(p.color, POI_DEFAULT_COLOR)}"></span>
         <div class="flex-1 min-w-0">
           <div class="font-bold text-xs truncate">${typeof p.ref === 'number' ? '▲ ' : ''}${escapeHtml(p.name)}${hitoK && settings.elevRefId === p.id ? ' <span class="text-emerald-400">· REFERENCIA</span>' : ''}</div>
-          <div class="text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${typeof p.ref === 'number' ? ' · ' + fmtElev(p.ref) + ' s.n.m.' : ((typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : '')}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
+          <div class="text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${typeof p.ref === 'number' ? ' · ' + fmtElev(p.ref) + ' s.n.m.' + ((typeof p.refRaw === 'number' && p.refRawK === elevKey(p)) ? ' · modelo ' + fmtElev(p.refRaw) + ' (corrección ' + (p.ref - p.refRaw >= 0 ? '+' : '−') + fmtElev(Math.abs(p.ref - p.refRaw)) + ')' : '') : ((typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : '')}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
         </div>
       </div>
       ${refRow}

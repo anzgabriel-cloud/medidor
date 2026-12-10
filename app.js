@@ -851,6 +851,7 @@ function init() {
   window.addEventListener('pointerup', endDrag, { capture: true });
   window.addEventListener('pointercancel', endDrag, { capture: true });
   window.addEventListener('touchend', endDrag, { capture: true });
+  window.addEventListener('mouseup', endDrag, { capture: true });
   window.addEventListener('touchcancel', endDrag, { capture: true });
   const retryElevPending = () => {
     const id = settings.elevPending; if (!id) return;
@@ -1279,6 +1280,8 @@ function updateClearBtnState() {
 
 // ========== DRAG ==========
 function startDrag(index, e) {
+  if (e.type === 'touchstart' || (e.type === 'pointerdown' && e.pointerType === 'touch')) lastTouchEvT = Date.now();
+  if (e.type === 'mousedown' && Date.now() - lastTouchEvT < 800) { e.preventDefault(); e.stopPropagation(); return; }
   if (isLocked || appView === 'ver') { e.preventDefault(); e.stopPropagation(); return; }
   e.preventDefault(); e.stopPropagation();
   if (e.stopImmediatePropagation) e.stopImmediatePropagation();
@@ -1308,7 +1311,8 @@ function startDrag(index, e) {
     updateLiveSegmentLabels();
   }
 }
-let dragArmed = false, armRing = null, fromHandle = false;
+let dragArmed = false, armRing = null, fromHandle = false, armLabel = null, lastTouchEvT = 0;
+const armLabelIcon = L.divIcon({ className: 'arm-lbl', html: '<span>✥ Mover</span>', iconSize: [76, 22], iconAnchor: [38, -32] });
 const DRAG_GAIN = 0.5;   // la mira recorre solo ~50 % de lo que se mueve el dedo (más control)
 let dragAnchor = null;     // { fx, fy, vx, vy }: dedo y punto (px) al empezar el arrastre
 const ARM_R = 30;   // px: radio de la manija
@@ -1323,8 +1327,10 @@ function showArmHandle(idx) {
   else guideLine.setLatLngs([points[idx], hl]);
   if (!touchDot) touchDot = L.marker(hl, { icon: touchIcon, interactive: false }).addTo(map);
   else touchDot.setLatLng(hl);
+  if (!armLabel) armLabel = L.marker(hl, { icon: armLabelIcon, interactive: false, keyboard: false }).addTo(map);
+  else armLabel.setLatLng(hl);
 }
-function clearArmHandle() { dragArmed = false; if (armRing) { map.removeLayer(armRing); armRing = null; } }
+function clearArmHandle() { dragArmed = false; if (armRing) { map.removeLayer(armRing); armRing = null; } if (armLabel) { map.removeLayer(armLabel); armLabel = null; } }
 /** Manija fija: con un punto seleccionado la manija queda a la vista; se puede levantar el dedo y volver a tocar la manija para arrastrar */
 function updatePinnedHandle() {
   if (dragging) return;
@@ -1333,13 +1339,19 @@ function updatePinnedHandle() {
 }
 function hookHandleTouch() {
   const begin = (e) => {
-    if (dragging || selectedVertex < 0 || !points[selectedVertex] || !canSelectVertex()) return;
+    if (e.type === 'touchstart' || (e.type === 'pointerdown' && e.pointerType === 'touch')) lastTouchEvT = Date.now();
+    if (e.type === 'mousedown' && Date.now() - lastTouchEvT < 800) return;   // mouse «emulado» tras un toque: no vuelve a empezar un arrastre
+    if (dragging) { if (fromHandle && e.type === 'touchstart') e.preventDefault(); return; }   // mismo toque: corta el mouse emulado
+    if (selectedVertex < 0 || !points[selectedVertex] || !canSelectVertex()) return;
     const t = e.touches ? e.touches[0] : e;
     if (!t || t.clientX == null) return;
     const rect = map.getContainer().getBoundingClientRect();
     const x = t.clientX - rect.left, y = t.clientY - rect.top;
     const h = armPos(selectedVertex);
-    if (Math.hypot(x - h.x, y - h.y) > ARM_R + 12) return;
+    const dh = Math.hypot(x - h.x, y - h.y);
+    if (dh > ARM_R + 12) return;
+    // otro punto más cerca del dedo que la manija: ese toque es para el punto, no para la manija
+    for (let i = 0; i < points.length; i++) { if (i === selectedVertex) continue; const q = map.latLngToContainerPoint(points[i]); const dv = Math.hypot(x - q.x, y - q.y); if (dv < 24 && dv < dh) return; }
     e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
     dragIndex = selectedVertex;
     dragOrig = L.latLng(points[dragIndex].lat, points[dragIndex].lng);
@@ -1351,7 +1363,7 @@ function hookHandleTouch() {
     dragGrabOffsetX = h.mx - x; dragGrabOffsetY = h.my - y;   // el punto queda donde está: sin salto
     dragAnchor = { fx: x, fy: y, vx: h.mx, vy: h.my };
     dragStartFinger = { x, y };
-    if (armRing) { map.removeLayer(armRing); armRing = null; }
+    clearArmHandle(); dragArmed = false;
     updateDragVisuals(x, y, points[dragIndex]);
     updateLiveSegmentLabels();
     try { navigator.vibrate && navigator.vibrate(12); } catch (er) {}
@@ -2157,7 +2169,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-195';
+const APP_VERSION = '2026.12.05-v2-196';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3090,7 +3102,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-195): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-196): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

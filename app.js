@@ -2183,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-204';
+const APP_VERSION = '2026.12.05-v2-205';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3116,7 +3116,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-204): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-205): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4779,7 +4779,7 @@ const ICO = {
 /** Ícono y color de cada tipo de elemento: los mismos que la columna de herramientas (se usan a la izquierda del título de las Consultas) */
 const KIND_ICON = {
   poi: { c: '#fbbf24', h: '<i data-lucide="map-pin" class="w-5 h-5"></i>' },
-  hito: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><path d="M12 4 L21 20 H3 Z"/><circle cx="12" cy="15" r="1.6"/></svg>` },
+  hito: { c: '#ffffff', h: `<svg ${SVG_ATTR}><path d="M12 4 L21 20 H3 Z"/><circle cx="12" cy="15" r="1.6"/></svg>` },
   polygon: { c: '#4ade80', h: '<i data-lucide="pentagon" class="w-5 h-5"></i>' },
   line: { c: '#38bdf8', h: `<svg ${SVG_ATTR}><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg>` },
   track: { c: '#fb7185', h: '<i data-lucide="route" class="w-5 h-5"></i>' },
@@ -4789,14 +4789,14 @@ const KIND_ICON = {
 window.MVkind = KIND_ICON;
 const IB = 'flex-1 inline-flex items-center justify-center rounded-lg border ';
 const IB_STYLE = 'height:40px';
-const GO_BTN_CLS = IB + 'bg-slate-800 text-white border-slate-500';   // Ir: blanco
-const NAV_BTN_CLS = IB + 'bg-sky-500/15 text-sky-400 border-sky-500/40';
-const NAV_ON_CLS = IB + 'bg-rose-500/20 text-rose-300 border-rose-500/50';
+const GO_BTN_CLS = IB + 'bg-slate-800 text-white border-slate-600';   // Ir: blanco
+const NAV_BTN_CLS = IB + 'bg-slate-800 text-sky-400 border-slate-600';
+const NAV_ON_CLS = IB + 'bg-slate-800 text-rose-400 border-slate-600';
 const HERE_BTN_CLS = IB + 'bg-slate-800 text-slate-500 border-slate-700 opacity-60';
-const VIS_ON_CLS = IB + 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
-const VIS_OFF_CLS = IB + 'bg-slate-800 text-slate-500 border-slate-700';
-const EDIT_CLS = IB + 'bg-amber-500/15 text-amber-300 border-amber-500/40';   // Editar: amarillo
-const DEL_CLS = IB + 'bg-red-500/15 text-red-400 border-red-500/40';   // Borrar: rojo
+const VIS_ON_CLS = IB + 'bg-slate-800 text-white border-slate-600';
+const VIS_OFF_CLS = IB + 'bg-slate-800 text-slate-500 border-slate-600';
+const EDIT_CLS = IB + 'bg-slate-800 text-amber-300 border-slate-600';   // Editar: amarillo
+const DEL_CLS = IB + 'bg-slate-800 text-red-400 border-slate-600';   // Borrar: rojo
 window.MVui = { ICO, IB, IB_STYLE, EDIT_CLS, DEL_CLS, GO_BTN_CLS, VIS_ON_CLS, VIS_OFF_CLS };
 function syncNavButtons() {
   document.querySelectorAll('#poiList [data-nav]').forEach(btn => {
@@ -5053,7 +5053,7 @@ function loadSaved() {
 // Listas separadas por tipo: superficies, distancias y recorridos no se mezclan
 const SAVED_KINDS = {
   polygon: { icon: 'pentagon', color: '#4ade80', title: 'Superficies', empty: 'Sin superficies guardadas', ph: 'Buscar superficie por nombre' },
-  line: { icon: 'ruler', color: '#38bdf8', title: 'Distancias', empty: 'Sin distancias guardadas', ph: 'Buscar distancia por nombre' },
+  line: { icon: 'ruler', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg>', color: '#38bdf8', title: 'Distancias', empty: 'Sin distancias guardadas', ph: 'Buscar distancia por nombre' },
   track: { icon: 'route', color: '#fb7185', title: 'Recorridos', empty: 'Sin recorridos guardados', ph: 'Buscar recorrido por nombre' }
 };
 let savedKind = 'polygon';
@@ -5070,7 +5070,7 @@ function openSaved(kind) {
   const K = SAVED_KINDS[savedKind];
   const h = document.getElementById('savedTitle'); if (h) h.textContent = K.title;
   const ic = document.getElementById('savedIcon');
-  if (ic) { ic.style.color = K.color; ic.innerHTML = `<i data-lucide="${K.icon}" class="w-5 h-5"></i>`; if (window.lucide) lucide.createIcons(); }
+  if (ic) { ic.style.color = K.color; ic.innerHTML = K.svg || `<i data-lucide="${K.icon}" class="w-5 h-5"></i>`; if (window.lucide) lucide.createIcons(); }
   const si = document.getElementById('savedSearch'); if (si) { si.placeholder = K.ph; si.value = ''; savedFilter = ''; }
   renderSaved();
   updateBackupInfo();

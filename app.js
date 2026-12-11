@@ -557,8 +557,8 @@ function vertexIcon(dr = false, locked = false, selected = false) {
   if (sel) cls += ' selected';
   return L.divIcon({
     className: cls,
-    iconSize: dr ? [64, 64] : (sel ? [30, 30] : (recording ? [10, 10] : [22, 22])),
-    iconAnchor: dr ? [32, 32] : (sel ? [15, 15] : (recording ? [5, 5] : [11, 11]))
+    iconSize: dr ? [64, 64] : (sel ? [40, 40] : (recording ? [10, 10] : [22, 22])),
+    iconAnchor: dr ? [32, 32] : (sel ? [20, 20] : (recording ? [5, 5] : [11, 11]))
   });
 }
 
@@ -619,7 +619,7 @@ function deleteSelectedVertex() {
   toast({ type: 'info', title: 'Punto borrado', message: 'Podés recuperarlo con Deshacer.', duration: 1600 });
 }
 const midIcon = L.divIcon({ className: 'midpoint-marker', iconSize: [18, 18], iconAnchor: [9, 9] });
-const touchIcon = L.divIcon({ className: 'touch-dot', iconSize: [16, 16], iconAnchor: [8, 8] });
+const touchIcon = L.divIcon({ className: 'touch-dot', html: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3.5 3.5M12 2l3.5 3.5M12 22l-3.5-3.5M12 22l3.5-3.5M2 12l3.5-3.5M2 12l3.5 3.5M22 12l-3.5-3.5M22 12l-3.5 3.5"/></svg>', iconSize: [28, 28], iconAnchor: [14, 14] });   // icono «mover» dentro del aro de la manija
 const kinkIcon = L.divIcon({ className: 'kink-marker', iconSize: [22, 22], iconAnchor: [11, 11] });
 
 // ========== TOASTS ==========
@@ -1330,8 +1330,6 @@ function showArmHandle(idx) {
   else guideLine.setLatLngs([points[idx], hl]);
   if (!touchDot) touchDot = L.marker(hl, { icon: touchIcon, interactive: false, pane: 'armPane' }).addTo(map);
   else touchDot.setLatLng(hl);
-  if (!armLabel) armLabel = L.marker(hl, { icon: armLabelIcon, interactive: false, keyboard: false, pane: 'armPane' }).addTo(map);
-  else armLabel.setLatLng(hl);
 }
 /** Empieza el arrastre: el aro de la manija se queda (acompaña al punto); solo se va la etiqueta */
 function holdArmRing() { dragArmed = false; if (armLabel) { map.removeLayer(armLabel); armLabel = null; } }
@@ -2183,7 +2181,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-205';
+const APP_VERSION = '2026.12.05-v2-206';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3116,7 +3114,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-205): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-206): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

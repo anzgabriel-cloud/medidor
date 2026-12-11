@@ -2183,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-211';
+const APP_VERSION = '2026.12.05-v2-212';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3116,7 +3116,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-211): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-212): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -5054,7 +5054,7 @@ function loadSaved() {
 const SAVED_KINDS = {
   polygon: { icon: 'pentagon', color: '#4ade80', title: 'Superficies', empty: 'Sin superficies guardadas', ph: 'Buscar superficie por nombre' },
   line: { icon: 'ruler', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg>', color: '#38bdf8', title: 'Distancias', empty: 'Sin distancias guardadas', ph: 'Buscar distancia por nombre' },
-  track: { icon: 'route', color: '#fb7185', title: 'Recorridos', empty: 'Sin recorridos guardados', ph: 'Buscar recorrido por nombre' }
+  track: { icon: 'route', color: '#fb7185', title: 'Grabar recorridos', empty: 'Sin recorridos guardados', ph: 'Buscar recorrido por nombre' }
 };
 let savedKind = 'polygon';
 const savedKindOf = (s) => s.mode === 'polygon' ? 'polygon' : (s.track ? 'track' : 'line');

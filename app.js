@@ -967,7 +967,7 @@ function init() {
         const tw = Math.round(28 * pk), fill = safeColor(poiColor, '#f59e0b');
         pin.style.left = (r.left + r.width / 2 - tw / 2) + 'px';
         pin.style.top = (r.top + r.height / 2 - Math.round(tw * 0.61)) + 'px';
-        pin.innerHTML = `<svg viewBox="0 0 28 28" width="${tw}" height="${tw}"><path d="M14 2.6 L26 24.6 L2 24.6 Z" fill="${fill}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="14" cy="17.2" r="3" fill="#fff"/></svg>`;
+        pin.innerHTML = `<svg viewBox="0 0 28 28" width="${tw}" height="${tw}"><path d="M14 2.6 L26 24.6 L2 24.6 Z" fill="${fill}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
       } else
         pin.innerHTML = `<svg viewBox="0 0 22 34" width="${pw}" height="${ph}"><path d="M11 33.2 C11 33.2 1.4 20.2 1.4 12.4 C1.4 6.4 5.6 1.6 11 1.6 C16.4 1.6 20.6 6.4 20.6 12.4 C20.6 20.2 11 33.2 11 33.2 Z" fill="${safeColor(poiColor, '#f59e0b')}" stroke="#fff" stroke-width="1.6"/><circle cx="11" cy="12.2" r="3.2" fill="#fff"/></svg>`;
       document.body.appendChild(pin);
@@ -2183,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-213';
+const APP_VERSION = '2026.12.05-v2-214';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3116,7 +3116,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-213): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-214): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4569,7 +4569,6 @@ function hitoIcon(color, size) {
   const edge = light ? '#374151' : '#fff';
   const svg = `<svg class="poi-pin" style="width:${w}px;height:${w}px" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
     <path d="M14 2.6 L26 24.6 L2 24.6 Z" fill="${fill}" stroke="${edge}" stroke-width="2" stroke-linejoin="round"/>
-    <circle cx="14" cy="17.2" r="3" fill="${edge}"/>
   </svg>`;
   return L.divIcon({ className: '', html: svg, iconSize: [w, w], iconAnchor: [Math.round(w / 2), Math.round(w * 0.61)] });   // el centro del punto marca la coordenada exacta
 }
@@ -4779,7 +4778,7 @@ const ICO = {
 /** Ícono y color de cada tipo de elemento: los mismos que la columna de herramientas (se usan a la izquierda del título de las Consultas) */
 const KIND_ICON = {
   poi: { c: '#fbbf24', h: '<i data-lucide="map-pin" class="w-5 h-5"></i>' },
-  hito: { c: '#ffffff', h: `<svg ${SVG_ATTR}><path d="M12 4 L21 20 H3 Z"/><circle cx="12" cy="15" r="1.6"/></svg>` },
+  hito: { c: '#ffffff', h: `<svg ${SVG_ATTR}><path d="M12 4 L21 20 H3 Z"/></svg>` },
   polygon: { c: '#4ade80', h: '<i data-lucide="pentagon" class="w-5 h-5"></i>' },
   line: { c: '#38bdf8', h: `<svg ${SVG_ATTR}><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg>` },
   track: { c: '#fb7185', h: '<i data-lucide="route" class="w-5 h-5"></i>' },

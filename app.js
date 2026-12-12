@@ -2183,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-228';
+const APP_VERSION = '2026.12.05-v2-229';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2624,7 +2624,7 @@ function refreshInspectOverlays() {
     // Puntos numerados en el orden en que se crearon, hacia afuera de la superficie
     const z = map.getZoom();
     const scale = Math.pow(1.18, z - 15);
-    const fontPx = Math.max(11, Math.min(21, 12.5 * scale));
+    const fontPx = Math.max(10, Math.min(15, 10.5 * scale));   // crece al acercar, con tope
     let cPx = null;
     try {
       const coords = latlngs.map(p => [p.lng, p.lat]); coords.push(coords[0]);
@@ -2659,7 +2659,7 @@ function refreshInspectOverlays() {
       if (altTk !== altTok || !inspectShowAlts || inspectItem !== item) return;   // llegó tarde: ya se cambió de vista
       const z = map.getZoom();
       const scale = Math.pow(1.18, z - 15);
-      const fontPx = Math.max(10.5, Math.min(20, 12 * scale));
+      const fontPx = Math.max(9.5, Math.min(14, 9.5 * scale));   // altitud por punto: más chica; crece al acercar, con tope
       let cPx = null;
       try { const co = latlngs.map(p => [p.lng, p.lat]); co.push(co[0]); const c = turf.centroid(turf.polygon([co])); cPx = map.latLngToContainerPoint(L.latLng(c.geometry.coordinates[1], c.geometry.coordinates[0])); } catch (e) {}
       latlngs.forEach((ll, vi) => {
@@ -3119,7 +3119,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-228): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-229): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4782,7 +4782,7 @@ const ICO = {
 const KIND_ICON = {
   poi: { c: '#fbbf24', h: '<i data-lucide="map-pin" class="w-5 h-5"></i>' },
   hito: { c: '#ffffff', h: `<svg ${SVG_ATTR}><path d="M12 4 L21 20 H3 Z"/></svg>` },
-  polygon: { c: '#4ade80', h: '<i data-lucide="pentagon" class="w-5 h-5"></i>' },
+  polygon: { c: '#fbbf24', h: '<i data-lucide="pentagon" class="w-5 h-5"></i>' },
   line: { c: '#38bdf8', h: `<svg ${SVG_ATTR}><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg>` },
   track: { c: '#fb7185', h: '<i data-lucide="route" class="w-5 h-5"></i>' },
   free: { c: '#a78bfa', h: `<svg ${SVG_ATTR}><circle cx="5.5" cy="18.5" r="2.8"/><path d="M8.3 18.5H15a3.4 3.4 0 0 0 0-6.8H11"/><path d="M8.5 11.7H6a2.5 2.5 0 0 1-2.5-2.5V8a2.5 2.5 0 0 1 2.5-2.5H15" stroke-dasharray="0 3.6"/><path d="M16.8 2.8L21.5 5.5L16.8 8.2z"/></svg>` },

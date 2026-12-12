@@ -2183,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-225';
+const APP_VERSION = '2026.12.05-v2-226';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3119,7 +3119,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-225): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-226): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -5239,6 +5239,7 @@ function setInfoActions(poi, item) {
   box.classList.remove('hidden');
   const rows = infoActionRows(item || null, poi || null);
   if (poi) { const ord = { gmaps: 0, nav: 1, edit: 2, del: 3 }; rows.sort((x, y) => (ord[x.key] ?? 9) - (ord[y.key] ?? 9)); }   // POI: Ruta, Navegar, Editar y, siempre a la derecha, Borrar
+  else { const ord = { edit: 50, del: 51 }; rows.sort((x, y) => (ord[x.key] ?? 0) - (ord[y.key] ?? 0)); }   // mediciones: Editar y Borrar siempre a la derecha (orden estable para el resto)
   box.classList.toggle('for-poi', !!poi);
   box.innerHTML = rows.map((r, i) => `<button type="button" data-i="${i}" class="poi-act poi-act-${r.key}${r.off ? ' off' : ''}"${r.off ? ' aria-disabled="true"' : ''}>${r.svg ? '<span class="ri-svg">' + r.svg + '</span>' : `<i data-lucide="${r.icon}" class="w-4 h-4"></i>`}<span>${escapeHtml(r.short || r.label)}</span></button>`).join('');
   box.querySelectorAll('button').forEach(b => b.onclick = () => { const r = rows[+b.dataset.i]; if (r && !r.off) r.run(); });

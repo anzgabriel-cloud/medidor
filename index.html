@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-214">
+  <meta name="app-version" content="2026.12.05-v2-215">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -336,7 +336,7 @@
               <i data-lucide="save" class="w-3.5 h-3.5"></i>
               <span id="saveBtnLabel">Guardar medición</span>
             </button>
-            <div id="trackStepRow" class="act-track" role="group" aria-label="Distancia entre puntos al grabar"><label for="trackStep">Ubicar punto cada…</label><select id="trackStep" aria-label="Distancia entre puntos al grabar"></select></div>
+            <div id="trackStepRow" class="act-track" role="group" aria-label="Distancia entre puntos al grabar"><label for="trackStep">Ubicar punto cada…</label><select id="trackStep" autocomplete="off" aria-label="Distancia entre puntos al grabar"></select></div>
             <button id="poiPlaceHeaderBtn" class="text-xs font-semibold rounded-md inline-flex items-center justify-center gap-1 h-8 px-2 act-btn act-poi bg-amber-500 text-slate-950 border border-amber-400" aria-label="Nuevo POI" disabled>
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nuevo POI
             </button>
@@ -654,7 +654,7 @@
         </div>
         <div>
           <div class="text-[11px] text-slate-400 mb-1">Distancia entre puntos</div>
-          <select id="setGpsStep" class="cg-input"></select>
+          <select id="setGpsStep" class="cg-input" autocomplete="off"></select>
         </div>
       </div>
       <div class="text-[11px] text-slate-500 mb-0">Menos error máximo = recorrido más fiel, pero necesita mejor señal. Distancias largas (20 m a 10.000 m) sirven para recorridos extensos en ruta o desde un vehículo: ahorran batería y dejan el trazado más limpio.</div>

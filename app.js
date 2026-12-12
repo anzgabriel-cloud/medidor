@@ -2183,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-214';
+const APP_VERSION = '2026.12.05-v2-215';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3116,7 +3116,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-214): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-215): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -6500,9 +6500,11 @@ function stepLabel(m) { return isImp() ? `${Math.round(m * FT).toLocaleString('e
 function syncTrackStep() {
   const i = document.getElementById('trackStep'); if (!i) return;
   const m = +settings.gpsMinStep || 3;
+  if (document.activeElement === i) return;   // con el selector abierto no se toca
   const list = GPS_STEPS.includes(m) ? GPS_STEPS : GPS_STEPS.concat([m]).sort((x, y) => x - y);
-  i.innerHTML = list.map(v => `<option value="${v}">${stepLabel(v)}</option>`).join('');   // la misma lista que en Ajustes
-  i.value = String(m);
+  const html = list.map(v => `<option value="${v}">${stepLabel(v)}</option>`).join('');   // la misma lista que en Ajustes
+  if (i.innerHTML !== html) i.innerHTML = html;
+  if (i.value !== String(m)) i.value = String(m);   // Safari puede restaurar un valor viejo del formulario: manda Ajustes
 }
 function applyTrackStep() {
   const i = document.getElementById('trackStep'); if (!i) return;
@@ -6515,8 +6517,11 @@ function applyTrackStep() {
   const i = document.getElementById('trackStep'); if (!i) return;
   i.addEventListener('change', applyTrackStep);
   syncTrackStep();
+  window.addEventListener('pageshow', syncTrackStep);
+  setTimeout(syncTrackStep, 600);   // después de que Safari restaure formularios
 })();
 function refreshTrackBar() {
+  try { syncTrackStep(); } catch (e) {}
   updateModeTheme();
   updateTrackButtons();
   const saveLabel = document.getElementById('saveBtnLabel');

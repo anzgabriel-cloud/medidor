@@ -2183,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-227';
+const APP_VERSION = '2026.12.05-v2-228';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2741,8 +2741,8 @@ function updateInfoToggleUI() {
   if (coordBtn) coordBtn.className = 'info-tg' + (inspectShowCoords ? ' on tg-crd' : '');
   const cntBtn = document.getElementById('infoToggleContours'), cntRow = document.getElementById('infoContourRow'), altBtn = document.getElementById('infoToggleAlts');
   const elig = contourEligible(inspectItem);
-  if (cntRow) cntRow.style.display = (isPolyItem || elig) ? 'flex' : 'none';
-  if (altBtn) { altBtn.style.display = isPolyItem ? '' : 'none'; altBtn.className = 'info-cnt-btn' + (inspectShowAlts ? ' on' : ''); }
+  if (cntRow) cntRow.style.display = elig ? 'flex' : 'none';
+  if (altBtn) { altBtn.style.display = isPolyItem ? '' : 'none'; altBtn.className = 'info-tg' + (inspectShowAlts ? ' on tg-alt' : ''); }
   if (cntBtn) { cntBtn.style.display = elig ? '' : 'none'; cntBtn.className = 'info-cnt-btn' + (inspectShowContours ? ' on' : ''); }
 
 }
@@ -3119,7 +3119,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-227): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-228): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

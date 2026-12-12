@@ -1930,8 +1930,8 @@ function updateGeometry() {
     if (points.length >= 3) polyLayer = L.polygon(points, { color: themeColor, fillColor: themeColor, fillOpacity: 0.22, weight: 3 }).addTo(map);
     calcPolygon();
   } else {
-    if (reuse) lineLayer.setLatLngs(points).setStyle({ color: themeColor, weight: 4 });
-    else lineLayer = L.polyline(points, { color: themeColor, weight: 4 }).addTo(map);
+    if (reuse) lineLayer.setLatLngs(points).setStyle({ color: themeColor, weight: 3 });
+    else lineLayer = L.polyline(points, { color: themeColor, weight: 3 }).addTo(map);
     calcLine();
   }
 }
@@ -2183,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-232';
+const APP_VERSION = '2026.12.05-v2-233';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3049,7 +3049,7 @@ function addLockedLayer(item) {
     layers.push(poly);
     polyForSort = poly;
   } else {
-    const line = L.polyline(latlngs, { color, weight: 5, interactive: true }).addTo(map);
+    const line = L.polyline(latlngs, { color, weight: 2.5, interactive: true }).addTo(map);
     line.on('click', onShapeClick);
     layers.push(line);
     // zona de toque ancha e invisible (como en rutas y anillos): se acierta sin apuntar justo sobre la línea
@@ -3119,7 +3119,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-232): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-233): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

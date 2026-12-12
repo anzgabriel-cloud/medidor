@@ -2183,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-219';
+const APP_VERSION = '2026.12.05-v2-220';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3119,7 +3119,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-219): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-220): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4795,7 +4795,7 @@ const GO_BTN_CLS = IB + 'bg-slate-800 text-white border-slate-600';   // Ir: bla
 const NAV_BTN_CLS = IB + 'bg-slate-800 text-sky-400 border-slate-600';
 const NAV_ON_CLS = IB + 'bg-slate-800 text-rose-400 border-slate-600';
 const HERE_BTN_CLS = IB + 'bg-slate-800 text-slate-500 border-slate-700 opacity-60';
-const VIS_ON_CLS = IB + 'bg-slate-800 text-white border-slate-600';
+const VIS_ON_CLS = IB + 'vis-on bg-slate-800 text-white border-slate-600';
 const VIS_OFF_CLS = IB + 'bg-slate-800 text-slate-500 border-slate-600';
 const EDIT_CLS = IB + 'bg-slate-800 text-amber-300 border-slate-600';   // Editar: amarillo
 const DEL_CLS = IB + 'bg-slate-800 text-red-400 border-slate-600';   // Borrar: rojo

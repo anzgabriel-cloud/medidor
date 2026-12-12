@@ -2183,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-223';
+const APP_VERSION = '2026.12.05-v2-224';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3119,7 +3119,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-223): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-224): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -5143,6 +5143,7 @@ function refreshListsByDistance(force) {
   if (open('savedDrawer')) refreshOneList('savedList', applyFilter(sortByProximity(savedOfKind(), savedDistance), savedFilter), renderSaved);
   try { if (open('freeList') && window.MedidorRutas && MedidorRutas.refreshProx) MedidorRutas.refreshProx(); } catch (e) {}
   try { if (open('ringList') && window.MedidorAnillos && MedidorAnillos.refreshProx) MedidorAnillos.refreshProx(); } catch (e) {}
+  try { if (open('planoList') && window.MedidorPlanos && MedidorPlanos.refreshProx) MedidorPlanos.refreshProx(); } catch (e) {}
   if (open('poiDrawer')) { refreshOneList('poiList', applyFilter(sortByProximity(listPois(), (p, ll) => ({ d: ll.distanceTo(L.latLng(p.lat, p.lng)), inside: false })), poiFilter), renderPoiList); syncNavButtons(); }
 }
 function refreshOneList(listId, rows, rerender) {
@@ -5237,7 +5238,7 @@ function setInfoActions(poi, item) {
   ic.classList.remove('hidden');
   box.classList.remove('hidden');
   const rows = infoActionRows(item || null, poi || null);
-  if (poi) { const ord = { edit: 0, gmaps: 1, nav: 2, del: 3 }; rows.sort((x, y) => (ord[x.key] ?? 9) - (ord[y.key] ?? 9)); }   // POI: Editar, Ruta, Navegar y, siempre a la derecha, Borrar
+  if (poi) { const ord = { gmaps: 0, nav: 1, edit: 2, del: 3 }; rows.sort((x, y) => (ord[x.key] ?? 9) - (ord[y.key] ?? 9)); }   // POI: Ruta, Navegar, Editar y, siempre a la derecha, Borrar
   box.classList.toggle('for-poi', !!poi);
   box.innerHTML = rows.map((r, i) => `<button type="button" data-i="${i}" class="poi-act poi-act-${r.key}${r.off ? ' off' : ''}"${r.off ? ' aria-disabled="true"' : ''}>${r.svg ? '<span class="ri-svg">' + r.svg + '</span>' : `<i data-lucide="${r.icon}" class="w-4 h-4"></i>`}<span>${escapeHtml(r.short || r.label)}</span></button>`).join('');
   box.querySelectorAll('button').forEach(b => b.onclick = () => { const r = rows[+b.dataset.i]; if (r && !r.off) r.run(); });

@@ -2183,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-234';
+const APP_VERSION = '2026.12.05-v2-235';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2529,7 +2529,7 @@ function refreshInspectOverlays() {
   if (inspectShowSegs || inspectShowBearings) {
     const z = map.getZoom();
     const scale = Math.pow(1.18, z - 15);
-    const fontPx = Math.max(10, Math.min(22, 11.5 * scale));
+    const fontPx = Math.max(8.5, Math.min(12, 8.5 * scale));   // mismo tamaño que puntos y altitud
     const segCount = stats.isPoly ? n : n - 1;
     for (let i = 0; i < segCount; i++) {
       const a = latlngs[i], b = latlngs[(i + 1) % n];
@@ -2578,7 +2578,7 @@ function refreshInspectOverlays() {
     const z = map.getZoom();
     const scale = Math.pow(1.18, z - 15);
     const ARC_R = Math.max(16, Math.min(56, 28 * scale));
-    const fontPx = Math.max(10, Math.min(22, 11.5 * scale));
+    const fontPx = Math.max(8.5, Math.min(12, 8.5 * scale));   // mismo tamaño que puntos y altitud
     const ccw = closed ? polygonIsCCW(latlngs) : true;
     for (let i = 0; i < n; i++) {
       const info = vertexAngleInfo(latlngs, i, closed, ccw);
@@ -2684,7 +2684,7 @@ function refreshInspectOverlays() {
   if (inspectShowCoords) {
     const z = map.getZoom();
     const scale = Math.pow(1.18, z - 15);
-    const fontPx = Math.max(9.5, Math.min(18, 11 * scale));
+    const fontPx = Math.max(8.5, Math.min(12, 8.5 * scale));   // mismo tamaño que puntos y altitud
     let centroidPx = null;
     if (stats.isPoly && n >= 3) {
       try {
@@ -3119,7 +3119,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-234): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-235): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

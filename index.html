@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-244">
+  <meta name="app-version" content="2026.12.05-v2-245">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -34,7 +34,7 @@
       <div id="searchBox" class="bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-xl overflow-hidden">
       <div class="flex items-stretch">
         <div class="flex-1 min-w-0 flex flex-col">
-          <div id="searchRow" class="flex items-center px-3 py-2.5 border-b border-slate-700/80">
+          <div id="searchRow" class="flex items-center px-3 py-2.5">
             <svg class="w-4 h-4 text-amber-400 mr-2 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.4 14.4L21.5 21.5"/></svg>
             <input id="searchInput" type="text" placeholder="Lugar o coordenadas" enterkeyhint="search"
               class="bg-transparent border-none outline-none text-xs sm:text-sm w-full text-slate-100 placeholder-slate-400" autocomplete="off">
@@ -43,11 +43,6 @@
               <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
-          <button id="modeCoordsBtn" type="button" class="flex items-center gap-2 px-3 py-2.5 text-left text-xs sm:text-sm text-slate-300" aria-expanded="false">
-            <i data-lucide="map-pinned" class="w-4 h-4 text-amber-400 flex-shrink-0"></i>
-            <span class="truncate flex-1">Buscar por coordenadas</span>
-            <i data-lucide="chevron-down" class="chev w-4 h-4 flex-shrink-0 text-slate-300"></i>
-          </button>
         </div>
         <div id="viewSwitch" class="flex flex-col items-stretch flex-shrink-0 w-[150px] border-l-2 border-slate-500" role="group" aria-label="Modo de la app">
           <button id="viewVerBtn" type="button" class="flex-1 px-2 text-[13px] font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap" aria-pressed="false"><i data-lucide="eye" class="w-4 h-4"></i>Modo vista</button>
@@ -92,64 +87,6 @@
         <div class="flex gap-2 mb-2"><i data-lucide="ruler" class="w-4 h-4 text-emerald-300 flex-shrink-0 mt-0.5"></i>
           <div class="text-xs text-slate-200 leading-snug"><b class="text-amber-300">Modo medición</b> · dibujá superficies y distancias, grabá recorridos con GPS y guardá puntos de interés.</div></div>
         <button id="viewHintOk" type="button" class="w-full py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950">Entendido</button>
-      </div>
-      <div id="coordPanel" class="hidden absolute top-full left-0 right-0 mt-1 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-xl shadow-2xl px-4 pb-4 pt-1 z-30" style="max-height:62vh;overflow-y:auto">
-      <span class="cg-label" style="margin-top:10px">Pegá o escribí coordenadas</span>
-      <div class="flex gap-2">
-        <input id="cgFree" class="cg-input" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="-25,2733, -57,5693   ó   25°16'24&quot;S 57°34'09&quot;O">
-        <button id="cgPaste" type="button" class="flex-none px-3 rounded-xl border border-slate-600 bg-slate-800 text-sky-300 text-xs font-bold" style="margin-top:0" aria-label="Pegar del portapapeles" title="Pegar"><i data-lucide="clipboard-paste" class="w-4 h-4"></i></button>
-      </div>
-      <div class="text-[11px] text-slate-500 mt-1">Decimales o grados, minutos y segundos (N/S/E/O o con signo).</div>
-      <div class="cg-or">o cargalas por formato (UTM, Gauss-Krüger…)</div>
-      <span class="cg-label" style="margin-top:6px">Tipo de coordenadas</span>
-      <select id="cgFormat" class="cg-input">
-        <option value="dec">Grados decimales</option>
-        <option value="dms">Grados, minutos, segundos</option>
-        <option value="utm">UTM (WGS84)</option>
-        <option value="gk">Gauss-Krüger Argentina (POSGAR)</option>
-      </select>
-
-      <div id="cg-dec" class="cg-panel">
-        <span class="cg-label">Latitud</span>
-        <div class="flex gap-2"><input id="cgDecLat" class="cg-input" inputmode="decimal" placeholder="38,950000" autocomplete="off"><select id="cgDecLatH" class="cg-input" style="width:124px;flex:none"><option value="S">Sur</option><option value="N">Norte</option></select></div>
-        <span class="cg-label">Longitud</span>
-        <div class="flex gap-2"><input id="cgDecLng" class="cg-input" inputmode="decimal" placeholder="68,060000" autocomplete="off"><select id="cgDecLngH" class="cg-input" style="width:124px;flex:none"><option value="O">Oeste</option><option value="E">Este</option></select></div>
-      </div>
-
-      <div id="cg-dms" class="cg-panel hidden">
-        <span class="cg-label">Latitud</span>
-        <div class="flex gap-1.5 items-center"><input id="cgDmsLatD" class="cg-input" inputmode="numeric" placeholder="38" autocomplete="off"><span class="cg-unit">°</span><input id="cgDmsLatM" class="cg-input" inputmode="numeric" placeholder="57" autocomplete="off"><span class="cg-unit">′</span><input id="cgDmsLatS" class="cg-input" inputmode="decimal" placeholder="0,00" autocomplete="off"><span class="cg-unit">″</span><select id="cgDmsLatH" class="cg-input" style="width:112px;flex:none"><option value="S">Sur</option><option value="N">Norte</option></select></div>
-        <span class="cg-label">Longitud</span>
-        <div class="flex gap-1.5 items-center"><input id="cgDmsLngD" class="cg-input" inputmode="numeric" placeholder="68" autocomplete="off"><span class="cg-unit">°</span><input id="cgDmsLngM" class="cg-input" inputmode="numeric" placeholder="3" autocomplete="off"><span class="cg-unit">′</span><input id="cgDmsLngS" class="cg-input" inputmode="decimal" placeholder="36,00" autocomplete="off"><span class="cg-unit">″</span><select id="cgDmsLngH" class="cg-input" style="width:112px;flex:none"><option value="O">Oeste</option><option value="E">Este</option></select></div>
-      </div>
-
-      <div id="cg-utm" class="cg-panel hidden">
-        <div class="flex gap-2">
-          <div class="flex-1"><span class="cg-label">Zona</span><select id="cgUtmZone" class="cg-input"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option><option value="60">60</option></select></div>
-          <div class="flex-1"><span class="cg-label">Hemisferio</span><select id="cgUtmHemi" class="cg-input"><option value="S">Sur</option><option value="N">Norte</option></select></div>
-        </div>
-        <span class="cg-label">Este (E, metros)</span>
-        <input id="cgUtmE" class="cg-input" inputmode="decimal" placeholder="581454" autocomplete="off">
-        <span class="cg-label">Norte (N, metros)</span>
-        <input id="cgUtmN" class="cg-input" inputmode="decimal" placeholder="5688352" autocomplete="off">
-      </div>
-
-      <div id="cg-gk" class="cg-panel hidden">
-        <span class="cg-label">Faja</span>
-        <select id="cgGkFaja" class="cg-input"><option value="1">Faja 1 (meridiano -72°)</option><option value="2">Faja 2 (meridiano -69°)</option><option value="3">Faja 3 (meridiano -66°)</option><option value="4">Faja 4 (meridiano -63°)</option><option value="5">Faja 5 (meridiano -60°)</option><option value="6">Faja 6 (meridiano -57°)</option><option value="7">Faja 7 (meridiano -54°)</option></select>
-        <span class="cg-label">X · Norte (metros)</span>
-        <input id="cgGkX" class="cg-input" inputmode="decimal" placeholder="5688592" autocomplete="off">
-        <span class="cg-label">Y · Este (metros)</span>
-        <input id="cgGkY" class="cg-input" inputmode="decimal" placeholder="2581487" autocomplete="off">
-      </div>
-
-      <div id="cgError" class="text-[11px] mt-3" style="color:#fca5a5;min-height:16px"></div>
-      <div id="cgPreview" class="text-[11px] font-mono text-slate-400 mt-1" style="min-height:16px;white-space:pre-line"></div>
-
-      <div class="flex gap-2 mt-3">
-        <button id="cgPoi" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">Crear POI aquí</button>
-        <button id="cgGo" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950">Ir al punto</button>
-      </div>
       </div>
     </div>
   </header>

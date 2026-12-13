@@ -1131,14 +1131,13 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
       return;
     }
     t = t.trim();
-    if (!t || !looksLikeCoordinates(t)) {
+    if (!t || !parseSearchCoords(t)) {
       toast({ type: 'info', title: 'Sin coordenadas', message: 'Lo copiado no parece una coordenada.', duration: 2200 });
       return;
     }
-    searchBox.classList.add('hidden');
-    openCoordModal();
-    const f = document.getElementById('cgFree');
-    if (f) { f.value = t; f.dispatchEvent(new Event('input', { bubbles: true })); }
+    searchInput.value = t.slice(0, 200);
+    clearBtn.classList.remove('hidden'); pasteBtn.classList.add('hidden');
+    showCoordResult(parseSearchCoords(t));
   };
   let searchTimer = null;
   searchInput.oninput = () => {
@@ -2183,7 +2182,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-244';
+const APP_VERSION = '2026.12.05-v2-245';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3119,7 +3118,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-244): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-245): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -3925,107 +3924,63 @@ function parseCoordText(raw) {
   return { lat, lng };
 }
 
-let cgLast = null;
-const cgVal = (id) => document.getElementById(id).value;
-function readCoordForm() {
-  const fmt = cgVal('cgFormat');
-  if (fmt === 'dec') return [fmt, { lat: cgVal('cgDecLat'), lng: cgVal('cgDecLng'), latH: cgVal('cgDecLatH'), lngH: cgVal('cgDecLngH') }];
-  if (fmt === 'dms') return [fmt, {
-    latD: cgVal('cgDmsLatD'), latM: cgVal('cgDmsLatM'), latS: cgVal('cgDmsLatS'), latH: cgVal('cgDmsLatH'),
-    lngD: cgVal('cgDmsLngD'), lngM: cgVal('cgDmsLngM'), lngS: cgVal('cgDmsLngS'), lngH: cgVal('cgDmsLngH') }];
-  if (fmt === 'utm') return [fmt, { zone: cgVal('cgUtmZone'), hemi: cgVal('cgUtmHemi'), E: cgVal('cgUtmE'), N: cgVal('cgUtmN') }];
-  return [fmt, { faja: cgVal('cgGkFaja'), X: cgVal('cgGkX'), Y: cgVal('cgGkY') }];
-}
-function updateCoordForm() {
-  const [fmt, v] = readCoordForm();
-  document.querySelectorAll('#coordPanel .cg-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'cg-' + fmt));
-  const free = cgVal('cgFree');
-  const useFree = !isBlank(free);   // si hay algo en el campo general, ese manda
-  const r = useFree ? parseCoordText(free) : parseCoordForm(fmt, v);
-  const ok = !r.error && !r.empty;
-  cgLast = ok ? r : null;
-  document.getElementById('cgFree').classList.toggle('bad', useFree && !!r.error);
-  document.getElementById('cgError').textContent = r.error || '';
-  document.getElementById('cgPreview').textContent = ok
-    ? (useFree ? `Interpretado: ${dmsStr(r.lat, 'N', 'S')}  ${dmsStr(r.lng, 'E', 'O')}\n→ ${r.lat.toFixed(6)}, ${r.lng.toFixed(6)}` : `→ ${r.lat.toFixed(6)}, ${r.lng.toFixed(6)}`) : '';
-  ['cgGo', 'cgPoi'].forEach(id => { const b = document.getElementById(id); b.disabled = !ok; });
-}
-/** Un signo "-" en grados decimales se convierte solo en hemisferio Sur/Oeste. */
-function autoSignToHemisphere(inputId, selectId, negValue) {
-  const el = document.getElementById(inputId);
-  if (/^\s*[-−–]/.test(el.value)) {
-    el.value = el.value.replace(/^\s*[-−–]\s*/, '');
-    document.getElementById(selectId).value = negValue;
-  } else if (/^\s*\+/.test(el.value)) el.value = el.value.replace(/^\s*\+\s*/, '');
-}
-let searchMode = 'place';
-function prefillCoordForm() {
-  const c = map.getCenter();
-  document.getElementById('cgFormat').value = settings.coords;
-  document.getElementById('cgUtmZone').value = String(toUTM(c.lat, c.lng).zone);
-  document.getElementById('cgUtmHemi').value = c.lat < 0 ? 'S' : 'N';
-  document.getElementById('cgGkFaja').value = String(toGaussKruger(c.lat, c.lng).faja);
-  ['cgDecLatH', 'cgDmsLatH'].forEach(id => document.getElementById(id).value = c.lat < 0 ? 'S' : 'N');
-  ['cgDecLngH', 'cgDmsLngH'].forEach(id => document.getElementById(id).value = c.lng < 0 ? 'O' : 'E');
-  document.querySelectorAll('#coordPanel input.cg-input').forEach(i => i.value = '');
-  updateCoordForm();
-  if (document.getElementById('cgFree')) setTimeout(() => { try { if (searchMode === 'coords' && !('ontouchstart' in window)) document.getElementById('cgFree').focus(); } catch (e) {} }, 0);
-}
-/** Abre/cierra el panel de coordenadas; el buscador por lugar queda siempre visible */
-function setSearchMode(m) {
-  searchMode = m;
-  const coords = m === 'coords';
-  document.getElementById('coordPanel').classList.toggle('hidden', !coords);
-  document.getElementById('searchResults').classList.add('hidden');
-  const btn = document.getElementById('modeCoordsBtn');
-  btn.classList.toggle('open', coords);
-  btn.setAttribute('aria-expanded', coords ? 'true' : 'false');
-  if (coords) prefillCoordForm();
-  updateSearchLock();
-}
-/** Mientras se busca (panel de coordenadas abierto o cursor en el campo de lugar) no se puede cambiar de modo */
+let searchMode = 'place';   // (el formulario de coordenadas ya no existe: se escribe o pega todo en el campo de búsqueda)
+function setSearchMode() { searchMode = 'place'; updateSearchLock(); }
+/** Mientras el cursor está en el campo de búsqueda no se puede cambiar de modo */
 function updateSearchLock() {
-  const lock = searchMode === 'coords' || document.activeElement === document.getElementById('searchInput');
+  const lock = document.activeElement === document.getElementById('searchInput');
   document.getElementById('viewSwitch')?.classList.toggle('locked', lock);
   ['viewVerBtn', 'viewMedirBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = lock; });
   if (lock) hideViewHint(false);
 }
-function openCoordModal() { setSearchMode('coords'); }
-function closeCoordModal() { setSearchMode('place'); }
 function initCoordUI() {
   const si = document.getElementById('searchInput');
-  si.addEventListener('focus', () => { si.placeholder = 'Nombre del lugar'; if (searchMode === 'coords') setSearchMode('place'); updateSearchLock(); });
-  si.addEventListener('blur', () => { si.placeholder = 'Lugar o coordenadas'; setTimeout(updateSearchLock, 0); });
-  document.getElementById('modeCoordsBtn').onclick = () => setSearchMode(searchMode === 'coords' ? 'place' : 'coords');
-  const modal = document.getElementById('coordPanel');
-  const freeEl = document.getElementById('cgFree');
-  modal.addEventListener('input', (e) => {
-    if (e.target.id === 'cgFree') document.querySelectorAll('#coordPanel .cg-panel input.cg-input').forEach(i => i.value = '');   // el campo general manda
-    else if (freeEl.value) freeEl.value = '';                                                                             // al usar el formulario se limpia el general
-    if (e.target.id === 'cgDecLat') autoSignToHemisphere('cgDecLat', 'cgDecLatH', 'S');
-    if (e.target.id === 'cgDecLng') autoSignToHemisphere('cgDecLng', 'cgDecLngH', 'O');
-    updateCoordForm();
-  });
-  modal.addEventListener('change', updateCoordForm);
-  document.getElementById('cgPaste').onclick = async () => {
-    try { const t = await navigator.clipboard.readText(); freeEl.value = (t || '').trim().slice(0, 200); freeEl.dispatchEvent(new Event('input', { bubbles: true })); }
-    catch (e) { freeEl.focus(); toast({ type: 'info', title: 'Pegá manualmente', message: 'Mantené apretado el campo y elegí Pegar.', duration: 2200 }); }
-  };
-  document.getElementById('cgGo').onclick = () => {
-    if (!cgLast) return;
-    const { lat, lng } = cgLast;
-    closeCoordModal();
+  si.addEventListener('focus', updateSearchLock);
+  si.addEventListener('blur', () => setTimeout(updateSearchLock, 0));
+}
+/** Coordenadas escritas o pegadas en el campo de búsqueda: decimales, grados/minutos/segundos, UTM («UTM 19H 581454 5688352») y
+ *  Gauss-Krüger («GK 2 5688592 2581487», X norte, Y este). Devuelve {lat,lng} | {error} | null (no parece una coordenada). */
+function parseSearchCoords(raw) {
+  const t = String(raw == null ? '' : raw).trim();
+  if (!t) return null;
+  let m = /^utm\s*(\d{1,2})\s*(sur|norte|[a-z])?\s+e?\s*([\d.,]+)\s+n?\s*([\d.,]+)$/i.exec(t);
+  if (m) {
+    const w = (m[2] || '').toUpperCase();
+    let hemi = map && map.getCenter().lat < 0 ? 'S' : 'N';
+    if (w === 'SUR' || w === 'S') hemi = 'S'; else if (w === 'NORTE' || w === 'N') hemi = 'N';
+    else if (/^[C-M]$/.test(w)) hemi = 'S'; else if (/^[P-X]$/.test(w)) hemi = 'N';
+    if (+m[1] < 1 || +m[1] > 60) return { error: 'La zona UTM debe estar entre 1 y 60.' };
+    return parseCoordForm('utm', { zone: m[1], hemi, E: m[3], N: m[4] });
+  }
+  m = /^(?:gk|gauss(?:[\s-]*kr[uü]ger)?|posgar)\s*(?:faja\s*)?([1-7])\s+x?\s*([\d.,]+)\s+y?\s*([\d.,]+)$/i.exec(t);
+  if (m) return parseCoordForm('gk', { faja: m[1], X: m[2], Y: m[3] });
+  if (!looksLikeCoordinates(t)) return null;
+  const r = parseCoordText(t);
+  return r.empty ? null : r;
+}
+/** Resultado de una coordenada en la lista del buscador: «Ir al punto» y «Crear POI aquí» */
+function showCoordResult(r) {
+  const box = document.getElementById('searchResults');
+  box.innerHTML = '';
+  if (r.error) {
+    const e = document.createElement('div'); e.className = 'p-3 text-xs text-center'; e.style.color = '#fca5a5'; e.textContent = r.error;
+    box.appendChild(e); box.classList.remove('hidden'); return;
+  }
+  const { lat, lng } = r;
+  const wrap = document.createElement('div'); wrap.className = 'p-3';
+  const hd = document.createElement('div'); hd.className = 'text-[10px] uppercase tracking-wider mb-1'; hd.style.color = '#f5e6c8'; hd.textContent = 'Coordenadas interpretadas';
+  const tx = document.createElement('div'); tx.className = 'text-xs font-mono text-white mb-2.5'; tx.style.whiteSpace = 'pre-line';
+  tx.textContent = `${dmsStr(lat, 'N', 'S')}  ${dmsStr(lng, 'E', 'O')}\n${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  const row = document.createElement('div'); row.className = 'flex gap-2';
+  const mk = (label, primary, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold ' + (primary ? 'bg-amber-500 text-slate-950' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'); b.onclick = fn; return b; };
+  row.appendChild(mk('Crear POI aquí', false, () => { box.classList.add('hidden'); document.getElementById('searchInput').blur(); map.flyTo([lat, lng], 17, { duration: 1.1 }); openPoiModal(L.latLng(lat, lng)); }));
+  row.appendChild(mk('Ir al punto', true, () => {
+    box.classList.add('hidden'); document.getElementById('searchInput').blur();
     addSearchHist({ kind: 'coords', label: fmtCoord(lat, lng), q: '', lat, lng });
     showGotoMarker(lat, lng, fmtCoord(lat, lng));
     map.flyTo([lat, lng], 17, { duration: 1.1 });
-  };
-  document.getElementById('cgPoi').onclick = () => {
-    if (!cgLast) return;
-    const { lat, lng } = cgLast;
-    closeCoordModal();
-    map.flyTo([lat, lng], 17, { duration: 1.1 });
-    openPoiModal(L.latLng(lat, lng));
-  };
+  }));
+  wrap.append(hd, tx, row); box.appendChild(wrap); box.classList.remove('hidden');
 }
 
 // ========== BÚSQUEDA DE LUGARES ==========
@@ -4096,17 +4051,8 @@ function showSearchHist() {
 async function doSearch(q) {
   const box = document.getElementById('searchResults');
   const info = (html) => { box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">${html}</div>`; box.classList.remove('hidden'); };
-  if (looksLikeCoordinates(q)) {
-    box.innerHTML = '';
-    const div = document.createElement('div');
-    div.className = 'p-3 text-xs text-slate-200 cursor-pointer flex items-center gap-2';
-    div.innerHTML = '<i data-lucide="crosshair" class="w-4 h-4 text-amber-300 flex-shrink-0"></i><span>Eso parece una coordenada. Tocá para buscarla como coordenadas.</span>';
-    div.onclick = () => { box.classList.add('hidden'); openCoordModal(); const f = document.getElementById('cgFree'); if (f) { f.value = q; f.dispatchEvent(new Event('input', { bubbles: true })); } };
-    box.appendChild(div);
-    lucide.createIcons();
-    box.classList.remove('hidden');
-    return;
-  }
+  const pc = parseSearchCoords(q);
+  if (pc) { showCoordResult(pc); return; }
   if (navigator.onLine === false) return info('Sin conexión: la búsqueda de lugares necesita internet.');
   const seq = ++searchSeq;
   info('Buscando…');

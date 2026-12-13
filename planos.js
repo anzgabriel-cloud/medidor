@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-242';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-243';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -366,10 +366,18 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-242';   // versi�
     if (!uv) { say({ type: 'info', title: 'Clavo', message: 'La mira está fuera del plano: ponela sobre un punto del plano.', duration: 2500 }); return; }
     pushUndo(); mkNail(uv.u, uv.v, P); updateHint();
   }
+  var HINT_PATH = {
+    m: '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>',
+    s: '<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>',
+    r: '<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/>',
+    n: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>'
+  };
   function updateHint() {
     var h = $('planoModeHint'); if (!h || !ed) return;
     var k = ed.nails.length;
-    h.innerHTML = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo). Los puntos ✥ de las esquinas tiran de las puntas. Cuando esté listo, tocá el disquete para guardar.' : '3 · Ajuste fino con la mira: ✥ mueve, ↔ escala, ⟲ gira y <svg class="pl-hint-pin" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#22c55e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg> clava el punto; los puntos ✥ de las esquinas tiran de las puntas. Cuando esté listo, tocá el disquete para guardar. El candado vuelve a acomodar.';
+    var hi = function (key, col) { return '<svg class="pl-hint-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + HINT_PATH[key] + '</svg>'; };
+    var iM = hi('m', '#ec4899'), iS = hi('s', '#38bdf8'), iR = hi('r', '#a78bfa'), iN = hi('n', '#22c55e');
+    h.innerHTML = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo). Los puntos ' + iM + ' de las esquinas tiran de las puntas. Cuando esté listo, tocá el disquete para guardar.' : '3 · Ajuste fino con la mira: ' + iM + ' mueve, ' + iS + ' escala, ' + iR + ' gira y ' + iN + ' clava el punto; los puntos ' + iM + ' de las esquinas tiran de las puntas. Cuando esté listo, tocá el disquete para guardar. El candado vuelve a acomodar.';
   }
 
   function startGrip(k, e) {
@@ -915,6 +923,8 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-242';   // versi�
   $('planoUndo').onclick = doUndo; $('planoRedo').onclick = doRedo;
   $('planoActSave').onclick = function () { if (ed && curStep === 1) finishSave(); };
 
+  // Cerrar: sale del modo Plano (si hay un plano sin guardar, antes pide confirmar el descarte)
+  $('planoClose').onclick = function () { var b = $('viewVerBtn'); if (b) b.click(); };
   $('planoActDel').onclick = function () {
     if (!ed) return;
     askDiscard(function () { var wasSaved = !ed.isNew; endEdit(true); if (wasSaved) { var b = $('viewVerBtn'); if (b) b.click(); } });

@@ -2182,7 +2182,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-253';
+const APP_VERSION = '2026.12.05-v2-254';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3118,7 +3118,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-253): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-254): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4528,10 +4528,11 @@ function poiIcon(color, size, ref) {
   const k = poiK(size), w = Math.round(22 * k), h = Math.round(34 * k);
   // colores muy claros (blanco, amarillo…): contorno y centro gris oscuro, si no el pin se pierde
   const light = labelLuminance(fill).lum >= 0.72;
-  const edge = light ? '#374151' : '#fff';
+  const edge = light ? '#111827' : '#fff';
+  const dotC = light ? '#000' : edge;   // colores claros: borde oscuro y punto negro (si no el pin parece un fantasma)
   const svg = `<svg class="poi-pin" style="width:${w}px;height:${h}px" viewBox="0 0 22 34" xmlns="http://www.w3.org/2000/svg">
-    <path d="M11 33.2 C11 33.2 1.4 20.2 1.4 12.4 C1.4 6.4 5.6 1.6 11 1.6 C16.4 1.6 20.6 6.4 20.6 12.4 C20.6 20.2 11 33.2 11 33.2 Z" fill="${fill}" stroke="${edge}" stroke-width="1.6" stroke-linejoin="round"/>
-    <circle cx="11" cy="12.2" r="3.2" fill="${edge}"/>
+    <path d="M11 33.2 C11 33.2 1.4 20.2 1.4 12.4 C1.4 6.4 5.6 1.6 11 1.6 C16.4 1.6 20.6 6.4 20.6 12.4 C20.6 20.2 11 33.2 11 33.2 Z" fill="${fill}" stroke="${edge}" stroke-width="${light ? 2 : 1.6}" stroke-linejoin="round"/>
+    <circle cx="11" cy="12.2" r="${light ? 3.5 : 3.2}" fill="${dotC}"/>
   </svg>`;
   return L.divIcon({
     className: '',

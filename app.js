@@ -2182,7 +2182,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-246';
+const APP_VERSION = '2026.12.05-v2-247';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3118,7 +3118,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-246): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-247): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4606,22 +4606,22 @@ function renderPoiList() {
     const isVis = p.visible !== false;
     if (hitoK && !(typeof p.refRaw === 'number' && p.refRawK === elevKey(p)) && !rawTried.has(p.id)) { rawTried.add(p.id); hitoRaw(p).then(v => { if (typeof v === 'number') renderPoiList(); }).catch(() => {}); }
     const isRef = hitoK && settings.elevRefId === p.id;
-    const midBtn = hitoK ? '' : `<button data-nav="${p.id}" style="${IB_STYLE}" title="${navigating ? 'Dejar de navegar' : 'Navegar'}" aria-label="${navigating ? 'Dejar de navegar' : 'Navegar'}" class="${navigating ? NAV_ON_CLS : NAV_BTN_CLS}">${ICO.nav}</button><button data-route="${p.id}" style="${IB_STYLE}" title="Ruta en auto (Apple Maps, Google Maps, Waze)" aria-label="Ruta en auto" class="${NAV_BTN_CLS} ri-btn"><span class="ri-svg">${ROUTE_ICON}</span></button>`;
+    const midBtn = hitoK ? '' : `<button data-route="${p.id}" style="${IB_STYLE}" title="Ruta en auto (Apple Maps, Google Maps, Waze)" aria-label="Ruta en auto" class="${NAV_BTN_CLS} ri-btn"><span class="ri-svg">${ROUTE_ICON}</span></button><button data-nav="${p.id}" style="${IB_STYLE}" title="${navigating ? 'Dejar de navegar' : 'Navegar'}" aria-label="${navigating ? 'Dejar de navegar' : 'Navegar'}" class="${navigating ? NAV_ON_CLS : NAV_BTN_CLS}">${ICO.nav}</button>`;
     const refRow = hitoK ? `<button type="button" role="checkbox" aria-checked="${isRef ? 'true' : 'false'}" data-ref="${p.id}" class="ref-check"><span class="rc-box"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>${isRef ? 'Referencia de altura (tocá para quitar)' : 'Tildar para usar como referencia'}</span></button>` : '';
     div.innerHTML = `
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${safeColor(p.color, POI_DEFAULT_COLOR)}"></span>
         <div class="flex-1 min-w-0">
           <div class="font-bold text-xs truncate">${typeof p.ref === 'number' ? '▲ ' : ''}${escapeHtml(p.name)}${hitoK && settings.elevRefId === p.id ? ' <span class="text-emerald-400">· REFERENCIA</span>' : ''}</div>
-          <div class="text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${typeof p.ref === 'number' ? ' · ' + fmtElev(p.ref) + ' s.n.m.' + ((typeof p.refRaw === 'number' && p.refRawK === elevKey(p)) ? ' · modelo ' + fmtElev(p.refRaw) + ' (corrección ' + (p.ref - p.refRaw >= 0 ? '+' : '−') + fmtElev(Math.abs(p.ref - p.refRaw)) + ')' : '') : ((typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : '')}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
+          <div class="li-data text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${typeof p.ref === 'number' ? ' · ' + fmtElev(p.ref) + ' s.n.m.' + ((typeof p.refRaw === 'number' && p.refRawK === elevKey(p)) ? ' · modelo ' + fmtElev(p.refRaw) + ' (corrección ' + (p.ref - p.refRaw >= 0 ? '+' : '−') + fmtElev(Math.abs(p.ref - p.refRaw)) + ')' : '') : ((typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : '')}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
         </div>
       </div>
       ${refRow}
       <div class="flex items-center gap-1.5 mt-2">
         <button data-vis="${p.id}" style="${IB_STYLE}" title="${isVis ? 'Visible: tocá para ocultar' : 'Oculto: tocá para mostrar'}" aria-label="${isVis ? 'Ocultar' : 'Mostrar'}" class="${isVis ? VIS_ON_CLS : VIS_OFF_CLS}">${isVis ? ICO.eye : ICO.eyeOff}</button>
         ${midBtn}
-        <button data-edit="${p.id}" style="${IB_STYLE}" title="Editar" aria-label="Editar" class="${EDIT_CLS}">${ICO.edit}</button>
         <button data-go="${p.id}" style="${IB_STYLE}" title="Ir" aria-label="Ir" class="${GO_BTN_CLS}">${ICO.go}</button>
+        <button data-edit="${p.id}" style="${IB_STYLE}" title="Editar" aria-label="Editar" class="${EDIT_CLS}">${ICO.edit}</button>
         <button data-del="${p.id}" style="${IB_STYLE}" class="${DEL_CLS}" title="Eliminar" aria-label="Eliminar"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
       </div>`;
     list.appendChild(div);
@@ -4730,7 +4730,7 @@ const KIND_ICON = {
   poi: { c: '#fbbf24', h: '<i data-lucide="map-pin" class="w-5 h-5"></i>' },
   hito: { c: '#ffffff', h: `<svg ${SVG_ATTR}><path d="M12 4 L21 20 H3 Z"/></svg>` },
   polygon: { c: '#fbbf24', h: '<i data-lucide="pentagon" class="w-5 h-5"></i>' },
-  line: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg>` },
+  line: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="5" cy="19" r="2"/><circle cx="19" cy="4" r="2"/><path d="M5.8 17.2L10 8l7.2-3.2"/></svg>` },
   track: { c: '#fbbf24', h: '<i data-lucide="route" class="w-5 h-5"></i>' },
   free: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="5.5" cy="18.5" r="2.8"/><path d="M8.3 18.5H15a3.4 3.4 0 0 0 0-6.8H11"/><path d="M8.5 11.7H6a2.5 2.5 0 0 1-2.5-2.5V8a2.5 2.5 0 0 1 2.5-2.5H15" stroke-dasharray="0 3.6"/><path d="M16.8 2.8L21.5 5.5L16.8 8.2z"/></svg>` },
   ring: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.3"/><path d="M13 12h7"/></svg>` }
@@ -5002,7 +5002,7 @@ function loadSaved() {
 // Listas separadas por tipo: superficies, distancias y recorridos no se mezclan
 const SAVED_KINDS = {
   polygon: { icon: 'pentagon', color: '#4ade80', title: 'Superficies', empty: 'Sin superficies guardadas', ph: 'Buscar superficie por nombre' },
-  line: { icon: 'ruler', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M6.5 17.5l11-11"/></svg>', color: '#38bdf8', title: 'Distancias', empty: 'Sin distancias guardadas', ph: 'Buscar distancia por nombre' },
+  line: { icon: 'ruler', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="4" r="2"/><path d="M5.8 17.2L10 8l7.2-3.2"/></svg>', color: '#38bdf8', title: 'Distancias', empty: 'Sin distancias guardadas', ph: 'Buscar distancia por nombre' },
   track: { icon: 'route', color: '#fb7185', title: 'Grabar recorridos', empty: 'Sin recorridos guardados', ph: 'Buscar recorrido por nombre' }
 };
 let savedKind = 'polygon';
@@ -5329,13 +5329,13 @@ function renderSaved() {
             <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${safeColor(item.color)}"></span>
             <span class="font-bold text-xs truncate">${escapeHtml(item.name)}</span>
           </div>
-          <span class="text-[11px] text-slate-500 mt-0.5">${item.points.length} pts · ${escapeHtml(item.date)}${dist ? ' · <span data-dist="' + item.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</span>
+          <span class="li-data text-[11px] text-slate-500 mt-0.5">${item.points.length} pts · ${escapeHtml(item.date)}${dist ? ' · <span data-dist="' + item.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</span>
         </div>
       </div>
       <div class="flex items-center gap-1.5 mt-2">
         <button data-vis="${item.id}" style="${IB_STYLE}" title="${isVisible ? 'Visible: tocá para ocultar' : 'Oculta: tocá para mostrar'}" aria-label="${isVisible ? 'Ocultar' : 'Mostrar'}" class="${isVisible ? VIS_ON_CLS : VIS_OFF_CLS}">${isVisible ? ICO.eye : ICO.eyeOff}</button>
-        <button data-edit="${item.id}" style="${IB_STYLE}" title="Editar" aria-label="Editar" class="${EDIT_CLS}">${ICO.edit}</button>
         <button data-focus="${item.id}" ${savedInView(item) ? 'disabled' : ''} style="${IB_STYLE}" title="${savedInView(item) ? 'Ud está aquí' : 'Ir'}" aria-label="${savedInView(item) ? 'Ud está aquí' : 'Ir'}" class="${savedInView(item) ? HERE_BTN_CLS : GO_BTN_CLS}">${ICO.go}</button>
+        <button data-edit="${item.id}" style="${IB_STYLE}" title="Editar" aria-label="Editar" class="${EDIT_CLS}">${ICO.edit}</button>
         <button data-del="${item.id}" style="${IB_STYLE}" class="${DEL_CLS}" title="Eliminar" aria-label="Eliminar"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
       </div>`;
     list.appendChild(div);

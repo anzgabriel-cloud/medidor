@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-249">
+  <meta name="app-version" content="2026.12.05-v2-250">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -36,7 +36,7 @@
         <div class="flex-1 min-w-0 flex flex-col">
           <div id="searchRow" class="flex items-center px-3 py-2.5">
             <svg class="w-4 h-4 text-amber-400 mr-2 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.4 14.4L21.5 21.5"/></svg>
-            <input id="searchInput" type="text" placeholder="Lugar o coordenadas" enterkeyhint="search"
+            <input id="searchInput" type="text" placeholder="Buscar lugares y coordenadas…" enterkeyhint="search"
               class="bg-transparent border-none outline-none text-xs sm:text-sm w-full text-slate-100 placeholder-slate-400" autocomplete="off">
             <button id="pasteSearchBtn" type="button" aria-label="Pegar coordenadas copiadas" title="Pegar coordenadas copiadas"><i data-lucide="clipboard-paste" class="w-4 h-4"></i><span>Pegar</span></button>
             <button id="clearSearchBtn" class="hidden text-slate-400 p-1" aria-label="Limpiar búsqueda">
@@ -404,7 +404,7 @@
           <button id="infoToggleSegs" type="button" class="info-tg"><i data-lucide="ruler" class="w-4 h-4"></i><span id="infoSegsLabel">Lados</span></button>
           <button id="infoToggleBearings" type="button" class="info-tg"><i data-lucide="compass" class="w-4 h-4"></i><span>Rumbos</span></button>
           <button id="infoToggleAngles" type="button" class="info-tg"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M3 20L16 5"/><path d="M11 20a8 8 0 0 0-2.4-5.7"/></svg><span>Ángulos</span></button>
-          <button id="infoToggleCoords" type="button" class="info-tg"><i data-lucide="map-pin" class="w-4 h-4"></i><span>Coord.</span></button>
+          <button id="infoToggleCoords" type="button" class="info-tg"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19.5s-5.5-5.4-5.5-9.5a5.5 5.5 0 0 1 11 0c0 4.1-5.5 9.5-5.5 9.5z"/><circle cx="12" cy="10" r="1.8"/><path d="M4 15l1 4.5h14L20 15"/></svg><span>Coord.</span></button>
           <button id="infoToggleAlts" type="button" class="info-tg" title="Altitud s.n.m. de cada punto" style="display:none"><svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L21.5 20H2.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Altitud</span></button>
         </div>
         <div id="infoContourRow" class="info-cntrow" style="display:none">

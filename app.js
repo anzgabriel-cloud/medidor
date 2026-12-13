@@ -2182,7 +2182,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-245';
+const APP_VERSION = '2026.12.05-v2-246';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3118,7 +3118,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-245): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-246): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4029,7 +4029,7 @@ function showSearchHist() {
   const head = document.createElement('div');
   head.className = 'sh-head';
   const t = document.createElement('span'); t.textContent = 'Búsquedas recientes';
-  const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'sh-clear'; clr.textContent = 'Borrar historial';
+  const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'sh-clear'; clr.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Borrar historial</span>';
   clr.onclick = (e) => { e.stopPropagation(); saveSearchHist([]); box.classList.add('hidden'); };
   head.append(t, clr);
   if (a.length) box.appendChild(head);

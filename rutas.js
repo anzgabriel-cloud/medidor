@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-250';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-251';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -77,7 +77,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-250';   // versió
     var m = getMap(); if (!m || pts.length < 2) return null;
     var p0 = atEnd ? pts[pts.length - 1] : pts[0];
     var html = '<div class="free-ab" style="background:' + fill + '">' + (atEnd ? 'B' : 'A') + '</div>';
-    return L.marker(p0, { icon: L.divIcon({ className: 'free-arrow', html: html, iconSize: [24, 24], iconAnchor: [12, 12] }), interactive: false, keyboard: false });
+    return L.marker(p0, { icon: L.divIcon({ className: 'free-arrow', html: html, iconSize: [21, 21], iconAnchor: [10.5, 10.5] }), interactive: false, keyboard: false });
   }
   var MAGNET_R = 17, SNAP_R = 36, SNAP_EXIT = 20;   // radio visible del imán, radio de captura y distancia que debe alejarse el dedo
   function drawDraft() {

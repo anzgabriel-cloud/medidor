@@ -2182,7 +2182,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-254';
+const APP_VERSION = '2026.12.05-v2-255';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3118,7 +3118,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-254): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-255): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4061,9 +4061,16 @@ async function doSearch(q) {
     const tm = setTimeout(() => ctl.abort(), 10000);
     let data;
     try {
+      // Primero lo que está dentro del mapa visible (calles, barrios, comercios por su nombre) y después el resto del mundo
+      const vb = mapViewboxStr();
+      const near = vb ? fetch(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&limit=8&bounded=1&viewbox=${vb}&q=${encodeURIComponent(q)}`, { signal: ctl.signal }).then(r => r.ok ? r.json() : []).catch(() => []) : Promise.resolve([]);
       const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&limit=8${viewboxParam()}&q=${encodeURIComponent(q)}`, { signal: ctl.signal });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      data = await res.json();
+      const far = await res.json();
+      const inView = await near;
+      const seenN = {};
+      inView.forEach(it => { it._view = true; seenN[it.display_name] = 1; });
+      data = inView.concat(far.filter(it => !seenN[it.display_name]));
     } finally { clearTimeout(tm); }
     if (seq !== searchSeq) return; // llegó una respuesta vieja
     const cat = catMatch(q);
@@ -4073,7 +4080,16 @@ async function doSearch(q) {
     }
     box.innerHTML = '';
     if (cat) box.appendChild(catRow(cat));
+    let lastView = null;
     data.forEach(item => {
+      if (item._view !== lastView && data.some(x => x._view) && (item._view || lastView)) {
+        const hd = document.createElement('div'); hd.className = 'sh-head'; hd.innerHTML = '<span></span>';
+        hd.firstChild.textContent = item._view ? 'En el mapa visible' : 'En otros lugares';
+        box.appendChild(hd);
+      } else if (lastView === null && item._view) {
+        const hd = document.createElement('div'); hd.className = 'sh-head'; hd.innerHTML = '<span></span>'; hd.firstChild.textContent = 'En el mapa visible'; box.appendChild(hd);
+      }
+      lastView = !!item._view;
       const div = document.createElement('div');
       div.className = 'p-2.5 text-xs text-slate-200 hover:bg-slate-800 cursor-pointer border-b border-slate-800/50 flex items-center gap-2';
       div.innerHTML = `<i data-lucide="map-pin" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i><span class="truncate">${escapeHtml(item.display_name)}</span>`;
@@ -4107,11 +4123,21 @@ const CAT_SEARCH = [
   { id: 'banco', label: 'Bancos / cajeros', one: 'Banco / cajero', tags: ['amenity=bank|atm'], kw: ['banco', 'bancos', 'cajero', 'cajeros', 'atm'] },
   { id: 'taller', label: 'Taller / gomería', one: 'Taller', tags: ['shop=car_repair|tyres|motorcycle|motorcycle_repair', 'craft=mechanic'], kw: ['taller', 'gomeria', 'mecanico', 'neumaticos', 'mecanica'] },
   { id: 'seg', label: 'Policía / Bomberos', one: 'Policía / Bomberos', tags: ['amenity=police|fire_station'], kw: ['policia', 'comisaria', 'bomberos', 'bombero', 'cuartel de bomberos', 'destacamento'] },
-  { id: 'agua', label: 'Agua potable', one: 'Agua potable', tags: ['amenity=drinking_water'], kw: ['agua potable', 'agua', 'bebedero'] }
+  { id: 'vet', label: 'Veterinarias', one: 'Veterinaria', tags: ['amenity=veterinary'], kw: ['veterinaria', 'veterinarias', 'veterinario', 'veterinarios'] },
+  { id: 'escr', label: 'Escribanías', one: 'Escribanía', tags: ['office=notary'], kw: ['escribania', 'escribanias', 'escribano', 'escribanos', 'notaria'] },
+  { id: 'muni', label: 'Municipalidad', one: 'Municipalidad', tags: ['amenity=townhall'], kw: ['municipalidad', 'municipalidades', 'municipio', 'intendencia', 'comuna', 'ayuntamiento'] }
 ];
 const noAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 function catMatch(q) { const n = noAccent(q); if (!n) return null; return CAT_SEARCH.find(c => c.kw.indexOf(n) >= 0) || null; }
 /** Sesgo (no filtro) hacia el mapa visible para las búsquedas de lugares: lo cercano aparece primero */
+/** Mapa visible como «oeste,norte,este,sur» (para limitar la búsqueda a lo que se ve); '' si el zoom es muy lejano */
+function mapViewboxStr() {
+  try {
+    if (!map || map.getZoom() < 12) return '';
+    const b = map.getBounds();
+    return `${b.getWest().toFixed(5)},${b.getNorth().toFixed(5)},${b.getEast().toFixed(5)},${b.getSouth().toFixed(5)}`;
+  } catch (e) { return ''; }
+}
 function viewboxParam() {
   try {
     if (!map || map.getZoom() < 8) return '';
@@ -4143,7 +4169,7 @@ function catChips() {
 }
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 // Términos que entiende Nominatim (respaldo cuando Overpass no responde)
-const CAT_NOM = { farm: ['pharmacy'], fuel: ['fuel', 'gas station'], salud: ['hospital', 'clinic'], aloj: ['hotel', 'hostel', 'guest house', 'camp site'], comida: ['restaurant', 'cafe'], super: ['supermarket', 'convenience'], ferre: ['hardware'], banco: ['bank', 'atm'], taller: ['car repair', 'tyres'], agua: ['drinking water'], seg: ['police', 'fire station'] };
+const CAT_NOM = { farm: ['pharmacy'], fuel: ['fuel', 'gas station'], salud: ['hospital', 'clinic'], aloj: ['hotel', 'hostel', 'guest house', 'camp site'], comida: ['restaurant', 'cafe'], super: ['supermarket', 'convenience'], ferre: ['hardware'], banco: ['bank', 'atm'], taller: ['car repair', 'tyres'], seg: ['police', 'fire station'], vet: ['veterinary'], escr: ['notary'], muni: ['town hall'] };
 async function fetchJsonTo(url, opts, ms) {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms);
   try {

@@ -2183,7 +2183,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-235';
+const APP_VERSION = '2026.12.05-v2-236';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2944,15 +2944,15 @@ function showPoiInfo(p) {
       </div>
       <div id="infoElev" class="flex-none min-w-0 pl-3 border-l-2 border-slate-700"></div>
      </div>${brgHtml}
-     <div class="mt-1.5 pt-1.5 border-t border-slate-800">
-        <div class="flex items-center justify-between">
+     <div class="mt-1.5 pt-1.5 border-t border-slate-800 flex items-center justify-between gap-2">
+        <div class="min-w-0">
           <div class="text-[10px] text-slate-400 uppercase">Coordenadas</div>
-          <div class="flex items-center gap-1.5 -mt-1 -mr-1">
+          <div class="flex flex-wrap" style="column-gap:1rem">${fmtCoordLines(p.lat, p.lng).map(t => `<div class="text-[11px] leading-snug font-mono text-slate-200">${escapeHtml(t)}</div>`).join('')}</div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-none">
             <button id="infoCopyPoiCoords" type="button" class="flex items-center justify-center w-7 h-6 rounded-md border border-slate-600 bg-slate-800 text-sky-300 active:bg-slate-700" aria-label="Copiar coordenadas" title="Copiar coordenadas"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
             <button id="infoSharePoiCoords" type="button" class="flex items-center justify-center w-7 h-6 rounded-md border border-slate-600 bg-slate-800 text-sky-300 active:bg-slate-700" aria-label="Compartir ubicación" title="Compartir ubicación"><i data-lucide="share-2" class="w-3.5 h-3.5"></i></button>
-          </div>
         </div>
-        <div class="flex flex-wrap" style="column-gap:1rem">${fmtCoordLines(p.lat, p.lng).map(t => `<div class="text-[11px] leading-snug font-mono text-slate-200">${escapeHtml(t)}</div>`).join('')}</div>
      </div>
     </div>`;
   document.getElementById('infoCopyPoiCoords').onclick = (e) => copyToClipboard(`${(+p.lat).toFixed(6)}, ${(+p.lng).toFixed(6)}`, e.currentTarget);   // decimal: lo entiende cualquier mapa
@@ -3119,7 +3119,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-235): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-236): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

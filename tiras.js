@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-251';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-252';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -121,6 +121,9 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-251';   // versió
   setInterval(function () { if (!document.hidden) syncLocks(); }, 150); syncLocks();
 
   // --- Guardados: menú con POI y Mediciones (abren las listas de siempre) ---
+  // Panel de Anillos: botón cerrar (vuelve a Vista; con un anillo sin guardar avisa como el resto)
+  if ($('ringPanelClose')) $('ringPanelClose').onclick = function () { if (pendBusy()) { warnPend(); return; } click('viewVerBtn'); };
+
   $('tpFolder').onclick = function () {
     if (pendBusy()) { warnPend(); return; }
     var m = $('folderMenu'), open = m.classList.contains('hidden');

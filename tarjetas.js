@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-237';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-238';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Tarjeta de consulta para anillos y rutas a mano alzada: mismo aspecto y lugar que la Consulta de mediciones y POI,
    con el menú de tres puntos. La usan anillos.js y rutas.js (window.MedidorConsulta). */
 (function () {
@@ -88,6 +88,7 @@ window.MV = window.MV || {}; window.MV.tarjetas = '2026.12.05-v2-237';   // vers
     if (cur) close();
     try { if (typeof inspectItem !== 'undefined' && (inspectItem || inspectPoi) && typeof hideMeasurementInfo === 'function') hideMeasurementInfo(); } catch (e) {}
     cur = spec;
+    el.classList.toggle('xk-free', spec.kind === 'free');   // rutas a mano alzada: diseño unificado con las Consultas de POI y mediciones
     $('xColor').style.background = /^#[0-9a-f]{6}$/i.test(spec.color || '') ? spec.color : '#00ff66';
     (function () {   // mismo ícono y color que la columna de herramientas (anillo, ruta a mano alzada)
       var kd = window.MVkind && window.MVkind[spec.kind], ti = $('xTypeIcon');

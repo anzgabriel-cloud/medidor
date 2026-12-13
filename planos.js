@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-241';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-242';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -369,7 +369,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-241';   // versi�
   function updateHint() {
     var h = $('planoModeHint'); if (!h || !ed) return;
     var k = ed.nails.length;
-    h.textContent = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo). Los puntos ✥ de las esquinas tiran de las puntas. Cuando esté listo, tocá el disquete para guardar.' : '3 · Ajuste fino con la mira: ✥ mueve, ↔ escala, ⟲ gira y 📌 clava el punto; los puntos ✥ de las esquinas tiran de las puntas. Cuando esté listo, tocá el disquete para guardar. El candado vuelve a acomodar.';
+    h.innerHTML = k ? k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo). Los puntos ✥ de las esquinas tiran de las puntas. Cuando esté listo, tocá el disquete para guardar.' : '3 · Ajuste fino con la mira: ✥ mueve, ↔ escala, ⟲ gira y <svg class="pl-hint-pin" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#22c55e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg> clava el punto; los puntos ✥ de las esquinas tiran de las puntas. Cuando esté listo, tocá el disquete para guardar. El candado vuelve a acomodar.';
   }
 
   function startGrip(k, e) {

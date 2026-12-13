@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-238';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-239';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -128,14 +128,14 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-238';   // versi
                 [{ label: 'Circunferencia', value: nf.format(Ci.v), unit: Ci.u, sub: lenSub(2 * Math.PI * r) }, { label: 'Superficie', value: nf.format(A.v), unit: A.u, sub: areaSub(area), cls: 'text-emerald-400' }]],
       extra: base,
       actions: [
-        { icon: 'pencil', label: 'Editar', cls: 'text-amber-300', run: function () { editRing(a); } },
-        { icon: 'trash-2', label: 'Borrar', cls: 'text-red-400', run: function () {
+        canC ? { key: 'wide', icon: 'mountain', label: 'Curvas de nivel', cls: 'text-slate-200', on: function () { return cOn; }, run: toggleC } : null,
+        { key: 'edit', icon: 'pencil', label: 'Editar', cls: 'text-amber-300', run: function () { editRing(a); } },
+        { key: 'del', icon: 'trash-2', label: 'Borrar', cls: 'text-red-400', run: function () {
           confirmToast({ title: (a.name && a.name.trim() ? '¿Borrar «' + a.name.trim() + '»?' : '¿Borrar el anillo de ' + fmt(r, a.u) + '?'), message: 'No se puede deshacer.', confirmLabel: 'Borrar', danger: true }).then(function (ok) {
             if (!ok) return;
             rings = rings.filter(function (x) { return x.id !== a.id; }); persist(); renderSaved(); window.MedidorConsulta.close();
           });
         } },
-        canC ? { icon: 'mountain', label: 'Curvas de nivel', cls: 'text-slate-200', right: true, on: function () { return cOn; }, run: toggleC } : null,
       ].filter(Boolean),
       onClose: function () { clearHl(); try { window.clearContours(); } catch (e) {} }
     };

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-238';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-239';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -181,12 +181,12 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-238';   // versió
                  { label: 'Altitud s.n.m. media', value: '…', sub: 'calculando', cls: 'text-amber-300' }]],
       extra: (rt.note ? 'Nota: ' + rt.note + '\n' : '') + 'Inicio: ' + fmtCoord(a.lat, a.lng) + '   Fin: ' + fmtCoord(b.lat, b.lng),
       actions: [
-        { icon: 'mountain', label: 'Ver perfil terreno', cls: 'text-amber-300', run: function () {
+        { key: 'wide', icon: 'mountain', label: 'Ver perfil terreno', cls: 'text-amber-300', run: function () {
           if (typeof openProfile !== 'function') return;
           openProfile({ id: rt.id, mode: 'line', name: rt.name || 'Ruta/Sendero a mano alzada', color: rt.color, points: pts.map(function (p) { return { lat: p[0], lng: p[1] }; }) });
         } },
-        { icon: 'pencil', label: 'Editar', cls: 'text-amber-300', run: function () { editRoute(rt); } },
-        { icon: 'trash-2', label: 'Borrar', cls: 'text-red-400', run: function () {
+        { key: 'edit', icon: 'pencil', label: 'Editar', cls: 'text-amber-300', run: function () { editRoute(rt); } },
+        { key: 'del', icon: 'trash-2', label: 'Borrar', cls: 'text-red-400', run: function () {
           confirmToast({ title: '¿Borrar ' + (rt.name ? '“' + rt.name + '”' : 'esta ruta de ≈ ' + fmtKm(total)) + '?', message: 'No se puede deshacer.', confirmLabel: 'Borrar', danger: true }).then(function (ok) {
             if (!ok) return;
             saved = saved.filter(function (x) { return x.id !== rt.id; }); persist(); renderSaved(); window.MedidorConsulta.close();

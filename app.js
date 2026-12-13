@@ -2182,7 +2182,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-252';
+const APP_VERSION = '2026.12.05-v2-253';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3118,7 +3118,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-252): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-253): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4733,7 +4733,7 @@ const KIND_ICON = {
   line: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="5" cy="19" r="2"/><circle cx="19" cy="4" r="2"/><path d="M5.8 17.2L10 8l7.2-3.2"/><circle cx="10" cy="8" r="1.6" fill="currentColor"/></svg>` },
   track: { c: '#fbbf24', h: '<i data-lucide="route" class="w-5 h-5"></i>' },
   free: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="5.5" cy="18.5" r="2.8"/><path d="M8.3 18.5H15a3.4 3.4 0 0 0 0-6.8H11"/><path d="M8.5 11.7H6a2.5 2.5 0 0 1-2.5-2.5V8a2.5 2.5 0 0 1 2.5-2.5H15" stroke-dasharray="0 3.6"/><path d="M16.8 2.8L21.5 5.5L16.8 8.2z"/></svg>` },
-  ring: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1.3"/><path d="M13 12h7"/></svg>` }
+  ring: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><path d="M15 12h6" stroke-dasharray="0.01 3"/></svg>` }
 };
 window.MVkind = KIND_ICON;
 const IB = 'flex-1 inline-flex items-center justify-center rounded-lg border ';

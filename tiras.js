@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-252';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-253';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -22,6 +22,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-252';   // versió
     $('tpSearch').setAttribute('aria-pressed', 'false');
     if (typeof setSearchMode === 'function') setSearchMode('place');
     var si = $('searchInput'); if (si) si.blur();
+    var sr = $('searchResults'); if (sr) sr.classList.add('hidden');
     updatePop();
   }
   function closeFolder() { $('folderMenu').classList.add('hidden'); $('tpFolder').setAttribute('aria-expanded', 'false'); updatePop(); }
@@ -39,6 +40,8 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.05-v2-252';   // versió
     body.classList.add('search-open');
     $('tpSearch').setAttribute('aria-pressed', 'true');
     updatePop();
+    var si = $('searchInput');   // al abrir con el campo vacío ya se ven los rubros y las búsquedas recientes
+    if (si && !si.value.trim() && typeof showSearchHist === 'function') showSearchHist();
   };
 
   // --- Modos de medición: columna única. Tocar un modo entra en medición con ese modo; tocar el modo activo vuelve a Vista (cierra el panel) ---

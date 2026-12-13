@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-252';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-253';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -697,7 +697,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-252';   // versi�
     if (pendingEdit) {
       var id = pendingEdit; pendingEdit = null;
       var p = planos.filter(function (x) { return x.id === id; })[0];
-      if (p) imgUrl(p.id).then(function (u) { if (!planoMode) return; startEdit({ id: p.id, name: p.name, w: p.w, h: p.h, c: p.c, g: p.g, op: p.op, url: u }); fit(p); }).catch(function () { say({ type: 'error', title: 'Plano', message: 'No se encontró la imagen de este plano.' }); });
+      if (p) imgUrl(p.id).then(function (u) { if (!planoMode) return; startEdit({ id: p.id, name: p.name, w: p.w, h: p.h, c: p.c, g: p.g, op: p.op, url: u }); fitIfOut(p); }).catch(function () { say({ type: 'error', title: 'Plano', message: 'No se encontró la imagen de este plano.' }); });
     }
   }
   function exit() {
@@ -710,6 +710,8 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-252';   // versi�
     if (typeof setMode === 'function') { try { setMode(mode); } catch (e) {} }
     else if (typeof updateModeTheme === 'function') updateModeTheme();
   }
+  /** Al editar: si el plano ya está a la vista no se toca el zoom; solo se encuadra si quedó fuera de pantalla */
+  function fitIfOut(p) { var m = getMap(); if (!m) return; try { if (m.getBounds().intersects(L.latLngBounds(p.c.map(function (q) { return L.latLng(q[0], q[1]); })))) return; } catch (e) {} fit(p); }
   function fit(p) { var m = getMap(); if (!m) return; try { m.fitBounds(L.latLngBounds(p.c.map(function (q) { return L.latLng(q[0], q[1]); })), { padding: [40, 40], maxZoom: 21 }); } catch (e) {} }
 
   // ---------- Barra de transparencia de un plano guardado ----------
@@ -736,7 +738,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-252';   // versi�
     if (planoMode && ed) { say({ type: 'info', title: 'Plano en ajuste', message: 'Guardá o descartá el plano actual primero.', duration: 2500 }); return; }
     closeList(); closeBar();
     pendingEdit = id;
-    if (planoMode) { var p = byId(id); pendingEdit = null; imgUrl(id).then(function (u) { startEdit({ id: p.id, name: p.name, w: p.w, h: p.h, c: p.c, g: p.g, op: p.op, url: u }); fit(p); }); return; }
+    if (planoMode) { var p = byId(id); pendingEdit = null; imgUrl(id).then(function (u) { startEdit({ id: p.id, name: p.name, w: p.w, h: p.h, c: p.c, g: p.g, op: p.op, url: u }); fitIfOut(p); }); return; }
     $('modePlanoBtn').click();
   }
 

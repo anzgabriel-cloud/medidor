@@ -656,7 +656,18 @@ function briefToast(o) {
   o.duration = o.type === 'success' && !o.message ? Math.min(o.duration || 3500, 1500) : Math.min(o.duration || 3500, cap);
   return o;
 }
+/** Último toque en pantalla: los avisos de una línea aparecen junto a donde pasó el hecho (donde tocaste, o sobre el POI), no abajo de todo */
+let lastTapXY = null;
+document.addEventListener('pointerup', e => { lastTapXY = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+function toastAnchor(at) {
+  try {
+    if (at && typeof at.lat === 'number' && map) { const p = map.latLngToContainerPoint([at.lat, at.lng]), r = map.getContainer().getBoundingClientRect(); if (p.x >= 0 && p.y >= 0 && p.x <= r.width && p.y <= r.height) return { x: r.left + p.x, y: r.top + p.y - 24 }; }
+    if (lastTapXY && Date.now() - lastTapXY.t < 1500) return { x: lastTapXY.x, y: lastTapXY.y };
+  } catch (e) {}
+  return null;
+}
 function toast(opts) {
+  const atRef = opts && opts.at;
   let { type = 'info', title = '', message = '', duration = 3500, actions = [], autoClose = false } = briefToast(Object.assign({}, opts));
   const container = document.getElementById('toastContainer');
   const canHide = !actions.length && TIP_RE.test(String(title));
@@ -711,6 +722,16 @@ function toast(opts) {
   el.appendChild(body);
   container.appendChild(el);
   lucide.createIcons();
+  if (!actions.length && !canHide && !message && duration > 0) {   // aviso de una línea: se acerca al lugar del hecho
+    const an = toastAnchor(atRef);
+    if (an) {
+      el.classList.add('toast-at');
+      const w = el.offsetWidth, h = el.offsetHeight, vw = window.innerWidth;
+      let y = an.y - h - 22; if (y < 70) y = an.y + 30;
+      el.style.left = Math.round(Math.min(Math.max(an.x - w / 2, 8), vw - w - 8)) + 'px';
+      el.style.top = Math.round(y) + 'px';
+    }
+  }
   if (duration > 0 && (!actions.length || autoClose)) el._t = setTimeout(() => dismissToast(el), duration);
   return el;
 }
@@ -2225,7 +2246,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-264';
+const APP_VERSION = '2026.12.05-v2-265';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3163,7 +3184,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-264): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-265): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4471,7 +4492,7 @@ function confirmPoi() {
   if (poiMode) setPoiAim(true);
   if (hitoTarget && typeof hitoTarget.ref === 'number') applyHito(hitoTarget);
   else if (hitoTarget && hitoTarget.id === settings.elevRefId) { clearElevCalibration(); toast({ type: 'info', title: 'Calibración quitada', message: 'Ese POI ya no es un hito de altura.', duration: 3000 }); }
-  else toast({ type: 'success', title: 'POI guardado', message: `"${name}" quedó actualizado.`, duration: 2000 });
+  else toast({ type: 'success', title: 'POI guardado', at: hitoTarget, duration: 2000 });
 }
 /** Altura del MODELO de terreno en el hito (sin corrección). Se guarda en el hito (refRaw) para poder recalcular sin conexión */
 const rawTried = new Set();
@@ -4912,12 +4933,12 @@ function goToPoi(p) {
 function deletePoi(id) {
   if (inspectPoi && inspectPoi.id === id) hideMeasurementInfo();
   if (navPoi && navPoi.id === id) stopNav();
-  const wasRef = id === settings.elevRefId;
+  const wasRef = id === settings.elevRefId, gonePoi = pois.find(p => p.id === id);
   pois = pois.filter(p => p.id !== id);
   if (wasRef) clearElevCalibration();
   persistPois();
   renderPois();
-  toast({ type: 'info', title: wasRef ? 'Hito eliminado: calibración quitada' : 'POI eliminado', duration: wasRef ? 3500 : 1600 });
+  toast({ type: 'info', title: wasRef ? 'Hito eliminado: calibración quitada' : 'POI eliminado', at: gonePoi, duration: wasRef ? 3500 : 1600 });
 }
 
 function openPoiDrawer(kind) {

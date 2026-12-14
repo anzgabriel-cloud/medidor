@@ -1,0 +1,643 @@
+window.MV = window.MV || {}; window.MV.pois = '2026.12.05-v2-272';   // versión: debe coincidir con app.js (se controla al iniciar)
+/* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
+// ========== POIs ==========
+const POI_DEFAULT_COLOR = '#f59e0b';
+
+function poiAimLatLng() {
+  const el = document.getElementById('poiCrosshair');
+  if (!el || !map) return map.getCenter();
+  const r = el.getBoundingClientRect();
+  const mapR = map.getContainer().getBoundingClientRect();
+  const x = (r.left + r.width / 2) - mapR.left;
+  const y = (r.top + r.height / 2) - mapR.top;
+  return map.containerPointToLatLng(L.point(x, y));
+}
+
+function updatePoiCenterCoords() {
+  const el = document.getElementById('poiCenterCoords');
+  if (!el || !map || !poiMode) return;
+  const c = poiAimLatLng();
+  el.textContent = fmtCoord(c.lat, c.lng);
+}
+
+// Compartir una ubicación (decimal + enlace de Google Maps; WhatsApp lo muestra como vista previa)
+async function shareLatLng(lat, lng, anchor) {
+  const la = (+lat).toFixed(6), lo = (+lng).toFixed(6);
+  const text = `Ubicación: ${la}, ${lo}\nhttps://www.google.com/maps?q=${la},${lo}`;
+  if (navigator.share) {
+    try { await navigator.share({ text }); } catch (err) { /* el usuario canceló */ }
+  } else copyToClipboard(text, anchor);
+}
+
+// Copiar / compartir las coordenadas de la mira (siempre en decimal, para que cualquier app las entienda)
+(function () {
+  const dec = () => { const c = poiAimLatLng(); return { lat: c.lat.toFixed(6), lng: c.lng.toFixed(6) }; };
+  const cp = document.getElementById('poiCopyBtn'), sh = document.getElementById('poiShareBtn');
+  if (cp) cp.onclick = (e) => { const d = dec(); copyToClipboard(`${d.lat}, ${d.lng}`, e.currentTarget); };
+  if (sh) sh.onclick = (e) => { const c = poiAimLatLng(); shareLatLng(c.lat, c.lng, e.currentTarget); };
+})();
+
+function setPoiAim(on) {
+  document.getElementById('poiCrosshair')?.classList.toggle('visible', on);
+  document.getElementById('poiPlaceBar')?.classList.toggle('visible', on);
+  ['newBtn', 'saveBtn'].forEach(id => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.disabled = poiMode;
+    b.classList.toggle('opacity-35', poiMode);
+  });
+  const placeBtn = document.getElementById('poiPlaceHeaderBtn');
+  if (placeBtn) {
+    placeBtn.disabled = !poiMode;
+    placeBtn.className = poiMode
+      ? 'text-xs font-semibold bg-amber-500 text-slate-950 border border-amber-400 rounded-md inline-flex items-center justify-center gap-1 h-8 px-2 act-btn act-poi'
+      : 'text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-md inline-flex items-center justify-center gap-1 h-8 px-2 act-btn act-poi';
+    placeBtn.title = poiMode ? 'Ubicar el POI en la cruz' : 'Se activa en modo POI';
+  }
+  if (on) updatePoiCenterCoords();
+  updateDrawingUI();
+}
+
+let poiEditSize = 'm';
+function paintEditSize() { document.querySelectorAll('#poiEditSizeRow [data-edit-size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.editSize === poiEditSize ? 'true' : 'false')); }
+document.querySelectorAll('#poiEditSizeRow [data-edit-size]').forEach(b => b.addEventListener('click', () => { poiEditSize = b.dataset.editSize; paintEditSize(); }));
+function openPoiModal(latlng, existing) {
+  pendingPoi = latlng;
+  editingPoiId = existing ? existing.id : null;
+  const input = document.getElementById('poiNameInput');
+  const note = document.getElementById('poiNoteInput');
+  const title = document.getElementById('poiModalTitle');
+  const hint = document.getElementById('poiModalHint');
+  const coordsBox = document.getElementById('poiCoordsBox');
+  const coordsText = document.getElementById('poiCoordsText');
+  const delBtn = document.getElementById('deletePoiBtn');
+  const confirmBtn = document.getElementById('confirmPoiBtn');
+  const refChk = document.getElementById('poiRefChk'), refH = document.getElementById('poiRefH');
+  if (refChk && refH) { const has = !!existing && typeof existing.ref === 'number'; refChk.checked = has; refH.value = has ? String(existing.ref) : '0'; document.getElementById('poiRefBox').classList.toggle('hidden', !has); }
+  if (existing) {
+    if (title) title.textContent = 'Editar POI';
+    if (hint) { hint.textContent = 'Cambiá el nombre, el color o la nota.'; hint.classList.remove('hidden'); }
+    if (input) input.value = existing.name || '';
+    if (note) note.value = existing.note || '';
+    poiColor = existing.color || poiColor;
+    document.querySelectorAll('.poi-color').forEach(b => { const on = b.dataset.color === poiColor; b.style.borderColor = on ? '#fff' : 'rgba(255,255,255,.4)'; b.classList.toggle('active', on); });
+    document.getElementById('poiColorLabel')?.classList.remove('hidden');
+    document.getElementById('poiColorPicker')?.classList.remove('hidden');
+    document.getElementById('poiColorPicker')?.classList.add('flex');
+    setTimeout(() => { const sel = [...document.querySelectorAll('.poi-color')].find(b => b.dataset.color === poiColor), pl = document.getElementById('poiPalette'); if (sel && pl && sel.offsetLeft + sel.offsetWidth > pl.scrollLeft + pl.clientWidth) pl.scrollLeft = Math.max(0, sel.offsetLeft - 4); }, 60);
+    poiEditSize = POI_SIZES[existing.size] ? existing.size : 'm'; paintEditSize();
+    document.getElementById('poiSizeLabel')?.classList.remove('hidden');
+    const sr = document.getElementById('poiEditSizeRow'); if (sr) { sr.classList.remove('hidden'); sr.classList.add('flex'); }
+    if (delBtn) delBtn.classList.add('hidden');   // borrar se hace desde la consulta
+    if (confirmBtn) confirmBtn.textContent = 'Guardar cambios';
+  } else {
+    if (title) title.textContent = 'Nuevo POI';
+    if (hint) { hint.textContent = ''; hint.classList.add('hidden'); }   // POI nuevo: solo nombre y nota
+    if (input) input.value = `POI ${pois.length + 1}`;
+    if (note) note.value = '';
+    document.getElementById('poiColorLabel')?.classList.add('hidden');
+    document.getElementById('poiColorPicker')?.classList.add('hidden');
+    document.getElementById('poiColorPicker')?.classList.remove('flex');
+    document.getElementById('poiSizeLabel')?.classList.add('hidden');
+    const sr2 = document.getElementById('poiEditSizeRow'); if (sr2) { sr2.classList.add('hidden'); sr2.classList.remove('flex'); }
+    if (delBtn) delBtn.classList.add('hidden');
+    if (confirmBtn) confirmBtn.textContent = 'Guardar POI';
+  }
+  const hf = hitoFlow && !existing; hitoFlow = false;
+  document.getElementById('poiModal').classList.toggle('hito-flow', hf);
+  if (hf) {
+    if (title) title.textContent = 'Nuevo hito de altura';
+    if (hint) { hint.textContent = 'Escribí la altura real de este punto, en metros sobre el nivel del mar.'; hint.classList.remove('hidden'); }
+    if (input) input.value = 'Hito de altura';
+    if (refChk) refChk.checked = true;
+    document.getElementById('poiRefBox').classList.remove('hidden');
+    if (confirmBtn) confirmBtn.textContent = 'Guardar hito';
+  }
+  if (title) {   // título: ícono de POI (ámbar) + texto crema + aclaración entre paréntesis
+    const t = title.textContent.replace(/\s*\(Marca o Pin\)$/, '');
+    const ic = hf ? '<svg viewBox="0 0 28 28" width="20" height="20" aria-hidden="true"><path d="M14 3L26 24H2z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+    title.innerHTML = '<span class="pm-ic">' + ic + '</span><span>' + escapeHtml(t) + '</span>' + (hf ? '' : '<span class="pm-sub">(Marca o Pin)</span>');
+  }
+  if (coordsBox) coordsBox.classList.add('hidden');   // sin coordenadas al crear/editar (se ven al consultar)
+  if (coordsBox && coordsText && latlng) {
+    coordsText.textContent = fmtCoord(latlng.lat, latlng.lng);
+    coordsText.dataset.dec = `${latlng.lat.toFixed(6)}, ${latlng.lng.toFixed(6)}`;
+  }
+  document.getElementById('poiModal').classList.remove('hidden');
+  setPoiAim(false);
+  setTimeout(() => input && input.focus(), 50);
+}
+
+function confirmPoi() {
+  if (!pendingPoi && !editingPoiId) return;
+  const name = (document.getElementById('poiNameInput').value || '').trim() || `POI ${pois.length + 1}`;
+  const note = (document.getElementById('poiNoteInput').value || '').trim();
+  let refVal = null, hitoTarget = null;
+  if (document.getElementById('poiRefChk').checked) {
+    const h = parseFloat(String(document.getElementById('poiRefH').value).replace(',', '.').replace('−', '-'));
+    if (!isFinite(h) || Math.abs(h) >= 9000) { toast({ type: 'info', title: 'Falta la altura real', message: 'Escribí la altura real de este hito en metros (0 si está al nivel del mar).', duration: 3200 }); return; }
+    refVal = h;
+  }
+  if (editingPoiId) {
+    const idx = pois.findIndex(p => p.id === editingPoiId);
+    if (idx >= 0) {
+      pois[idx] = { ...pois[idx], name, note, color: safeColor(poiColor, themeColor), size: POI_SIZES[poiEditSize] ? poiEditSize : (pois[idx].size || 'm') };
+      if (refVal !== null) pois[idx].ref = refVal; else delete pois[idx].ref;
+      hitoTarget = pois[idx];
+    }
+  } else if (pendingPoi) {
+    const created = {
+      id: Date.now().toString(),
+      name,
+      note,
+      color: safeColor(poiColor || themeColor, '#00ff66'),
+      lat: pendingPoi.lat,
+      lng: pendingPoi.lng,
+      size: settings.poiSize,      // el tamaño elegido vale solo para los POI nuevos
+      visible: true
+    };
+    if (refVal !== null) created.ref = refVal;
+    pois.push(created);
+    hitoTarget = created;
+    if (gotoMarker) { const g = gotoMarker.getLatLng(); if (Math.abs(g.lat - created.lat) < 1e-9 && Math.abs(g.lng - created.lng) < 1e-9) clearGotoMarker(); }   // el POI ya marca ese punto
+    fetchElevations([L.latLng(created.lat, created.lng)]).then(v => {
+      if (v[0] !== null) { created.elev = v[0]; created.elevAt = elevStamp(created); persistPois(); renderPoiList(); }
+    });
+    if (poiMode) {
+      poiSession.push(created.id);
+      poiSessionRedo = [];
+      updateUndoRedoUI();
+      const done = document.getElementById('poiDoneBtn');
+      if (done) done.disabled = false;
+    }
+  }
+  pendingPoi = null;
+  editingPoiId = null;
+  document.getElementById('poiModal').classList.add('hidden');
+  persistPois();
+  renderPois();
+  if (poiMode) setPoiAim(true);
+  if (hitoTarget && typeof hitoTarget.ref === 'number') applyHito(hitoTarget);
+  else if (hitoTarget && hitoTarget.id === settings.elevRefId) { clearElevCalibration(); toast({ type: 'info', title: 'Calibración quitada', message: 'Ese POI ya no es un hito de altura.', duration: 3000 }); }
+  else toast({ type: 'success', title: 'POI guardado', at: hitoTarget, duration: 2000 });
+}
+/** Altura del MODELO de terreno en el hito (sin corrección). Se guarda en el hito (refRaw) para poder recalcular sin conexión */
+const rawTried = new Set();
+async function hitoRaw(p) {
+  const k = elevKey(p);
+  if (typeof p.refRaw === 'number' && p.refRawK === k) return p.refRaw;
+  const r = await fetchElevations([L.latLng(p.lat, p.lng)], { raw: true });
+  const raw = r[0];
+  if (typeof raw !== 'number') return null;
+  if (!r.doubtful) { p.refRaw = raw; p.refRawK = k; persistPois(); }
+  return raw;
+}
+/** Vuelve a mostrar con la referencia nueva lo que está abierto (Ajustes, Consulta, curvas de nivel) */
+function refreshOpenElev() {
+  try { window.MVrefreshElev && window.MVrefreshElev(); } catch (e) {}
+  try {
+    if (inspectPoi) loadInfoElevForPoi(inspectPoi);
+    else if (inspectItem) { loadInfoElevForItem(inspectItem); if (inspectShowContours) { clearContours(); showContours(inspectItem); } }
+  } catch (e) {}
+}
+/** Calibra todas las alturas con un hito: altura real conocida en esa coordenada. Devuelve true si se aplicó */
+async function applyHito(p, opts) {
+  const raw = await hitoRaw(p);
+  if (typeof raw !== 'number') {
+    settings.elevPending = p.id; saveSettings(); refreshOpenElev();
+    toast({ type: 'warning', title: 'Referencia SIN aplicar', message: `No se pudo leer la altura del modelo en «${p.name}» (sin conexión). Las alturas siguen con la referencia anterior; se aplicará sola cuando vuelva la conexión.`, duration: 9000 });
+    return false;
+  }
+  const off = Math.round((p.ref - raw) * 10) / 10;
+  if (Math.abs(off) > 300) {
+    if (settings.elevPending === p.id) { settings.elevPending = ''; saveSettings(); }
+    toast({ type: 'warning', title: 'Referencia sin aplicar', message: `El modelo marca ${Math.round(raw)} m y el hito dice ${Math.round(p.ref)} m: ${Math.abs(Math.round(off))} m de diferencia. Revisá la altura escrita del hito (¿unidad o dígito?).`, duration: 9000 });
+    return false;
+  }
+  const prevOff = +settings.elevOffset || 0, prevId = settings.elevRefId;
+  settings.elevOffset = off; settings.elevRefId = p.id; settings.elevPending = ''; saveSettings();
+  pois.forEach(q => { delete q.elev; delete q.elevAt; });
+  persistPois(); renderPoiList();
+  refreshOpenElev();
+  const sg = (v) => (v > 0 ? '+' : '') + v;
+  const was = prevId === p.id ? ` (antes ${sg(prevOff)} m)` : (prevId ? ' (cambió de referencia)' : '');
+  toast({ type: 'success', title: 'Alturas calibradas', message: `Con el hito «${p.name}»: el modelo marca ${Math.round(raw)} m y el hito ${Math.round(p.ref * 10) / 10} m → corrección ${sg(off)} m${was}.`, duration: 8000 });
+  return true;
+}
+function clearElevCalibration() {
+  settings.elevOffset = 0; settings.elevRefId = ''; settings.elevPending = ''; saveSettings();
+  pois.forEach(q => { delete q.elev; delete q.elevAt; });
+  settings.elevPending = ''; saveSettings();
+  persistPois(); renderPoiList();
+  refreshOpenElev();
+}
+
+function undoPoi() {
+  if (!poiSession.length) return;
+  const id = poiSession.pop();
+  const idx = pois.findIndex(p => p.id === id);
+  if (idx >= 0) poiSessionRedo.push(pois.splice(idx, 1)[0]);
+  persistPois();
+  renderPois();
+  updateUndoRedoUI();
+  const done = document.getElementById('poiDoneBtn');
+  if (done) done.disabled = poiSession.length === 0;
+}
+function redoPoi() {
+  if (!poiSessionRedo.length) return;
+  const p = poiSessionRedo.pop();
+  pois.push(p);
+  poiSession.push(p.id);
+  persistPois();
+  renderPois();
+  updateUndoRedoUI();
+  const done = document.getElementById('poiDoneBtn');
+  if (done) done.disabled = poiSession.length === 0;
+}
+function clearPoiSession() {
+  if (!poiSession.length) return;
+  const ids = new Set(poiSession);
+  if (navPoi && ids.has(navPoi.id)) stopNav();
+  pois = pois.filter(p => !ids.has(p.id));
+  poiSession = [];
+  poiSessionRedo = [];
+  persistPois();
+  renderPois();
+  updateUndoRedoUI();
+  toast({ type: 'info', title: 'POI de la sesión eliminados', duration: 1600 });
+}
+
+function persistPois() {
+  // La calibración de alturas solo existe mientras exista el POI hito que la originó (si falta, se quita)
+  if ((+settings.elevOffset || 0) !== 0 || settings.elevRefId) {
+    const h = settings.elevRefId && pois.find(q => q.id === settings.elevRefId && typeof q.ref === 'number');
+    if (!h) { settings.elevOffset = 0; settings.elevRefId = ''; try { saveSettings(); } catch (e) {} pois.forEach(q => { delete q.elev; delete q.elevAt; }); refreshOpenElev(); }
+  }
+  try { localStorage.setItem('medidor_pois', JSON.stringify(pois)); } catch (e) { toast({ type: 'error', title: 'No se pudo guardar', message: 'El almacenamiento del navegador está lleno o bloqueado.' }); }
+  syncPoiCounts();
+  try { refreshBackupUI(); } catch (e) {}
+}
+
+function loadPois() {
+  try {
+    const raw = localStorage.getItem('medidor_pois');
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error('formato');
+        pois = parsed.map(sanitizePoi).filter(Boolean);
+      } catch (err) {
+        try { localStorage.setItem('medidor_pois_corrupto_' + Date.now(), raw); } catch (e2) {}
+        pois = [];
+      }
+    }
+  } catch (e) { pois = []; }
+  persistPois();
+  renderPois();
+}
+
+const poiK = (size) => POI_SIZES[size] || 1;
+function hitoIcon(color, size) {
+  const fill = safeColor(color, POI_DEFAULT_COLOR);
+  const k = poiK(size), w = Math.round(28 * k);
+  const light = labelLuminance(fill).lum >= 0.72;
+  const edge = light ? '#374151' : '#fff';
+  const svg = `<svg class="poi-pin" style="width:${w}px;height:${w}px" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+    <path d="M14 2.6 L26 24.6 L2 24.6 Z" fill="${fill}" stroke="${edge}" stroke-width="2" stroke-linejoin="round"/>
+  </svg>`;
+  return L.divIcon({ className: '', html: svg, iconSize: [w, w], iconAnchor: [Math.round(w / 2), Math.round(w * 0.61)] });   // el centro del punto marca la coordenada exacta
+}
+function poiIcon(color, size, ref) {
+  if (ref) return hitoIcon(color, size);
+  const fill = safeColor(color, POI_DEFAULT_COLOR);
+  const k = poiK(size), w = Math.round(22 * k), h = Math.round(34 * k);
+  // colores muy claros (blanco, amarillo…): contorno y centro gris oscuro, si no el pin se pierde
+  const light = labelLuminance(fill).lum >= 0.72;
+  const edge = light ? '#111827' : '#fff';
+  const dotC = light ? '#000' : edge;   // colores claros: borde oscuro y punto negro (si no el pin parece un fantasma)
+  const svg = `<svg class="poi-pin" style="width:${w}px;height:${h}px" viewBox="0 0 22 34" xmlns="http://www.w3.org/2000/svg">
+    <path d="M11 33.2 C11 33.2 1.4 20.2 1.4 12.4 C1.4 6.4 5.6 1.6 11 1.6 C16.4 1.6 20.6 6.4 20.6 12.4 C20.6 20.2 11 33.2 11 33.2 Z" fill="${fill}" stroke="${edge}" stroke-width="${light ? 2 : 1.6}" stroke-linejoin="round"/>
+    <circle cx="11" cy="12.2" r="${light ? 3.5 : 3.2}" fill="${dotC}"/>
+  </svg>`;
+  return L.divIcon({
+    className: '',
+    html: svg,
+    iconSize: [w, h],
+    iconAnchor: [Math.round(w / 2), h]
+  });
+}
+const poiTipOffset = (size, ref) => ref ? [0, -Math.round(22 * poiK(size))] : [0, -Math.round(36 * poiK(size))];
+/** Tamaño con el que se crean los POI nuevos (los ya colocados no cambian) */
+function refreshPoiSizeUI() {
+  document.querySelectorAll('#poiSizeRow [data-poi-size]').forEach(b => {
+    const on = b.dataset.poiSize === settings.poiSize;
+    b.className = 'h-8 rounded-md inline-flex items-center justify-center border ' + (on ? 'text-amber-400 border-amber-400' : 'bg-slate-800/70 text-slate-500 border-slate-600/50');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function renderPois() {
+  poiLayers.forEach(l => map.removeLayer(l));
+  poiLayers = [];
+  pois.forEach(p => {
+    if (p.visible === false) return;
+    if (hiddenKinds.has(typeof p.ref === 'number' ? 'hito' : 'poi')) return;
+    const marker = L.marker([p.lat, p.lng], { icon: poiIcon(p.color, p.size, typeof p.ref === 'number'), zIndexOffset: 1200 }).addTo(map);
+    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: 'top', className: 'poi-label', offset: poiTipOffset(p.size, typeof p.ref === 'number') });
+    marker.on('click', (e) => {
+      L.DomEvent.stopPropagation(e);
+      if (poiMode) return;
+      if (navPoi && navPoi.id !== p.id) return;   // navegando: solo se puede consultar el POI de destino
+      if (appView !== 'ver') {          // la Consulta es solo de Modo vista; midiendo, el toque pasa al mapa
+        if (drawingActive && !isLocked && e.originalEvent) map.fire('click', { latlng: map.mouseEventToLatLng(e.originalEvent), originalEvent: e.originalEvent });
+        return;
+      }
+      showPoiInfo(p);
+    });
+    poiLayers.push(marker);
+  });
+  renderPoiList();
+}
+
+const normTxt = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+let poiFilter = '', savedFilter = '';
+/** Filtra filas ya ordenadas por nombre (sin distinguir mayúsculas ni tildes) */
+const applyFilter = (rows, q) => { const n = normTxt(q); return n ? rows.filter(r => normTxt(r.it.name).includes(n)) : rows; };
+const isHito = (p) => typeof p.ref === 'number';
+const listPois = () => pois.filter(p => poiListKind === 'hito' ? isHito(p) : !isHito(p));
+function syncPoiCounts() {
+  const nh = pois.filter(isHito).length, np = pois.length - nh;
+  const b = document.getElementById('poiBadge'); if (b) b.textContent = np;
+  const h = document.getElementById('fmHitoN'); if (h) h.textContent = nh;
+  const bt = document.getElementById('poiBtn'); if (bt) bt.disabled = np === 0;
+}
+function renderPoiList() {
+  const list = document.getElementById('poiList');
+  if (!list) return;
+  list.innerHTML = '';
+  syncPoiCounts();
+  const hitoK = poiListKind === 'hito', LP = listPois();
+  if (!LP.length) {
+    list.innerHTML = hitoK ? '<div class="text-center py-10 text-slate-500 text-xs px-4">Sin hitos de altura. Creá uno desde Ajustes → Altitud → «Crear hito de altura».</div>' : '<div class="text-center py-10 text-slate-500 text-xs">Sin puntos de interés</div>';
+    return;
+  }
+  const rows = applyFilter(sortByProximity(LP, (p, ll) => ({ d: ll.distanceTo(L.latLng(p.lat, p.lng)), inside: false })), poiFilter);
+  list.dataset.order = rows.map(r => r.it.id).join('|');
+  if (!rows.length) { list.innerHTML = `<div class="text-center py-10 text-slate-500 text-xs">Sin resultados para «${escapeHtml(poiFilter)}»</div>`; return; }
+  if (!userLL()) list.insertAdjacentHTML('beforeend', `<div class="text-[10px] text-slate-500 px-1 pb-1">${NO_GPS_HINT}</div>`);
+  rows.forEach(({ it: p, dist }) => {
+    const div = document.createElement('div');
+    div.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3';
+    const navigating = navPoi && navPoi.id === p.id;
+    const isVis = p.visible !== false;
+    if (hitoK && !(typeof p.refRaw === 'number' && p.refRawK === elevKey(p)) && !rawTried.has(p.id)) { rawTried.add(p.id); hitoRaw(p).then(v => { if (typeof v === 'number') renderPoiList(); }).catch(() => {}); }
+    const isRef = hitoK && settings.elevRefId === p.id;
+    const midBtn = hitoK ? '' : `<button data-route="${p.id}" style="${IB_STYLE}" title="Ruta en auto (Apple Maps, Google Maps, Waze)" aria-label="Ruta en auto" class="${NAV_BTN_CLS} ri-btn"><span class="ri-svg">${ROUTE_ICON}</span></button><button data-nav="${p.id}" style="${IB_STYLE}" title="${navigating ? 'Dejar de navegar' : 'Navegar'}" aria-label="${navigating ? 'Dejar de navegar' : 'Navegar'}" class="${navigating ? NAV_ON_CLS : NAV_BTN_CLS}">${ICO.nav}</button>`;
+    const refRow = hitoK ? `<button type="button" role="checkbox" aria-checked="${isRef ? 'true' : 'false'}" data-ref="${p.id}" class="ref-check"><span class="rc-box"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>${isRef ? 'Referencia de altura (tocá para quitar)' : 'Tildar para usar como referencia'}</span></button>` : '';
+    div.innerHTML = `
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${safeColor(p.color, POI_DEFAULT_COLOR)}"></span>
+        <div class="flex-1 min-w-0">
+          <div class="font-bold text-xs truncate">${typeof p.ref === 'number' ? '▲ ' : ''}${escapeHtml(p.name)}${hitoK && settings.elevRefId === p.id ? ' <span class="text-emerald-400">· REFERENCIA</span>' : ''}</div>
+          <div class="li-data text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${typeof p.ref === 'number' ? ' · ' + fmtElev(p.ref) + ' s.n.m.' + ((typeof p.refRaw === 'number' && p.refRawK === elevKey(p)) ? ' · modelo ' + fmtElev(p.refRaw) + ' (corrección ' + (p.ref - p.refRaw >= 0 ? '+' : '−') + fmtElev(Math.abs(p.ref - p.refRaw)) + ')' : '') : ((typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : '')}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
+        </div>
+      </div>
+      ${refRow}
+      <div class="flex items-center gap-1.5 mt-2">
+        <button data-vis="${p.id}" style="${IB_STYLE}" title="${isVis ? 'Visible: tocá para ocultar' : 'Oculto: tocá para mostrar'}" aria-label="${isVis ? 'Ocultar' : 'Mostrar'}" class="${isVis ? VIS_ON_CLS : VIS_OFF_CLS}">${isVis ? ICO.eye : ICO.eyeOff}</button>
+        ${midBtn}
+        <button data-go="${p.id}" style="${IB_STYLE}" title="Ir" aria-label="Ir" class="${GO_BTN_CLS}">${ICO.go}</button>
+        <button data-edit="${p.id}" style="${IB_STYLE}" title="Editar" aria-label="Editar" class="${EDIT_CLS}">${ICO.edit}</button>
+        <button data-del="${p.id}" style="${IB_STYLE}" class="${DEL_CLS}" title="Eliminar" aria-label="Eliminar"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+      </div>`;
+    list.appendChild(div);
+    div.querySelector(`[data-vis="${p.id}"]`).onclick = () => {
+      p.visible = !(p.visible !== false);
+      persistPois();
+      const sc = list.scrollTop;
+      renderPois();                // redibuja el mapa y la lista
+      list.scrollTop = sc;
+    };
+    div.querySelector(`[data-edit="${p.id}"]`).onclick = () => openPoiModal(L.latLng(p.lat, p.lng), p);
+    if (hitoK) div.querySelector(`[data-ref="${p.id}"]`).onclick = async () => {
+      const sc = list.scrollTop;
+      if (settings.elevRefId === p.id) { clearElevCalibration(); toast({ type: 'info', title: 'Referencia quitada', message: 'Las alturas vuelven a las del modelo.', duration: 2500 }); }
+      else await applyHito(p);
+      renderPoiList(); list.scrollTop = sc;
+    };
+    else { div.querySelector(`[data-nav="${p.id}"]`).onclick = () => toggleNavPoi(p); div.querySelector(`[data-route="${p.id}"]`).onclick = () => openRouteApp(p.lat, p.lng, p.name); }
+    div.querySelector(`[data-go="${p.id}"]`).onclick = () => goToPoi(p);
+    div.querySelector(`[data-del="${p.id}"]`).onclick = () => confirmDeletePoi(p);
+  });
+  lucide.createIcons();
+  syncNavButtons();
+}
+
+/** ¿Estás parado en este POI? (dentro del radio de llegada) */
+function standingOnPoi(p) {
+  const ll = userLL();
+  return !!ll && ll.distanceTo(L.latLng(p.lat, p.lng)) < NAV_ARRIVE_M;
+}
+/** Cuadro de navegación bajo la brújula: rumbos (V, M, cardinal), recíprocos, distancia y velocidad */
+function capGrid(v, m, third, rv, rm, onlyActive) {
+  const nv = compassNorth === 'V' ? ' on' : '', nm = compassNorth === 'M' ? ' on' : '';
+  if (onlyActive) {   // solo el rumbo del interruptor V/M
+    const A = compassNorth === 'M' ? [m, rm] : [v, rv];
+    return `<span class="cap-grid cap-one"><span class="cap-ar">↑</span><span class="cap-n on">${A[0]}</span><span class="cap-c">${third}</span>` +
+      `<span class="cap-ar">↓</span><span class="cap-n on">${A[1]}</span><span class="cap-c"></span></span>`;
+  }
+  // dos flechas contrapuestas: ↑ rumbo, ↓ rumbo recíproco
+  return `<span class="cap-grid"><span class="cap-ar">↑</span><span class="cap-n${nv}">${v}</span><span class="cap-n${nm}">${m}</span><span class="cap-c">${third}</span>` +
+    `<span class="cap-ar">↓</span><span class="cap-n${nv}">${rv}</span><span class="cap-n${nm}">${rm}</span><span class="cap-c"></span></span>`;
+}
+/** Flecha de rumbo alrededor del punto azul del GPS: apunta hacia donde mirás. Siempre es azul (como el punto GPS);
+ *  al navegar a un POI, cuando se alinea con la cuerda toma el color de la cuerda (el del POI) */
+let navArrow = null, navBrg = null, arrowRot = null, poorToastT = 0;
+function updateNavArrow() {
+  if (!userLocMarker) { if (navArrow) { map.removeLayer(navArrow); navArrow = null; } return; }
+  const p = pickHeading();
+  if (!p) { if (navArrow) navArrow.getElement() && (navArrow.getElement().style.display = 'none'); return; }
+  if (!navArrow) {
+    const icon = L.divIcon({ className: 'nav-arrow-wrap', iconSize: [0, 0], html: '<div class="nav-arrow"><svg viewBox="0 0 64 64" width="76" height="76"><polygon points="32,5 41,22 32,18 23,22" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg></div>' });
+    navArrow = L.marker(userLocMarker.getLatLng(), { icon, interactive: false, keyboard: false, pane: 'userPane', zIndexOffset: 850 }).addTo(map);
+  } else navArrow.setLatLng(userLocMarker.getLatLng());
+  const el = navArrow.getElement(); if (!el) return;
+  el.style.display = '';
+  const box = el.querySelector('.nav-arrow');
+  // suavizado: camina por el camino más corto (350° → 10° no da la vuelta entera) y filtra el temblor del sensor
+  if (arrowRot === null) arrowRot = p.h;
+  arrowRot += shortDiff(wrap360(arrowRot), p.h) * (p.src === 'GPS' ? 0.6 : 0.3);
+  box.style.transform = `translate(-50%,-50%) rotate(${arrowRot.toFixed(1)}deg)`;
+  box.classList.toggle('poor', !!p.poor);   // brújula del teléfono sin calibrar: la flecha se ve apagada
+  if (p.poor && Date.now() - poorToastT > 300000) {
+    poorToastT = Date.now();
+    toast({ type: 'warning', title: 'Brújula imprecisa', message: 'Calibrala moviendo el teléfono dibujando un 8 en el aire, lejos de metales e imanes.', duration: 6000 });
+  }
+  const aligned = !!navPoi && navBrg !== null && Math.abs(shortDiff(p.h, navBrg)) <= 10;
+  box.style.setProperty('--nav-c', navPoi ? safeColor(navPoi.color, '#38bdf8') : '#4285F4');
+  box.classList.toggle('aligned', aligned);
+}
+function updateNavLabel() {
+  const box = document.getElementById('navBox');
+  if (!box) return;
+  if (!navPoi || !userLocMarker || !navLine) { removeNavLabel(); return; }
+  const from = userLocMarker.getLatLng();
+  const to = L.latLng(navPoi.lat, navPoi.lng);
+  const brg = trueBearing(from, to);
+  const mag = magneticBearing(brg, magneticDeclination(from.lat, from.lng));
+  const html = capGrid(`${brg0(brg)}° V`, `${brg0(mag)}° M`, bearingCardinal(brg),
+    `${brg0(wrap360(brg + 180))}° V`, `${brg0(wrap360(mag + 180))}° M`, true) +
+    `<span class="nav-dist">${escapeHtml(fmtLenShort(from.distanceTo(to)))}<em>${escapeHtml(fmtSpeed(navSpeed()))}</em></span>` ;
+  const body = box.querySelector('.nav-body');
+  if (body.dataset.v !== html) { body.innerHTML = html; body.dataset.v = html; }
+  box.style.borderColor = safeColor(navPoi.color, '#38bdf8');
+  if (box.classList.contains('hidden')) box.classList.remove('hidden');
+  navLabel = true; navBrg = brg; updateNavArrow();
+}
+function removeNavLabel() { navLabel = null; navBrg = null; updateNavArrow(); const b = document.getElementById('navBox'); if (b) b.classList.add('hidden'); }
+(function () {
+  const b = document.getElementById('navStopBtn');
+  if (!b) return;
+  const halt = (e) => { e.stopPropagation(); e.preventDefault(); stopNav(); renderPoiList(); toast({ type: 'info', title: 'Navegación cancelada', duration: 1400 }); };
+  b.addEventListener('click', halt);
+  b.addEventListener('pointerdown', (e) => e.stopPropagation());
+})();
+/** En el POI donde estás parado: "Navegar" queda desactivado (gris) e "Ir" dice "Ud está aquí" */
+const SVG_ATTR = 'viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const ICO = {
+  eye: `<svg ${SVG_ATTR}><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  eyeOff: `<svg ${SVG_ATTR}><path d="M9.9 4.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg>`,
+  nav: `<svg ${SVG_ATTR}><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>`,
+  edit: `<svg ${SVG_ATTR}><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>`,
+  go: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="10"/><path d="M22 12h-4M6 12H2M12 6V2M12 22v-4"/></svg>`
+};
+/** Ícono y color de cada tipo de elemento: los mismos que la columna de herramientas (se usan a la izquierda del título de las Consultas) */
+const KIND_ICON = {
+  poi: { c: '#fbbf24', h: '<i data-lucide="map-pin" class="w-5 h-5"></i>' },
+  hito: { c: '#ffffff', h: `<svg ${SVG_ATTR}><path d="M12 4 L21 20 H3 Z"/></svg>` },
+  polygon: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><path d="M6 6.5L19 5l3 12.5L3 19z"/><circle cx="6" cy="6.5" r="1.6" fill="currentColor"/><circle cx="19" cy="5" r="1.6" fill="currentColor"/><circle cx="22" cy="17.5" r="1.6" fill="currentColor"/><circle cx="3" cy="19" r="1.6" fill="currentColor"/>` },
+  line: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="5" cy="19" r="2"/><circle cx="19" cy="4" r="2"/><path d="M5.8 17.2L10 8l7.2-3.2"/><circle cx="10" cy="8" r="1.6" fill="currentColor"/></svg>` },
+  track: { c: '#fbbf24', h: '<i data-lucide="route" class="w-5 h-5"></i>' },
+  free: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="5.5" cy="18.5" r="2.8"/><path d="M8.3 18.5H15a3.4 3.4 0 0 0 0-6.8H11"/><path d="M8.5 11.7H6a2.5 2.5 0 0 1-2.5-2.5V8a2.5 2.5 0 0 1 2.5-2.5H15" stroke-dasharray="0 3.6"/><path d="M16.8 2.8L21.5 5.5L16.8 8.2z"/></svg>` },
+  ring: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="10"/><path d="M12 12h9" stroke-dasharray="0.01 3"/></svg>` }
+};
+window.MVkind = KIND_ICON;
+const IB = 'flex-1 inline-flex items-center justify-center rounded-lg border ';
+const IB_STYLE = 'height:40px';
+const GO_BTN_CLS = IB + 'bg-slate-800 text-white border-slate-600';   // Ir: blanco
+const NAV_BTN_CLS = IB + 'bg-slate-800 text-sky-400 border-slate-600';
+const NAV_ON_CLS = IB + 'bg-slate-800 text-rose-400 border-slate-600';
+const HERE_BTN_CLS = IB + 'bg-slate-800 text-slate-500 border-slate-700 opacity-60';
+const VIS_ON_CLS = IB + 'vis-on bg-slate-800 text-white border-slate-600';
+const VIS_OFF_CLS = IB + 'bg-slate-800 text-slate-500 border-slate-600';
+const EDIT_CLS = IB + 'bg-slate-800 text-amber-300 border-slate-600';   // Editar: amarillo
+const DEL_CLS = IB + 'bg-slate-800 text-red-400 border-slate-600';   // Borrar: rojo
+window.MVui = { ICO, IB, IB_STYLE, EDIT_CLS, DEL_CLS, GO_BTN_CLS, VIS_ON_CLS, VIS_OFF_CLS };
+function syncNavButtons() {
+  document.querySelectorAll('#poiList [data-nav]').forEach(btn => {
+    const p = pois.find(x => x.id === btn.dataset.nav);
+    if (!p) return;
+    const here = standingOnPoi(p);
+    const navigating = !!(navPoi && navPoi.id === p.id);
+    const navOff = here && !navigating;
+    if ((btn.dataset.off === '1') !== navOff) {      // solo se toca el botón cuando cambia su estado
+      btn.dataset.off = navOff ? '1' : '0';
+      btn.disabled = navOff;
+      btn.innerHTML = ICO.nav;
+      btn.title = btn.ariaLabel = navigating ? 'Dejar de navegar' : 'Navegar';
+      btn.className = navOff ? IB + 'bg-slate-800 text-slate-500 border-slate-700 opacity-60' : (navigating ? NAV_ON_CLS : NAV_BTN_CLS);
+    }
+    const go = btn.parentElement.querySelector('[data-go]');
+    if (go && (go.dataset.off === '1') !== here) {
+      go.dataset.off = here ? '1' : '0';
+      go.disabled = here;
+      go.innerHTML = ICO.go;
+      go.title = go.ariaLabel = here ? 'Ud está aquí' : 'Ir';
+      go.className = here ? HERE_BTN_CLS : GO_BTN_CLS;
+    }
+  });
+}
+
+function stopNav() {
+  navPoi = null;
+  setTimeout(updateLiveBadge, 0);
+  if (navLine) { map.removeLayer(navLine); navLine = null; }
+  removeNavLabel();
+}
+
+function startNavToPoi(p) {
+  if (!p) return;
+  if (standingOnPoi(p)) { toast({ type: 'info', title: 'Ya estás aquí', message: `Estás en «${p.name}».`, duration: 2200 }); return; }
+  navPoi = p;
+  document.getElementById('poiDrawer').classList.add('hidden');
+  if (!userLocMarker) {
+    toast({ type: 'info', title: 'Buscando ubicación', message: 'Esperá la señal GPS para trazar la cuerda.', duration: 2000 });
+    startUserLocationWatch(true);
+  } else {
+    updateNavLine();
+    navUserTouchT = 0; keepUserInView(true);
+  }
+  toast({ type: 'success', title: 'Navegando', message: `Hacia «${p.name}». Para cancelar tocá el botón rojo de la etiqueta.`, duration: 2600 });
+}
+
+function updateNavLine() {
+  if (!navPoi || !userLocMarker) return;
+  const from = userLocMarker.getLatLng();
+  const to = L.latLng(navPoi.lat, navPoi.lng);
+  const dist = from.distanceTo(to);
+  const color = safeColor(navPoi.color, '#38bdf8');
+  if (!navLine) {
+    navLine = L.polyline([from, to], { color, weight: 3, dashArray: '8,6', interactive: false, pane: 'navPane' }).addTo(map);
+  } else {
+    navLine.setLatLngs([from, to]);
+    navLine.setStyle({ color });
+  }
+  updateLiveBadge();   // rumbo y distancia en vivo en los números flotantes
+  updateNavLabel();
+  if (dist < NAV_ARRIVE_M) {
+    toast({ type: 'success', title: 'Llegaste', message: `Estás en «${navPoi.name}».`, duration: 2500 });
+    stopNav();
+  }
+}
+
+async function confirmDeletePoi(p) {
+  const ok = await confirmToast({
+    title: '¿Eliminar POI?',
+    message: `"${p.name}" se va a borrar. Esta acción no se puede deshacer.`,
+    confirmLabel: 'Eliminar',
+    danger: true
+  });
+  if (ok) deletePoi(p.id);
+}
+function toggleNavPoi(p) {
+  if (navPoi && navPoi.id === p.id) { stopNav(); renderPoiList(); toast({ type: 'info', title: 'Navegación cancelada', duration: 1400 }); }
+  else startNavToPoi(p);
+}
+function goToPoi(p) {
+  map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), 17), { duration: 0.8 });
+  document.getElementById('poiDrawer').classList.add('hidden');
+}
+function deletePoi(id) {
+  if (inspectPoi && inspectPoi.id === id) hideMeasurementInfo();
+  if (navPoi && navPoi.id === id) stopNav();
+  const wasRef = id === settings.elevRefId, gonePoi = pois.find(p => p.id === id);
+  pois = pois.filter(p => p.id !== id);
+  if (wasRef) clearElevCalibration();
+  persistPois();
+  renderPois();
+  toast({ type: 'info', title: wasRef ? 'Hito eliminado: calibración quitada' : 'POI eliminado', at: gonePoi, duration: wasRef ? 3500 : 1600 });
+}
+
+function openPoiDrawer(kind) {
+  poiListKind = kind === 'hito' ? 'hito' : 'poi';
+  const h = poiListKind === 'hito', $q = (id) => document.getElementById(id);
+  if ($q('poiDrawerTitle')) $q('poiDrawerTitle').textContent = h ? 'Altitud (hitos)' : 'Puntos de interés';
+  if ($q('poiDrawerSub')) $q('poiDrawerSub').textContent = h ? 'Puntos de altura conocida' : 'Ordenados por cercanía a tu ubicación (GPS)';
+  if ($q('poiDrawerHint')) $q('poiDrawerHint').textContent = h ? 'Elegí con ✓ el hito que usás como referencia: todas las alturas se ajustan a él. Podés tener varios, a distintas alturas, y cambiar de referencia cuando quieras.' : 'Tocá POI y después el mapa para agregar. Tocá un pin o Editar para cambiar nombre, ver coordenadas o eliminar. Los POI complementan las mediciones.';
+  if ($q('poiSearch')) $q('poiSearch').placeholder = h ? 'Buscar hito por nombre' : 'Buscar POI por nombre';
+  const ic = $q('poiDrawerIcon'); if (ic) { ic.innerHTML = `<i data-lucide="${h ? 'triangle' : 'map-pin'}" class="w-5 h-5 text-amber-400"></i>`; lucide.createIcons(); }
+  renderPoiList();
+  document.getElementById('poiDrawer').classList.remove('hidden');
+}
+

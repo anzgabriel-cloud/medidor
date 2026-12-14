@@ -1,0 +1,973 @@
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.05-v2-272';   // versión: debe coincidir con app.js (se controla al iniciar)
+/* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
+// ========== BRÚJULA ==========
+// La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
+// mostrar dónde está el norte. El mapa no rota. Fuente: sensor del teléfono (corregido por declinación) y, si te movés
+// rápido, el rumbo del GPS. Etiqueta: rumbo verdadero (V) · magnético (M) · punto cardinal.
+let compassNorth = 'V';   // norte al que apunta la rosa: 'V' verdadero | 'M' magnético
+try { if (localStorage.getItem('medidor_norte') === 'M') compassNorth = 'M'; } catch (e) {}
+function setCompassNorth(n) {
+  compassNorth = n === 'M' ? 'M' : 'V';
+  try { localStorage.setItem('medidor_norte', compassNorth); } catch (e) {}
+  syncNorthUI(); compassLastTxt = ''; renderCompass(); try { updateNavLabel(); } catch (e) {}
+  // paneles de consulta abiertos (POI, mediciones): resalta el rumbo elegido sin cerrarlos
+  document.querySelectorAll('.cap-grid:not(.cap-one) .cap-n').forEach(el => el.classList.toggle('on', el.textContent.trim().endsWith(' ' + compassNorth)));
+  try { if (inspectItem) refreshInspectOverlays(); } catch (e) {}
+}
+// Etiquetas en el mapa: 'on' | 'ghost' (translúcido) | 'off'
+let labelMode = 'on';
+try { const v = localStorage.getItem('medidor_etiquetas'); if (v === 'ghost' || v === 'off') labelMode = v; } catch (e) {}
+function setLabelMode(m) {
+  labelMode = (m === 'ghost' || m === 'off') ? m : 'on';
+  try { localStorage.setItem('medidor_etiquetas', labelMode); } catch (e) {}
+  syncLabelUI();
+}
+function syncLabelUI() {
+  document.body.classList.toggle('lbl-ghost', labelMode === 'ghost');
+  document.body.classList.toggle('lbl-off', labelMode === 'off');
+  document.querySelectorAll('.lbl-pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.lbl === labelMode ? 'true' : 'false'));
+}
+function syncNorthUI() {
+  const swN = document.getElementById('swNorth');
+  if (swN) { swN.dataset.pos = compassNorth === 'M' ? '1' : '0'; swN.setAttribute('aria-checked', compassNorth === 'M' ? 'true' : 'false'); }
+  document.querySelectorAll('.north-pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.north === compassNorth ? 'true' : 'false'));
+}
+let compassSensor = { h: null, t: 0, acc: null };     // rumbo verdadero según el sensor
+let compassGps = { h: null, speed: 0, t: 0 };
+let compassShown = 0, compassSeeded = false, compassTimer = null, compassOn = false, compassLastTxt = '';
+const wrap360 = (d) => ((d % 360) + 360) % 360;
+const shortDiff = (from, to) => { let d = wrap360(to - from); if (d > 180) d -= 360; return d; };
+
+let gpsSpeed = { v: null, t: 0 }, gpsPrevFix = null;
+/** Velocidad (m/s) del último fijo: la del GPS si existe; si no, desplazamiento / tiempo entre fijos (con zona muerta por el ruido) */
+function noteGpsSpeed(c) {
+  const now = Date.now();
+  let v = (typeof c.speed === 'number' && isFinite(c.speed) && c.speed >= 0) ? c.speed : null;
+  if (v === null && gpsPrevFix) {
+    const dt = (now - gpsPrevFix.t) / 1000;
+    if (dt >= 0.8 && dt <= 15) {
+      const d = L.latLng(gpsPrevFix.lat, gpsPrevFix.lng).distanceTo(L.latLng(c.latitude, c.longitude));
+      v = d < Math.max(3, (c.accuracy || 0) * 0.6) ? 0 : d / dt;
+    }
+  }
+  gpsPrevFix = { lat: c.latitude, lng: c.longitude, t: now };
+  gpsSpeed = { v, t: now };
+  // «En marcha» con histéresis: hacen falta 3 fijos seguidos rápidos y buenos para empezar a seguirte, y 2 lentos para dejar de hacerlo.
+  // Un fijo suelto con velocidad falsa (pasa con el teléfono quieto y mala señal) ya no recentra el mapa.
+  const sp = v || 0, good = !c.accuracy || c.accuracy <= 65;
+  if (sp >= 1.8 && good) { if (!movFast) movStart = { lat: c.latitude, lng: c.longitude }; movFast++; movSlow = 0; } else if (sp < 1) { movSlow++; movFast = 0; } else movFast = 0;
+  // Además de la velocidad, hace falta un desplazamiento real (≥ 25 m desde que empezó la racha): con el teléfono quieto, el ruido del GPS no hace «viajar» al mapa.
+  const realMove = movStart && L.latLng(movStart.lat, movStart.lng).distanceTo(L.latLng(c.latitude, c.longitude)) >= 25;
+  if (movFast >= 3 && (realMove || movingFlag)) movingFlag = true; else if (movSlow >= 2) movingFlag = false;
+}
+let movFast = 0, movSlow = 0, movingFlag = false, movStart = null;
+const isTravelling = () => movingFlag && Date.now() - gpsSpeed.t < 8000;
+const navSpeed = () => (Date.now() - gpsSpeed.t < 8000 ? gpsSpeed.v : null);
+function noteGpsHeading(c) {
+  const sp = (typeof c.speed === 'number' && isFinite(c.speed)) ? c.speed : 0;
+  const h = (typeof c.heading === 'number' && isFinite(c.heading)) ? c.heading : null;
+  compassGps = { h, speed: sp, t: Date.now() };
+}
+function onDeviceOrientation(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === 'number' && isFinite(e.webkitCompassHeading)) h = e.webkitCompassHeading;   // iOS (norte magnético)
+  else if (e.absolute === true && typeof e.alpha === 'number') h = wrap360(360 - e.alpha);                          // Android (norte magnético)
+  if (h === null) return;
+  const ll = userLL() || (map && map.getCenter ? map.getCenter() : { lat: -34.6, lng: -58.4 });
+  const acc = (typeof e.webkitCompassAccuracy === 'number') ? e.webkitCompassAccuracy : null;   // iOS: error estimado en grados (-1 = sin calibrar)
+  const beta = (typeof e.beta === 'number' && isFinite(e.beta)) ? e.beta : null;   // inclinación: 0 = plano boca arriba, 90 = vertical
+  compassSensor = { h: wrap360(h + magneticDeclination(ll.lat, ll.lng)), t: Date.now(), acc, beta };   // verdadero = magnético + declinación (Este +)
+}
+// Sensor dudoso: sin calibrar, o teléfono en una posición donde el iPhone puede dar el rumbo invertido (pantalla hacia abajo / boca abajo)
+const sensorPoor = () => (compassSensor.acc !== null && (compassSensor.acc < 0 || compassSensor.acc > 40)) ||
+  (compassSensor.beta !== null && compassSensor.beta !== undefined && (compassSensor.beta > 115 || compassSensor.beta < -25));
+/** Brújula «asentándose»: el iPhone informa un error grande (> 20°) o sin calibrar. Se avisa al empezar a navegar o grabar,
+ *  y se marca el aro de la brújula en ámbar. Entra tras 3 s seguidos con error alto y sale cuando baja a 15° o menos. */
+const compassSettle = { on: false, since: 0, toasted: 0, announced: false };
+function compassBadNow() {
+  const a = compassSensor.acc;
+  if (a === null || a === undefined || !(compassSensor.h !== null && Date.now() - compassSensor.t < 3000)) return null;
+  return a < 0 || a > 20 ? true : (a <= 15 ? false : null);   // 15–20°: zona intermedia, mantiene el estado
+}
+function updateCompassSettle() {
+  const now = Date.now(), bad = compassBadNow();
+  const st = compassSettle;
+  if (bad === true) {
+    if (!st.since) st.since = now;
+    if (!st.on && now - st.since >= 3000) st.on = true;
+  } else if (bad === false) {
+    st.since = 0;
+    if (st.on) {
+      st.on = false;
+      if (st.announced) { st.announced = false; toast({ type: 'success', title: 'Brújula lista', message: 'Ya se asentó: el rumbo es confiable.', duration: 2500 }); }
+    }
+  }
+  const svg = document.getElementById('compassSvg');
+  // «respira» tanto al asentarse (error alto sostenido) como cuando el sensor es dudoso (sin calibrar o teléfono en posición rara)
+  let poorNow = false; try { const hp = pickHeading(); poorNow = !!(hp && hp.poor); } catch (e) {}
+  if (svg) svg.classList.toggle('settling', st.on || poorNow);
+  // Aviso (una vez cada 10 min) solo si estás navegando a un POI o grabando
+  if (st.on && !st.announced && (navPoi || gpsWatchId !== null) && now - st.toasted > 600000) {
+    st.announced = true; st.toasted = now;
+    toast({ type: 'warning', title: 'Brújula asentándose', message: 'Mové el teléfono dibujando un 8 en el aire. Hasta que mejore, la flecha puede estar corrida unos grados.', duration: 9000 });
+  }
+}
+/** Rumbo a mostrar: el sensor del teléfono; el GPS solo como respaldo si el sensor no da datos */
+let fastGps = false;
+function pickHeading() {
+  const now = Date.now();
+  const gpsOk = compassGps.h !== null && now - compassGps.t < 5000;
+  const senOk = compassSensor.h !== null && now - compassSensor.t < 3000;
+  // La flecha indica hacia dónde apunta el teléfono (aunque camines en otro sentido): manda siempre el sensor.
+  // El rumbo del GPS es la dirección de desplazamiento y solo sirve de respaldo cuando el sensor no da datos.
+  // En vehículo (≥ 8 m/s ≈ 29 km/h, y hasta bajar de 5 m/s) manda el rumbo de marcha del GPS: el sensor magnético se desvía
+  // por la chapa y la electrónica del auto, y a esa velocidad el frente del vehículo coincide con el desplazamiento.
+  if (gpsOk) {
+    if (compassGps.speed >= 8) fastGps = true; else if (compassGps.speed < 5) fastGps = false;
+  } else fastGps = false;
+  if (fastGps) { return { h: compassGps.h, src: 'GPS' }; }
+  if (senOk) { return { h: compassSensor.h, src: 'sensor', poor: sensorPoor() }; }
+  if (gpsOk && compassGps.speed >= 1) { return { h: compassGps.h, src: 'GPS' }; }
+  return null;
+}
+/** En iPhone el sensor de movimiento pide un permiso que solo se puede pedir con un toque */
+const compassNeedsTap = () => { const D = window.DeviceOrientationEvent; return !!(D && typeof D.requestPermission === 'function') && compassSensor.h === null; };
+function renderCompass() {
+  const rose = document.getElementById('compassRose');
+  const cap = document.getElementById('compassCaption');
+  if (!rose || !cap) return;
+  let txt;
+  const p = pickHeading();
+  if (p) {
+    if (!compassSeeded) { compassShown = p.h; compassSeeded = true; }   // la primera vez, directo al rumbo (sin giro de arranque)
+    const ll = userLL() || (map && map.getCenter ? map.getCenter() : { lat: -34.6, lng: -58.4 });
+    const mag = magneticBearing(p.h, magneticDeclination(ll.lat, ll.lng));
+    const target = compassNorth === 'M' ? mag : p.h;   // la rosa gira según el norte elegido
+    compassShown = wrap360(compassShown + shortDiff(compassShown, target) * 0.3);   // suaviza el temblor
+    rose.setAttribute('transform', `rotate(${(-compassShown).toFixed(1)} 32 32)`);
+    const rv = wrap360(p.h + 180), rm = wrap360(mag + 180);   // rumbo recíproco (opuesto)
+    txt = capGrid(`${brg0(p.h)}° V`, `${brg0(mag)}° M`, bearingCardinal(p.h) + (p.src === 'GPS' ? ' <span class="gps-live">GPS</span>' : ''), `${brg0(rv)}° V`, `${brg0(rm)}° M`, true);
+  } else txt = compassNeedsTap() ? 'Tocá la brújula' : 'Sin rumbo…';
+  if (txt !== compassLastTxt) { cap.innerHTML = txt; compassLastTxt = txt; }
+  try { updateCompassSettle(); } catch (e) {}
+  updateNavArrow();   // la flecha de rumbo está siempre (con GPS y rumbo disponibles), no solo al navegar
+}
+/** Enciende o apaga el sensor y el refresco (solo mientras la brújula está en modo rumbo y a la vista) */
+function compassActive(on) {
+  if (on === compassOn) return;
+  compassOn = on;
+  if (on) {
+    window.addEventListener('deviceorientation', onDeviceOrientation);
+    window.addEventListener('deviceorientationabsolute', onDeviceOrientation);
+    compassTimer = setInterval(renderCompass, 100);
+  } else {
+    window.removeEventListener('deviceorientation', onDeviceOrientation);
+    window.removeEventListener('deviceorientationabsolute', onDeviceOrientation);
+    clearInterval(compassTimer); compassTimer = null;
+  }
+}
+let compassAsked = false;   // ya se pidió el permiso del sensor en esta apertura
+async function enableCompassSensor() {
+  compassAsked = true;
+  // iOS pide un permiso explícito para el sensor de movimiento y solo se puede pedir desde un toque
+  const D = window.DeviceOrientationEvent;
+  if (D && typeof D.requestPermission === 'function') {
+    try {
+      const r = await D.requestPermission();
+      if (r !== 'granted') toast({ type: 'warning', title: 'Sin permiso del sensor', message: 'El rumbo se tomará del GPS cuando te muevas. Para usar el sensor: Ajustes del iPhone → Safari → Movimiento y orientación.', duration: 7000 });
+    } catch (e) {
+      toast({ type: 'warning', title: 'Sensor no disponible', message: 'El rumbo se tomará del GPS cuando te muevas.', duration: 5000 });
+    }
+  }
+  renderCompass();
+}
+function showFixedCompass() { syncFixedCompass(); }
+function hideFixedCompass() { syncFixedCompass(); }
+
+function refreshInspectOverlays() {
+  clearInspectLayers();
+  if (!inspectItem) return;
+  const item = inspectItem;
+  const stats = computeItemStats(item);
+  const color = item.color || '#00ff66';
+  document.documentElement.style.setProperty('--inspect-color', color);
+  applyLabelTint(color, true);
+  const latlngs = stats.latlngs;
+  const n = latlngs.length;
+  showFixedCompass();
+
+  if (inspectShowSegs || inspectShowBearings) {
+    const z = map.getZoom();
+    const scale = Math.pow(1.18, z - 15);
+    const fontPx = Math.max(8.5, Math.min(12, 8.5 * scale));   // mismo tamaño que puntos y altitud
+    const segCount = stats.isPoly ? n : n - 1;
+    for (let i = 0; i < segCount; i++) {
+      const a = latlngs[i], b = latlngs[(i + 1) % n];
+      const aPx = map.latLngToContainerPoint(a), bPx = map.latLngToContainerPoint(b);
+      const midPx = L.point((aPx.x + bPx.x) / 2, (aPx.y + bPx.y) / 2);
+      const dx = bPx.x - aPx.x, dy = bPx.y - aPx.y;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      const labelPx = L.point(midPx.x + (-dy / len) * 10, midPx.y + (dx / len) * 10);
+      const labelLL = map.containerPointToLatLng(labelPx);
+
+      let html, iconW, iconH;
+      if (inspectShowBearings) {
+        const brg = trueBearing(a, b);
+        const decl = magneticDeclination((a.lat + b.lat) / 2, (a.lng + b.lng) / 2);
+        const mag = magneticBearing(brg, decl);
+        const shown = compassNorth === 'M' ? mag : brg;    // el norte elegido en Ajustes
+        html = `<span style="font-size:${(fontPx * 1.1).toFixed(1)}px;line-height:1.2;color:#fbbf24;font-weight:800">${brg0(shown)}° ${compassNorth === 'M' ? 'M' : 'V'}</span>`;
+        iconW = Math.round(fontPx * 4.6);
+        iconH = Math.round(fontPx * 1.7);
+      } else if (stats.isPoly) {
+        // superficie: el lado indica entre qué puntos está (P1–P2)
+        html = `<span style="font-size:${fontPx}px;line-height:1.15;display:block;text-align:center">${formatDist(stats.segs[i])}<br><span style="font-size:${Math.max(7, fontPx * 0.8)}px;opacity:.85">P${i + 1}–P${((i + 1) % n) + 1}</span></span>`;
+        iconW = Math.round(fontPx * 4.6);
+        iconH = Math.round(fontPx * 2.5);
+      } else {
+        html = `<span style="font-size:${fontPx}px">${formatDist(stats.segs[i])}</span>`;
+        iconW = Math.round(fontPx * 4.2);
+        iconH = Math.round(fontPx * 1.5);
+      }
+
+      const lab = L.marker(labelLL, {
+        icon: L.divIcon({
+          className: 'inspect-seg-label',
+          html,
+          iconSize: [iconW, iconH],
+          iconAnchor: [Math.round(iconW / 2), Math.round(iconH / 2)]
+        }),
+        interactive: false, zIndexOffset: 2000
+      }).addTo(map);
+      inspectLayers.push(lab);
+    }
+  }
+
+  if (inspectShowAngles) {
+    const closed = stats.isPoly;
+    const z = map.getZoom();
+    const scale = Math.pow(1.18, z - 15);
+    const ARC_R = Math.max(16, Math.min(56, 28 * scale));
+    const fontPx = Math.max(8.5, Math.min(12, 8.5 * scale));   // mismo tamaño que puntos y altitud
+    const ccw = closed ? polygonIsCCW(latlngs) : true;
+    for (let i = 0; i < n; i++) {
+      const info = vertexAngleInfo(latlngs, i, closed, ccw);
+      if (!info) continue;
+      const ang = info.deg;
+      const prev = closed ? latlngs[(i - 1 + n) % n] : (i > 0 ? latlngs[i - 1] : null);
+      const next = closed ? latlngs[(i + 1) % n] : (i < n - 1 ? latlngs[i + 1] : null);
+      if (!prev || !next) continue;
+      const vPx = map.latLngToContainerPoint(latlngs[i]);
+      const pPx = map.latLngToContainerPoint(prev);
+      const nPx = map.latLngToContainerPoint(next);
+      const { a1, sweep } = angleArcGeometry(vPx, pPx, nPx, ang);
+      const steps = Math.max(8, Math.ceil(Math.abs(sweep) * 12 / Math.PI));
+      const arcLatLngs = [];
+      for (let s = 0; s <= steps; s++) {
+        const ang = a1 + sweep * (s / steps);
+        const px = L.point(vPx.x + Math.cos(ang) * ARC_R, vPx.y + Math.sin(ang) * ARC_R);
+        arcLatLngs.push(map.containerPointToLatLng(px));
+      }
+      // Arco: línea continua del color de la medición (oscurecido) y encima rayas blancas del mismo grosor; en los huecos se ve el color
+      const aw = Math.max(1.5, Math.min(4, 2 * Math.pow(scale, 0.8) - 1));   // 1 px menos que antes
+      const casing = L.polyline(arcLatLngs, { color: darkenColor(color, 0.5), weight: aw, opacity: 0.9, interactive: false, lineCap: 'butt' }).addTo(map);
+      const arc = L.polyline(arcLatLngs, { color: '#fff', weight: aw, opacity: 0.95, dashArray: `${(aw * 2).toFixed(1)}, ${(aw * 1.8).toFixed(1)}`, interactive: false, lineCap: 'butt' }).addTo(map);
+      inspectLayers.push(casing);
+      inspectLayers.push(arc);
+      const midAng = a1 + sweep / 2;
+      const labelPx = L.point(vPx.x + Math.cos(midAng) * (ARC_R + fontPx), vPx.y + Math.sin(midAng) * (ARC_R + fontPx));
+      const labelLL = map.containerPointToLatLng(labelPx);
+      const lab = L.marker(labelLL, {
+        icon: L.divIcon({
+          className: 'inspect-angle-text',
+          html: closed ? `<span style="font-size:${fontPx}px">P${i + 1} · ${ang.toFixed(1)}°</span>` : `<span style="font-size:${fontPx}px">${ang.toFixed(1)}°</span>`,
+          iconSize: closed ? [Math.round(fontPx * 6), Math.round(fontPx * 1.5)] : [Math.round(fontPx * 3.6), Math.round(fontPx * 1.5)],
+          iconAnchor: closed ? [Math.round(fontPx * 3), Math.round(fontPx * 0.75)] : [Math.round(fontPx * 1.8), Math.round(fontPx * 0.75)]
+        }),
+        interactive: false, zIndexOffset: 2000
+      }).addTo(map);
+      inspectLayers.push(lab);
+    }
+  }
+
+  if (inspectShowPoints) {
+    // Puntos numerados en el orden en que se crearon, hacia afuera de la superficie
+    const z = map.getZoom();
+    const scale = Math.pow(1.18, z - 15);
+    const fontPx = Math.max(8.5, Math.min(12, 8.5 * scale));   // rótulos de punto: chicos; crecen al acercar, con tope
+    let cPx = null;
+    try {
+      const coords = latlngs.map(p => [p.lng, p.lat]); coords.push(coords[0]);
+      const c = turf.centroid(turf.polygon([coords]));
+      cPx = map.latLngToContainerPoint(L.latLng(c.geometry.coordinates[1], c.geometry.coordinates[0]));
+    } catch (e) {}
+    latlngs.forEach((ll, vi) => {
+      const vPx = map.latLngToContainerPoint(ll);
+      let dx = 0, dy = -1;
+      if (stats.isPoly && cPx) { dx = vPx.x - cPx.x; dy = vPx.y - cPx.y; const l = Math.sqrt(dx * dx + dy * dy) || 1; dx /= l; dy /= l; }
+      else if (!stats.isPoly) {
+        // línea: en los extremos, hacia afuera del trazado; en los intermedios, al costado
+        const pv = vi > 0 ? map.latLngToContainerPoint(latlngs[vi - 1]) : null;
+        const nx = vi < latlngs.length - 1 ? map.latLngToContainerPoint(latlngs[vi + 1]) : null;
+        if (pv && nx) { dx = -(nx.y - pv.y); dy = nx.x - pv.x; }
+        else if (nx) { dx = vPx.x - nx.x; dy = vPx.y - nx.y; }
+        else if (pv) { dx = vPx.x - pv.x; dy = vPx.y - pv.y; }
+        const l = Math.sqrt(dx * dx + dy * dy) || 1; dx /= l; dy /= l;
+      }
+      const off = 20 + fontPx * 0.4;
+      const w = Math.round(fontPx * 2.6), hh = Math.round(fontPx * 1.7);
+      inspectLayers.push(L.marker(map.containerPointToLatLng(L.point(vPx.x + dx * off, vPx.y + dy * off)), {
+        icon: L.divIcon({ className: 'inspect-pt-label', html: `<span style="font-size:${fontPx}px">P${vi + 1}</span>`, iconSize: [w, hh], iconAnchor: [Math.round(w / 2), Math.round(hh / 2)] }),
+        interactive: false, zIndexOffset: 2000
+      }).addTo(map));
+    });
+  }
+
+  const altTk = ++altTok;
+  if (inspectShowAlts && stats.isPoly) {
+    fetchElevations(latlngs.map(p => L.latLng(p.lat, p.lng))).then(vals => {
+      if (altTk !== altTok || !inspectShowAlts || inspectItem !== item) return;   // llegó tarde: ya se cambió de vista
+      const z = map.getZoom();
+      const scale = Math.pow(1.18, z - 15);
+      const fontPx = Math.max(8.5, Math.min(12, 8.5 * scale));   // altitud por punto: chica; crece al acercar, con tope
+      let cPx = null;
+      try { const co = latlngs.map(p => [p.lng, p.lat]); co.push(co[0]); const c = turf.centroid(turf.polygon([co])); cPx = map.latLngToContainerPoint(L.latLng(c.geometry.coordinates[1], c.geometry.coordinates[0])); } catch (e) {}
+      latlngs.forEach((ll, vi) => {
+        const v = vals[vi];
+        const vPx = map.latLngToContainerPoint(ll);
+        let dx = 0, dy = 1;
+        if (cPx) { dx = cPx.x - vPx.x; dy = cPx.y - vPx.y; const l = Math.sqrt(dx * dx + dy * dy) || 1; dx /= l; dy /= l; }
+        const inset = Math.min(26 * scale, (cPx ? Math.hypot(cPx.x - vPx.x, cPx.y - vPx.y) : 26) * 0.25);
+        const hh = Math.round(fontPx * 1.6);
+        const txt = typeof v === 'number' ? `${nf0.format(elevConv(v))}<small style="font-size:${(fontPx * 0.72).toFixed(1)}px;opacity:.9;font-weight:600;margin-left:3px">${isImp() ? 'ft s.n.m.' : 'msnm'}</small>` : '—';
+        const altHtml = `<span style="font-size:${fontPx}px;line-height:1.2;white-space:nowrap"><b style="opacity:.85;margin-right:5px">P${vi + 1}</b>${txt}</span>`;
+        const w = measureLabelPx(altHtml);   // ancho justo del texto (número + msnm): el fondo difuminado no sobra
+        inspectLayers.push(L.marker(map.containerPointToLatLng(L.point(vPx.x + dx * inset, vPx.y + dy * inset)), {
+          icon: L.divIcon({ className: 'inspect-angle-text', html: altHtml, iconSize: [w, hh], iconAnchor: [Math.round(w / 2), Math.round(hh / 2)] }),
+          interactive: false, zIndexOffset: 2000
+        }).addTo(map));
+      });
+      if (vals.some(x => typeof x !== 'number')) toast({ type: 'info', title: 'Faltan alturas', message: 'No se pudieron consultar algunas alturas (sin conexión).', duration: 3500 });
+    });
+  }
+
+  if (inspectShowCoords) {
+    const z = map.getZoom();
+    const scale = Math.pow(1.18, z - 15);
+    const fontPx = Math.max(8.5, Math.min(12, 8.5 * scale));   // mismo tamaño que puntos y altitud
+    let centroidPx = null;
+    if (stats.isPoly && n >= 3) {
+      try {
+        const coords = latlngs.map(p => [p.lng, p.lat]);
+        coords.push(coords[0]);
+        const c = turf.centroid(turf.polygon([coords]));
+        centroidPx = map.latLngToContainerPoint(L.latLng(c.geometry.coordinates[1], c.geometry.coordinates[0]));
+      } catch (e) {}
+    }
+    latlngs.forEach((ll, vi) => {
+      const vPx = map.latLngToContainerPoint(ll);
+      let labelPx = L.point(vPx.x, vPx.y - 14 * scale);
+      if (centroidPx) {
+        const vx = centroidPx.x - vPx.x, vy = centroidPx.y - vPx.y;
+        const vlen = Math.sqrt(vx * vx + vy * vy) || 1;
+        const inset = Math.min(22 * scale, vlen * 0.2);
+        labelPx = L.point(vPx.x + (vx / vlen) * inset, vPx.y + (vy / vlen) * inset);
+      }
+      const ptTag = stats.isPoly ? `<b style="opacity:.9">P${vi + 1}</b><br>` : '';
+      const html = `<span style="font-size:${fontPx}px;line-height:1.25;display:block;text-align:center">${ptTag}${fmtCoordLines(ll.lat, ll.lng).join('<br>')}</span>`;
+      const lab = L.marker(map.containerPointToLatLng(labelPx), {
+        icon: L.divIcon({
+          className: 'inspect-angle-text',
+          html,
+          iconSize: [Math.round(fontPx * 8), Math.round(fontPx * (stats.isPoly ? 3.8 : 2.6))],
+          iconAnchor: [Math.round(fontPx * 4), Math.round(fontPx * (stats.isPoly ? 1.9 : 1.3))]
+        }),
+        interactive: false, zIndexOffset: 2000
+      }).addTo(map);
+      inspectLayers.push(lab);
+    });
+  }
+}
+
+function updateInfoToggleUI() {
+  const segBtn = document.getElementById('infoToggleSegs');
+  const brgBtn = document.getElementById('infoToggleBearings');
+  const angBtn = document.getElementById('infoToggleAngles');
+  const coordBtn = document.getElementById('infoToggleCoords');
+  const ptsBtn = document.getElementById('infoTogglePoints');
+  const isPolyItem = !!(inspectItem && inspectItem.mode === 'polygon');
+  const isLineItem = !!(inspectItem && inspectItem.mode === 'line');
+  if (isPolyItem && inspectShowBearings) { inspectShowBearings = false; inspectShowPoints = true; }   // las superficies ya no muestran rumbos
+  if (ptsBtn) { ptsBtn.style.display = (isPolyItem || isLineItem) ? '' : 'none'; ptsBtn.className = 'info-tg' + (inspectShowPoints ? ' on tg-pts' : ''); }
+  if (brgBtn) brgBtn.style.display = isPolyItem ? 'none' : '';
+  const segLbl = document.getElementById('infoSegsLabel'); if (segLbl) segLbl.textContent = 'Lados';
+  const copyBtn = document.getElementById('infoCopyCoordsBtn');
+  if (copyBtn) copyBtn.classList.add('hidden');   // copiar todas las coordenadas solo tiene sentido en POI (su propio panel)
+  if (inspectStraight && inspectShowAngles) { inspectShowAngles = false; inspectShowSegs = true; }   // sin ángulos en una recta
+  if (angBtn) { angBtn.disabled = inspectStraight; angBtn.title = inspectStraight ? 'Una distancia recta no tiene ángulos' : ''; }
+  if (segBtn) segBtn.className = 'info-tg' + (inspectShowSegs ? ' on tg-segs' : '');
+  if (brgBtn) brgBtn.className = 'info-tg' + (inspectShowBearings ? ' on tg-brg' : '');
+  if (angBtn) angBtn.className = 'info-tg' + (inspectShowAngles ? ' on tg-ang' : '');
+  if (coordBtn) coordBtn.className = 'info-tg' + (inspectShowCoords ? ' on tg-crd' : '');
+  const cntBtn = document.getElementById('infoToggleContours'), cntRow = document.getElementById('infoContourRow'), altBtn = document.getElementById('infoToggleAlts');
+  const elig = contourEligible(inspectItem);
+  if (cntRow) cntRow.style.display = elig ? 'flex' : 'none';
+  if (altBtn) { altBtn.style.display = isPolyItem ? '' : 'none'; altBtn.className = 'info-tg' + (inspectShowAlts ? ' on tg-alt' : ''); }
+  if (cntBtn) { cntBtn.style.display = elig ? '' : 'none'; cntBtn.className = 'info-cnt-btn' + (inspectShowContours ? ' on' : ''); }
+
+}
+
+/** Fecha y hora de creación para las tarjetas de consulta (mediciones, POI, anillos, rutas): «Creado 9/12/2026 04:16» */
+function createdTs(t) {
+  if (!(+t > 0)) return '';
+  const d = new Date(+t);
+  return 'Creado ' + d.toLocaleDateString('es-AR') + ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+/** Mediciones y POI nuevos usan la hora de creación como id (13 dígitos); los importados no: ahí solo se muestra la fecha guardada */
+function createdOf(o, fallbackDate) {
+  const m = /^(\d{13})$/.exec(String((o && o.id) || ''));
+  if (m) return createdTs(+m[1]);
+  return fallbackDate ? 'Fecha ' + fallbackDate : '';
+}
+function showMeasurementInfo(item) {
+  if (navPoi) return;   // navegando a un POI: no se abren Consultas de mediciones (solo la del POI de destino)
+  if (inspectItem !== item) flashShape(item);   // solo al seleccionar, no al refrescar la tarjeta
+  if (inspectItem && inspectItem !== item) setLockedDots(inspectItem.id, false);
+  inspectItem = item;
+  setLockedDots(item.id, true);
+  inspectStraight = false;
+  inspectShowContours = false; clearContours();
+  inspectShowAlts = false; altTok++;
+  const polyItem = item.mode === 'polygon' || item.mode === 'line';
+  inspectShowSegs = !polyItem;           // superficie y distancia abren mostrando los puntos numerados
+  inspectShowPoints = polyItem;
+  inspectShowBearings = false;
+  inspectShowAngles = false;
+  inspectShowCoords = false;
+  const stats = computeItemStats(item);
+  const fmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+  const color = item.color || '#00ff66';
+  setInfoActions(null, item);
+  document.getElementById('infoColorDot').style.background = color;
+  document.getElementById('infoName').textContent = item.name || 'Medición';
+  document.getElementById('infoMeta').textContent = [`${stats.latlngs.length} puntos`, createdOf(item, item.date)].filter(Boolean).join(' · ');
+  const noteBox = document.getElementById('infoNote');
+  if (noteBox) { noteBox.textContent = item.note || ''; noteBox.classList.toggle('hidden', !item.note); }
+  const metrics = document.getElementById('infoMetrics');
+  let topHtml = '', bottomHtml = '';
+  if (stats.isPoly) {
+    topHtml = `
+      <div class="flex-1 min-w-0">
+        <div class="text-[10px] text-slate-400 uppercase">Superficie</div>
+        <div class="text-base font-bold text-emerald-400">${fmt.format(areaMain(stats.area).v)} <span class="text-xs font-normal">${areaMain(stats.area).u}</span></div>
+        <div class="text-[11px] text-slate-500">${areaSub(stats.area)}</div>
+      </div>
+      <div class="flex-1 min-w-0 pl-3 border-l-2 border-slate-700">
+        <div class="text-[10px] text-slate-400 uppercase">Perímetro</div>
+        <div class="text-base font-bold text-sky-400">${fmt.format(lenMain(stats.total).v)} <span class="text-xs font-normal">${lenMain(stats.total).u}</span></div>
+        <div class="text-[11px] text-slate-500">${lenSub(stats.total)}</div>
+      </div>
+      <div id="infoElev" class="flex-1 min-w-0 pl-3 border-l-2 border-slate-700 text-[11px] text-slate-300"></div>`;
+  } else {
+    const pts = stats.latlngs;
+    let straight = pts.length === 2;
+    if (pts.length > 2) {
+      straight = true;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const a = trueBearing(pts[i], pts[i - 1]);
+        const b = trueBearing(pts[i], pts[i + 1]);
+        let diff = Math.abs(a - b);
+        if (diff > 180) diff = 360 - diff;
+        if (Math.abs(diff - 180) > 1.5) { straight = false; break; }
+      }
+    }
+    inspectStraight = straight && pts.length >= 2;
+    let bearingHtml = '';
+    if (straight && pts.length >= 2) {
+      const brg = trueBearing(pts[0], pts[pts.length - 1]);
+      const decl = magneticDeclination((pts[0].lat + pts[pts.length - 1].lat) / 2, (pts[0].lng + pts[pts.length - 1].lng) / 2);
+      const mag = magneticBearing(brg, decl);
+      bearingHtml = `
+        <div class="w-full mt-1.5 pt-1.5 border-t border-slate-800 flex items-center gap-3">
+          <div class="text-[10px] text-slate-400 uppercase">Rumbo</div>
+          ${capGrid(`${brg0(brg)}° V`, `${brg0(mag)}° M`, bearingCardinal(brg), `${brg0(wrap360(brg + 180))}° V`, `${brg0(wrap360(mag + 180))}° M`)}
+        </div>`;
+    }
+    topHtml = `
+      <div class="flex-1 min-w-0">
+        <div class="text-[10px] text-slate-400 uppercase">Distancia</div>
+        <div class="text-base font-bold text-sky-400">${fmt.format(lenMain(stats.total).v)} <span class="text-xs font-normal">${lenMain(stats.total).u}</span></div>
+        <div class="text-[11px] text-slate-500">${lenSub(stats.total)}</div>
+      </div>
+      <div id="infoElev" class="flex-1 min-w-0 pl-3 border-l-2 border-slate-700 text-[11px] text-slate-300"></div>`;
+    bottomHtml = bearingHtml;
+  }
+  // Una sola tarjeta: datos arriba y altitud abajo
+  metrics.innerHTML = `<div class="col-span-2 bg-slate-950/80 rounded-xl px-2.5 py-2 border border-slate-800">
+    <div class="flex items-start gap-3">${topHtml}</div>${bottomHtml}
+  </div>`;
+  inspectPoi = null;
+  document.getElementById('infoToggles')?.classList.remove('hidden');
+  loadInfoElevForItem(item);
+  updateInfoToggleUI();
+  refreshInspectOverlays();
+  const main = document.getElementById('mainControls');
+  if (main) main.classList.remove('hidden');
+  updateModeTheme();
+  document.getElementById('infoPanel').classList.remove('hidden');
+  try { updateLiveBadge(); } catch (e) {}
+  if (window.applyInfoMin) window.applyInfoMin();
+  lucide.createIcons();
+}
+
+/** Copia texto al portapapeles y avisa con un cartelito junto al botón (con respaldo si el navegador no permite la API) */
+async function copyToClipboard(text, anchor) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; }
+  catch (e) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      ok = document.execCommand('copy'); ta.remove();
+    } catch (e2) {}
+  }
+  const r = anchor ? anchor.getBoundingClientRect() : { left: window.innerWidth / 2 - 40, top: window.innerHeight / 2 };
+  const tip = document.createElement('div');
+  tip.textContent = ok ? 'Copiado' : 'No se pudo copiar';
+  tip.style.cssText = `position:fixed;left:${Math.max(8, Math.min(r.left, window.innerWidth - 130))}px;top:${Math.max(8, r.top - 32)}px;z-index:60;background:rgba(15,23,42,0.95);color:${ok ? '#fff' : '#fca5a5'};font-size:11px;font-weight:700;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.25);pointer-events:none;`;
+  document.body.appendChild(tip);
+  setTimeout(() => tip.remove(), 1400);
+  return ok;
+}
+
+/** Destello al seleccionar cualquier elemento (POI, superficie, distancia, recorrido, ruta, anillo): UN solo destello que se retira solo.
+ *  flashGeo(capa) recibe una capa Leaflet vectorial ya creada (blanca, sin interacción) y la anima una vez. */
+let selFlashLayer = null, selFlashT = 0;
+function clearSelFlash() { clearTimeout(selFlashT); if (selFlashLayer && map) map.removeLayer(selFlashLayer); selFlashLayer = null; }
+function flashGeo(layer) {
+  clearSelFlash();
+  if (!layer || !map) return;
+  selFlashLayer = layer.addTo(map);
+  selFlashT = setTimeout(clearSelFlash, 1100);
+}
+window.flashGeo = flashGeo;
+function flashShape(item) {
+  const ll = (item.points || []).map(q => [q.lat, q.lng]);
+  if (ll.length < 2) return;
+  const o = { color: '#fff', weight: 10, opacity: 1, fill: false, interactive: false, className: 'sel-flash', lineJoin: 'round', lineCap: 'round' };
+  flashGeo(item.mode === 'polygon' && ll.length >= 3 ? L.polygon(ll, o) : L.polyline(ll, o));
+}
+function flashPoi(p) {
+  clearSelFlash();
+  if (!map) return;
+  const k = poiK(p.size), D = Math.round(44 * k + 26), top = -Math.round(21.8 * k + D / 2);
+  const c = safeColor(p.color, '#f59e0b');
+  selFlashLayer = L.marker([p.lat, p.lng], {
+    icon: L.divIcon({
+      className: 'poi-flash',
+      html: `<span class="ring" style="--pc:${c};width:${D}px;height:${D}px;left:${-D / 2}px;top:${top}px"></span>`,
+      iconSize: [0, 0], iconAnchor: [0, 0]
+    }),
+    interactive: false, keyboard: false, zIndexOffset: 1100
+  }).addTo(map);
+  selFlashT = setTimeout(clearSelFlash, 1100);
+}
+function showPoiInfo(p) {
+  flashPoi(p);
+  clearInspectLayers();   // quita etiquetas y arcos de una medición consultada antes
+  inspectItem = null;
+  inspectPoi = p;
+  syncFixedCompass();
+  const color = safeColor(p.color, '#f59e0b');
+  document.getElementById('infoColorDot').style.background = color;
+  document.getElementById('infoName').textContent = p.name || 'POI';
+  document.getElementById('infoMeta').textContent = [typeof p.ref === 'number' ? 'Hito de altura · ' + fmtElev(p.ref) + ' (referencia)' : 'Punto de interés', createdOf(p, '')].filter(Boolean).join(' · ');
+  document.getElementById('infoNote')?.classList.add('hidden');
+  setInfoActions(p, null);
+  let distHtml = '<div class="text-[11px] text-slate-500">Sin ubicación</div>';
+  let brgHtml = '';
+  if (userLocMarker) {
+    const from = userLocMarker.getLatLng();
+    const dist = from.distanceTo(L.latLng(p.lat, p.lng));
+    const txt = fmtLenShort(dist);
+    distHtml = `<div class="text-lg font-bold text-sky-400">${txt}</div>`;
+    // rumbo desde tu ubicación hasta el POI (V = verdadero, M = magnético) y su recíproco (del POI hacia vos)
+    if (dist > 1) {
+      const brg = trueBearing(from, L.latLng(p.lat, p.lng));
+      const mag = magneticBearing(brg, magneticDeclination(from.lat, from.lng));
+      brgHtml = `<div class="mt-1.5 pt-1.5 border-t border-slate-800 flex items-center gap-3">
+        <div class="text-[10px] text-slate-400 uppercase">Rumbo</div>
+        ${capGrid(`${brg0(brg)}° V`, `${brg0(mag)}° M`, bearingCardinal(brg), `${brg0(wrap360(brg + 180))}° V`, `${brg0(wrap360(mag + 180))}° M`)}
+      </div>`;
+    }
+  }
+  distHtml = distHtml.replace('text-lg', 'text-base');
+  // Una sola tarjeta compacta: distancia | altitud | coordenadas
+  document.getElementById('infoMetrics').innerHTML = `
+    <div class="col-span-2 bg-slate-950/80 rounded-xl px-2.5 py-2 border border-slate-800">
+     <div class="flex items-start gap-3">
+      <div class="flex-none">
+        <div class="text-[10px] text-slate-400 uppercase">Distancia</div>
+        ${distHtml}
+      </div>
+      <div id="infoElev" class="flex-none min-w-0 pl-3 border-l-2 border-slate-700"></div>
+     </div>${brgHtml}
+     <div class="mt-1.5 pt-1.5 border-t border-slate-800 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[10px] text-slate-400 uppercase">Coordenadas</div>
+          <div class="flex flex-wrap" style="column-gap:1rem">${fmtCoordLines(p.lat, p.lng).map(t => `<div class="text-[11px] leading-snug font-mono text-slate-200">${escapeHtml(t)}</div>`).join('')}</div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-none">
+            <button id="infoCopyPoiCoords" type="button" class="flex items-center justify-center w-7 h-6 rounded-md border border-slate-600 bg-slate-800 text-sky-300 active:bg-slate-700" aria-label="Copiar coordenadas" title="Copiar coordenadas"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+            <button id="infoSharePoiCoords" type="button" class="flex items-center justify-center w-7 h-6 rounded-md border border-slate-600 bg-slate-800 text-sky-300 active:bg-slate-700" aria-label="Compartir ubicación" title="Compartir ubicación"><i data-lucide="share-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+     </div>
+    </div>`;
+  document.getElementById('infoCopyPoiCoords').onclick = (e) => copyToClipboard(`${(+p.lat).toFixed(6)}, ${(+p.lng).toFixed(6)}`, e.currentTarget);   // decimal: lo entiende cualquier mapa
+  document.getElementById('infoSharePoiCoords').onclick = (e) => shareLatLng(p.lat, p.lng, e.currentTarget);
+  loadInfoElevForPoi(p);
+  document.getElementById('infoToggles')?.classList.add('hidden');
+  const main = document.getElementById('mainControls');
+  if (main) main.classList.add('hidden');
+  document.getElementById('infoPanel').classList.remove('hidden');
+  try { updateLiveBadge(); } catch (e) {}
+  lucide.createIcons();
+}
+
+function hideMeasurementInfo() {
+  clearSelFlash();
+  closeInfoMenu();
+  document.getElementById('infoPanel').classList.add('hidden');
+  inspectPoi = null;
+  try { updateLiveBadge(); } catch (e) {}
+  document.getElementById('infoToggles')?.classList.remove('hidden');
+  const main = document.getElementById('mainControls');
+  if (main) main.classList.remove('hidden');
+  updateModeTheme();
+  clearInspectLayers();
+  inspectShowContours = false; clearContours();
+  if (inspectItem) setLockedDots(inspectItem.id, false);
+  inspectItem = null;
+  syncFixedCompass();
+}
+
+/** Selección por cercanía: si se tocan líneas/anillos superpuestos, se abre el que está más cerca del dedo (no el que está encima) */
+window.MedidorPick = (function () {
+  const entries = new Set();
+  const segDist = (p, a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+    let t = l2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+    return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+  };
+  return {
+    lineDist: (lls) => (map, pt) => {
+      let best = Infinity, prev = null;
+      for (const ll of lls) { const c = map.latLngToContainerPoint(ll); if (prev) best = Math.min(best, segDist(pt, prev, c)); prev = c; }
+      return best;
+    },
+    ringDist: (lat, lng, r) => (map, pt) => {
+      const c = map.latLngToContainerPoint([lat, lng]);
+      const e = map.latLngToContainerPoint([lat, lng + r / (111320 * Math.max(0.05, Math.cos(lat * Math.PI / 180)))]);
+      return Math.abs(Math.hypot(pt.x - c.x, pt.y - c.y) - Math.hypot(e.x - c.x, e.y - c.y));
+    },
+    add: (e) => { entries.add(e); return e; },
+    pick: (ev, self) => {
+      try {
+        const map = self.map; if (!map || !ev || !ev.originalEvent) return self;
+        const pt = map.mouseEventToContainerPoint(ev.originalEvent);
+        let best = self, bd = self.d(map, pt);
+        entries.forEach(e => {
+          if (e === self) return;
+          if (!e.map || !e.map.hasLayer(e.hit)) { entries.delete(e); return; }
+          const d = e.d(e.map, pt);
+          if (d < bd - 2 && d <= 18) { best = e; bd = d; }
+        });
+        return best;
+      } catch (x) { return self; }
+    }
+  };
+})();
+
+function addLockedLayer(item) {
+  removeLockedLayer(item.id);
+  if (hiddenKinds.has(item.mode === 'polygon' ? 'polygon' : (item.track ? 'track' : 'line'))) { scheduleSharedEdges(); return; }   // tipo oculto con el ojo del menú de listas
+  const latlngs = item.points.map(p => L.latLng(p.lat, p.lng));
+  if (latlngs.length < 2) return;
+  const color = item.color || '#00ff66';
+  const layers = [];
+  let polyForSort = null;
+  const onShapeClick = (e) => {
+    // La Consulta es solo de Modo vista. En Modo medición (o ubicando POI) las mediciones guardadas no interceptan el toque: pasa al mapa
+    if (appView !== 'ver' || (drawingActive && !isLocked) || poiMode) {
+      if (e.target instanceof L.Marker && e.originalEvent) {
+        // los marcadores no propagan el clic al mapa: se reenvía
+        map.fire('click', { latlng: map.mouseEventToLatLng(e.originalEvent), originalEvent: e.originalEvent });
+      }
+      return;
+    }
+    if (lineEntry) { const t = window.MedidorPick.pick(e, lineEntry); if (t !== lineEntry) { t.open(e); return; } }
+    L.DomEvent.stopPropagation(e);
+    if (e.originalEvent) e.originalEvent.stopPropagation();
+    showMeasurementInfo(item);
+  };
+  let lineEntry = null;
+  if (item.mode === 'polygon' && latlngs.length >= 3) {
+    const poly = L.polygon(latlngs, { color, fillColor: color, fillOpacity: 0.18, weight: 2.5, interactive: true, pane: 'areaPane' }).addTo(map);
+    poly.on('click', onShapeClick);
+    layers.push(poly);
+    polyForSort = poly;
+  } else {
+    const line = L.polyline(latlngs, { color, weight: 2.5, interactive: true }).addTo(map);
+    line.on('click', onShapeClick);
+    layers.push(line);
+    // zona de toque ancha e invisible (como en rutas y anillos): se acierta sin apuntar justo sobre la línea
+    const hit = L.polyline(latlngs, { color: '#000', weight: 26, opacity: 0.01, interactive: true, lineCap: 'round' }).addTo(map);
+    hit.on('click', onShapeClick);
+    layers.push(hit);
+    lineEntry = window.MedidorPick.add({ map, hit, d: window.MedidorPick.lineDist(latlngs), open: (e) => { L.DomEvent.stopPropagation(e); if (e.originalEvent) e.originalEvent.stopPropagation(); showMeasurementInfo(item); } });
+  }
+  // Puntos de los vértices: en reposo las superficies y distancias se ven limpias; los puntos aparecen al abrir su Consulta
+  const dots = [];
+  const dotsOn = !!item.track || (inspectItem && inspectItem.id === item.id);
+  latlngs.forEach(ll => {
+    const d = L.circleMarker(ll, { radius: 5, color: '#fff', weight: 2, fillColor: color, fillOpacity: dotsOn ? 1 : 0, opacity: dotsOn ? 1 : 0, interactive: false }).addTo(map);
+    dots.push(d); layers.push(d);
+  });
+  try {
+    let labelLL;
+    if (item.mode === 'polygon' && latlngs.length >= 3) {
+      const coords = latlngs.map(p => [p.lng, p.lat]);
+      coords.push(coords[0]);
+      const center = turf.centroid(turf.polygon([coords]));
+      labelLL = L.latLng(center.geometry.coordinates[1], center.geometry.coordinates[0]);
+    } else {
+      labelLL = latlngs[Math.floor(latlngs.length / 2)];
+    }
+    const nameText = item.name || 'Medición';
+    // Medir ancho real del texto para ajustar el tag
+    let textW = Math.max(40, nameText.length * 6.2);
+    try {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+        textW = Math.ceil(ctx.measureText(nameText).width);
+      }
+    } catch (e) {}
+    const padX = 14; // padding horizontal + borde
+    const tagW = Math.min(220, Math.max(36, textW + padX));
+    const tagH = 20;
+    const nameIcon = L.divIcon({
+      className: 'item-name-tag',
+      html: `<div style="background:rgba(15,23,42,0.9);border:1px solid ${color === '#111827' ? '#94a3b8' : color};color:${labelTextColor(color)};font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:${tagW}px;box-shadow:0 2px 8px rgba(0,0,0,0.5);pointer-events:auto;cursor:pointer;line-height:14px;">${escapeHtml(nameText)}</div>`,
+      iconSize: [tagW, tagH],
+      iconAnchor: [Math.round(tagW / 2), Math.round(tagH / 2)]
+    });
+    const nameMarker = L.marker(labelLL, { icon: nameIcon, interactive: true }).addTo(map);
+    nameMarker.on('click', onShapeClick);
+    layers.push(nameMarker);
+  } catch (e) {}
+  let areaM2 = 0;
+  if (polyForSort) { try { areaM2 = computeItemStats(item).area || 0; } catch (e) {} }
+  lockedLayers.push({ id: item.id, layers, poly: polyForSort, area: areaM2, dots: item.track ? null : dots });
+  if (polyForSort) { reorderAreas(); scheduleSharedEdges(); }
+}
+
+/** Lados linderos: donde dos superficies visibles de distinto color comparten un lado (pegado con el imán), se dibuja una línea bicolor */
+let sharedEdgeLayers = [], sharedEdgeT = null, sharedZoomHooked = false;
+function pointInPts(ll, pts) {
+  let ins = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const a = pts[i], b = pts[j];
+    if ((a.lat > ll.lat) !== (b.lat > ll.lat) && ll.lng < (b.lng - a.lng) * (ll.lat - a.lat) / (b.lat - a.lat) + a.lng) ins = !ins;
+  }
+  return ins;
+}
+function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTimeout(rebuildSharedEdges, 60); }
+function rebuildSharedEdges() {
+  sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
+  sharedEdgeLayers = [];
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-272): los linderos se dibujan como al principio, cada superficie con su color
+  if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
+  const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
+  if (polys.length < 2) return;
+  const lat0 = polys[0].points[0].lat, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540, TOL = 0.35;
+  const xy = p => ({ x: p.lng * kx, y: p.lat * ky });
+  const back = (x, y) => L.latLng(y / ky, x / kx);
+  const edges = it => it.points.map((p, i) => [xy(p), xy(it.points[(i + 1) % it.points.length])]);
+  for (let i = 0; i < polys.length; i++) for (let j = i + 1; j < polys.length; j++) {
+    const A = polys[i], B = polys[j];
+    const ca = safeColor(A.color), cb = safeColor(B.color);
+    if (ca === cb) continue;
+    const eb = edges(B);
+    edges(A).forEach(([p, q]) => {
+      const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy);
+      if (len < 0.3) return;
+      const ux = dx / len, uy = dy / len;
+      eb.forEach(([r, t]) => {
+        const dr = Math.abs((r.x - p.x) * uy - (r.y - p.y) * ux), dt = Math.abs((t.x - p.x) * uy - (t.y - p.y) * ux);
+        if (dr > TOL || dt > TOL) return;   // no colineal
+        let a = (r.x - p.x) * ux + (r.y - p.y) * uy, b = (t.x - p.x) * ux + (t.y - p.y) * uy;
+        if (a > b) { const w = a; a = b; b = w; }
+        a = Math.max(a, 0); b = Math.min(b, len);
+        if (b - a < 0.3) return;
+        const ll = [back(p.x + ux * a, p.y + uy * a), back(p.x + ux * b, p.y + uy * b)];
+        // Bicolor a lo largo del lado, 50/50: cada color corre en paralelo del lado de SU superficie
+        const p1 = map.latLngToContainerPoint(ll[0]), p2 = map.latLngToContainerPoint(ll[1]);
+        const dxp = p2.x - p1.x, dyp = p2.y - p1.y, lp = Math.hypot(dxp, dyp);
+        if (lp < 1) return;
+        const nx = -dyp / lp, ny = dxp / lp, OFF = 1.6;
+        const mid = L.point((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+        const probe = map.containerPointToLatLng(L.point(mid.x + nx * 5, mid.y + ny * 5));
+        const sgn = pointInPts(probe, A.points) ? 1 : -1;   // hacia dónde queda la superficie A
+        const line = (col, sg) => L.polyline([
+          map.containerPointToLatLng(L.point(p1.x + nx * OFF * sg, p1.y + ny * OFF * sg)),
+          map.containerPointToLatLng(L.point(p2.x + nx * OFF * sg, p2.y + ny * OFF * sg))
+        ], { color: col, weight: 3.2, opacity: 1, interactive: false, lineCap: 'butt' }).addTo(map);
+        sharedEdgeLayers.push(line(ca, sgn), line(cb, -sgn));
+      });
+    });
+  }
+}
+
+/** Superficies superpuestas: las más chicas quedan arriba, así una superficie pequeña dentro de otra grande se puede tocar */
+function reorderAreas() {
+  lockedLayers.filter(e => e.poly).sort((a, b) => b.area - a.area).forEach(e => { try { e.poly.bringToFront(); } catch (x) {} });
+}
+
+function setLockedDots(id, on) {
+  const e = lockedLayers.find(l => l.id === id);
+  if (!e || !e.dots) return;
+  e.dots.forEach(d => d.setStyle({ opacity: on ? 1 : 0, fillOpacity: on ? 1 : 0 }));
+}
+function removeLockedLayer(id) {
+  const entry = lockedLayers.find(l => l.id === id);
+  if (entry) {
+    entry.layers.forEach(l => map.removeLayer(l));
+    lockedLayers = lockedLayers.filter(l => l.id !== id);
+    scheduleSharedEdges();
+  }
+}
+
+// --- Ver / ocultar por tipo (el ojo del menú de listas): no toca el "ojo" de cada medición, solo el filtro general ---
+const HIDE_KEY = 'medidor_hidden_kinds';
+let poiListKind = 'poi';   // la lista de POI y la de hitos de altura comparten el panel
+let hiddenKinds = new Set((() => { try { const a = JSON.parse(localStorage.getItem(HIDE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })());
+function syncKindEyes() {
+  document.querySelectorAll('#folderMenu .fm-eye').forEach(e => {
+    const off = hiddenKinds.has(e.dataset.kind);
+    e.classList.toggle('off', off);
+    e.setAttribute('aria-pressed', off ? 'false' : 'true');
+    const b = e.closest('button'); if (b) b.classList.toggle('kind-off', off);
+  });
+  syncHiddenWarnings();
+}
+// Avisos de "hay algo oculto": punto ámbar en la carpeta (tipo oculto con el ojo general, o mediciones ocultas una por una),
+// punto junto al nombre del tipo en el menú, y un aviso dentro de cada lista cuando su tipo está oculto en el mapa
+const KIND_LABEL = { poi: 'Los POI', polygon: 'Las superficies', line: 'Las distancias', track: 'Los recorridos', free: 'Las rutas', ring: 'Los anillos', plano: 'Los planos', hito: 'Los hitos de altura' };
+function itemsHiddenByKind() {
+  const n = { poi: pois.filter(p => p.visible === false && typeof p.ref !== 'number').length, hito: pois.filter(p => p.visible === false && typeof p.ref === 'number').length, polygon: 0, line: 0, track: 0, free: 0, ring: 0, plano: 0 };
+  saved.forEach(s => { if (s.visible === false) n[savedKindOf(s)]++; });
+  try { n.free = window.MedidorRutas && MedidorRutas.hiddenN ? MedidorRutas.hiddenN() : 0; } catch (e) {}
+  try { n.ring = window.MedidorAnillos && MedidorAnillos.hiddenN ? MedidorAnillos.hiddenN() : 0; } catch (e) {}
+  try { n.plano = window.MedidorPlanos && MedidorPlanos.hiddenN ? MedidorPlanos.hiddenN() : 0; } catch (e) {}
+  return n;
+}
+function syncHiddenWarnings() {
+  if (document.hidden) return;
+  const n = itemsHiddenByKind();
+  let any = hiddenKinds.size > 0;
+  const rows = { hito: 'fmHito', poi: 'fmPoi', polygon: 'fmPolygon', line: 'fmLine', track: 'fmTrack', free: 'fmFree', ring: 'fmRing', plano: 'fmPlano' };
+  Object.keys(rows).forEach(k => {
+    const b = document.getElementById(rows[k]); if (!b) return;
+    b.classList.toggle('has-item-hidden', n[k] > 0 && !hiddenKinds.has(k));
+    b.title = n[k] > 0 ? n[k] + ' oculto(s) en esta lista' : '';
+    if (n[k] > 0) any = true;
+  });
+  const f = document.getElementById('tpFolder'); if (f) f.classList.toggle('has-hidden', any);
+  // aviso dentro de cada lista
+  const panels = [['poiDrawerPanel', poiListKind === 'hito' ? 'hito' : 'poi', 1], ['savedDrawerPanel', savedKind, 1], ['ringList', 'ring', 0], ['freeList', 'free', 0], ['planoList', 'plano', 0]];
+  panels.forEach(([id, k, inner]) => {
+    const el = document.getElementById(id); if (!el) return;
+    let bn = el.querySelector(':scope > .kind-banner');
+    const off = hiddenKinds.has(k);
+    if (!bn) {
+      bn = document.createElement('div'); bn.className = 'kind-banner';
+      const head = el.firstElementChild; head.insertAdjacentElement('afterend', bn);
+      bn.addEventListener('click', () => setKindHidden(bn.dataset.kind, false));
+    }
+    bn.dataset.kind = k;
+    bn.style.display = off ? '' : 'none';
+    bn.textContent = off ? KIND_LABEL[k] + ' están ocultos en el mapa (ojo del menú de listas). Tocá para mostrarlos.' : '';
+    el.classList.toggle('kind-is-off', off);
+  });
+}
+setInterval(syncHiddenWarnings, 1000);
+function setKindHidden(k, hide) {
+  if (hide) hiddenKinds.add(k); else hiddenKinds.delete(k);
+  try { localStorage.setItem(HIDE_KEY, JSON.stringify([...hiddenKinds])); } catch (e) {}
+  syncKindEyes();
+  if (k === 'poi' || k === 'hito') renderPois();
+  else if (k === 'free') { if (window.MedidorRutas && MedidorRutas.refresh) MedidorRutas.refresh(); }
+  else if (k === 'ring') { if (window.MedidorAnillos && MedidorAnillos.refresh) MedidorAnillos.refresh(); }
+  else if (k === 'plano') { if (window.MedidorPlanos && MedidorPlanos.refresh) MedidorPlanos.refresh(); }
+  else refreshLockedLayers();
+}
+function refreshLockedLayers() {
+  lockedLayers.forEach(e => e.layers.forEach(l => map.removeLayer(l)));
+  lockedLayers = [];
+  saved.forEach(item => { if (item.visible !== false) addLockedLayer(item); });
+  scheduleSharedEdges();
+}
+
+/** Limpia solo la medición activa (no borra las guardadas) y desbloquea el editor */
+function clearActiveMeasurement(opts = {}) {
+  if (typeof deselectVertex === 'function') deselectVertex();
+  clearDraft();
+  stopGpsTracking();
+  gpsLive.recMs = 0; gpsLive.recStart = null;
+  hideMeasurementInfo();
+  markers.forEach(m => map.removeLayer(m));
+  midMarkers.forEach(m => map.removeLayer(m));
+  labels.forEach(l => map.removeLayer(l));
+  clearKinkMarkers();
+  if (polyLayer) map.removeLayer(polyLayer);
+  if (lineLayer) map.removeLayer(lineLayer);
+  if (guideLine) map.removeLayer(guideLine);
+  if (touchDot) map.removeLayer(touchDot);
+  hideCloseMagnet();
+  markers = []; midMarkers = []; labels = [];
+  points = [];
+  polyLayer = lineLayer = guideLine = touchDot = null;
+  updateMetrics(0, 0);
+  updateSelfIntersectWarning(false);
+  resetHistory();
+
+  // Si se estaba editando una medición guardada y se cancela, restaurarla en el mapa
+  const wasEditing = editingId;
+  editingId = null;
+  isLocked = false;
+  if (!opts.keepDrawing) setDrawingActive(false);
+  else updateDrawingUI();
+  updateLockUI();
+  if (wasEditing) {
+    const item = saved.find(s => s.id === wasEditing);
+    if (item && item.visible !== false) {
+      removeLockedLayer(item.id);
+      addLockedLayer(item);
+    }
+  }
+}
+
+/** Marca el modo activo en el panel para que los botones de acción tomen su color */
+function updateModeTheme() {
+  try { syncLineBusy(); } catch (e) {}
+  try { if (document.documentElement.style.getPropertyValue('--theme-color').trim() !== themeColor) { document.documentElement.style.setProperty('--theme-color', themeColor); applyLabelTint(themeColor); } } catch (e) {}   // el color de los puntos siempre sigue al color elegido
+  const m = poiMode ? 'poi' : (trackMode ? 'track' : mode);
+  const mc = document.getElementById('mainControls');
+  mc?.setAttribute('data-mode', m);
+  syncEditTitle();
+  mc?.setAttribute('data-rec', (trackMode && gpsWatchId !== null) ? '1' : '0');
+}

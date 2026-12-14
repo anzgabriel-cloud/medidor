@@ -1,0 +1,592 @@
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.05-v2-272';   // versión: debe coincidir con app.js (se controla al iniciar)
+/* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
+// ========== INIT ==========
+function init() {
+  checkAppVersion();   // primero: si los archivos son de versiones distintas, avisa aunque algo más abajo falle
+  loadSettings();
+  draftPending = !!readDraft(); // protege el borrador hasta resolver si se recupera
+  document.documentElement.style.setProperty('--theme-color', themeColor);
+  applyLabelTint(themeColor);
+
+  // Vista inicial: última conocida o BA; luego se centra en GPS si está disponible
+  let startLat = -34.6037, startLng = -58.3816, startZoom = 15;
+  try {
+    const raw = localStorage.getItem('medidor_last_view');
+    if (raw) {
+      const v = JSON.parse(raw);
+      if (typeof v.lat === 'number' && typeof v.lng === 'number') { startLat = v.lat; startLng = v.lng; }
+      if (typeof v.zoom === 'number') startZoom = v.zoom;
+    }
+  } catch (e) {}
+
+  map = L.map('map', { zoomControl: false, attributionControl: true, tapTolerance: 25, maxZoom: 22 })
+    .setView([startLat, startLng], startZoom);
+  map.attributionControl.setPrefix('');
+  map.getContainer().addEventListener('pointerdown', () => { navUserTouchT = Date.now(); }, { passive: true });
+  map.getContainer().addEventListener('wheel', () => { navUserTouchT = Date.now(); }, { passive: true });
+  // Las superficies guardadas van en un plano propio, debajo de líneas, rutas y anillos: así el relleno de una superficie no tapa lo que hay dentro
+  map.createPane('areaPane').style.zIndex = 395;
+  // El punto azul del GPS y su flecha van en un plano propio, por encima de marcadores, etiquetas y mediciones
+  { const np = map.createPane('navPane'); np.style.zIndex = 655; np.style.pointerEvents = 'none'; }   // la cuerda de navegación, justo debajo del punto GPS
+  { const ap = map.createPane('armPane'); ap.style.zIndex = 670; ap.style.pointerEvents = 'none'; }   // mira/manija de edición: siempre por encima de cualquier punto
+  { const up = map.createPane('userPane'); up.style.zIndex = 660; up.style.pointerEvents = 'none'; }
+  // Capa de mapa: la primera vez satélite; después, la última que usaste (así no se cargan mosaicos de una capa que no usás)
+  try { const s = localStorage.getItem('medidor_capa'); if (s && tiles[s]) currentTiles = s; } catch (e) {}
+  tileLayer = makeTileLayer(tiles[currentTiles]).addTo(map);
+  { const lt = document.getElementById('layerText'); if (lt) lt.textContent = tiles[currentTiles].name; }
+
+  // Ubicación del dispositivo: punto azul + centrar al iniciar
+  startUserLocationWatch(true);
+
+  const saveMapView = () => {
+    try {
+      const c = map.getCenter();
+      localStorage.setItem('medidor_last_view', JSON.stringify({ lat: c.lat, lng: c.lng, zoom: map.getZoom() }));
+    } catch (e) {}
+  };
+  map.on('moveend', saveMapView);
+  map.on('movestart', () => { mapWait.moving = true; startMapWait(); });    // vuelo / zoom / arrastre: todavía no se cuenta la espera
+  map.on('moveend', () => { mapWait.moving = false; startMapWait(); });     // el mapa se detuvo: si faltan mosaicos, empieza a contar
+  map.on('zoomend', saveMapView);
+
+  map.on('click', (e) => {
+    if (dragging || isLocked || closePromptOpen) return;
+    if (selectedVertex >= 0) { deselectVertex(); return; }   // tocar el mapa solo quita la selección
+    if (inspectItem) return;
+    if (appView === 'ver') return; // modo Ver: el mapa no agrega puntos
+    if (poiMode) {   // en Modo POI el punto se ubica solo con la mira (botón «Nuevo POI»), no tocando el mapa
+      const now = Date.now();
+      if (now - lastPauseToastAt > 2500) {
+        lastPauseToastAt = now;
+        toast({ type: 'info', title: 'Modo POI', message: 'Mové el mapa hasta que la mira quede sobre el punto y tocá «Nuevo POI».', duration: 2600 });
+      }
+      return;
+    }
+    if (trackMode) {
+      const now = Date.now();
+      if (now - lastPauseToastAt > 3500) {
+        lastPauseToastAt = now;
+        toast({ type: 'info', title: 'Modo recorrido', message: 'Los puntos se agregan solos al grabar. Tocá Iniciar grabación.', duration: 2200 });
+      }
+      return;
+    }
+    if (!drawingActive) {
+      const now = Date.now();
+      if (now - lastPauseToastAt > 2500) {
+        lastPauseToastAt = now;
+        toast({ type: 'info', title: 'Medición en pausa', message: 'Tocá «Nueva medición» para empezar a agregar puntos.', duration: 2200 });
+      }
+      return;
+    }
+    const sp = snapToNeighbors(e.latlng);
+    if (sp) flashSnapMagnet(sp);
+    addPoint(sp || e.latlng);
+  });
+
+  map.on('zoomend', () => {
+    if (inspectItem) refreshInspectOverlays();
+    else if (points.length >= 2 && !dragging) redraw();
+  });
+  map.on('moveend', () => {
+    if (inspectItem) refreshInspectOverlays();
+  });
+  hookHandleTouch();
+  map.on('move zoom', () => { if (selectedVertex >= 0) positionVertexBtn(); if (navLabel) updateNavLabel(); });
+  document.getElementById('vertexDelBtn').onclick = deleteSelectedVertex;
+  document.getElementById('compassBtn').onclick = enableCompassSensor;
+  // iPhone: el permiso del sensor solo se puede pedir desde un toque, pero no hace falta que sea en la brújula:
+  // se pide con el primer toque en cualquier parte de la app (una sola vez por apertura).
+  if (compassNeedsTap()) {
+    const askOnce = (e) => {
+      if (e.target && e.target.closest && e.target.closest('#compassBtn')) return;   // ese toque ya lo atiende el botón de la brújula
+      document.removeEventListener('touchend', askOnce, true);
+      document.removeEventListener('click', askOnce, true);
+      if (!compassAsked) enableCompassSensor();
+    };
+    document.addEventListener('touchend', askOnce, true);
+    document.addEventListener('click', askOnce, true);
+  }
+  document.querySelectorAll('#poiSizeRow [data-poi-size]').forEach(b => b.onclick = () => {
+    settings.poiSize = b.dataset.poiSize; saveSettings(); refreshPoiSizeUI();   // solo afecta a los POI que crees después
+  });
+  refreshPoiSizeUI();
+  // Buscadores de las listas: con una × para vaciar el campo (aparece solo si hay texto)
+  const bindSearchClear = (inputId, btnId, setFilter, render) => {
+    const inp = document.getElementById(inputId), btn = document.getElementById(btnId);
+    if (!inp || !btn) return;
+    const sync = () => btn.classList.toggle('hidden', !inp.value);
+    inp.oninput = () => { setFilter(inp.value); sync(); render(); };
+    btn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); inp.value = ''; setFilter(''); sync(); render(); inp.focus(); };
+    sync();
+  };
+  // Sin zoom de pellizco sobre la interfaz (iOS ignora user-scalable=no): el pellizco solo vale dentro del mapa
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => {
+    if (!(e.target && e.target.closest && e.target.closest('#map'))) e.preventDefault();
+  }, { passive: false }));
+  document.addEventListener('touchmove', e => {
+    if (e.touches && e.touches.length > 1 && !(e.target && e.target.closest && e.target.closest('#map'))) e.preventDefault();
+  }, { passive: false });
+  // Teclado de iOS: con pocos resultados quedaban detrás del teclado → se sube el panel y se ve la lista junto al campo de búsqueda
+  const kbInset = () => { const vv = window.visualViewport; return vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0; };
+  const fitKb = () => {
+    const k = kbInset();
+    document.documentElement.style.setProperty('--kb', k + 'px');
+    ['poiDrawer', 'savedDrawer'].forEach(id => { const d = document.getElementById(id); if (d && !d.classList.contains('hidden')) d.style.setProperty('--kb', k + 'px'); d.classList.toggle('kb-open', k > 80); });
+  };
+  if (window.visualViewport) { visualViewport.addEventListener('resize', fitKb); visualViewport.addEventListener('scroll', fitKb); }
+  ['poiSearch', 'savedSearch'].forEach(id => { const el = document.getElementById(id); if (el) { el.addEventListener('focus', () => setTimeout(fitKb, 350)); el.addEventListener('blur', () => setTimeout(fitKb, 350)); } });
+  bindSearchClear('poiSearch', 'poiSearchClear', v => { poiFilter = v; }, () => renderPoiList());
+  bindSearchClear('savedSearch', 'savedSearchClear', v => { savedFilter = v; }, () => renderSaved());
+  const swS = document.getElementById('swScale'); if (swS) swS.onclick = () => setCompassScale(compassScale === 2 ? 1 : 2);
+  const swN = document.getElementById('swNorth'); if (swN) swN.onclick = () => setCompassNorth(compassNorth === 'M' ? 'V' : 'M');
+  // Con la app en segundo plano se suelta el sensor de movimiento
+  document.addEventListener('visibilitychange', () => {
+    const el = document.getElementById('fixedCompass');
+    compassActive(!document.hidden && !!el && !el.classList.contains('hidden'));
+  });
+  window.addEventListener('resize', positionFixedCompass);
+  const topBar = document.querySelector('header');
+  if (topBar && window.ResizeObserver) new ResizeObserver(positionFixedCompass).observe(topBar);
+
+  map.on('move zoom', () => { try { if (selectedVertex >= 0 && !dragging) updatePinnedHandle(); } catch (e) {} });
+  window.addEventListener('pointermove', onPointerMove, { passive: false, capture: true });
+  window.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
+  window.addEventListener('pointerup', endDrag, { capture: true });
+  window.addEventListener('pointercancel', endDrag, { capture: true });
+  window.addEventListener('touchend', endDrag, { capture: true });
+  window.addEventListener('mouseup', endDrag, { capture: true });
+  window.addEventListener('touchcancel', endDrag, { capture: true });
+  const retryElevPending = () => {
+    const id = settings.elevPending; if (!id) return;
+    const p = pois.find(q => q.id === id && typeof q.ref === 'number');
+    if (!p) { settings.elevPending = ''; saveSettings(); try { refreshOpenElev(); } catch (e) {} return; }
+    applyHito(p);
+  };
+  window.addEventListener('online', retryElevPending);
+  setTimeout(retryElevPending, 5000);
+  window.addEventListener('beforeunload', stopGpsTracking);
+  window.addEventListener('pagehide', stopGpsTracking);
+
+  document.getElementById('modePolyBtn').onclick = () => { if (!isLocked) setMode('polygon'); };
+  document.getElementById('modeLineBtn').onclick = () => { if (!isLocked) setMode('line'); };
+  document.getElementById('modePoiBtn').onclick = () => { if (!isLocked) enterPoiMode(); };
+  document.getElementById('modeTrackBtn').onclick = enterTrackMode;
+  document.getElementById('trackPauseBtn').onclick = () => {
+    const ph = trackPhase();
+    if (ph === 'rec') {
+      stopGpsTracking({ keepMode: true, noClose: true });
+      toast({ type: 'info', title: 'Grabación en pausa', message: 'Tocá Reanudar para seguir sumando puntos.', duration: 2200 });
+    } else if (ph === 'paused') startGpsRecording();
+  };
+  document.getElementById('trackStopBtn').onclick = () => {
+    const ph = trackPhase();
+    if (ph !== 'rec' && ph !== 'paused') return;
+    if (points.length < 2) {   // sin puntos suficientes no hay nada que guardar: se descarta y queda listo para grabar de nuevo
+      const n = points.length;
+      clearActiveMeasurement({ keepDrawing: false });
+      enterTrackMode();
+      toast({ type: 'warning', title: 'Recorrido sin puntos suficientes', duration: 8000,
+        message: `${n ? 'Solo se registró 1 punto' : 'No se registró ningún punto'}: hay que moverse más de ${fmtAcc(settings.gpsMinStep)} entre puntos y con señal mejor que ±${fmtAcc(settings.gpsMaxAcc)}. Se descartó; tocá + para grabar de nuevo.` });
+      return;
+    }
+    trackEnded = true;
+    if (ph === 'rec') stopGpsTracking({ keepMode: true });
+    else { refreshTrackBar(); updateSessionButtons(); }
+    toast({ type: 'info', title: 'Recorrido detenido', message: 'Guardalo o empezá una nueva medición.', duration: 2400 });
+  };
+  document.getElementById('undoBtn').onclick = undo;
+  document.getElementById('redoBtn').onclick = redo;
+  document.getElementById('clearBtn').onclick = () => {
+    if (clearConfirmOpen) return;
+    if (isLocked) {
+      const now = Date.now();
+      if (now - lastPauseToastAt > 3500) {
+        lastPauseToastAt = now;
+        toast({ type: 'warning', title: 'Medición bloqueada', message: 'Entrá en Editar para modificarla.' });
+      }
+      return;
+    }
+    if (!points.length && !(poiMode && poiSession.length)) return;
+    clearConfirmOpen = true;
+    const poiClear = poiMode && poiSession.length > 0;
+    confirmToast({
+      title: poiClear ? '¿Limpiar POI de esta sesión?' : '¿Limpiar medición?',
+      message: poiClear ? 'Se borrarán los POI colocados ahora.' : 'Se borrarán todos los puntos actuales.',
+      confirmLabel: 'Limpiar',
+      danger: true
+    }).then(ok => {
+        clearConfirmOpen = false;
+        if (!ok) return;
+        if (poiClear) clearPoiSession();
+        else {
+          const wasTrack = trackMode;
+          clearActiveMeasurement({ keepDrawing: drawingActive });
+          if (wasTrack) enterTrackMode();   // borrar lo grabado deja el modo Recorrido listo para grabar de nuevo (no pasa a Distancia)
+        }
+      });
+  };
+  document.getElementById('saveBtn').onclick = () => {
+    pulseButton('saveBtn');
+    // En recorrido: si se está grabando, Guardar detiene la grabación y abre el guardado
+    if (trackMode && gpsWatchId !== null && points.length >= 2) stopGpsTracking({ keepMode: true });
+    openSaveModal();
+  };
+  document.getElementById('newBtn').onclick = () => {
+    if (isLocked) return toast({ type: 'warning', title: 'Medición bloqueada', message: 'Entrá en Editar para modificarla.' });
+    if (trackMode) return newTrack();
+    if (drawingActive && !editingId) {   // [+] activo: se desactiva (si hay puntos, pide confirmar el descarte)
+      if (points.length) { document.getElementById('clearBtn').onclick(); return; }
+      setDrawingActive(false);
+      toast({ type: 'info', title: 'Medición cancelada', message: 'Podés elegir otra herramienta.', duration: 1800 });
+      return;
+    }
+    stopGpsTracking();
+    clearActiveMeasurement({ keepDrawing: true });
+    setDrawingActive(true);
+    pulseButton('newBtn');
+    toast({ type: 'success', title: 'Nueva medición', message: 'Tocá el mapa para agregar puntos.', duration: 2200 });
+  };
+  document.getElementById('layerBtn').onclick = cycleLayer;
+  document.getElementById('locateBtn').onclick = locateMe;
+  document.getElementById('savedBtn').onclick = () => openSaved();
+  document.getElementById('poiBtn').onclick = openPoiDrawer;
+  document.getElementById('poiPlaceHeaderBtn').onclick = () => {
+    if (!poiMode || !map) return;
+    pulseButton('poiPlaceHeaderBtn');
+    const ll = poiAimLatLng();
+    const el = document.getElementById('poiCrosshair');
+    const r = el ? el.getBoundingClientRect() : null;
+    if (r && r.width) {
+      const pin = document.createElement('div');
+      pin.className = 'poi-drop';
+      const pk = poiK(settings.poiSize);   // cae con el tamaño elegido
+      const pw = Math.round(22 * pk), ph = Math.round(34 * pk);
+      pin.style.left = (r.left + r.width / 2 - pw / 2) + 'px';
+      pin.style.top = (r.top + r.height / 2 - ph) + 'px';
+      const _fc = safeColor(poiColor, '#f59e0b'), _light = labelLuminance(_fc).lum >= 0.72, _edge = _light ? '#111827' : '#fff', _dot = _light ? '#000' : '#fff';   // colores claros: borde oscuro y punto negro (igual que el POI ya colocado)
+      if (hitoFlow) {   // hito de altura: cae el triángulo, con el punto central sobre la coordenada
+        const tw = Math.round(28 * pk), fill = safeColor(poiColor, '#f59e0b');
+        pin.style.left = (r.left + r.width / 2 - tw / 2) + 'px';
+        pin.style.top = (r.top + r.height / 2 - Math.round(tw * 0.61)) + 'px';
+        pin.innerHTML = `<svg viewBox="0 0 28 28" width="${tw}" height="${tw}"><path d="M14 2.6 L26 24.6 L2 24.6 Z" fill="${fill}" stroke="${_edge}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+      } else
+        pin.innerHTML = `<svg viewBox="0 0 22 34" width="${pw}" height="${ph}"><path d="M11 33.2 C11 33.2 1.4 20.2 1.4 12.4 C1.4 6.4 5.6 1.6 11 1.6 C16.4 1.6 20.6 6.4 20.6 12.4 C20.6 20.2 11 33.2 11 33.2 Z" fill="${safeColor(poiColor, '#f59e0b')}" stroke="${_edge}" stroke-width="${_light ? 2 : 1.6}" stroke-linejoin="round"/><circle cx="11" cy="12.2" r="${_light ? 3.5 : 3.2}" fill="${_dot}"/></svg>`;
+      document.body.appendChild(pin);
+      setTimeout(() => pin.remove(), 1500);
+    }
+    setTimeout(() => openPoiModal(ll), 880);
+  };
+  document.getElementById('poiDoneBtn').onclick = () => {
+    if (!poiMode || !poiSession.length) return;
+    // Cierra la serie: los POI quedan guardados, se bloquean deshacer/rehacer/borrar y se liberan las demás herramientas
+    const n = poiSession.length;
+    poiSession = []; poiSessionRedo = [];
+    updateUndoRedoUI();
+    document.getElementById('poiDoneBtn').disabled = true;
+    toast({ type: 'success', title: n === 1 ? 'POI guardado' : n + ' POI guardados', message: 'Podés ubicar otros o elegir otra herramienta.', duration: 2000 });
+  };
+  map.on('move', updatePoiCenterCoords);
+  map.on('move zoom moveend', updateMapScale); updateMapScale();
+  map.on('zoom', updatePoiCenterCoords);
+document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.stopPropagation(); document.getElementById('poiDrawer').classList.add('hidden'); if (window.reopenFolder) window.reopenFolder(); };
+  document.getElementById('poiDrawer').onclick = (e) => { if (e.target.id === 'poiDrawer') { document.getElementById('poiDrawer').classList.add('hidden'); } };
+  const poiPanel = document.getElementById('poiDrawerPanel');
+  if (poiPanel) poiPanel.onclick = (e) => e.stopPropagation();
+  document.getElementById('cancelPoiBtn').onclick = () => {
+    if (pendingPoi && gotoMarker && !editingPoiId) { const g = gotoMarker.getLatLng(); if (Math.abs(g.lat - pendingPoi.lat) < 1e-9 && Math.abs(g.lng - pendingPoi.lng) < 1e-9) clearGotoMarker(); }   // cancelar el alta también quita la marca de búsqueda
+    pendingPoi = null;
+    editingPoiId = null;
+    document.getElementById('poiModal').classList.add('hidden');
+    if (poiMode) setPoiAim(true);
+  };
+  document.querySelectorAll('.poi-color').forEach(btn => {
+    btn.onclick = () => {
+      poiColor = btn.dataset.color;
+      document.querySelectorAll('.poi-color').forEach(b => { b.style.borderColor = b === btn ? '#fff' : 'rgba(255,255,255,.4)'; b.classList.toggle('active', b === btn); });
+    };
+  });
+  document.getElementById('confirmPoiBtn').onclick = confirmPoi;
+  document.getElementById('deletePoiBtn').onclick = () => {
+    if (!editingPoiId) return;
+    const id = editingPoiId;
+    editingPoiId = null;
+    pendingPoi = null;
+    document.getElementById('poiModal').classList.add('hidden');
+    deletePoi(id);
+  };
+  document.getElementById('closeSavedBtn').onclick = (e) => { e.preventDefault(); e.stopPropagation(); document.getElementById('savedDrawer').classList.add('hidden'); if (window.reopenFolder) window.reopenFolder(); };
+  document.getElementById('savedDrawer').onclick = (e) => { if (e.target.id === 'savedDrawer') { document.getElementById('savedDrawer').classList.add('hidden'); } };
+  const savedPanel = document.getElementById('savedDrawerPanel');
+  if (savedPanel) savedPanel.onclick = (e) => e.stopPropagation();
+  document.getElementById('cancelSaveBtn').onclick = () => { window.MedidorSaveHook = null; hideSaveColorRow(); document.getElementById('saveModal').classList.add('hidden'); };
+  document.getElementById('confirmSaveBtn').onclick = confirmSave;
+  document.getElementById('poiNameClear').onclick = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const i = document.getElementById('poiNameInput');
+    if (i) { i.value = ''; i.focus(); }
+  };
+  document.getElementById('saveNameClear').onclick = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const i = document.getElementById('saveNameInput');
+    if (i) { i.value = ''; i.focus(); }
+  };
+  document.getElementById('infoCloseBtn').onclick = hideMeasurementInfo;
+  document.getElementById('infoMenuBtn').onclick = openInfoMenu;
+  document.getElementById('infoBackdrop').onclick = hideMeasurementInfo;
+  document.getElementById('infoToggleSegs').onclick = () => {
+    inspectShowSegs = true; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = false; inspectShowPoints = false; inspectShowAlts = false;
+    updateInfoToggleUI(); refreshInspectOverlays();
+  };
+  document.getElementById('infoToggleBearings').onclick = () => {
+    inspectShowSegs = false; inspectShowBearings = true; inspectShowAngles = false; inspectShowCoords = false; inspectShowPoints = false; inspectShowAlts = false;
+    updateInfoToggleUI(); refreshInspectOverlays();
+  };
+  document.getElementById('infoTogglePoints').onclick = () => {
+    inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = false; inspectShowPoints = true; inspectShowAlts = false;
+    updateInfoToggleUI(); refreshInspectOverlays();
+  };
+  document.getElementById('infoToggleAngles').onclick = () => {
+    if (inspectStraight) return;
+    inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = true; inspectShowCoords = false; inspectShowPoints = false; inspectShowAlts = false;
+    updateInfoToggleUI(); refreshInspectOverlays();
+  };
+  document.getElementById('infoToggleCoords').onclick = () => {
+    inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = true; inspectShowPoints = false; inspectShowAlts = false;
+    updateInfoToggleUI(); refreshInspectOverlays();
+  };
+  (function () {   // manija del panel: toque o deslizar hacia abajo/arriba
+    const g = document.getElementById('infoGrab'), card = g && g.parentElement;
+    if (!g) return;
+    const apply = (min) => { infoMin = !!min; card.classList.toggle('info-min', infoMin); g.setAttribute('aria-expanded', String(!infoMin)); };
+    g.onclick = () => apply(!infoMin);
+    let y0 = null;
+    g.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+    g.addEventListener('touchmove', (e) => { if (y0 === null) return; const dy = e.touches[0].clientY - y0; if (dy > 24) { apply(true); y0 = null; } else if (dy < -24) { apply(false); y0 = null; } e.preventDefault(); }, { passive: false });
+    g.addEventListener('touchend', () => { y0 = null; });
+    window.applyInfoMin = () => apply(infoMin);
+  })();
+  document.getElementById('infoToggleAlts').onclick = () => {
+    inspectShowAlts = !inspectShowAlts;
+    // las etiquetas de altitud ya llevan el número de punto: reemplazan a las demás y, al apagarlas, vuelven los puntos
+    inspectShowSegs = false; inspectShowBearings = false; inspectShowAngles = false; inspectShowCoords = false; inspectShowPoints = !inspectShowAlts;
+    updateInfoToggleUI(); refreshInspectOverlays();
+  };
+  document.getElementById('infoToggleContours').onclick = () => {
+    inspectShowContours = !inspectShowContours;
+    updateInfoToggleUI();
+    if (inspectShowContours) showContours(inspectItem); else clearContours();
+  };
+  const copyCoordsBtn = document.getElementById('infoCopyCoordsBtn');
+  if (copyCoordsBtn) copyCoordsBtn.onclick = (e) => {   // un punto por línea, decimal
+    if (!inspectItem || !inspectItem.points) return;
+    copyToClipboard(inspectItem.points.map(p => `${(+p.lat).toFixed(6)}, ${(+p.lng).toFixed(6)}`).join('\n'), e.currentTarget);
+  };
+  document.getElementById('exportBtn').onclick = exportBackup;
+  document.getElementById('importInput').onchange = importBackup;
+  document.querySelectorAll('.bk-fmt').forEach(b => b.onclick = () => setBackupFmt(b.dataset.fmt));
+  document.querySelectorAll('.north-pick').forEach(b => b.onclick = () => setCompassNorth(b.dataset.north));
+  syncNorthUI();
+  document.querySelectorAll('.lbl-pick').forEach(b => b.onclick = () => setLabelMode(b.dataset.lbl));
+  syncLabelUI();
+  document.querySelectorAll('#folderMenu .fm-eye').forEach(e => {
+    const toggle = (ev) => { ev.stopPropagation(); ev.preventDefault(); setKindHidden(e.dataset.kind, !hiddenKinds.has(e.dataset.kind)); };
+    e.onclick = toggle;
+    e.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') toggle(ev); };
+  });
+  syncKindEyes();
+  { const ep = document.getElementById('exportPlanosBtn'); if (ep) ep.onclick = exportPlanos; }
+  document.getElementById('tileClearSat').onclick = () => clearTileCache('sat');
+  document.getElementById('tileClearOsm').onclick = () => clearTileCache('osm');
+  document.getElementById('tileClearDem').onclick = () => clearTileCache('dem');
+  document.getElementById('dataResetBtn').onclick = resetAllData;
+
+  document.querySelectorAll('.color-swatch').forEach(btn => {
+    btn.onclick = () => {
+      if (isLocked) return toast({ type: 'warning', title: 'Medición bloqueada', message: 'Entrá en Editar para cambiar el estilo.' });
+      document.querySelectorAll('.color-swatch').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (poiMode) {
+        poiColor = btn.dataset.color;
+        themeColor = btn.dataset.color;
+        document.documentElement.style.setProperty('--theme-color', themeColor);   // los puntos de la próxima medición salen del color elegido
+        applyLabelTint(themeColor);
+      } else {
+        themeColor = btn.dataset.color;
+        poiColor = btn.dataset.color;
+        document.documentElement.style.setProperty('--theme-color', themeColor);
+        applyLabelTint(themeColor);
+        redraw();
+      }
+    };
+  });
+
+  const searchInput = document.getElementById('searchInput');
+  const clearBtn = document.getElementById('clearSearchBtn');
+  const searchBox = document.getElementById('searchResults');
+  const pasteBtn = document.getElementById('pasteSearchBtn');
+  // Pegar coordenadas: el navegador no permite saber qué hay copiado sin que lo toques, así que el botón está siempre y valida al tocarlo
+  pasteBtn.onclick = async () => {
+    let t = '';
+    try { t = (await navigator.clipboard.readText()) || ''; } catch (e) {
+      toast({ type: 'info', title: 'No se pudo leer el portapapeles', message: 'Permití «Pegar» cuando el iPhone lo pregunte, o pegá a mano en el campo.', duration: 3000 });
+      return;
+    }
+    t = t.trim();
+    if (!t || !parseSearchCoords(t)) {
+      toast({ type: 'info', title: 'Sin coordenadas', message: 'Lo copiado no parece una coordenada.', duration: 2200 });
+      return;
+    }
+    searchInput.value = t.slice(0, 200);
+    clearBtn.classList.remove('hidden'); pasteBtn.classList.add('hidden');
+    showCoordResult(parseSearchCoords(t));
+  };
+  let searchTimer = null;
+  searchInput.oninput = () => {
+    const q = searchInput.value.trim();
+    clearBtn.classList.toggle('hidden', !q);
+    pasteBtn.classList.toggle('hidden', !!q);
+    clearTimeout(searchTimer);
+    if (!q) { searchSeq++; showSearchHist(); return; }
+    if (q.length < 3) { searchSeq++; searchBox.classList.add('hidden'); return; }
+    searchTimer = setTimeout(() => doSearch(q), 600);
+  };
+  // Con el campo vacío, al tocarlo se ofrecen las búsquedas recientes
+  searchInput.addEventListener('focus', () => { if (!searchInput.value.trim()) showSearchHist(); });
+  searchInput.addEventListener('click', () => { if (!searchInput.value.trim() && searchBox.classList.contains('hidden')) showSearchHist(); });
+  searchInput.onkeydown = (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const q = searchInput.value.trim();
+    clearTimeout(searchTimer);
+    if (q.length >= 2) { searchInput.blur(); doSearch(q); }
+  };
+  clearBtn.onclick = () => {
+    searchInput.value = '';
+    searchSeq++;
+    clearBtn.classList.add('hidden');
+    pasteBtn.classList.remove('hidden');
+    searchBox.classList.add('hidden');
+    clearGotoMarker();
+    searchInput.focus();   // queda listo para escribir (y muestra las búsquedas recientes)
+  };
+  // Tocar fuera del buscador cierra la lista de resultados
+  document.addEventListener('pointerdown', (e) => {
+    if (!searchBox.classList.contains('hidden') && !searchInput.closest('.relative').contains(e.target)) searchBox.classList.add('hidden');
+  });
+  initCoordUI();
+  initProfileUI();
+
+  loadSaved();
+  loadPois();
+  initSettingsUI();
+  applySettings();
+  updateLockUI();
+  setTimeout(checkDraft, 700);
+
+  setDrawingActive(false);
+  updateLockUI();
+  document.getElementById('viewVerBtn').onclick = () => onViewSwitch('ver');
+  document.getElementById('viewMedirBtn').onclick = () => onViewSwitch('medir');
+  document.getElementById('viewHintOk').onclick = () => hideViewHint(true);
+  applyAppView(); // arranca en Ver
+  setTimeout(checkBackupReminder, 3500);
+  requestPersistentStorage();
+  setTimeout(showViewHint, 900);
+  updateModeTheme();
+}
+
+// ========== LOCK UI ==========
+/** Detecta archivos de distintas versiones (p. ej. se subió app.js nuevo pero no index.html) */
+function checkAppVersion() {
+  try {
+    const html = document.querySelector('meta[name="app-version"]')?.content || '';
+    const css = getComputedStyle(document.documentElement).getPropertyValue('--app-version').replace(/["'\s]/g, '');
+    const bad = [];
+    if (html !== APP_VERSION) bad.push('index.html');
+    if (css !== APP_VERSION) bad.push('styles.css');
+    if (typeof BACKUP_VERSION === 'undefined' || BACKUP_VERSION !== APP_VERSION) bad.push('backup.js');
+    if (typeof wmmDeclination !== 'function') bad.push('wmm.js');
+    ['base', 'inicio', 'medir', 'brujula', 'mapa', 'buscar', 'pois', 'guardado', 'datos', 'altitud', 'gps', 'tiras', 'rutas', 'anillos', 'tarjetas', 'planos'].forEach(n => { if (!window.MV || window.MV[n] !== APP_VERSION) bad.push(n + '.js'); });
+    if (bad.length) {
+      toast({ type: 'warning', title: 'Actualización incompleta', message: `Falta actualizar ${bad.join(' y ')} (la app es ${APP_VERSION}). Subí todos los archivos de la app juntos y recargá.`, duration: 15000 });
+    }
+  } catch (e) {}
+}
+
+/** Al editar una medición guardada, el título del panel dice «Editar …» y el nombre de la medición (en vez de «Medir …») */
+function syncEditTitle() {
+  const mc = document.getElementById('mainControls'), pt = document.getElementById('panelTitle');
+  if (!mc || !pt) return;
+  const it = editingId ? saved.find(s => s.id === editingId) : null;
+  if (it) { mc.setAttribute('data-editing', '1'); pt.setAttribute('data-edit-name', it.name || ''); }
+  else { mc.removeAttribute('data-editing'); pt.removeAttribute('data-edit-name'); }
+}
+function updateSaveBtnLabel() {
+  syncEditTitle();
+  const label = document.getElementById('saveBtnLabel');
+  const btn = document.getElementById('saveBtn');
+  if (!label || !btn) return;
+  if (editingId) {
+    label.textContent = 'Guardar cambios';
+    btn.setAttribute('aria-label', 'Guardar cambios');
+    btn.title = 'Guardar los cambios de esta medición';
+  } else {
+    label.textContent = 'Guardar medición';
+    btn.setAttribute('aria-label', 'Guardar medición');
+    btn.title = 'Guardar medición';
+  }
+}
+
+function updateLockUI() {
+  if (typeof deselectVertex === 'function') deselectVertex();
+  // Nueva siempre habilitada (sirve para arrancar o reiniciar)
+  ['modePolyBtn', 'modeLineBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = isLocked;
+  });
+  const newBtn = document.getElementById('newBtn');
+  if (newBtn) newBtn.disabled = false;
+  document.querySelectorAll('.color-swatch').forEach(b => b.disabled = isLocked);
+  updateSaveBtnLabel();
+  updateClearBtnState();
+  updateSessionButtons();
+  updateUndoRedoUI();
+  updateDrawingUI();
+}
+
+/** Guardar y recorrido GPS: solo activos con medición iniciada (Nueva o Editar) */
+function updateSessionButtons() {
+  try { updateLiveBadge(); } catch (e) {}
+  const saveBtn = document.getElementById('saveBtn');
+  const gpsBtn = document.getElementById('modeTrackBtn');
+  if (saveBtn) {
+    const recording = trackMode && gpsWatchId !== null;
+    const canSave = !isLocked && points.length >= 2 && (drawingActive || trackMode) && !recording;
+    saveBtn.disabled = !canSave;
+    saveBtn.title = canSave
+      ? (editingId ? 'Guardar los cambios de esta medición' : 'Guardar medición')
+      : (recording ? 'Pausá o detené la grabación para guardar' : 'Agregá al menos 2 puntos para guardar');
+    saveBtn.classList.toggle('opacity-35', !canSave);
+  }
+  updateTrackButtons();
+  if (gpsBtn && gpsWatchId === null) {
+    gpsBtn.disabled = isLocked;
+    gpsBtn.title = isLocked
+      ? 'Medición bloqueada'
+      : 'Grabar recorrido GPS (agrega puntos al caminar)';
+    gpsBtn.classList.toggle('opacity-35', isLocked);
+  }
+}
+
+/** Tacho: solo activo si hay puntos de una medición en curso (sin guardar) */
+function updateClearBtnState() {
+  const clearBtn = document.getElementById('clearBtn');
+  if (!clearBtn) return;
+  const canClear = !isLocked && (points.length > 0 || (poiMode && poiSession.length > 0));
+  clearBtn.disabled = !canClear;
+  clearBtn.title = canClear
+    ? (poiMode ? 'Limpiar los POI de esta sesión' : 'Limpiar la medición en curso')
+    : (poiMode ? 'No hay POI de esta sesión' : 'Solo borra la medición en curso (no hay puntos)');
+  clearBtn.classList.toggle('opacity-35', !canClear);
+}
+

@@ -665,7 +665,7 @@ function toast({ type = 'info', title = '', message = '', duration = 3500, actio
     wrap.className = 'toast-actions';
     actions.forEach(a => {
       const btn = document.createElement('button');
-      btn.className = `toast-btn ${a.style === 'danger' ? 'toast-btn-danger' : a.style === 'secondary' ? 'toast-btn-secondary' : 'toast-btn-primary'}`;
+      btn.className = `toast-btn ${a.style === 'danger' ? 'toast-btn-danger' : a.style === 'secondary' ? 'toast-btn-secondary' : 'toast-btn-primary'}${a.cls ? ' ' + a.cls : ''}`;
       btn.textContent = a.label;
       btn.onclick = () => { dismissToast(el); a.onClick && a.onClick(); };
       wrap.appendChild(btn);
@@ -2198,7 +2198,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-260';
+const APP_VERSION = '2026.12.05-v2-261';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3136,7 +3136,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-260): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-261): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -5199,7 +5199,9 @@ const ROUTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const ROUTE_APPS = {
   apple: { label: 'Apple Maps', url: (la, lo) => `https://maps.apple.com/?daddr=${la},${lo}&dirflg=d` },
   google: { label: 'Google Maps', url: (la, lo) => `https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=driving` },
-  waze: { label: 'Waze', url: (la, lo) => `https://waze.com/ul?ll=${la},${lo}&navigate=yes` }
+  waze: { label: 'Waze', url: (la, lo) => `https://waze.com/ul?ll=${la},${lo}&navigate=yes` },
+  // CoMaps (fork de Organic Maps): esquema cm:// con origen = tu ubicación; si aún no hay GPS, solo muestra el punto
+  comaps: { label: 'CoMaps', url: (la, lo) => { const u = userLL(); return u ? `cm://route?sll=${u.lat.toFixed(6)},${u.lng.toFixed(6)}&dll=${la},${lo}&type=vehicle` : `cm://map?ll=${la},${lo}`; } }
 };
 function openRouteApp(lat, lng, name) {
   const la = (+lat).toFixed(6), lo = (+lng).toFixed(6);
@@ -5207,12 +5209,18 @@ function openRouteApp(lat, lng, name) {
   const keys = Object.keys(ROUTE_APPS).sort((x, y) => (y === last) - (x === last));   // la última usada primero
   const go = (k) => {
     try { localStorage.setItem('medidor_ruta_app', k); } catch (e) {}
+    if (k === 'otro') {   // «Otro»: hoja de compartir de iOS, para elegir cualquier app instalada (OsmAnd, Maps.me, Sygic…); si no existe, copia el enlace
+      const link = ROUTE_APPS.google.url(la, lo), txt = (name || 'Destino') + ' · ' + la + ', ' + lo;
+      if (navigator.share) { navigator.share({ title: name || 'Destino', text: txt, url: link }).catch(() => {}); }
+      else { try { navigator.clipboard.writeText(link); toast({ type: 'success', title: 'Enlace copiado', message: 'Pegalo en tu app de mapas.', duration: 2500 }); } catch (e) {} }
+      return;
+    }
     const a = document.createElement('a'); a.href = ROUTE_APPS[k].url(la, lo); a.target = '_blank'; a.rel = 'noopener noreferrer';
     document.body.appendChild(a); a.click(); a.remove();
   };
   toast({
     type: 'info', title: 'Ruta en auto' + (name ? ' a «' + name + '»' : ''), message: 'Elegí la app de mapas (se abre si la tenés instalada):', duration: 9000, autoClose: true,
-    actions: keys.map((k, i) => ({ label: ROUTE_APPS[k].label, style: i === 0 ? 'primary' : 'secondary', onClick: () => go(k) }))
+    actions: keys.map((k, i) => ({ label: ROUTE_APPS[k].label, style: i === 0 ? 'primary' : 'secondary', cls: 'toast-btn-route' + (i === 0 ? ' last' : ''), onClick: () => go(k) })).concat([{ label: 'Otro…', style: 'secondary', cls: 'toast-btn-route', onClick: () => go('otro') }])
   });
 }
 /** Consulta (POI y mediciones): encabezado con ícono y acciones a la vista (Editar | Navegar | Borrar (POI) · + Ir (mediciones)) */

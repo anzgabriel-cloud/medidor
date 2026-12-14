@@ -835,6 +835,22 @@ function init() {
     btn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); inp.value = ''; setFilter(''); sync(); render(); inp.focus(); };
     sync();
   };
+  // Sin zoom de pellizco sobre la interfaz (iOS ignora user-scalable=no): el pellizco solo vale dentro del mapa
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => {
+    if (!(e.target && e.target.closest && e.target.closest('#map'))) e.preventDefault();
+  }, { passive: false }));
+  document.addEventListener('touchmove', e => {
+    if (e.touches && e.touches.length > 1 && !(e.target && e.target.closest && e.target.closest('#map'))) e.preventDefault();
+  }, { passive: false });
+  // Teclado de iOS: con pocos resultados quedaban detrás del teclado → se sube el panel y se ve la lista junto al campo de búsqueda
+  const kbInset = () => { const vv = window.visualViewport; return vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0; };
+  const fitKb = () => {
+    const k = kbInset();
+    document.documentElement.style.setProperty('--kb', k + 'px');
+    ['poiDrawer', 'savedDrawer'].forEach(id => { const d = document.getElementById(id); if (d && !d.classList.contains('hidden')) d.style.setProperty('--kb', k + 'px'); });
+  };
+  if (window.visualViewport) { visualViewport.addEventListener('resize', fitKb); visualViewport.addEventListener('scroll', fitKb); }
+  ['poiSearch', 'savedSearch'].forEach(id => { const el = document.getElementById(id); if (el) { el.addEventListener('focus', () => setTimeout(fitKb, 350)); el.addEventListener('blur', () => setTimeout(fitKb, 350)); } });
   bindSearchClear('poiSearch', 'poiSearchClear', v => { poiFilter = v; }, () => renderPoiList());
   bindSearchClear('savedSearch', 'savedSearchClear', v => { savedFilter = v; }, () => renderSaved());
   const swS = document.getElementById('swScale'); if (swS) swS.onclick = () => setCompassScale(compassScale === 2 ? 1 : 2);
@@ -2182,7 +2198,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-258';
+const APP_VERSION = '2026.12.05-v2-259';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -2386,10 +2402,12 @@ function noteGpsSpeed(c) {
   // «En marcha» con histéresis: hacen falta 3 fijos seguidos rápidos y buenos para empezar a seguirte, y 2 lentos para dejar de hacerlo.
   // Un fijo suelto con velocidad falsa (pasa con el teléfono quieto y mala señal) ya no recentra el mapa.
   const sp = v || 0, good = !c.accuracy || c.accuracy <= 65;
-  if (sp >= 1.8 && good) { movFast++; movSlow = 0; } else if (sp < 1) { movSlow++; movFast = 0; } else movFast = 0;
-  if (movFast >= 3) movingFlag = true; else if (movSlow >= 2) movingFlag = false;
+  if (sp >= 1.8 && good) { if (!movFast) movStart = { lat: c.latitude, lng: c.longitude }; movFast++; movSlow = 0; } else if (sp < 1) { movSlow++; movFast = 0; } else movFast = 0;
+  // Además de la velocidad, hace falta un desplazamiento real (≥ 25 m desde que empezó la racha): con el teléfono quieto, el ruido del GPS no hace «viajar» al mapa.
+  const realMove = movStart && L.latLng(movStart.lat, movStart.lng).distanceTo(L.latLng(c.latitude, c.longitude)) >= 25;
+  if (movFast >= 3 && (realMove || movingFlag)) movingFlag = true; else if (movSlow >= 2) movingFlag = false;
 }
-let movFast = 0, movSlow = 0, movingFlag = false;
+let movFast = 0, movSlow = 0, movingFlag = false, movStart = null;
 const isTravelling = () => movingFlag && Date.now() - gpsSpeed.t < 8000;
 const navSpeed = () => (Date.now() - gpsSpeed.t < 8000 ? gpsSpeed.v : null);
 function noteGpsHeading(c) {
@@ -3118,7 +3136,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-258): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-259): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

@@ -1379,7 +1379,7 @@ function startDrag(index, e) {
 }
 let dragArmed = false, armRing = null, fromHandle = false, armLabel = null, lastTouchEvT = 0;
 const armLabelIcon = L.divIcon({ className: 'arm-lbl', html: '<span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3.5 3.5M12 2l3.5 3.5M12 22l-3.5-3.5M12 22l3.5-3.5M2 12l3.5-3.5M2 12l3.5 3.5M22 12l-3.5-3.5M22 12l-3.5 3.5"/></svg>Mover</span>', iconSize: [122, 34], iconAnchor: [61, -30] });
-const DRAG_GAIN = 0.5;   // la mira recorre solo ~50 % de lo que se mueve el dedo (más control)
+const DRAG_GAIN = 0.6;   // la mira recorre ~60 % de lo que se mueve el dedo (el 40 % restante es «freno» para tener control)
 let dragAnchor = null;     // { fx, fy, vx, vy }: dedo y punto (px) al empezar el arrastre
 const ARM_R = 30;   // px: radio de la manija
 function armPos(i) { const mp = map.latLngToContainerPoint(points[i == null ? dragIndex : i]); return { x: mp.x, y: mp.y + OFFSET, mx: mp.x, my: mp.y }; }
@@ -2246,7 +2246,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-265';
+const APP_VERSION = '2026.12.05-v2-266';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3184,7 +3184,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-265): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-266): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

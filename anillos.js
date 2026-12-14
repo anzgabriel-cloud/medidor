@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-270';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-271';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -199,11 +199,11 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.05-v2-270';   // versi
     refresh: function () { renderSaved(); },
     hiddenN: function () { return rings.filter(function (a) { return a.hidden; }).length; },
     busy: function () { return !!(ringMode && draft); },
-    list: function () { return rings.map(function (a) { return { lat: a.lat, lng: a.lng, r: a.r, color: a.color, ang: a.ang }; }); },
+    list: function () { return rings.map(function (a) { return { lat: a.lat, lng: a.lng, r: a.r, color: a.color, ang: a.ang, name: a.name, hidden: !!a.hidden, created: a.ts }; }); },
     add: function (items) {
       var n = 0, d = 0, have = {}; rings.forEach(function (a) { have[sig(a)] = 1; });
       items.forEach(function (it) {
-        var x = { id: 'r' + Date.now().toString(36) + Math.random().toString(16).slice(2, 6), lat: it.lat, lng: it.lng, r: it.r, color: safeColor(it.color), ang: it.ang != null ? it.ang : pickAng(it.lat, it.lng), hidden: false, ts: Date.now() };
+        var x = { id: 'r' + Date.now().toString(36) + Math.random().toString(16).slice(2, 6), lat: it.lat, lng: it.lng, r: it.r, color: safeColor(it.color), ang: it.ang != null ? it.ang : pickAng(it.lat, it.lng), hidden: !!it.hidden, ts: (it.created > 1e12 && it.created <= Date.now()) ? it.created : Date.now() };
         if (it.name) x.name = String(it.name).slice(0, 60);
         if (have[sig(x)]) { d++; return; }
         have[sig(x)] = 1; rings.push(x); n++;

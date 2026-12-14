@@ -2221,7 +2221,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-270';
+const APP_VERSION = '2026.12.05-v2-271';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3159,7 +3159,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-270): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-271): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -5669,7 +5669,55 @@ function extraText(ex) {
   return t.length ? ', ' + t.join(', ') : '';
 }
 
-function exportBackup() {
+// Ajustes que viajan dentro de la copia completa (GeoJSON): preferencias, no datos de calibración
+function settingsSnapshot() {
+  const g = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const st = {};
+  ['units', 'coords', 'gpsMaxAcc', 'gpsMinStep', 'satZoom', 'poiSize', 'contour', 'snapAdj', 'dimAfter'].forEach(k => { st[k] = settings[k]; });
+  const ds = getDeclOverride();
+  let kinds = []; try { const a = JSON.parse(g(HIDE_KEY) || '[]'); if (Array.isArray(a)) kinds = a.filter(x => typeof x === 'string').slice(0, 20); } catch (e) {}
+  return {
+    settings: st,
+    labels: labelMode, north: compassNorth, compassScale: compassScale === 2 ? 2 : 1,
+    decl: ds, hiddenKinds: kinds,
+    routeApp: g('medidor_ruta_app') || null, routeStyle: g('medidor_ruta_estilo') || null, layer: currentTiles
+  };
+}
+// Valida y aplica los ajustes de una copia; devuelve true si cambió algo
+function applySettingsSnapshot(m) {
+  if (!m || typeof m !== 'object') return false;
+  const KEYS = [SETTINGS_KEY, 'medidor_etiquetas', 'medidor_norte', COMPASS_SCALE_KEY, DECL_KEY, HIDE_KEY, 'medidor_ruta_app', 'medidor_ruta_estilo', 'medidor_capa'];
+  const stored = () => KEYS.map(k => { try { return localStorage.getItem(k); } catch (e) { return null; } }).join('\u0001');
+  const before = stored();
+  const r = m.settings && typeof m.settings === 'object' ? m.settings : {};
+  const keep = { elevOffset: settings.elevOffset, elevRefId: settings.elevRefId, elevPending: settings.elevPending };
+  const cur = {}; try { Object.assign(cur, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) {}
+  const out = { ...cur };
+  if (r.units === 'metric' || r.units === 'imperial') out.units = r.units;
+  if (['dec', 'dms', 'utm', 'gk'].includes(r.coords)) out.coords = r.coords;
+  if ([5, 10, 20, 30, 50].includes(+r.gpsMaxAcc)) out.gpsMaxAcc = +r.gpsMaxAcc;
+  if (isFinite(+r.gpsMinStep) && +r.gpsMinStep >= 1 && +r.gpsMinStep <= 10000) out.gpsMinStep = +r.gpsMinStep;
+  if (SAT_ZOOMS.includes(String(r.satZoom))) out.satZoom = String(r.satZoom);
+  if (POI_SIZES[r.poiSize]) out.poiSize = r.poiSize;
+  if (CONTOUR_DENS[r.contour]) out.contour = r.contour;
+  if (typeof r.snapAdj === 'boolean') out.snapAdj = r.snapAdj;
+  if ([0, 30, 60, 120, 300].includes(r.dimAfter)) out.dimAfter = r.dimAfter;
+  Object.assign(out, keep);
+  const set = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(out)); } catch (e) {}
+  if (['on', 'ghost', 'off'].includes(m.labels)) set('medidor_etiquetas', m.labels);
+  if (m.north === 'V' || m.north === 'M') set('medidor_norte', m.north);
+  if (m.compassScale === 1 || m.compassScale === 2) set(COMPASS_SCALE_KEY, m.compassScale);
+  if (m.decl === null) { try { localStorage.removeItem(DECL_KEY); } catch (e) {} }
+  else if (typeof m.decl === 'number' && Math.abs(m.decl) <= 40) set(DECL_KEY, m.decl);
+  if (Array.isArray(m.hiddenKinds)) set(HIDE_KEY, JSON.stringify(m.hiddenKinds.filter(x => typeof x === 'string').slice(0, 20)));
+  if (typeof m.routeApp === 'string' && Object.prototype.hasOwnProperty.call(ROUTE_APPS, m.routeApp)) set('medidor_ruta_app', m.routeApp);
+  if (['dash', 'dot', 'dashdot'].includes(m.routeStyle)) set('medidor_ruta_estilo', m.routeStyle);
+  if (m.layer === 'esri' || m.layer === 'osm') set('medidor_capa', m.layer);
+  return stored() !== before;
+}
+
+async function exportBackup() {
   const ex = extraData();
   if (!saved.length && !pois.length && !ex.rings.length && !ex.routes.length) {
     toast({ type: 'warning', title: 'Nada para exportar', message: 'Todavía no hay mediciones, POI, anillos ni rutas guardados.' });
@@ -5677,6 +5725,17 @@ function exportBackup() {
   }
   const fmt = getBackupFmt();
   const poiData = pois.map(p => ({ ...p, active: typeof p.ref === 'number' && settings.elevRefId === p.id, elev: (typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? p.elev : null }));
+  const incSet = fmt === 'geojson' && document.getElementById('bkIncSettings') && document.getElementById('bkIncSettings').checked;
+  const incPl = fmt === 'geojson' && document.getElementById('bkIncPlanos') && document.getElementById('bkIncPlanos').checked && window.MedidorPlanos && window.MedidorPlanos.count();
+  let planosN = 0;
+  if (incSet || incPl) {
+    ex.meta = { app: APP_VERSION, exportedAt: new Date().toISOString() };
+    if (incSet) ex.meta.ajustes = settingsSnapshot();
+    if (incPl) {
+      try { const pl = await window.MedidorPlanos.exportAll(); ex.meta.planos = pl; planosN = (pl.planos || []).length; }
+      catch (e) { toast({ type: 'error', title: 'No se pudieron incluir los planos', message: 'La copia sigue sin ellos.' }); }
+    }
+  }
   const out = buildBackup(fmt, saved, poiData, ex);
   const blob = new Blob([out.text], { type: out.mime });
   const a = document.createElement('a');
@@ -5686,7 +5745,7 @@ function exportBackup() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); } catch (e) {}
   updateBackupInfo();
-  toast({ type: 'success', title: 'Exportado (' + BACKUP_FORMATS[fmt].label + ')', message: `${saved.length} medición(es) y ${pois.length} POI` + extraText(ex) + ' exportados.' });
+  toast({ type: 'success', title: 'Exportado (' + BACKUP_FORMATS[fmt].label + ')', message: `${saved.length} medición(es) y ${pois.length} POI` + extraText(ex) + ' exportados.' + (incSet ? ' Con ajustes.' : '') + (planosN ? ` Con ${planosN} plano(s).` : '') });
 }
 
 // ---- Exportar superficies a CAD (DXF, AutoCAD): polígonos cerrados en UTM (metros), una capa por superficie con nombre y área ----
@@ -5760,8 +5819,17 @@ async function importPlanos(text) {
   } catch (e) { toast({ type: 'error', title: 'Error al importar planos', message: 'El archivo no es una copia de planos válida.' }); }
 }
 
+// Id nuevo; si la copia trae la fecha de creación original (y está libre) se conserva, así «Creado» no cambia
+function newImportId(created) {
+  if (Number.isInteger(created) && created > 1e12 && created <= Date.now()) {
+    let id = String(created);
+    while (saved.some(x => x.id === id) || pois.some(x => x.id === id)) id = String(++created);
+    return id;
+  }
+  return Date.now().toString() + Math.random().toString(16).slice(2);
+}
 // Incorpora el modelo leído por backup.js; omite POI duplicados
-function applyBackupModel(model) {
+async function applyBackupModel(model) {
   let count = 0, poiCount = 0, dupes = 0;
   const today = new Date().toLocaleDateString('es-AR');
   const sigs = new Set(saved.map(itemSig));
@@ -5771,9 +5839,9 @@ function applyBackupModel(model) {
     if (sigs.has(sg)) { dupM++; return; }
     sigs.add(sg);
     saved.push({
-      id: Date.now().toString() + Math.random().toString(16).slice(2),
+      id: newImportId(m.created),
       name: m.name, note: m.note || '', mode: m.mode, ...(m.track ? { track: true } : {}), color: m.color, date: m.date || today,
-      points: m.points, visible: true
+      points: m.points, visible: !m.hidden
     });
     count++;
   });
@@ -5781,9 +5849,9 @@ function applyBackupModel(model) {
   model.pois.forEach(p => {
     if (pois.some(q => q.name === p.name && Math.abs(q.lat - p.lat) < 1e-7 && Math.abs(q.lng - p.lng) < 1e-7)) { dupes++; return; }
     pois.push({
-      id: Date.now().toString() + Math.random().toString(16).slice(2),
+      id: newImportId(p.created),
       name: p.name, note: p.note, color: safeColor(p.color, POI_DEFAULT_COLOR),
-      lat: p.lat, lng: p.lng, size: POI_SIZES[p.size] ? p.size : 'm', visible: true,
+      lat: p.lat, lng: p.lng, size: POI_SIZES[p.size] ? p.size : 'm', visible: !p.hidden,
       ...(typeof p.ref === 'number' ? { ref: p.ref } : {})
     });
     if (p.active && typeof p.ref === 'number') activeHitoId = pois[pois.length - 1].id;
@@ -5791,7 +5859,8 @@ function applyBackupModel(model) {
   });
   const rr = model.rings && model.rings.length && window.MedidorAnillos ? window.MedidorAnillos.add(model.rings) : { added: 0, dupes: 0 };
   const rt = model.routes && model.routes.length && window.MedidorRutas ? window.MedidorRutas.add(model.routes) : { added: 0, dupes: 0 };
-  if (!count && !poiCount && !dupM && !dupes && !rr.added && !rr.dupes && !rt.added && !rt.dupes) throw new Error('Sin geometrías válidas');
+  const meta = model.meta && typeof model.meta === 'object' ? model.meta : null;
+  if (!count && !poiCount && !dupM && !dupes && !rr.added && !rr.dupes && !rt.added && !rt.dupes && !meta) throw new Error('Sin geometrías válidas');
   if (count) { persist(); renderSaved(); refreshLockedLayers(); }
   if (poiCount) {
     persistPois(); renderPois();
@@ -5806,13 +5875,20 @@ function applyBackupModel(model) {
   if (dupM) omitted.push(`${dupM} medición(es) ya existente(s)`);
   if (rr.dupes) omitted.push(`${rr.dupes} anillo(s) ya existente(s)`);
   if (rt.dupes) omitted.push(`${rt.dupes} ruta(s) ya existente(s)`);
-  const exAdded = [rr.added ? `${rr.added} anillo(s)` : '', rt.added ? `${rt.added} ruta(s)` : ''].filter(Boolean);
+  let planosTxt = '', setChanged = false;
+  if (meta && meta.planos && window.MedidorPlanos) {
+    try { const pr = await window.MedidorPlanos.importAll(meta.planos); planosTxt = `${pr.added} plano(s)`; if (pr.dupes) omitted.push(`${pr.dupes} plano(s) ya existente(s)`); if (pr.bad) omitted.push(`${pr.bad} plano(s) inválido(s)`); }
+    catch (e) { omitted.push('planos (no se pudieron leer)'); }
+  }
+  if (meta && meta.ajustes) setChanged = applySettingsSnapshot(meta.ajustes);
+  const exAdded = [rr.added ? `${rr.added} anillo(s)` : '', rt.added ? `${rt.added} ruta(s)` : '', planosTxt, setChanged ? 'ajustes' : ''].filter(Boolean);
   toast({
     type: omitted.length ? 'warning' : 'success',
     title: 'Importado',
     duration: omitted.length ? 8000 : 3500,
-    message: `${count} medición(es) y ${poiCount} POI` + (exAdded.length ? ', ' + exAdded.join(', ') : '') + ' importados.' + (omitted.length ? ` Omitidos: ${omitted.join(', ')}.` : '')
+    message: `${count} medición(es) y ${poiCount} POI` + (exAdded.length ? ', ' + exAdded.join(', ') : '') + ' importados.' + (omitted.length ? ` Omitidos: ${omitted.join(', ')}.` : '') + (setChanged ? ' Reiniciando para aplicar ajustes…' : '')
   });
+  if (setChanged) setTimeout(() => location.reload(), 1600);
 }
 function importBackup(e) {
   const file = e.target.files[0];
@@ -5820,13 +5896,13 @@ function importBackup(e) {
   if (!file) return;
   if (file.size > 25 * 1048576) { toast({ type: 'error', title: 'Archivo demasiado grande', message: 'El límite es 25 MB.' }); return; }
   const reader = new FileReader();
-  reader.onload = (ev) => {
+  reader.onload = async (ev) => {
     try {
       const text = String(ev.target.result || '').replace(/^﻿/, '');
       if (/^\s*\{/.test(text.slice(0, 200)) && text.slice(0, 400).includes('medidor-planos')) { importPlanos(text); return; }
       const fmt = detectBackupFormat(file.name, text);
       if (!fmt) throw new Error('Formato no reconocido');
-      applyBackupModel(parseBackup(fmt, text));
+      await applyBackupModel(parseBackup(fmt, text));
     } catch (err) {
       toast({ type: 'error', title: 'Error al importar', message: 'Verificá que sea un archivo GeoJSON, KML o GPX válido con mediciones o POI.' });
     }

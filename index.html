@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-270">
+  <meta name="app-version" content="2026.12.05-v2-271">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -685,6 +685,8 @@
         <button type="button" data-fmt="gpx" class="bk-fmt py-2 rounded-xl text-xs font-bold border">GPX</button>
       </div>
       <div id="bkHelp" class="text-[11px] text-slate-500 mb-2"></div>
+      <label class="flex items-center gap-2 text-[11px] text-slate-300 mb-1"><input type="checkbox" id="bkIncSettings" checked> Incluir mis ajustes (solo GeoJSON)</label>
+      <label class="flex items-center gap-2 text-[11px] text-slate-300 mb-2"><input type="checkbox" id="bkIncPlanos" checked> Incluir planos superpuestos con sus imágenes (solo GeoJSON; puede pesar)</label>
       <div class="flex gap-2 mb-1">
         <button id="exportBtn" type="button" class="flex-1 bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
           <i data-lucide="upload" class="w-3.5 h-3.5 text-sky-400"></i> Exportar

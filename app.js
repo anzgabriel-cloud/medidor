@@ -624,14 +624,40 @@ const kinkIcon = L.divIcon({ className: 'kink-marker', iconSize: [22, 22], iconA
 
 // ========== TOASTS ==========
 // Avisos informativos / consejos: se les puede tildar «No volver a mostrar». Los de advertencia, error, confirmación y peligro no (siempre salen).
-const TIP_RE = /^(Modo POI|Modo recorrido|Medición en pausa|Grabación en pausa|Recorrido detenido|Medición cancelada|Punto borrado|Nueva medición|POI guardados?|Hito de altura|Centrando mapa|Edición activa|Brújula (lista|asentándose|imprecisa)|Navegando|Navegación cancelada|Un punto cada|Grabando: un punto cada|Queda como recorrido|Pegá manualmente|Calibración quitada|Referencia quitada|Polígono cerrado|Buscando ubicación|Medición recuperada)/;
+const TIP_RE = /^(Modo POI|Modo recorrido|Medición en pausa|Grabación en pausa|Recorrido detenido|Nueva medición|Hito de altura|Centrando mapa|Edición activa|Brújula (lista|asentándose|imprecisa)|Navegando|Un punto cada|Grabando: un punto cada|Queda como recorrido|Pegá manualmente|Buscando ubicación|Medición recuperada)/;
 const TIPS_KEY = 'medidor_avisos_off';
 let tipsOff = null;
 function loadTipsOff() { if (tipsOff) return tipsOff; try { tipsOff = new Set(JSON.parse(localStorage.getItem(TIPS_KEY)) || []); } catch (e) { tipsOff = new Set(); } return tipsOff; }
 function saveTipsOff() { try { localStorage.setItem(TIPS_KEY, JSON.stringify([...tipsOff])); } catch (e) {} }
 const tipKey = (title) => String(title).replace(/[0-9.,]+/g, '#').replace(/\s+/g, ' ').trim().slice(0, 60);
 function resetTips() { tipsOff = new Set(); saveTipsOff(); }
-function toast({ type = 'info', title = '', message = '', duration = 3500, actions = [], autoClose = false }) {
+/** Avisos breves: los de confirmación (guardado, borrado, copiado…) quedan en una línea y 1,5 s; los demás se acortan y su duración sale del largo del texto.
+ *  Los instructivos (los que se pueden tildar «No volver a mostrar») no se tocan. */
+const TOAST_MSG = {   // título → mensaje corto (''= sin mensaje)
+  'Estás navegando': 'Detenela primero.', 'Punto borrado': '', 'Medición cancelada': '', 'Calibración quitada': '', 'Referencia quitada': '', 'Navegación cancelada': '', 'Medición en curso': 'Guardala o cancelala primero.', 'Valor inválido': 'Número de 0 a 40 y Este/Oeste.',
+  'Sin coordenadas': 'No parece una coordenada.', 'Ya estás aquí': '', 'Falta la altura real': 'Escribila en metros.', 'Faltan alturas': 'Sin conexión.',
+  'No se pudo guardar': 'Almacenamiento lleno.', 'No se pudo leer el portapapeles': 'Pegá a mano en el campo.', 'Nada para exportar': '', 'Sin superficies': '',
+  'Sin planos': '', 'No hay datos': '', 'Error al importar': 'Archivo no válido.', 'Error al importar planos': 'Archivo no válido.', 'Archivo demasiado grande': 'Máximo 25 MB.',
+  'Sensor no disponible': 'Se usará el GPS.', 'Sin permiso del sensor': 'Rumbo por GPS al moverte.', 'Señal GPS débil': 'Sigue grabando.',
+  'Se perdió un tramo': 'Pantalla apagada: se unió en línea recta.', 'Datos dañados': 'Hay copia de respaldo.', 'Hay algo sin terminar': 'Guardalo o descartalo primero.',
+  'Muy pocos puntos': '', 'Mínimo 3 puntos': '', 'Mínimo 2 puntos': '', 'Grabación en curso': 'Detenela primero.', 'Medición bloqueada': 'Tocá Editar.',
+  'GPS no disponible': 'Sin geolocalización.', 'Referencia SIN aplicar': 'Sin conexión: siguen las alturas anteriores.'
+};
+const TOAST_KEEP_MSG = /^(Ruta guardada|Anillo guardado|Exportado a CAD|Planos importados|Alturas calibradas|Mosaicos borrados|Ruta sin guardar recuperada)/;   // el dato del mensaje importa
+function briefToast(o) {
+  const t = String(o.title || '');
+  if (o.actions && o.actions.length) return o;
+  if (TIP_RE.test(t) || !t || o.duration === 0 || /^Actualización incompleta/.test(t)) return o;
+  if (Object.prototype.hasOwnProperty.call(TOAST_MSG, t)) o.message = TOAST_MSG[t];
+  else if (/^Referencia sin aplicar/.test(t)) o.message = 'El modelo difiere del hito.';
+  else if (o.type === 'success' && !TOAST_KEEP_MSG.test(t)) o.message = '';
+  const len = t.length + String(o.message || '').length;
+  const cap = Math.min(5000, Math.max(1400, 1000 + len * 40)) + (o.type === 'error' ? 1500 : 0);
+  o.duration = o.type === 'success' && !o.message ? Math.min(o.duration || 3500, 1500) : Math.min(o.duration || 3500, cap);
+  return o;
+}
+function toast(opts) {
+  let { type = 'info', title = '', message = '', duration = 3500, actions = [], autoClose = false } = briefToast(Object.assign({}, opts));
   const container = document.getElementById('toastContainer');
   const canHide = !actions.length && TIP_RE.test(String(title));
   const tk = canHide ? tipKey(title) : '';
@@ -2199,7 +2225,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-263';
+const APP_VERSION = '2026.12.05-v2-264';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3137,7 +3163,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-263): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-264): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

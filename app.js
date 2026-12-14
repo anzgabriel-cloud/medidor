@@ -847,7 +847,7 @@ function init() {
   const fitKb = () => {
     const k = kbInset();
     document.documentElement.style.setProperty('--kb', k + 'px');
-    ['poiDrawer', 'savedDrawer'].forEach(id => { const d = document.getElementById(id); if (d && !d.classList.contains('hidden')) d.style.setProperty('--kb', k + 'px'); });
+    ['poiDrawer', 'savedDrawer'].forEach(id => { const d = document.getElementById(id); if (d && !d.classList.contains('hidden')) d.style.setProperty('--kb', k + 'px'); d.classList.toggle('kb-open', k > 80); });
   };
   if (window.visualViewport) { visualViewport.addEventListener('resize', fitKb); visualViewport.addEventListener('scroll', fitKb); }
   ['poiSearch', 'savedSearch'].forEach(id => { const el = document.getElementById(id); if (el) { el.addEventListener('focus', () => setTimeout(fitKb, 350)); el.addEventListener('blur', () => setTimeout(fitKb, 350)); } });
@@ -2198,7 +2198,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-259';
+const APP_VERSION = '2026.12.05-v2-260';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3136,7 +3136,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-259): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-260): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;

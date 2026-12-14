@@ -1274,7 +1274,16 @@ function checkAppVersion() {
   } catch (e) {}
 }
 
+/** Al editar una medición guardada, el título del panel dice «Editar …» y el nombre de la medición (en vez de «Medir …») */
+function syncEditTitle() {
+  const mc = document.getElementById('mainControls'), pt = document.getElementById('panelTitle');
+  if (!mc || !pt) return;
+  const it = editingId ? saved.find(s => s.id === editingId) : null;
+  if (it) { mc.setAttribute('data-editing', '1'); pt.setAttribute('data-edit-name', it.name || ''); }
+  else { mc.removeAttribute('data-editing'); pt.removeAttribute('data-edit-name'); }
+}
 function updateSaveBtnLabel() {
+  syncEditTitle();
   const label = document.getElementById('saveBtnLabel');
   const btn = document.getElementById('saveBtn');
   if (!label || !btn) return;
@@ -2212,7 +2221,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-267';
+const APP_VERSION = '2026.12.05-v2-268';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3150,7 +3159,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-267): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-268): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -3329,6 +3338,7 @@ function updateModeTheme() {
   const m = poiMode ? 'poi' : (trackMode ? 'track' : mode);
   const mc = document.getElementById('mainControls');
   mc?.setAttribute('data-mode', m);
+  syncEditTitle();
   mc?.setAttribute('data-rec', (trackMode && gpsWatchId !== null) ? '1' : '0');
 }
 // ========== VISTA: Ver / Medir ==========

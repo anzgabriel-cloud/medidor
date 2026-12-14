@@ -2182,7 +2182,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-257';
+const APP_VERSION = '2026.12.05-v2-258';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3118,7 +3118,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-257): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-258): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -5553,6 +5553,18 @@ setInterval(() => {
   const m = document.getElementById('settingsModal');
   if (m && !m.classList.contains('hidden') && !document.hidden) renderGpsStatus();
 }, 1000);
+/** Semáforo de precisión del GPS en el panel de Ubicar POI (mismos umbrales que Ajustes → GPS) */
+function updatePoiGpsLight() {
+  const el = document.getElementById('poiGpsLight');
+  if (!el || !el.offsetParent) return;
+  const fresh = gpsStatus.t && Date.now() - gpsStatus.t < 15000, a = fresh ? gpsStatus.acc : null;
+  let lv = 'none', t = 'sin señal';
+  if (fresh && a === null) { lv = 'mid'; t = 'sin dato'; }
+  else if (fresh) { lv = a <= 10 ? 'good' : a <= 25 ? 'mid' : 'bad'; t = (lv === 'good' ? 'buena' : lv === 'mid' ? 'regular' : 'mala') + ' (±' + fmtAcc(a) + ')'; }
+  el.dataset.level = lv;
+  document.getElementById('poiGpsTxt').textContent = 'Precisión de GPS: ' + t;
+}
+setInterval(updatePoiGpsLight, 1000);
 document.getElementById('gpsStatusRefresh').onclick = () => {
   gpsStatus.err = 0;
   try { startUserLocationWatch(false); } catch (e) {}
@@ -6055,12 +6067,24 @@ const CONTOUR_DENS = { pocas: 5, normal: 10, muchas: 20 };   // cantidad aproxim
 const CONTOUR_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500];
 const contourCache = new Map();
 let contourLayers = [], contourToken = 0;
+/** Cartel con reloj de arena girando mientras se calculan las curvas de nivel (en superficies grandes tarda unos segundos) */
+function setContourBusy(on) {
+  let el = document.getElementById('contourBusy');
+  if (!on) { if (el) el.classList.add('hidden'); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'contourBusy'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<svg class="cb-glass" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg><span>Creando curvas de nivel…</span>';
+    document.body.appendChild(el);
+  }
+  el.classList.remove('hidden');
+}
 function contourEligible(item) {
   if (!item || item.mode !== 'polygon' || !item.points || item.points.length < 3) return false;
   try { const c = item.points.map(p => [p.lng, p.lat]); c.push(c[0]); return turf.area(turf.polygon([c])) >= CONTOUR_MIN_AREA; } catch (e) { return false; }
 }
 function clearContours() {
   contourToken++;
+  setContourBusy(false);
   contourLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   contourLayers = [];
   const r = document.getElementById('infoRelief');
@@ -6188,8 +6212,10 @@ function ringItem(a) {
 async function showRingContours(a, onInfo) {
   const tok = ++contourToken;
   contourLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} }); contourLayers = [];
+  setContourBusy(true);
   let res = null;
   try { res = await computeContours(ringItem(a)); } catch (e) { res = null; }
+  if (tok === contourToken) setContourBusy(false);
   if (tok !== contourToken) return;   // se cerró la consulta o se apagó el interruptor
   if (!res) { onInfo('No se pudo obtener el relieve (se necesita conexión la primera vez).', false); return; }
   const unit = elevUnit(), n0 = (m) => nf0.format(elevConv(m));
@@ -6205,8 +6231,10 @@ async function showContours(item) {
   const box = document.getElementById('infoRelief');
   const say = (html) => { if (box) { box.innerHTML = html; box.classList.remove('hidden'); } };
   say('<span class="text-slate-400">Calculando curvas de nivel…</span>');
+  setContourBusy(true);
   let res = null;
   try { res = await computeContours(item); } catch (e) { res = null; }
+  if (tok === contourToken) setContourBusy(false);
   if (tok !== contourToken || inspectItem !== item) return;   // se cerró la consulta o se apagó el interruptor
   if (!res) { say('<span class="text-amber-300">No se pudo obtener el relieve (se necesita conexión la primera vez).</span>'); inspectShowContours = false; updateInfoToggleUI(); return; }
   const unit = elevUnit(), n0 = (m) => nf0.format(elevConv(m));

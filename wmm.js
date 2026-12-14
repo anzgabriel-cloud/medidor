@@ -4,7 +4,6 @@
 // Fórmulas: informe técnico del WMM (armónicos esféricos de grado 12, Legendre con normalización semi-Schmidt).
 // Verificado contra los 100 valores de prueba oficiales (tests/wmm.test.js).
 const WMM_EPOCH = 2025.0;
-const WMM_VALID_UNTIL = 2030.0;
 // [n, m, g, h, g'/año, h'/año]  (nT, nT/año)
 const WMM_COF = [
   [1, 0, -29351.8, 0.0, 12.0, 0.0],

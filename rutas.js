@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-266';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-267';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -25,7 +25,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.05-v2-266';   // versió
       return Array.isArray(a) ? a.filter(function (x) { return x && Array.isArray(x.pts) && x.pts.length >= 2 && x.pts.every(okPt); }) : [];   // descarta registros dañados
     } catch (e) { return []; }
   }
-  function persist() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { if (typeof toast === 'function') toast({ type: 'error', title: 'No se pudo guardar', message: 'El almacenamiento del navegador está lleno o bloqueado.' }); } }
   function loadDraft() {
     try {
       var a = JSON.parse(localStorage.getItem(DKEY) || '[]');

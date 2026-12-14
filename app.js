@@ -125,8 +125,6 @@ const NAV_ARRIVE_M = 15;     // a menos de esto se considera que ya estás en el
 const OFFSET = 70;
 let dragGrabOffsetX = 0;
 let dragGrabOffsetY = 0;
-let dragStartFinger = null;
-let dragAnim = null;
 
 const tiles = {
   esri:   { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', maxZoom: 22, nativeZoom: 18, name: 'Satélite', smart: true, attr: 'Imagery &copy; Esri, Maxar, Earthstar Geographics' },
@@ -643,7 +641,7 @@ const TOAST_MSG = {   // título → mensaje corto (''= sin mensaje)
   'Muy pocos puntos': '', 'Mínimo 3 puntos': '', 'Mínimo 2 puntos': '', 'Grabación en curso': 'Detenela primero.', 'Medición bloqueada': 'Tocá Editar.',
   'GPS no disponible': 'Sin geolocalización.', 'Referencia SIN aplicar': 'Sin conexión: siguen las alturas anteriores.'
 };
-const TOAST_KEEP_MSG = /^(Ruta guardada|Anillo guardado|Exportado a CAD|Planos importados|Alturas calibradas|Mosaicos borrados|Ruta sin guardar recuperada)/;   // el dato del mensaje importa
+const TOAST_KEEP_MSG = /^(Importado|Exportado|Ruta guardada|Anillo guardado|Exportado a CAD|Planos importados|Alturas calibradas|Mosaicos borrados|Ruta sin guardar recuperada)/;   // el dato del mensaje importa
 function briefToast(o) {
   const t = String(o.title || '');
   if (o.actions && o.actions.length) return o;
@@ -1370,7 +1368,6 @@ function startDrag(index, e) {
     const markerPx = map.latLngToContainerPoint(points[index]);
     dragGrabOffsetX = markerPx.x - touchX;
     dragGrabOffsetY = markerPx.y - touchY;
-    dragStartFinger = { x: touchX, y: touchY };
     // El punto NO se mueve al tocarlo: aparece la manija (abajo del punto) y el arrastre empieza recién cuando el dedo llega a ella
     dragArmed = true; dragAnchor = null;
     showArmHandle();
@@ -1378,7 +1375,6 @@ function startDrag(index, e) {
   }
 }
 let dragArmed = false, armRing = null, fromHandle = false, armLabel = null, lastTouchEvT = 0;
-const armLabelIcon = L.divIcon({ className: 'arm-lbl', html: '<span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20M12 2l-3.5 3.5M12 2l3.5 3.5M12 22l-3.5-3.5M12 22l3.5-3.5M2 12l3.5-3.5M2 12l3.5 3.5M22 12l-3.5-3.5M22 12l-3.5 3.5"/></svg>Mover</span>', iconSize: [122, 34], iconAnchor: [61, -30] });
 const DRAG_GAIN = 0.6;   // la mira recorre ~60 % de lo que se mueve el dedo (el 40 % restante es «freno» para tener control)
 let dragAnchor = null;     // { fx, fy, vx, vy }: dedo y punto (px) al empezar el arrastre
 const ARM_R = 30;   // px: radio de la manija
@@ -1429,7 +1425,6 @@ function hookHandleTouch() {
     if (markers[dragIndex]) markers[dragIndex].setIcon(vertexIcon(true));
     dragGrabOffsetX = h.mx - x; dragGrabOffsetY = h.my - y;   // el punto queda donde está: sin salto
     dragAnchor = { fx: x, fy: y, vx: h.mx, vy: h.my };
-    dragStartFinger = { x, y };
     holdArmRing();
     updateDragVisuals(x, y, points[dragIndex]);
     updateLiveSegmentLabels();
@@ -1437,32 +1432,6 @@ function hookHandleTouch() {
   };
   const c = map.getContainer();
   ['pointerdown', 'touchstart', 'mousedown'].forEach(ev => c.addEventListener(ev, begin, { capture: true, passive: false }));
-}
-function startOffsetEase() {
-  if (dragAnim) cancelAnimationFrame(dragAnim);
-  const fromX = dragGrabOffsetX, fromY = dragGrabOffsetY, toX = 0, toY = -OFFSET;
-  const t0 = performance.now(), dur = 400;
-  function frame(now) {
-    if (!dragging) return;
-    const t = Math.min(1, (now - t0) / dur);
-    const e = 1 - Math.pow(1 - t, 3);
-    dragGrabOffsetX = fromX + (toX - fromX) * e;
-    dragGrabOffsetY = fromY + (toY - fromY) * e;
-    if (dragStartFinger) {
-      const tx = dragStartFinger.x, ty = dragStartFinger.y;
-      const target = map.containerPointToLatLng(L.point(tx + dragGrabOffsetX, ty + dragGrabOffsetY));
-      if (dragIndex >= 0 && dragIndex < points.length) {
-        points[dragIndex] = target;
-        markers[dragIndex].setLatLng(target);
-        updateDragVisuals(tx, ty, target);
-        updateGeometry();
-        updateLiveSegmentLabels();
-      }
-    }
-    if (t < 1) dragAnim = requestAnimationFrame(frame);
-    else { dragAnim = null; dragGrabOffsetX = toX; dragGrabOffsetY = toY; }
-  }
-  dragAnim = requestAnimationFrame(frame);
 }
 function updateDragVisuals(touchX, touchY, targetLatLng) {
   // Con el arrastre amortiguado (DRAG_GAIN) el dedo se aleja del punto; la guía no lo sigue: queda siempre a OFFSET px debajo del punto (sin efecto elástico)
@@ -1486,7 +1455,6 @@ function moveVertex(clientX, clientY) {
   if (selectedVertex >= 0 && dragTravel >= TAP_MAX_PX) deselectVertex();   // ya es un arrastre: fuera la etiqueta roja
   const rect = map.getContainer().getBoundingClientRect();
   const x = clientX - rect.left, y = clientY - rect.top;
-  dragStartFinger = { x, y };
   if (dragArmed) {
     const h = armPos();
     if (Math.hypot(x - h.x, y - h.y) > ARM_R) return;   // todavía no llegó a la manija: el punto no se mueve
@@ -1531,8 +1499,6 @@ function endDrag(ev) {
   }
   dragging = false;
   document.body.classList.remove('is-dragging');
-  if (dragAnim) { cancelAnimationFrame(dragAnim); dragAnim = null; }
-  dragStartFinger = null;
   map.dragging.enable(); map.touchZoom.enable(); map.doubleClickZoom.enable(); map.scrollWheelZoom.enable();
   if (dragIndex >= 0 && markers[dragIndex]) markers[dragIndex].setIcon(vertexIcon(false));
   clearArmHandle();
@@ -2246,7 +2212,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-266';
+const APP_VERSION = '2026.12.05-v2-267';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -3184,7 +3150,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-266): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-267): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -4586,7 +4552,7 @@ function persistPois() {
     const h = settings.elevRefId && pois.find(q => q.id === settings.elevRefId && typeof q.ref === 'number');
     if (!h) { settings.elevOffset = 0; settings.elevRefId = ''; try { saveSettings(); } catch (e) {} pois.forEach(q => { delete q.elev; delete q.elevAt; }); refreshOpenElev(); }
   }
-  try { localStorage.setItem('medidor_pois', JSON.stringify(pois)); } catch (e) {}
+  try { localStorage.setItem('medidor_pois', JSON.stringify(pois)); } catch (e) { toast({ type: 'error', title: 'No se pudo guardar', message: 'El almacenamiento del navegador está lleno o bloqueado.' }); }
   syncPoiCounts();
   try { refreshBackupUI(); } catch (e) {}
 }
@@ -5058,7 +5024,7 @@ function commitSave(name, note) {
   toast({
     type: 'success',
     title: wasEdit ? 'Cambios guardados' : 'Guardado',
-    message: (wasEdit ? `"${name}" se actualizó correctamente.` : `"${name}" se guardó correctamente.`) + (dropped > 0 ? ` Se simplificó el trazo: ${rawN} → ${pts.length} puntos (se quitaron los de los tramos rectos).` : '')
+    ...(dropped > 0 ? { type: 'info', message: `Trazo simplificado: ${rawN} → ${pts.length} puntos.` } : {})
   });
 }
 

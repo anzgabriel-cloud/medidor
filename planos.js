@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-279';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-280';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -679,6 +679,12 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-279';   // versi�
       return 1 / (1 + s);
     });
     var ids = Object.keys(gP);
+    // Ancla fuera de pantalla: lo que se ve se mueve completo y lo que queda fuera se va frenando en una franja de media pantalla (el ajuste es proporcional al zoom)
+    var sz = m.getSize(), Bv = Math.max(80, Math.min(sz.x, sz.y) * 0.5);
+    for (var kv = 0; kv < w.length; kv++) {
+      var ox = Math.max(-g0[kv].x, g0[kv].x - sz.x, 0), oy = Math.max(-g0[kv].y, g0[kv].y - sz.y, 0), tv = Math.max(0, 1 - Math.hypot(ox, oy) / Bv);
+      w[kv] *= tv * tv * (3 - 2 * tv);
+    }
     if (nl.length && ids.length) {   // con clavos, el ajuste es local: solo se deforma el entorno de los dedos (caída gaussiana); sin clavos se mueve toda la imagen
       var cx = 0, cy = 0; ids.forEach(function (k) { cx += gP[k].x; cy += gP[k].y; });
       var cp = m.containerPointToLatLng(L.point(cx / ids.length - m.getContainer().getBoundingClientRect().left, cy / ids.length - m.getContainer().getBoundingClientRect().top)), cq = pxOf(projC(cp), m, z, min), Rg = Math.max(60, diag * 0.28);

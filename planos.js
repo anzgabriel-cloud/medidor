@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-275';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-276';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -619,7 +619,8 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-275';   // versi�
   function rescale() {   // vuelve de la etapa 2 a la 1 (solo si todavía no se deformó nada)
     var m = getMap(); if (!m || !ed || drag) return;
     if (ed.warped || ed.nails.length) { say({ type: 'info', title: 'Ya tiene clavos o deformación', message: 'No se puede volver a la etapa de escala sin perderlos. Quitá los clavos o ajustá con las asas.', duration: 4500 }); return; }
-    var c = ed.corners.map(function (q) { return m.latLngToContainerPoint(q); }), w = ed.p.w, h = ed.p.h;
+    var tl = m.getPixelBounds().min, z = m.getZoom();   // sin redondear (latLngToContainerPoint redondea a píxel): al volver a la etapa 1 y bloquear, el plano no se corre
+    var c = ed.corners.map(function (q) { return m.project(q, z).subtract(tl); }), w = ed.p.w, h = ed.p.h;
     ed.fl = { a: (c[1].x - c[0].x) / w, b: (c[1].y - c[0].y) / w, c: (c[3].x - c[0].x) / h, d: (c[3].y - c[0].y) / h, e: c[0].x, f: c[0].y };
     ed.layer.hide(true); showFloat(true); flWho(true); setStep(3);
   }
@@ -643,9 +644,19 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-275';   // versi�
     ed.layer = new Overlay(p, o.url);
     setOpacityUI(p.op); closeBar();
     if (fl0) { ed.fl = fl0; ed.layer.hide(true); showFloat(true); flWho(true); setStep(3); }   // imagen nueva: etapa 1 (escala gruesa)
-    else setStep(1);
+    else {
+      setStep(1);
+      // Plano ya guardado: se entra en la etapa 1 (mover, escalar y girar toda la imagen). Si tiene deformación o ajuste fino, volver a la etapa 1 la perdería: se queda en la etapa 2
+      if (!ed.isNew) { if (!ed.warped) toScaleStage(p); else say({ type: 'info', title: 'Plano con ajuste fino', message: 'Se edita con las asas; ✥ mueve todo el plano.', duration: 3000 }); }
+    }
     updateHint();
     syncUI();
+  }
+  // La imagen flota fija en la pantalla mientras se mueve el mapa: si el plano no está a la vista, el mapa va primero a él (sin animación) para que la imagen no quede fuera
+  function toScaleStage(p) {
+    var m = getMap(); if (!m || !ed) return;
+    try { var b = L.latLngBounds(p.c.map(function (q) { return L.latLng(q[0], q[1]); })); if (!m.getBounds().intersects(b)) m.fitBounds(b, { padding: [40, 40], maxZoom: 21, animate: false }); } catch (e) {}
+    rescale();
   }
   function endEdit(keepMode) {
     if (drag) endDrag();

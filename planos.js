@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-277';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-278';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -672,13 +672,18 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-277';   // versi�
     var z = m.getZoom(), min = m.getPixelBounds().min;
     var g0 = ed.grid.map(function (q) { return pxOf(q, m, z, min); });
     var nl = ed.nails.map(function (n) { return pxOf(n.P, m, z, min); });
-    var diag = Math.hypot(g0[NV - 1].x - g0[0].x, g0[NV - 1].y - g0[0].y) || 1, R = Math.max(40, diag * 0.22);
+    var diag = Math.hypot(g0[NV - 1].x - g0[0].x, g0[NV - 1].y - g0[0].y) || 1, R = Math.max(40, diag * 0.15);
     var w = g0.map(function (q) {
       var s = 0;
       for (var i = 0; i < nl.length; i++) { var e = Math.hypot(q.x - nl[i].x, q.y - nl[i].y); if (e < 1e-6) return 0; var r = R / e; s += r * r * r; }
       return 1 / (1 + s);
     });
     var ids = Object.keys(gP);
+    if (nl.length && ids.length) {   // con clavos, el ajuste es local: solo se deforma el entorno de los dedos (caída gaussiana); sin clavos se mueve toda la imagen
+      var cx = 0, cy = 0; ids.forEach(function (k) { cx += gP[k].x; cy += gP[k].y; });
+      var cp = m.containerPointToLatLng(L.point(cx / ids.length - m.getContainer().getBoundingClientRect().left, cy / ids.length - m.getContainer().getBoundingClientRect().top)), cq = pxOf(projC(cp), m, z, min), Rg = Math.max(60, diag * 0.28);
+      for (var k = 0; k < w.length; k++) { var d = Math.hypot(g0[k].x - cq.x, g0[k].y - cq.y) / Rg; w[k] *= Math.exp(-d * d); }
+    }
     return { m: m, z: z, min: min, g0: g0, w: w, nl: nl, start: ids.map(function (k) { return { id: k, x: gP[k].x, y: gP[k].y }; }) };
   }
   function simXform(S) {   // devuelve f(x,y) → [x',y'] según los dedos actuales respecto de los iniciales

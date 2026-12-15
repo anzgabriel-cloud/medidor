@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-276">
+  <meta name="app-version" content="2026.12.05-v2-277">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -604,6 +604,13 @@
       </select>
       <div class="set-note">Al dibujar o mover un punto cerca de otra medición guardada, se pega a su vértice o a su lado (aparece un círculo ámbar): sin huecos ni superposiciones entre linderos.</div>
 
+      <div class="set-sub">Planos superpuestos: modo de ajuste</div>
+      <select id="setPlanoModo" class="cg-input mt-1 mb-1">
+        <option value="simple">Simple (clavos y dedos)</option>
+        <option value="clasico">Clásico (manijas y mira)</option>
+      </select>
+      <div class="set-note">Simple: movés el mapa o la imagen con un selector, y fijás puntos con clavos que arrastrás desde el borde. Clásico: etapa de escala y después ajuste fino con manijas y mira.</div>
+
       <div class="set-sub">Curvas de nivel</div>
       <select id="setContour" class="cg-input mt-1 mb-1">
         <option value="pocas">Pocas (unas 5 curvas)</option>
@@ -778,7 +785,8 @@
         <p><b>Hito de altura (▲):</b> un POI con altura conocida que corrige todas las alturas de la app (ver Altitud). Se crea desde Ajustes → Medición o tildando la casilla al crear un POI.</p>
       </div></details>
       <details class="set-doc"><summary>Plano superpuesto</summary><div class="set-doc-b">
-        <p>Para apoyar un plano o croquis (una imagen) sobre el mapa. <b>Etapa 1:</b> subís la imagen y la movés, escalás y girás con los dedos; el candado la fija. <b>Etapa 2 (ajuste fino):</b> cuatro asas y cuatro cruces en las esquinas, más <b>clavos</b> que anclan puntos concretos y deforman la imagen para que coincida con el terreno. Una barra de <b>transparencia</b> permite ver el mapa debajo.</p>
+        <p>Para apoyar un plano o croquis (una imagen) sobre el mapa. En el <b>modo simple</b> (el predeterminado) la imagen queda pegada al mapa y un selector <b>Mapa | Imagen</b> decide qué mueven los dedos: con «Mapa» movés y hacés zoom para ubicarte; con «Imagen», 1 dedo la mueve y 2 dedos la escalan y giran. Del borde derecho sacás <b>clavos</b> (arrastrá y soltá sobre un hito: esquina de edificio, cruce, arroyo): cada clavo fija ese punto y, al seguir ajustando otro sector, la imagen se estira de forma proporcional sin mover lo ya clavado. Tocar un clavo lo quita. Una barra de <b>transparencia</b> permite ver el mapa debajo.</p>
+        <p>En Ajustes → Medición podés volver al <b>modo clásico</b>: etapa 1 (mover, escalar y girar, y el candado) y etapa 2 (cuatro asas, cruces en las esquinas y clavos con la mira).</p>
         <p>Los planos guardados quedan en la lista <b>Planos superpuestos</b> (ordenados por cercanía); «Editar» conserva el zoom y permite cambiar nombre y ajuste. Las imágenes se guardan en el teléfono, no se suben a ningún lado.</p>
       </div></details>
 
@@ -882,6 +890,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-277</b> · Planos superpuestos: nuevo <b>modo simple</b> (predeterminado). Una sola etapa con selector Mapa | Imagen, 1 dedo mueve y 2 dedos escalan y giran, y clavos que se arrastran desde el borde derecho y fijan hitos con deformación proporcional. El modo clásico sigue disponible en Ajustes → Medición.</p>
         <p><b>v2-276</b> · Planos superpuestos: al editar un plano guardado se abre en la etapa 1 (mover, escalar y girar toda la imagen); si tiene ajuste fino, se edita con las asas. Botones del panel con borde crema.</p>
         <p><b>v2-275</b> · «Código abierto» indica la licencia MIT y las licencias de las bibliotecas incluidas.</p>
         <p><b>v2-274</b> · Guía con navegación «por cuerda» y rutas en Google Maps, Apple Maps y Waze; recomendación de CoMaps / Organic Maps para viajes sin señal; CoMaps retirado de «Ruta» (no arma la ruta al destino); Novedades y enlace al código en Ajustes.</p>
@@ -993,6 +1002,11 @@
     <div id="planoStepS" class="pl-step pl-off pl-compact">
       <div class="pl-row"><label for="planoOpS">Transparencia</label><input id="planoOpS" type="range" min="5" max="100" step="1" value="60"><b id="planoOpSV">60%</b></div>
       <p class="pl-hint">2 · Acomodá la imagen con 1 o 2 dedos (arrastrar, pellizcar, girar) hasta que coincida con el satélite. Con la cruz apagada movés el mapa. Cuando coincida, tocá el candado.</p>
+    </div>
+    <div id="planoStepN" class="pl-step pl-off pl-compact">
+      <div class="pl-row"><label for="planoOpN">Transparencia</label><input id="planoOpN" type="range" min="5" max="100" step="1" value="60"><b id="planoOpNV">60%</b></div>
+      <div class="pl-seg" role="group" aria-label="Qué se mueve con los dedos"><button id="planoSegMap" type="button" aria-pressed="false">Mapa</button><button id="planoSegImg" type="button" aria-pressed="true">Imagen</button></div>
+      <p id="planoHintN" class="pl-hint"></p>
     </div>
     <div id="planoStep1" class="pl-step pl-off">
       <div class="pl-row"><label for="planoOp">Transparencia</label><input id="planoOp" type="range" min="5" max="100" step="1" value="60"><b id="planoOpV">60%</b></div>

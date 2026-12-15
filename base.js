@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.05-v2-276';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.05-v2-277';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -175,7 +175,7 @@ const SETTINGS_KEY = 'medidor_settings';
 const GPS_STEPS = [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];   // distancia mínima entre puntos al grabar (m)
 const SAT_ZOOMS = ['auto', '16', '17', '18'];
 const POI_SIZES = { s: 0.72, m: 1, l: 1.4 };   // chico / actual / grande
-const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', elevPending: '', contour: 'normal', snapAdj: true, dimAfter: 60 };
+const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', elevPending: '', contour: 'normal', snapAdj: true, dimAfter: 60, planoModo: 'simple' };
 let settings = { ...DEFAULT_SETTINGS };
 function loadSettings() {
   try {
@@ -189,6 +189,7 @@ function loadSettings() {
       if (POI_SIZES[r.poiSize]) settings.poiSize = r.poiSize;
       if (CONTOUR_DENS[r.contour]) settings.contour = r.contour;
       if (typeof r.snapAdj === 'boolean') settings.snapAdj = r.snapAdj;
+      if (r.planoModo === 'simple' || r.planoModo === 'clasico') settings.planoModo = r.planoModo;
       if ([0, 30, 60, 120, 300].includes(r.dimAfter)) settings.dimAfter = r.dimAfter;
       if (isFinite(+r.elevOffset) && Math.abs(+r.elevOffset) <= 300) settings.elevOffset = +r.elevOffset;
       if (typeof r.elevRefId === 'string') settings.elevRefId = r.elevRefId.slice(0, 60);
@@ -341,6 +342,7 @@ function refreshSettingsUI() {
   syncTrackStep();
   const sz = document.getElementById('setSatZoom'); if (sz) sz.value = settings.satZoom;
   const cd = document.getElementById('setContour'); if (cd) cd.value = settings.contour;
+  const pmo = document.getElementById('setPlanoModo'); if (pmo) pmo.value = settings.planoModo === 'clasico' ? 'clasico' : 'simple';
   const sn = document.getElementById('setSnap'); if (sn) sn.value = settings.snapAdj === false ? 'off' : 'on';
   const dm = document.getElementById('setDim'); if (dm) dm.value = String(settings.dimAfter);
   const st = document.getElementById('setSatStatus'); if (st) st.textContent = satStatusText();
@@ -438,6 +440,7 @@ function initSettingsUI() {
   document.getElementById('setGpsAcc').onchange = (e) => { settings.gpsMaxAcc = +e.target.value; saveSettings(); };
   document.getElementById('setGpsStep').onchange = (e) => { settings.gpsMinStep = +e.target.value; saveSettings(); syncTrackStep(); };
   document.getElementById('setDim').onchange = (e) => { settings.dimAfter = +e.target.value; saveSettings(); dimReset(); };
+  document.getElementById('setPlanoModo').onchange = (e) => { settings.planoModo = e.target.value === 'clasico' ? 'clasico' : 'simple'; saveSettings(); };
   document.getElementById('setSnap').onchange = (e) => { settings.snapAdj = e.target.value !== 'off'; saveSettings(); };
   document.getElementById('setContour').onchange = (e) => {
     if (CONTOUR_DENS[e.target.value]) settings.contour = e.target.value;

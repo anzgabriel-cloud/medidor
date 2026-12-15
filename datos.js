@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.05-v2-276';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.05-v2-277';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -185,7 +185,7 @@ function extraText(ex) {
 function settingsSnapshot() {
   const g = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const st = {};
-  ['units', 'coords', 'gpsMaxAcc', 'gpsMinStep', 'satZoom', 'poiSize', 'contour', 'snapAdj', 'dimAfter'].forEach(k => { st[k] = settings[k]; });
+  ['units', 'coords', 'gpsMaxAcc', 'gpsMinStep', 'satZoom', 'poiSize', 'contour', 'snapAdj', 'dimAfter', 'planoModo'].forEach(k => { st[k] = settings[k]; });
   const ds = getDeclOverride();
   let kinds = []; try { const a = JSON.parse(g(HIDE_KEY) || '[]'); if (Array.isArray(a)) kinds = a.filter(x => typeof x === 'string').slice(0, 20); } catch (e) {}
   return {
@@ -213,6 +213,7 @@ function applySettingsSnapshot(m) {
   if (POI_SIZES[r.poiSize]) out.poiSize = r.poiSize;
   if (CONTOUR_DENS[r.contour]) out.contour = r.contour;
   if (typeof r.snapAdj === 'boolean') out.snapAdj = r.snapAdj;
+  if (r.planoModo === 'simple' || r.planoModo === 'clasico') out.planoModo = r.planoModo;
   if ([0, 30, 60, 120, 300].includes(r.dimAfter)) out.dimAfter = r.dimAfter;
   Object.assign(out, keep);
   const set = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };

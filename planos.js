@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-280';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-281';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -633,7 +633,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-280';   // versi�
 
   // ---------- Modo simple: una sola etapa. El plano está pegado al mapa; un selector decide qué se mueve con los dedos ----------
   function isSimple() { try { return !(typeof settings !== 'undefined' && settings && settings.planoModo === 'clasico'); } catch (e) { return true; } }
-  var simImg = true, gestEl = null, trayEl = null, ghostEl = null;
+  var simImg = true, simFine = false, simMode = 'img', gestEl = null, trayEl = null, ghostEl = null;
   var gP = {}, gS = null, gMoved = false, gRaf = 0, gT0 = 0, GAIN_S = 0.3, GAIN_R = 0.6;
   function gCnt() { return Object.keys(gP).length; }
   function pxOf(P, m, z, min) { return m.project(unprojC(P), z).subtract(min); }
@@ -641,18 +641,19 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-280';   // versi�
     var h = $('planoHintN'); if (!h || !ed) return;
     trayCount();
     var k = ed.nails.length, tail = k ? ' ' + k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo).' : '';
-    h.textContent = simImg
-      ? '1 dedo mueve la imagen; 2 dedos la escalan y giran. Arrastrá el botón del clavo hasta un hito y soltalo: ese punto queda fijo.' + tail
-      : 'Movés y hacés zoom al mapa; la imagen queda pegada al terreno. Pasá a «Mover imagen» para seguir ajustándola.' + tail;
+    h.textContent = simMode === 'map'
+      ? 'Movés y hacés zoom al mapa; el plano queda pegado al terreno. Pasá a «Ubicar» para acomodar el plano.' + tail
+      : simMode === 'img'
+        ? '1 · Ubicá y escalá: 1 dedo mueve todo el plano; 2 dedos lo escalan y giran. Cuando esté en su lugar, pasá a «Ajuste fino».' + tail
+        : '2 · Ajuste fino: con zoom, lo que ves se mueve y lo que queda fuera de la pantalla se mantiene anclado. El botón del clavo fija un punto concreto.' + tail;
   }
-  function setSimImg(v) {
-    simImg = !!v;
-    var a = $('planoSegImg'), b = $('planoSegMap');
-    if (a) a.setAttribute('aria-pressed', simImg ? 'true' : 'false');
-    if (b) b.setAttribute('aria-pressed', simImg ? 'false' : 'true');
+  function setSimMode(md) {
+    simMode = md; simImg = md !== 'map'; simFine = md === 'fine';
+    [['planoSegMap', 'map'], ['planoSegImg', 'img'], ['planoSegFine', 'fine']].forEach(function (x) { var e = $(x[0]); if (e) e.setAttribute('aria-pressed', simMode === x[1] ? 'true' : 'false'); });
     if (gestEl) gestEl.style.display = (simImg && curStep === 4 && ed) ? '' : 'none';
     gP = {}; gS = null; updateHintN();
   }
+  function setSimImg(v) { setSimMode(v ? (simFine ? 'fine' : 'img') : 'map'); }
   function trayCount() { var n = $('plTrayN'); if (n) n.textContent = ed ? String(ed.nails.length) : '0'; }
   function simShow(on) {
     var m = getMap(); if (!m) return;
@@ -664,7 +665,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-280';   // versi�
     }
     if (!gestEl) buildSim(m);
     trayEl.disabled = false;
-    setSimImg(simImg);
+    setSimMode(simMode);
     trayCount();
   }
   function simBase() {   // fotografía de la malla y de los clavos en píxeles del mapa; el mapa no se mueve mientras se ajusta la imagen
@@ -681,7 +682,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-280';   // versi�
     var ids = Object.keys(gP);
     // Ancla fuera de pantalla: lo que se ve se mueve completo y lo que queda fuera se va frenando en una franja de media pantalla (el ajuste es proporcional al zoom)
     var sz = m.getSize(), Bv = Math.max(80, Math.min(sz.x, sz.y) * 0.5);
-    for (var kv = 0; kv < w.length; kv++) {
+    for (var kv = 0; simFine && kv < w.length; kv++) {
       var ox = Math.max(-g0[kv].x, g0[kv].x - sz.x, 0), oy = Math.max(-g0[kv].y, g0[kv].y - sz.y, 0), tv = Math.max(0, 1 - Math.hypot(ox, oy) / Bv);
       w[kv] *= tv * tv * (3 - 2 * tv);
     }
@@ -782,8 +783,9 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-280';   // versi�
       try { if (navigator.vibrate) navigator.vibrate(18); } catch (x) {}
     };
     trayEl.addEventListener('pointerup', drop); trayEl.addEventListener('pointercancel', drop);
-    $('planoSegImg').onclick = function () { setSimImg(true); };
-    $('planoSegMap').onclick = function () { setSimImg(false); };
+    $('planoSegImg').onclick = function () { setSimMode('img'); };
+    $('planoSegMap').onclick = function () { setSimMode('map'); };
+    $('planoSegFine').onclick = function () { setSimMode('fine'); };
   }
 
   /** Pone la imagen en el centro del mapa, entera */
@@ -804,7 +806,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-280';   // versi�
     undoS = []; redoS = [];
     ed.layer = new Overlay(p, o.url);
     setOpacityUI(p.op); closeBar();
-    if (isSimple()) { setStep(4); }   // modo simple: una sola etapa, el plano ya está pegado al mapa
+    if (isSimple()) { simMode = o.id ? 'fine' : 'img'; setStep(4); }   // modo simple: una sola etapa, el plano ya está pegado al mapa
     else if (fl0) { ed.fl = fl0; ed.layer.hide(true); showFloat(true); flWho(true); setStep(3); }   // imagen nueva: etapa 1 (escala gruesa)
     else {
       setStep(1);

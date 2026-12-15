@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.05-v2-272';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.05-v2-273';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -56,7 +56,7 @@ setInterval(() => {
   if (Date.now() - dimLast >= settings.dimAfter * 1000) dimShow();
 }, 1000);
 
-// ========== ESTADO DEL GPS (Ajustes → GPS y medición) ==========
+// ========== ESTADO DEL GPS (Ajustes → GPS y recorridos) ==========
 let gpsPermState = '';
 function refreshGpsPerm() {
   try {
@@ -154,6 +154,14 @@ function refreshBackupUI() {
   const h = document.getElementById('bkHelp');
   if (h) h.textContent = BACKUP_FORMATS[f].help;
   const ex0 = extraData();
+  const bo = document.getElementById('bkOpts'); if (bo) bo.classList.toggle('off', f !== 'geojson');   // ajustes y planos solo viajan en GeoJSON
+  const bs = document.getElementById('bkSummary');
+  if (bs) {
+    const pl = (window.MedidorPlanos && window.MedidorPlanos.count && window.MedidorPlanos.count()) || 0;
+    const parts = [[saved.length, 'medición', 'mediciones'], [pois.length, 'POI', 'POI'], [ex0.rings.length, 'anillo', 'anillos'], [ex0.routes.length, 'ruta a mano alzada', 'rutas a mano alzada'], [pl, 'plano', 'planos']]
+      .filter(p => p[0]).map(p => p[0] + ' ' + (p[0] === 1 ? p[1] : p[2]));
+    bs.textContent = parts.length ? parts.join(' · ') : 'Todavía no hay nada guardado.';
+  }
   const empty = !saved.length && !pois.length && !ex0.rings.length && !ex0.routes.length;
   ['exportBtn', 'dataResetBtn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = empty; });
   const dx = document.getElementById('exportDxfBtn'); if (dx) dx.disabled = !saved.some(s => s.mode === 'polygon');

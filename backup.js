@@ -3,19 +3,19 @@
 //   mediciones: { name, mode: 'polygon' | 'line', color: '#rrggbb', date, points: [{ lat, lng }] }
 //   POI:        { name, note, color: '#rrggbb', size: 's'|'m'|'l', lat, lng, elev?, ref? (hito de altura, m) }
 //   anillos:    { lat, lng, r (metros), color, ang? }        rutas a mano alzada: { pts: [[lat, lng]], color, date }
-const BACKUP_VERSION = '2026.12.05-v2-272';
+const BACKUP_VERSION = '2026.12.05-v2-273';
 const BACKUP_FORMATS = {
   geojson: {
     label: 'GeoJSON', ext: 'geojson', mime: 'application/geo+json',
-    help: 'Copia completa de la app (nombre, color, fecha, notas). Es el formato recomendado para respaldar.'
+    help: 'Copia completa: todo lo guardado, con color, notas, fecha de creación y qué estaba oculto. Con las casillas puede llevar también tus ajustes y los planos. Recomendado para respaldar.'
   },
   kml: {
     label: 'KML', ext: 'kml', mime: 'application/vnd.google-earth.kml+xml',
-    help: 'Para Google Earth y Google Maps. Conserva nombre, color, fecha y notas.'
+    help: 'Para Google Earth y Google Maps. Conserva nombre, color, fecha y notas; no lleva lo oculto, los ajustes ni los planos.'
   },
   gpx: {
     label: 'GPX', ext: 'gpx', mime: 'application/gpx+xml',
-    help: 'Para GPS y apps de senderismo. Las superficies se guardan como un trazado cerrado y los POI como waypoints.'
+    help: 'Para GPS y apps de senderismo. Las superficies se guardan como un trazado cerrado y los POI como waypoints. No lleva lo oculto, los ajustes ni los planos.'
   }
 };
 

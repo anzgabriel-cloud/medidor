@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.05-v2-272';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.05-v2-273';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -99,7 +99,7 @@ let lastGpsPoint = null;
 let userLocMarker = null;
 let userAccCircle = null;
 let userLocWatchId = null;
-/** Último estado conocido del GPS (se muestra en Ajustes → GPS y medición) */
+/** Último estado conocido del GPS (se muestra en Ajustes → GPS y recorridos) */
 const gpsStatus = { t: 0, acc: null, altAcc: null, speed: null, heading: null, err: 0, errT: 0 };
 function noteGpsStatus(c) {
   gpsStatus.t = Date.now(); gpsStatus.err = 0;
@@ -375,7 +375,7 @@ function applyDeclInput() {
   setDeclOverride(v);
   refreshSettingsUI(); applySettings();
 }
-function openSettings() { refreshSettingsUI(); refreshBackupUI(); refreshTileInfo(); document.getElementById('settingsModal').classList.remove('hidden'); }
+function openSettings() { const sv = document.getElementById('setVersion'); if (sv) sv.textContent = APP_VERSION.replace(/^\d{4}\.\d{2}\.\d{2}-/, ''); refreshSettingsUI(); refreshBackupUI(); refreshTileInfo(); document.getElementById('settingsModal').classList.remove('hidden'); }
 function closeSettings() { document.getElementById('settingsModal').classList.add('hidden'); }
 function initSettingsUI() {
   document.getElementById('settingsBtn').onclick = openSettings;

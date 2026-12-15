@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-272">
+  <meta name="app-version" content="2026.12.05-v2-273">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -537,21 +537,25 @@
       </div>
         <div class="set-chips">
           <button type="button" data-goto="setG1">Pantalla</button>
-          <button type="button" data-goto="setG2">GPS</button>
-          <button type="button" data-goto="setG3">Mapas</button>
-          <button type="button" data-goto="setG4">Datos</button>
-          <button type="button" data-goto="setG6">Guía</button>
+          <button type="button" data-goto="setG2">Medición</button>
+          <button type="button" data-goto="setG3">GPS</button>
+          <button type="button" data-goto="setG4">Mapas</button>
+          <button type="button" data-goto="setG5">Copias</button>
+          <button type="button" data-goto="setG6">Avisos</button>
+          <button type="button" data-goto="setG7">Guía</button>
+          <button type="button" data-goto="setG8">Ficha</button>
         </div>
       </div>
 
+      <!-- ===== 1. PANTALLA Y MAPA ===== -->
       <div class="set-group" id="setG1"><i data-lucide="monitor" class="w-3.5 h-3.5"></i> Pantalla y mapa</div>
+
+      <div class="set-sub first">Unidades y coordenadas</div>
       <label class="text-[10px] uppercase tracking-wide text-slate-500">Sistema de unidades</label>
-      <div class="grid grid-cols-2 gap-2 mt-1 mb-0">
+      <div class="grid grid-cols-2 gap-2 mt-1 mb-2">
         <button type="button" data-units="metric" class="set-units py-2 rounded-xl text-xs font-bold border">Métrico (m, km, ha)</button>
         <button type="button" data-units="imperial" class="set-units py-2 rounded-xl text-xs font-bold border">Imperial (ft, mi, ac)</button>
       </div>
-
-      <div class="set-sep"></div>
       <label class="text-[10px] uppercase tracking-wide text-slate-500">Formato de coordenadas</label>
       <select id="setCoords" class="cg-input mt-1 mb-1">
         <option value="dec">Grados decimales (-38.950000)</option>
@@ -559,33 +563,74 @@
         <option value="utm">UTM (WGS84)</option>
         <option value="gk">Gauss-Krüger Argentina (POSGAR)</option>
       </select>
-      <div id="setCoordsExample" class="text-[11px] font-mono text-slate-400 mb-0"></div>
+      <div id="setCoordsExample" class="set-data font-mono mb-0"></div>
+      <div class="set-note">Se usa en todas las consultas, en el panel del POI y al copiar o compartir coordenadas.</div>
 
-      <div class="set-sep"></div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">Etiquetas en el mapa</label>
+      <div class="set-sub">Etiquetas del mapa</div>
       <div class="grid grid-cols-3 gap-2 mt-1 mb-1">
         <button type="button" data-lbl="on" class="lbl-pick py-2 rounded-xl text-xs font-bold border" aria-pressed="true">Ver</button>
         <button type="button" data-lbl="ghost" class="lbl-pick py-2 rounded-xl text-xs font-bold border" aria-pressed="false">Translúcido</button>
         <button type="button" data-lbl="off" class="lbl-pick py-2 rounded-xl text-xs font-bold border" aria-pressed="false">Ocultar</button>
       </div>
-      <div class="text-[11px] text-slate-500 mb-0">Nombres de POI y distancias de las mediciones. Translúcido deja solo el texto con un borde fino, sin fondo, para ver el mapa debajo. Las etiquetas de Consulta y las de la medición en curso siempre se ven.</div>
+      <div class="set-note">Nombres de POI y medidas de lo guardado. «Translúcido» deja solo el texto con un borde fino, sin fondo. Las etiquetas de una Consulta abierta y las de la medición en curso siempre se ven.</div>
 
-      <div class="set-sep"></div>
+      <div class="set-sub">Brújula y rumbos</div>
       <label class="text-[10px] uppercase tracking-wide text-slate-500">Norte de la brújula</label>
       <div class="grid grid-cols-2 gap-2 mt-1 mb-1">
         <button type="button" data-north="V" class="north-pick py-2 rounded-xl text-xs font-bold border" aria-pressed="true">Norte verdadero</button>
         <button type="button" data-north="M" class="north-pick py-2 rounded-xl text-xs font-bold border" aria-pressed="false">Norte magnético</button>
       </div>
-      <div class="text-[11px] text-slate-500 mb-0">Define hacia qué norte apunta la rosa de la brújula. En la etiqueta, el rumbo del norte elegido se ve en ámbar y más grande (V = verdadero, M = magnético).</div>
+      <div class="set-note">Define hacia qué norte apunta la rosa. En las etiquetas, el rumbo del norte elegido se ve en ámbar (V = verdadero, M = magnético). También se cambia desde la brújula.</div>
+      <label class="text-[10px] uppercase tracking-wide text-slate-500 mt-2 block">Declinación magnética (°)</label>
+      <div class="flex gap-2 mt-1 mb-1">
+        <input id="setDecl" type="text" inputmode="decimal" placeholder="Automática"
+          class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+        <div class="grid grid-cols-2 gap-1 flex-shrink-0">
+          <button type="button" data-decl-sign="1" class="set-decl-sign px-2.5 py-2 rounded-xl text-xs font-bold border">Este +</button>
+          <button type="button" data-decl-sign="-1" class="set-decl-sign px-2.5 py-2 rounded-xl text-xs font-bold border">Oeste −</button>
+        </div>
+        <button id="setDeclAuto" type="button" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200">Auto</button>
+      </div>
+      <div id="setDeclHint" class="set-data mb-0"></div>
+      <div class="set-note">En automático se calcula con el modelo WMM2025 según dónde estés mirando. Escribí un valor solo si tenés la declinación medida del lugar.</div>
 
-      <div class="set-group" id="setG2"><i data-lucide="crosshair" class="w-3.5 h-3.5"></i> GPS y medición</div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">Estado del GPS</label>
+      <!-- ===== 2. MEDICIÓN ===== -->
+      <div class="set-group" id="setG2"><i data-lucide="ruler" class="w-3.5 h-3.5"></i> Medición</div>
+
+      <div class="set-sub first">Imán entre mediciones</div>
+      <select id="setSnap" class="cg-input mt-1 mb-1">
+        <option value="on">Activado</option>
+        <option value="off">Desactivado</option>
+      </select>
+      <div class="set-note">Al dibujar o mover un punto cerca de otra medición guardada, se pega a su vértice o a su lado (aparece un círculo ámbar): sin huecos ni superposiciones entre linderos.</div>
+
+      <div class="set-sub">Curvas de nivel</div>
+      <select id="setContour" class="cg-input mt-1 mb-1">
+        <option value="pocas">Pocas (unas 5 curvas)</option>
+        <option value="normal">Normal (unas 10 curvas)</option>
+        <option value="muchas">Muchas (unas 20 curvas)</option>
+      </select>
+      <div class="set-note">Densidad de las curvas en superficies de 5.000 m² o más y en anillos de 40 m a 30 km. Si el terreno es casi plano no se dibujan.</div>
+
+      <div class="set-sub">Altitud (modelo de terreno)</div>
+      <div class="set-note mt-0">Fuente: mosaicos de terreno de AWS (≈30 m), con Copernicus 90 m de respaldo. Es un modelo: en cumbres afiladas subestima unos metros y bajo monte incluye los árboles.</div>
+      <div id="setElevHint" class="set-data mt-1 mb-2"></div>
+      <div class="flex gap-2 mb-2">
+        <button id="setHitoGo" type="button" class="hidden flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200">Ir al hito</button>
+        <button id="setHitoDel" type="button" class="hidden flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-rose-500/50 text-xs font-semibold text-rose-300">Quitar hito</button>
+      </div>
+      <button id="setHitoNew" type="button" class="w-full px-3 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold mb-2">Crear hito de altura</button>
+      <div class="set-note">Un hito es un punto de altura conocida (0 = nivel del mar, o una cota del IGM). Poné la mira en ese punto y escribí su altura: todas las alturas de la app se corrigen con ese dato. Para cambiar de referencia, quitá el hito y creá otro. Si hay varios, vale el último que guardaste.</div>
+
+      <!-- ===== 3. GPS Y RECORRIDOS ===== -->
+      <div class="set-group" id="setG3"><i data-lucide="crosshair" class="w-3.5 h-3.5"></i> GPS y recorridos</div>
+
+      <div class="set-sub first">Estado del GPS</div>
       <div id="gpsStatusBox" class="gps-st mt-1 mb-2" aria-live="polite"></div>
-      <button id="gpsStatusRefresh" type="button" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200 mb-2">Buscar señal / actualizar</button>
-      <div class="text-[11px] text-slate-500 mb-0">La cantidad de satélites no la informa el navegador del iPhone; la precisión en metros es el mejor indicador de la calidad del GPS.</div>
+      <button id="gpsStatusRefresh" type="button" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200 mb-1">Buscar señal / actualizar</button>
+      <div class="set-note">El navegador del iPhone no informa la cantidad de satélites: la precisión en metros es el mejor indicador de la calidad de la señal.</div>
 
-      <div class="set-sep"></div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">GPS al grabar recorridos</label>
+      <div class="set-sub">Grabación de recorridos</div>
       <div class="grid grid-cols-2 gap-2 mt-1 mb-1">
         <div>
           <div class="text-[11px] text-slate-400 mb-1">Precisión máxima</div>
@@ -596,154 +641,245 @@
           <select id="setGpsStep" class="cg-input" autocomplete="off"></select>
         </div>
       </div>
-      <div class="text-[11px] text-slate-500 mb-0">Menos error máximo = recorrido más fiel, pero necesita mejor señal. Distancias largas (20 m a 10.000 m) sirven para recorridos extensos en ruta o desde un vehículo: ahorran batería y dejan el trazado más limpio.</div>
+      <div class="set-note">Menos error máximo = recorrido más fiel, pero pide mejor señal. Distancias largas (20 m a 10.000 m) sirven para viajes en ruta: ahorran batería y dejan el trazado más limpio. La distancia también se cambia en el panel de grabación.</div>
 
-      <div class="set-sep"></div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">Declinación magnética (°)</label>
-      <div class="flex gap-2 mt-1 mb-1">
-        <input id="setDecl" type="text" inputmode="decimal" placeholder="Automática"
-          class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
-        <div class="grid grid-cols-2 gap-1 flex-shrink-0">
-          <button type="button" data-decl-sign="1" class="set-decl-sign px-2.5 py-2 rounded-xl text-xs font-bold border">Este +</button>
-          <button type="button" data-decl-sign="-1" class="set-decl-sign px-2.5 py-2 rounded-xl text-xs font-bold border">Oeste −</button>
-        </div>
-        <button id="setDeclAuto" type="button" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200">Auto</button>
-      </div>
-      <div id="setDeclHint" class="text-[11px] text-slate-500 mb-0"></div>
-
-      <div class="set-sep"></div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">Altitud (modelo de terreno)</label>
-      <div class="text-[11px] text-slate-500 mt-1 mb-1">Fuente: mosaicos de terreno de AWS (≈30 m), con Copernicus 90 m de respaldo. Es un modelo: en cumbres afiladas subestima unos metros y bajo monte incluye los árboles.</div>
-      <div id="setElevHint" class="text-[12px] text-slate-300 mt-1 mb-2"></div>
-      <div class="flex gap-2 mb-2">
-        <button id="setHitoGo" type="button" class="hidden flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200">Ir al hito</button>
-        <button id="setHitoDel" type="button" class="hidden flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-rose-500/50 text-xs font-semibold text-rose-300">Quitar hito</button>
-      </div>
-      <button id="setHitoNew" type="button" class="w-full px-3 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold mb-2">Crear hito de altura</button>
-      <div class="text-[11px] text-slate-400">Un hito es un punto de altura conocida (0 = nivel del mar, o una cota del IGM). Tocá «Crear hito de altura», poné la mira en ese punto y escribí su altura: todas las alturas de la app se corrigen con ese dato. Para cambiar de referencia, quitá el hito y creá otro. Si hay varios hitos, vale el último que guardes.</div>
-
-      <div class="set-sep"></div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">Curvas de nivel</label>
-      <select id="setContour" class="cg-input mt-1 mb-1">
-        <option value="pocas">Pocas (unas 5 curvas)</option>
-        <option value="normal">Normal (unas 10 curvas)</option>
-        <option value="muchas">Muchas (unas 20 curvas)</option>
-      </select>
-      <div class="text-[11px] text-slate-500">Densidad de las curvas en superficies de 5.000 m² o más. Con "Muchas" la separación entre curvas es menor; si el terreno es casi plano igual no se dibujan.</div>
-
-      <div class="set-sep"></div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">Imán entre mediciones</label>
-      <select id="setSnap" class="cg-input mt-1 mb-1">
-        <option value="on">Activado</option>
-        <option value="off">Desactivado</option>
-      </select>
-      <div class="text-[11px] text-slate-500">Al dibujar o mover un punto de una superficie o distancia cerca de otra medición guardada, se pega a su vértice o a su lado (aparece un círculo ámbar), para que no queden huecos ni superposiciones entre linderos.</div>
-
-      <div class="set-sep"></div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">Pantalla negra al grabar (ahorro de batería)</label>
+      <div class="set-sub">Ahorro de batería</div>
       <select id="setDim" class="cg-input mt-1 mb-1">
-        <option value="0">Desactivada</option>
-        <option value="30">Tras 30 segundos sin tocar</option>
-        <option value="60">Tras 1 minuto sin tocar</option>
-        <option value="120">Tras 2 minutos sin tocar</option>
-        <option value="300">Tras 5 minutos sin tocar</option>
+        <option value="0">Pantalla negra desactivada</option>
+        <option value="30">Pantalla negra tras 30 segundos sin tocar</option>
+        <option value="60">Pantalla negra tras 1 minuto sin tocar</option>
+        <option value="120">Pantalla negra tras 2 minutos sin tocar</option>
+        <option value="300">Pantalla negra tras 5 minutos sin tocar</option>
       </select>
-      <div class="text-[11px] text-slate-500">Mientras grabás un recorrido, si no tocás la pantalla se pone negra (en iPhone con pantalla OLED ahorra batería) y muestra distancia, tiempo y precisión en gris tenue. La grabación y el GPS siguen funcionando. Para volver, tocá la pantalla <b>3 veces seguidas</b>.</div>
+      <div class="set-note">Mientras grabás, si no tocás la pantalla se pone negra (en iPhone OLED ahorra batería) y muestra distancia, tiempo y precisión en gris tenue. La grabación y el GPS siguen. Para volver, tocá la pantalla <b>3 veces seguidas</b>.</div>
 
-      <div class="set-group" id="setG3"><i data-lucide="map" class="w-3.5 h-3.5"></i> Mapas</div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">Zoom máximo de la imagen satelital</label>
+      <!-- ===== 4. MAPAS SIN CONEXIÓN ===== -->
+      <div class="set-group" id="setG4"><i data-lucide="map" class="w-3.5 h-3.5"></i> Mapas sin conexión</div>
+
+      <div class="set-sub first">Imagen satelital</div>
       <select id="setSatZoom" class="cg-input mt-1 mb-1">
         <option value="auto">Automático (detecta el cartel gris)</option>
         <option value="16">Hasta nivel 16, luego se amplía</option>
         <option value="17">Hasta nivel 17, luego se amplía</option>
         <option value="18">Hasta nivel 18, luego se amplía</option>
       </select>
-      <div class="text-[11px] text-slate-500 mb-0">Si al acercarte mucho aparece el cartel gris "Map data not yet available", elegí un nivel menor: la app deja de pedir imagen que no existe y amplía la última disponible.</div>
-      <div id="setSatStatus" class="text-[11px] text-sky-400 mt-1 mb-0"></div>
+      <div class="set-note">Si al acercarte mucho aparece el cartel gris «Map data not yet available», elegí un nivel menor: la app deja de pedir imagen que no existe y amplía la última disponible.</div>
+      <div id="setSatStatus" class="set-data mt-1 mb-0"></div>
 
-      <div class="set-sep"></div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">Mapas guardados (sin conexión)</label>
-      <div id="tileInfoSat" class="text-[11px] text-slate-400 mt-1 mb-1"></div>
+      <div class="set-sub">Mapas guardados en el teléfono</div>
+      <div class="set-note mt-0">La app guarda los mosaicos que ya viste para que carguen rápido y sirvan sin señal. Si ocupan mucho lugar, podés borrarlos.</div>
+      <div id="tileInfoSat" class="set-data mt-2 mb-1"></div>
       <button id="tileClearSat" type="button" class="w-full py-2 rounded-xl text-xs font-semibold text-red-300 border border-red-500/30 bg-red-500/10 flex items-center justify-center gap-1.5 disabled:opacity-40">
         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Borrar mosaicos satelitales
       </button>
-      <div id="tileInfoOsm" class="text-[11px] text-slate-400 mt-2 mb-1"></div>
+      <div id="tileInfoOsm" class="set-data mt-2 mb-1"></div>
       <button id="tileClearOsm" type="button" class="w-full py-2 rounded-xl text-xs font-semibold text-red-300 border border-red-500/30 bg-red-500/10 flex items-center justify-center gap-1.5 disabled:opacity-40">
         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Borrar mosaicos de OpenStreetMap
       </button>
-      <div id="tileInfoDem" class="text-[11px] text-slate-400 mt-2 mb-1"></div>
+      <div id="tileInfoDem" class="set-data mt-2 mb-1"></div>
       <button id="tileClearDem" type="button" class="w-full py-2 rounded-xl text-xs font-semibold text-red-300 border border-red-500/30 bg-red-500/10 flex items-center justify-center gap-1.5 disabled:opacity-40">
         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Borrar datos de terreno (altitud)
       </button>
-      <div class="text-[11px] text-slate-500 mt-1 mb-0">La app guarda los mosaicos de mapa que ya viste para que carguen rápido y sirvan sin señal. Si ocupan mucho lugar, podés borrarlos.</div>
 
-      <div class="set-group" id="setG4"><i data-lucide="database" class="w-3.5 h-3.5"></i> Datos</div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">Copia de seguridad (mediciones, POI, anillos y rutas)</label>
+      <!-- ===== 5. COPIAS DE SEGURIDAD ===== -->
+      <div class="set-group" id="setG5"><i data-lucide="database" class="w-3.5 h-3.5"></i> Copias de seguridad</div>
+
+      <div class="set-sub first">Qué hay guardado</div>
+      <div id="bkSummary" class="set-data mb-1"></div>
+      <div id="backupInfo" class="text-[11px] text-slate-500 mb-0"></div>
+      <div class="set-note">Tus datos viven solo en este teléfono y en este navegador: no hay cuenta ni servidor. Si borrás los datos del sitio, se pierden. Exportá una copia de vez en cuando; la app te lo recuerda.</div>
+
+      <div class="set-sub">Exportar copia</div>
+      <label class="text-[10px] uppercase tracking-wide text-slate-500">Formato</label>
       <div class="grid grid-cols-3 gap-2 mt-1 mb-1">
         <button type="button" data-fmt="geojson" class="bk-fmt py-2 rounded-xl text-xs font-bold border">GeoJSON</button>
         <button type="button" data-fmt="kml" class="bk-fmt py-2 rounded-xl text-xs font-bold border">KML</button>
         <button type="button" data-fmt="gpx" class="bk-fmt py-2 rounded-xl text-xs font-bold border">GPX</button>
       </div>
-      <div id="bkHelp" class="text-[11px] text-slate-500 mb-2"></div>
-      <label class="flex items-center gap-2 text-[11px] text-slate-300 mb-1"><input type="checkbox" id="bkIncSettings" checked> Incluir mis ajustes (solo GeoJSON)</label>
-      <label class="flex items-center gap-2 text-[11px] text-slate-300 mb-2"><input type="checkbox" id="bkIncPlanos" checked> Incluir planos superpuestos con sus imágenes (solo GeoJSON; puede pesar)</label>
-      <div class="flex gap-2 mb-1">
-        <button id="exportBtn" type="button" class="flex-1 bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
-          <i data-lucide="upload" class="w-3.5 h-3.5 text-sky-400"></i> Exportar
-        </button>
-        <label class="flex-1 bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
-          <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i> Importar
-          <input type="file" id="importInput" accept=".json,.geojson,.kml,.gpx" class="hidden">
-        </label>
+      <div id="bkHelp" class="set-note mt-0 mb-2"></div>
+      <div id="bkOpts" class="bk-opts">
+        <label class="bk-chk"><input type="checkbox" id="bkIncSettings" checked><span>Incluir mis ajustes</span></label>
+        <label class="bk-chk"><input type="checkbox" id="bkIncPlanos" checked><span>Incluir planos superpuestos con sus imágenes <em>(puede pesar)</em></span></label>
+        <div class="set-note mt-1">Solo el formato GeoJSON puede llevar ajustes y planos; con KML o GPX las casillas no se usan.</div>
       </div>
-      <button id="exportDxfBtn" type="button" class="w-full mt-1 mb-1 bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-40">
-        <i data-lucide="ruler" class="w-3.5 h-3.5 text-orange-400"></i> Exportar superficies a CAD (DXF · AutoCAD)
+      <button id="exportBtn" type="button" class="w-full mt-2 bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-40">
+        <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-400"></i> Exportar copia
       </button>
-      <div class="text-[11px] text-slate-500 mb-2">Archivo DXF en coordenadas UTM (metros): AutoCAD lo abre directamente y desde ahí se guarda como DWG. Cada superficie queda en su propia capa, con su nombre y área.</div>
-      <button id="exportPlanosBtn" type="button" class="w-full mb-2 bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
-        <i data-lucide="image" class="w-3.5 h-3.5 text-pink-400"></i> Exportar planos superpuestos (con imágenes)
-      </button>
-      <div id="backupInfo" class="text-[11px] text-slate-500 mb-1"></div>
-      <div class="text-[11px] text-slate-500 mb-0">Al importar, el formato se detecta solo. Tus datos viven solo en este navegador: exportá una copia de vez en cuando.</div>
 
-      <div class="set-sep"></div>
-      <label class="text-[10px] uppercase tracking-wide text-slate-500">Borrar datos</label>
-      <button id="dataResetBtn" type="button" class="w-full mt-1 py-2 rounded-xl text-xs font-semibold text-red-300 border border-red-500/30 bg-red-500/10 flex items-center justify-center gap-1.5">
-        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Borrar todas las mediciones y POI
-      </button>
-      <div class="text-[11px] text-slate-500 mt-1 mb-0">Deja la app en cero. Exige exportar una copia antes (si no hiciste una en los últimos 30 minutos) y pide confirmación.</div>
+      <div class="set-sub">Importar copia</div>
+      <label class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
+        <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i> Importar archivo
+        <input type="file" id="importInput" accept=".json,.geojson,.kml,.gpx" class="hidden">
+      </label>
+      <div class="set-note">El formato se detecta solo (GeoJSON, KML, GPX o una copia de planos). Lo que ya está en la app se omite, no se duplica, y al terminar un aviso cuenta qué se importó y qué se omitió. Si la copia trae ajustes, la app se reinicia sola para aplicarlos.</div>
 
-      <div class="set-sep"></div>
-      <button id="setTipsReset" type="button" class="w-full py-2 mb-2 rounded-xl text-xs font-semibold text-amber-200 border border-amber-500/30 bg-amber-500/10">Volver a mostrar los avisos ocultos</button>
+      <div class="set-sub">Otros archivos</div>
+      <button id="exportDxfBtn" type="button" class="w-full mb-1 bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-40">
+        <i data-lucide="ruler" class="w-3.5 h-3.5 text-amber-400"></i> Superficies a CAD (DXF · AutoCAD)
+      </button>
+      <div class="set-note mb-2">Coordenadas UTM en metros: AutoCAD lo abre directo y desde ahí se guarda como DWG. Cada superficie va en su propia capa, con nombre y área.</div>
+      <button id="exportPlanosBtn" type="button" class="w-full mb-1 bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
+        <i data-lucide="image" class="w-3.5 h-3.5 text-amber-400"></i> Solo planos superpuestos (con imágenes)
+      </button>
+      <div class="set-note">Copia aparte de los planos, para guardarlos sin el resto. Se importan con «Importar archivo».</div>
+
+      <div class="set-sub">Borrar datos</div>
+      <button id="dataResetBtn" type="button" class="w-full py-2 rounded-xl text-xs font-semibold text-red-300 border border-red-500/30 bg-red-500/10 flex items-center justify-center gap-1.5">
+        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Borrar mediciones, POI, anillos y rutas
+      </button>
+      <div class="set-note">Deja esas listas en cero. Exige exportar una copia antes (si no hiciste una en los últimos 30 minutos) y pide confirmación. No borra los planos, los ajustes ni los mapas guardados.</div>
+
+      <!-- ===== 6. AVISOS Y RESTABLECER ===== -->
+      <div class="set-group" id="setG6"><i data-lucide="bell" class="w-3.5 h-3.5"></i> Avisos y restablecer</div>
+      <div class="set-sub first">Avisos</div>
+      <button id="setTipsReset" type="button" class="w-full py-2 rounded-xl text-xs font-semibold text-amber-200 border border-amber-500/30 bg-amber-500/10">Volver a mostrar los avisos ocultos</button>
+      <div class="set-note">Los consejos con «No volver a mostrar» que ya ocultaste vuelven a aparecer. Las confirmaciones y los avisos de peligro no se pueden ocultar.</div>
+      <div class="set-sub">Ajustes</div>
       <button id="setReset" type="button" class="w-full py-2 rounded-xl text-xs font-semibold text-red-300 border border-red-500/30 bg-red-500/10">Restablecer ajustes</button>
+      <div class="set-note">Vuelve las preferencias de esta pantalla a sus valores de fábrica. No toca tus mediciones, POI ni mapas guardados.</div>
 
-      <div class="set-group" id="setG6"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> Guía y ficha técnica</div>
-      <div class="text-[12px] text-slate-300 leading-relaxed mb-2"><b class="text-amber-300">Objetivo.</b> Medir terrenos, recorridos y distancias directamente desde el celular, con la mayor precisión que permiten el GPS y los mapas, y sin depender de cuentas, servidores ni internet constante. Pensada para el trabajo de campo: guardás tus mediciones y puntos en el teléfono y los llevás a otras herramientas cuando los necesites.</div>
-      <div class="text-[10px] uppercase tracking-wide text-slate-500 mt-3 mb-1">Guía de uso</div>
-      <details class="set-doc"><summary>Modo Vista y modo Medición</summary><div class="set-doc-b"><p><b>Vista</b> sirve para explorar el mapa y consultar lo guardado sin riesgo: el mapa no agrega puntos ni se puede modificar nada tocándolo. <b>Medición</b> habilita las herramientas para dibujar, grabar y guardar.</p><p>Cambiás de modo con los botones <b>Vista</b> y <b>Medición</b> de la barra de herramientas.</p></div></details>
-      <details class="set-doc"><summary>Medir superficies y distancias</summary><div class="set-doc-b"><p>En Medición elegí <b>Superficie</b> (polígono) o <b>Distancia</b> (línea), tocá <b>Nueva medición</b> y marcá los puntos tocando el mapa. Mientras dibujás, una tarjeta muestra superficie y perímetro (o largo) y la altitud media. Si el polígono se cruza consigo mismo, avisa.</p><p>Podés mover cada punto arrastrándolo, deshacer, rehacer o borrar. Al terminar, <b>Guardar medición</b> te pide nombre, nota y color. Una distancia guardada tiene <b>Ver perfil</b> (altura a lo largo de la línea).</p><p>En superficies de <b>5.000 m² o más</b>, la Consulta ofrece el botón <b>Curvas</b>: dibuja las curvas de nivel dentro de la superficie (con la altura en las curvas maestras) y muestra el desnivel y la pendiente media. El panel de Consulta se puede achicar con la manija de arriba (tocala o deslizala hacia abajo) para ver más mapa. Son una referencia del relieve, no un relevamiento: el modelo de terreno tiene unos 30 m de resolución, por eso en superficies chicas (menos de 5.000 m²) no se ofrecen.</p></div></details>
-      <details class="set-doc"><summary>Grabar recorridos con GPS</summary><div class="set-doc-b"><p>Elegí <b>Recorrido</b> e iniciá la grabación: los puntos se agregan solos. Podés pausar, detener y guardar. El mapa te sigue mientras grabás: el punto azul se mantiene a la vista (si movés el mapa con el dedo, te vuelve a seguir a los 8 segundos). Con el recorrido detenido o en pausa, y antes de guardar, podés tocar un punto y borrarlo. Si volvés al punto de partida después de alejarte, la app pregunta si querés cerrar la superficie: al aceptar se detiene la grabación y pasás a Superficie para medirla y guardarla. La tarjeta muestra recorrido, velocidad actual, velocidad promedio y altitud media. La pantalla se mantiene encendida mientras grabás, porque si el iPhone la apaga, Safari suspende el GPS.</p><p>En <b>Ajustes → GPS y medición</b> elegís la distancia entre puntos (de 1 m a 10.000 m: corta para caminatas, larga para viajes en ruta) y el error máximo de precisión aceptado.</p></div></details>
-      <details class="set-doc"><summary>Rutas a mano alzada</summary><div class="set-doc-b"><p>Dibujás el trazado de un sendero o camino con el dedo, sin GPS. Se guarda aparte, en <b>Rutas</b>, con nombre y color.</p></div></details>
-      <details class="set-doc"><summary>POI y anillos</summary><div class="set-doc-b"><p>Un <b>POI</b> es un punto de interés (nombre, nota, tamaño y color) que complementa las mediciones. Se ubica con la <b>mira</b>: movés el mapa hasta que la mira quede sobre el punto y tocás <b>Nuevo POI</b>. También podés crearlo desde una búsqueda o coordenadas.</p><p>Un <b>anillo</b> es una zona circular por radio (en m o km) alrededor de un centro: se deja caer en la mira con <b>+</b>, se escribe el radio y se guarda. Sirve para saber qué hay "a menos de X metros".</p></div></details>
-      <details class="set-doc"><summary>Buscar lugares y coordenadas</summary><div class="set-doc-b"><p>La lupa busca por nombre de lugar (necesita conexión) o por coordenadas. Acepta decimales, grados-minutos-segundos (N/S/E/O o con signo), UTM (WGS84) y Gauss-Krüger Argentina (POSGAR). Si hay coordenadas copiadas, aparece un botón para pegarlas. Desde el resultado podés ir al punto o crear un POI.</p></div></details>
-      <details class="set-doc"><summary>Navegar a un POI</summary><div class="set-doc-b"><p>Desde un POI tocá <b>Navegar</b>: la tarjeta muestra distancia y rumbo hasta el destino y una flecha según hacia dónde mirás. Mientras navegás, Buscar, Medir y Listas se bloquean para dejar la pantalla limpia, y solo se puede consultar el POI de destino.</p></div></details>
-      <details class="set-doc"><summary>Brújula, rumbos y declinación</summary><div class="set-doc-b"><p>La rosa de arriba a la derecha usa el sensor del teléfono (tocala una vez para activarlo) y, en movimiento, el rumbo del GPS. Podés elegir <b>norte verdadero o magnético</b>. La declinación se calcula sola con el modelo WMM2025, o la podés escribir si tenés el valor medido del lugar. Las consultas de POI y de líneas muestran el rumbo (V = verdadero, M = magnético) y el inverso.</p></div></details>
-      <details class="set-doc"><summary>Listas, carpeta y ojos</summary><div class="set-doc-b"><p>La carpeta abre las listas por tipo (superficies, distancias, recorridos, rutas, anillos y POI). En cada fila: ojo (mostrar u ocultar en el mapa), navegar, ir, editar y borrar. El ojo de la lista de listas oculta un tipo entero, para dejar el mapa limpio. Un punto ámbar avisa cuando hay elementos ocultos.</p><p>Tocar un elemento en el mapa lo consulta; al hacerlo parpadea para que lo ubiques.</p></div></details>
-      <details class="set-doc"><summary>Capas, unidades y copia de seguridad</summary><div class="set-doc-b"><p>El botón de capas alterna entre <b>Satélite</b> (Esri) y <b>Calles</b> (OpenStreetMap). En Ajustes elegís unidades métricas o imperiales y el formato de coordenadas.</p><p><b>Tus datos viven solo en este teléfono, en este navegador.</b> No hay cuenta ni servidor: si borrás los datos del sitio, se pierden. Exportá una copia de vez en cuando (GeoJSON, KML o GPX) desde Ajustes → Datos; la app te lo recuerda. Esos archivos también sirven para abrir tus mediciones en Google Earth, QGIS o un GPS.</p></div></details>
-      <details class="set-doc"><summary>Sin conexión</summary><div class="set-doc-b"><p>Instalada en la pantalla de inicio funciona sin señal: la app y los mapas que ya viste quedan guardados. Los mosaicos nuevos, la búsqueda por nombre y la altitud de puntos nuevos sí necesitan internet. En Ajustes → Mapas ves cuánto ocupa cada caché y podés borrarla.</p></div></details>
-      <div class="text-[10px] uppercase tracking-wide text-slate-500 mt-3 mb-1">Ficha técnica</div>
-      <details class="set-doc"><summary>Cómo se calcula cada cosa</summary><div class="set-doc-b"><p><b>Superficies y distancias:</b> cálculo geodésico sobre el elipsoide WGS84 (biblioteca Turf.js), no plano: por eso valen también para áreas grandes. <b>Recorridos:</b> los puntos del GPS se filtran por precisión y distancia mínima configurables; la distancia es la suma de tramos entre puntos, así que con separaciones largas en caminos con curvas da menos que la real.</p><p><b>Curvas de nivel:</b> se lee una grilla de alturas del modelo de terreno sobre la superficie (una muestra cada 25 m o más, según el tamaño) y se trazan las líneas de igual altura por interpolación lineal. La separación entre curvas se elige sola (1 a 500 m) según la densidad que elijas en Ajustes → GPS y medición (pocas: unas 5 curvas, normal: unas 10, muchas: unas 20). Si el desnivel es menor que 3 m, se avisa en lugar de dibujarlas, porque sería ruido del modelo. La pendiente media sale de la variación de altura entre muestras vecinas.</p><p><b>Rumbos:</b> verdadero por geodesia; magnético aplicando la declinación del modelo WMM2025 (vigente hasta fines de 2029).</p></div></details>
-      <details class="set-doc"><summary>Altitud</summary><div class="set-doc-b"><p>No sale del GPS (el GPS del teléfono da la altura poco precisa), sino de un modelo digital de terreno: mosaicos Terrarium de AWS (~30 m), con Open-Meteo/Copernicus (90 m) y SRTM como respaldo. Es un <b>modelo</b>: en cumbres afiladas subestima varios metros (en el Lanín, de 33 a 41 m) y bajo monte incluye la copa de los árboles. Para ajustarlo a un dato real creá un <b>hito de altura</b>: en Ajustes → Altitud tocá «Crear hito de altura», poné la mira justo en un punto de altura conocida y escribí la altura real (0 si es el nivel del mar). También se puede tildar «▲ Hito de altura» al crear un POI. Al guardar, todas las alturas se corrigen con ese punto; si lo borrás, vuelven las del modelo. Si hay varios hitos, vale el último que guardaste.</p></div></details>
-      <details class="set-doc"><summary>Brújula y flecha del GPS</summary><div class="set-doc-b"><p>La flecha combina el sensor de orientación del teléfono con el rumbo del GPS. Manda siempre el sensor (hacia dónde apunta el teléfono, aunque camines en otro sentido); el rumbo del GPS, que es la dirección de desplazamiento, solo se usa si el sensor no da datos. El sensor puede dar valores invertidos con el teléfono muy inclinado: la app lo detecta y avisa. Al navegar, la tarjeta muestra una línea con la fuente, la inclinación y la calidad de la brújula.</p></div></details>
-      <details class="set-doc"><summary>Arquitectura y datos</summary><div class="set-doc-b"><p>Aplicación web progresiva (PWA) en JavaScript puro, sin servidor propio: Leaflet para el mapa, Turf.js para geometría y Tailwind para el estilo. Un <i>service worker</i> guarda la app y los mosaicos en cachés separadas (satélite, calles y terreno). Los datos se guardan en el almacenamiento local del navegador. Servicios externos: Esri (imagen satelital), OpenStreetMap (calles y búsqueda), AWS/Open-Meteo/OpenTopoData (altitud).</p></div></details>
-      <details class="set-doc"><summary>Límites a tener presentes</summary><div class="set-doc-b"><p>La precisión de superficies y distancias depende de la del GPS o de dónde toques el mapa. Esta app sirve para estimar y planificar: <b>no reemplaza un relevamiento topográfico</b> ni sirve para fines legales o de linderos. La imagen satelital puede tener fecha antigua y no haber detalle a zoom máximo.</p></div></details>
+      <!-- ===== 7. GUÍA DE USO ===== -->
+      <div class="set-group" id="setG7"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> Guía de uso</div>
+      <div class="set-note mt-0 mb-2" style="font-size:12px"><b>Para qué sirve.</b> Medir terrenos, recorridos y distancias desde el celular, con la mayor precisión que permiten el GPS y los mapas, sin cuentas, sin servidores y sin internet constante. Guardás todo en el teléfono y lo llevás a otras herramientas cuando lo necesitás. Es una ayuda para estimar y planificar, no un relevamiento topográfico.</div>
 
-            <div class="set-rule"></div>
+      <div class="set-docgrp">Primeros pasos</div>
+      <details class="set-doc"><summary>Cómo está armada la pantalla</summary><div class="set-doc-b">
+        <p><b>Arriba a la izquierda:</b> Ajustes, capas (satélite / calles) y ubicación (GPS). <b>Arriba a la derecha:</b> la brújula, con la escala del mapa al lado. <b>Abajo a la izquierda:</b> una sola columna con la lupa (Buscar), las herramientas de medición y la carpeta (Listas).</p>
+        <p>El mapa se mueve y se acerca con los dedos. El resto de la interfaz no hace zoom al pellizcar, así no se descoloca por accidente.</p>
+      </div></details>
+      <details class="set-doc"><summary>Ver y Medir: la mira y el botón +</summary><div class="set-doc-b">
+        <p>La app arranca en <b>Vista</b>: podés explorar y consultar lo guardado sin riesgo de modificar nada. Tocar una herramienta de la columna entra en <b>Medición</b> con esa herramienta y deja visible solo su botón; tocarla de nuevo vuelve a Vista.</p>
+        <p>Para colocar algo, movés el mapa hasta que la <b>mira</b> (círculo con punto negro) quede sobre el lugar y tocás <b>+</b>. Para ajustar un punto ya colocado, tocalo: aparece una manija punteada debajo; la arrastrás con precisión (el punto se mueve despacio y sin saltos) y el punto elegido queda seleccionado para seguir ajustando. Tocado un punto en rojo se muestra un tacho: tocarlo lo borra.</p>
+        <p><b>Trabajo sin terminar:</b> desde que apretás + y hasta guardar o descartar, el resto de las herramientas, Buscar y Listas quedan bloqueados (el aviso te lo dice). Solo ubicar un POI sigue libre mientras grabás un recorrido.</p>
+      </div></details>
+
+      <div class="set-docgrp">Medir</div>
+      <details class="set-doc"><summary>Superficie y Distancia</summary><div class="set-doc-b">
+        <p>Marcás los puntos con la mira y +. Una tarjeta muestra, en vivo, superficie y perímetro (o largo) y la altitud media. Si el polígono se cruza consigo mismo, avisa. Podés deshacer, rehacer, limpiar y arrastrar cada punto.</p>
+        <p><b>Imán:</b> cerca de otra medición guardada, el punto se pega a su vértice o a su lado (círculo ámbar) para que los linderos queden sin huecos. Se desactiva en Ajustes → Medición.</p>
+        <p><b>Cerrar una distancia como superficie:</b> si el extremo queda a menos de 10 m del primer punto, la app te explica cómo arrastrar el último punto sobre el primero, y ahí se pega exactamente.</p>
+        <p>Al terminar, <b>Guardar medición</b> pide nombre, nota y color. Las medidas de la tarjeta (los «números vivos») son blancas y flotan sobre el mapa.</p>
+      </div></details>
+      <details class="set-doc"><summary>Grabar recorridos con GPS</summary><div class="set-doc-b">
+        <p>Elegí <b>Grabar recorrido</b> y tocá + para iniciar: los puntos se agregan solos según la <b>distancia entre puntos</b> (1 m a 10.000 m) y la <b>precisión máxima</b> que aceptes. Podés pausar, retomar, detener y guardar. La tarjeta muestra recorrido, tiempo, velocidad actual y promedio, y altitud media.</p>
+        <p>El mapa te sigue mientras grabás; si lo movés con el dedo, vuelve a seguirte a los pocos segundos. Mientras grabás, la pantalla se mantiene encendida (si el iPhone la apaga, Safari suspende el GPS). Con <b>pantalla negra</b> activada (Ajustes → GPS y recorridos) se apaga la imagen para ahorrar batería y se vuelve con tres toques seguidos.</p>
+        <p>Detenido o en pausa, podés tocar un punto y borrarlo. Si volvés al punto de partida después de alejarte, la app pregunta si querés cerrar una superficie.</p>
+        <p>Al guardar, la casilla <b>Simplificar el trazo</b> (tildada por defecto) quita los puntos de los tramos rectos sin mover ninguno de los que quedan: el aviso dice cuántos puntos eran y cuántos quedan. Destildala si querés conservar todos los puntos.</p>
+      </div></details>
+      <details class="set-doc"><summary>Ruta a mano alzada</summary><div class="set-doc-b">
+        <p>Es una guía visual, no una medición: marcás con el dedo el trazado de un sendero o camino, sin GPS. Se muestran los marcadores <b>A</b> (inicio) y <b>B</b> (fin) y la altitud media en vivo. Se guarda aparte, en <b>Rutas</b>, con nombre, nota, color y tipo de línea (raya, punto o raya-punto).</p>
+      </div></details>
+      <details class="set-doc"><summary>Anillo por radio</summary><div class="set-doc-b">
+        <p>Un círculo alrededor de la mira con el radio que escribas, en m o km (o ft y mi en imperial). Sirve para ver qué hay «a menos de X metros». Es solo visual: el nombre es opcional y se puede editar. En la Consulta del anillo podés activar curvas de nivel (de 40 m a 30 km de radio).</p>
+      </div></details>
+      <details class="set-doc"><summary>POI: marcas y pines</summary><div class="set-doc-b">
+        <p>Un POI es un punto de interés con nombre, nota, color y tamaño. Se ubica con la mira y <b>+</b>; también desde una búsqueda o desde coordenadas pegadas. El panel de ubicar muestra un <b>semáforo de precisión del GPS</b> (verde hasta 10 m, amarillo hasta 25 m, rojo más allá) para saber si conviene esperar antes de guardar.</p>
+        <p><b>Hito de altura (▲):</b> un POI con altura conocida que corrige todas las alturas de la app (ver Altitud). Se crea desde Ajustes → Medición o tildando la casilla al crear un POI.</p>
+      </div></details>
+      <details class="set-doc"><summary>Plano superpuesto</summary><div class="set-doc-b">
+        <p>Para apoyar un plano o croquis (una imagen) sobre el mapa. <b>Etapa 1:</b> subís la imagen y la movés, escalás y girás con los dedos; el candado la fija. <b>Etapa 2 (ajuste fino):</b> cuatro asas y cuatro cruces en las esquinas, más <b>clavos</b> que anclan puntos concretos y deforman la imagen para que coincida con el terreno. Una barra de <b>transparencia</b> permite ver el mapa debajo.</p>
+        <p>Los planos guardados quedan en la lista <b>Planos superpuestos</b> (ordenados por cercanía); «Editar» conserva el zoom y permite cambiar nombre y ajuste. Las imágenes se guardan en el teléfono, no se suben a ningún lado.</p>
+      </div></details>
+
+      <div class="set-docgrp">Consultar y editar</div>
+      <details class="set-doc"><summary>La Consulta de lo guardado</summary><div class="set-doc-b">
+        <p>Tocar un elemento en el mapa o en una lista abre su <b>Consulta</b> (el elemento parpadea para ubicarlo). Muestra los datos en blanco y se achica con la manija de arriba (tocala o deslizala) para ver más mapa; «Cerrar» está arriba a la derecha. También indica «Creado» con fecha y hora.</p>
+        <p>En superficies y distancias, los selectores <b>Puntos, Lados, Ángulos, Coord. y Altitud</b> agregan información sobre el mapa (el activo se resalta). <b>Curvas de nivel</b> se combina con cualquiera. En distancias hay <b>Ver perfil terreno</b> (altura a lo largo de la línea).</p>
+        <p><b>Editar</b> reabre la medición en su panel con el título «Editar superficie (nombre)» o «Editar distancia (nombre)». <b>Borrar</b> es el botón rojo, siempre a la derecha. En los POI también hay <b>Ruta</b>, <b>Navegar</b> y copiar o compartir las coordenadas.</p>
+      </div></details>
+      <details class="set-doc"><summary>Listas: carpeta, ojos y cercanía</summary><div class="set-doc-b">
+        <p>La carpeta abre las listas por tipo: POI, hitos de altura, superficies, distancias, grabar recorridos, rutas, anillos y planos. En cada fila, de izquierda a derecha: ojo, Ruta, Navegar, Ir, Editar y Borrar (según el tipo). Las listas se ordenan por <b>cercanía</b> a tu posición y tienen su buscador.</p>
+        <p>El ojo de cada fila muestra u oculta ese elemento en el mapa; el ojo de cada tipo en el menú de la carpeta oculta el tipo entero para dejar el mapa limpio. Un ojo tachado indica que hay elementos ocultos. Lo oculto se conserva en las copias GeoJSON.</p>
+      </div></details>
+
+      <div class="set-docgrp">Buscar y llegar</div>
+      <details class="set-doc"><summary>Buscar lugares, coordenadas y rubros</summary><div class="set-doc-b">
+        <p>La lupa tiene un solo campo. Escribí un <b>lugar</b> (necesita conexión): los resultados del <b>mapa visible</b> aparecen primero. Pegá <b>coordenadas</b> en decimales, grados-minutos-segundos, UTM («UTM 19H E N») o Gauss-Krüger («GK 2 X Y»): ofrece «Ir al punto» y «Crear POI aquí».</p>
+        <p>Al abrirla ves las <b>búsquedas recientes</b> y los <b>rubros cercanos</b>: Farmacias, Combustible, Salud, Alojamiento, Comida, Almacén / Supermercado, Ferretería, Bancos / Cajeros, Taller / Gomería, Policía / Bomberos, Veterinarias, Escribanías y Municipalidad. Buscan en OpenStreetMap alrededor del mapa que estás viendo.</p>
+        <p>Un resultado se muestra como pin sin guardar, con las opciones Cancelar, Navegar y Guardar POI.</p>
+      </div></details>
+      <details class="set-doc"><summary>Navegar y Ruta</summary><div class="set-doc-b">
+        <p><b>Navegar</b> (en un POI): la tarjeta muestra distancia, rumbo y una flecha según hacia dónde mirás; mientras navegás, Buscar, Medir y Listas se bloquean y solo se consulta el POI de destino.</p>
+        <p><b>Ruta</b> abre el destino en otra app de mapas para llegar en auto: Apple Maps, Google Maps, Waze, CoMaps u «Otro…» (menú de compartir del iPhone). La lista queda abierta hasta que elijas o toques Cancelar, y recuerda la última que usaste. La app no puede saber cuáles tenés instaladas.</p>
+      </div></details>
+      <details class="set-doc"><summary>Brújula, rumbos y declinación</summary><div class="set-doc-b">
+        <p>La rosa usa el sensor del teléfono (tocala una vez para activarlo) y, en movimiento rápido, el rumbo del GPS. Tiene un selector <b>V | M</b> (norte verdadero o magnético) y <b>1× | 2×</b> (tamaño). Debajo muestra el rumbo con su inverso y la letra cardinal.</p>
+        <p>Si el sensor es dudoso o se está calibrando, la brújula «respira»; con el teléfono muy inclinado puede dar valores invertidos y la app lo avisa. La declinación es automática (WMM2025) o la escribís en Ajustes → Pantalla y mapa.</p>
+      </div></details>
+      <details class="set-doc"><summary>Altitud, hitos y curvas de nivel</summary><div class="set-doc-b">
+        <p>Las alturas (s.n.m.) salen de un modelo de terreno, no del GPS. Con un <b>hito de altura</b> el modelo se corrige a un valor real: la Consulta indica «Ref.: ▲ nombre» o «Sin referencia (modelo)». Una diferencia de más de 300 m con el modelo se rechaza como error de carga.</p>
+        <p>Las <b>curvas de nivel</b> se ofrecen en superficies de 5.000 m² o más y en anillos de 40 m a 30 km. Mientras se calculan, una tarjeta con un reloj de arena lo indica. Son una referencia del relieve.</p>
+      </div></details>
+
+      <div class="set-docgrp">Datos y uso en campo</div>
+      <details class="set-doc"><summary>Avisos y mensajes</summary><div class="set-doc-b">
+        <p>Las confirmaciones (guardado, borrado) son de una línea y aparecen junto al lugar donde ocurrió el evento. Los consejos largos traen «No volver a mostrar»; se reactivan en Ajustes → Avisos. Las advertencias de peligro y las confirmaciones de borrado no se pueden ocultar.</p>
+      </div></details>
+      <details class="set-doc"><summary>Copias de seguridad: cómo y cuándo</summary><div class="set-doc-b">
+        <p>En Ajustes → Copias de seguridad elegís el formato y tocás <b>Exportar copia</b>. Para restaurar o pasar tus datos a otro teléfono, <b>Importar archivo</b>.</p>
+        <p><b>GeoJSON</b> es la copia completa: mediciones, recorridos, POI, hitos, anillos y rutas, con color, notas, fecha de creación y qué estaba oculto; con las casillas puede incluir además tus ajustes y los planos. <b>KML</b> (Google Earth) y <b>GPX</b> (GPS y apps de senderismo) conservan lo geográfico, nombres, colores y notas, pero no lo oculto, la fecha de creación, los ajustes ni los planos. <b>DXF</b> lleva solo las superficies, para CAD.</p>
+        <p>Importar no duplica: lo que ya existe se omite. La app recuerda hacer copias cada 14 días si está instalada en la pantalla de inicio (cada 6 días si se usa desde Safari).</p>
+      </div></details>
+      <details class="set-doc"><summary>Sin conexión e instalación</summary><div class="set-doc-b">
+        <p>Instalada en la pantalla de inicio (Compartir → Agregar a inicio) funciona sin señal: la app y los mapas que ya viste quedan guardados. Los mosaicos nuevos, la búsqueda, las rutas en otras apps y la altitud de puntos nuevos sí necesitan internet.</p>
+        <p>Tras subir una versión nueva, cerrá y abrí la app dos veces para que Safari tome los archivos nuevos. Si aparece «Actualización incompleta», falta subir algún archivo: subí todos juntos.</p>
+      </div></details>
+      <details class="set-doc"><summary>Si algo no anda bien</summary><div class="set-doc-b">
+        <p><b>El GPS marca mucho error:</b> esperá a que el semáforo o el estado del GPS lleguen a menos de 10 m, y salí de lugares techados. <b>El cartel gris del satélite:</b> bajá el zoom máximo en Ajustes → Mapas. <b>La grabación se corta:</b> no bloquees el teléfono; usá la pantalla negra de la app. <b>No se ve algo guardado:</b> revisá el ojo de su tipo en la carpeta y el modo de etiquetas.</p>
+      </div></details>
+
+      <!-- ===== 8. FICHA TÉCNICA ===== -->
+      <div class="set-group" id="setG8"><i data-lucide="cpu" class="w-3.5 h-3.5"></i> Ficha técnica</div>
+      <div class="set-docgrp">Cálculos</div>
+      <details class="set-doc"><summary>Superficies, distancias y recorridos</summary><div class="set-doc-b">
+        <p>Cálculo <b>geodésico</b> sobre el elipsoide WGS84 con Turf.js (no plano), válido también para áreas grandes. La distancia de un recorrido es la suma de tramos entre puntos, así que con separaciones largas en caminos curvos da menos que la real.</p>
+        <p><b>Grabación:</b> las lecturas con error mayor al máximo elegido se descartan, y cada punto se agrega al superar la distancia mínima configurada. El mapa deja de considerarte «en movimiento» si no te desplazaste al menos 25 m reales, para que el GPS quieto no lo arrastre. La velocidad se calcula entre puntos válidos.</p>
+        <p><b>Simplificar el trazo:</b> algoritmo de Douglas-Peucker con tolerancia de 2 a 5 m (un sexto del error máximo elegido); solo elimina puntos de tramos rectos y nunca mueve los que conserva.</p>
+      </div></details>
+      <details class="set-doc"><summary>Coordenadas y rumbos</summary><div class="set-doc-b">
+        <p><b>UTM</b> sobre WGS84 (zona y hemisferio según la posición). <b>Gauss-Krüger Argentina</b> sobre POSGAR: fajas 1 a 7 de 3° (meridianos centrales de -72° a -54°), factor de escala 1, falso este = faja × 1.000.000 + 500.000. Se aceptan ambas como texto en la búsqueda.</p>
+        <p><b>Rumbo verdadero</b> por geodesia; <b>magnético</b> aplicando la declinación del modelo <b>WMM2025</b> (coeficientes incluidos en la app, vigentes hasta fines de 2029) o el valor que escribas. Se muestran también el rumbo inverso y la letra cardinal.</p>
+      </div></details>
+      <details class="set-doc"><summary>Altitud y curvas de nivel</summary><div class="set-doc-b">
+        <p><b>Fuente:</b> mosaicos Terrarium de AWS (≈30 m de resolución); como respaldo, Open-Meteo/Copernicus (90 m) y OpenTopoData/SRTM. Los resultados se guardan en una caché local para no repetir pedidos. Es un modelo: subestima cumbres afiladas (en el Lanín, de 33 a 41 m) y bajo monte incluye la copa de los árboles.</p>
+        <p><b>Hito de altura:</b> se guarda la altura real que escribiste junto con la altura bruta del modelo en ese punto; la corrección es la diferencia y se aplica a todas las alturas, incluso sin conexión. Diferencias de más de 300 m se rechazan; si la corrección no se pudo aplicar, la app avisa y reintenta.</p>
+        <p><b>Curvas:</b> se muestrea una grilla de alturas sobre la superficie (una muestra cada 25 m o más, según el tamaño) y se trazan las líneas de igual altura por interpolación lineal. La equidistancia se elige sola (1 a 500 m) según la densidad configurada; con desnivel menor a 3 m se avisa en vez de dibujar, porque sería ruido del modelo. La pendiente media sale de la variación entre muestras vecinas.</p>
+      </div></details>
+      <details class="set-doc"><summary>Brújula y flecha</summary><div class="set-doc-b">
+        <p>La flecha combina el sensor de orientación del teléfono con el rumbo del GPS. Manda el sensor (hacia dónde apunta el teléfono); el rumbo del GPS, que es la dirección de desplazamiento, se usa cuando el sensor no da datos o la velocidad es alta (desde unos 8 m/s). Al navegar, una línea indica la fuente, la inclinación y la calidad de la brújula.</p>
+      </div></details>
+
+      <div class="set-docgrp">Datos y formatos</div>
+      <details class="set-doc"><summary>Dónde se guardan tus datos</summary><div class="set-doc-b">
+        <p>Todo queda en el almacenamiento del navegador de este teléfono: mediciones, POI, anillos y rutas en <i>localStorage</i>; las imágenes de los planos en <i>IndexedDB</i>. Hay un <b>borrador automático</b> de la medición en curso (se ofrece recuperar si la app se cerró) y la app pide almacenamiento persistente para que iOS no lo limpie. No hay cuenta, servidor propio ni estadísticas de uso.</p>
+        <p>Los mosaicos de mapa y de terreno viven aparte, en cachés del <i>service worker</i> con tope (satélite 3.000, calles 2.500, terreno 400 mosaicos).</p>
+      </div></details>
+      <details class="set-doc"><summary>Formatos de exportación</summary><div class="set-doc-b">
+        <p><b>GeoJSON</b> (FeatureCollection): cada elemento es una <i>Feature</i> con propiedades propias de la app (tipo, nombre, color, nota, fecha, tamaño del POI, radio y ángulo del anillo, estilo de línea, oculto y fecha de creación). Un miembro adicional <code>medidor</code> puede llevar la versión, los ajustes (unidades, coordenadas, GPS, curvas, imán, pantalla negra, etiquetas, norte, declinación, tipos ocultos, app de rutas, capa) y los planos con sus imágenes. Al importar se valida cada campo y se ignora lo desconocido.</p>
+        <p><b>KML</b> y <b>GPX</b> usan los campos estándar (nombre, descripción, color, geometría) más datos extendidos propios para recuperar tipo, color, radio, etc. al importar. Otras aplicaciones leen las geometrías; lo que no tiene equivalente (ocultos, fecha de creación, ajustes, planos) no viaja. Superficies con huecos no se importan.</p>
+        <p><b>DXF</b> (AutoCAD R12): polilíneas cerradas en UTM por superficie, una capa por superficie, con un texto de nombre y área.</p>
+      </div></details>
+
+      <div class="set-docgrp">Arquitectura</div>
+      <details class="set-doc"><summary>Cómo está hecha</summary><div class="set-doc-b">
+        <p>Aplicación web progresiva (PWA) en JavaScript puro, sin servidor propio. Bibliotecas incluidas en la app: <b>Leaflet 1.9.4</b> (mapa), <b>Turf.js</b> (geometría), <b>Tailwind 3.4.16</b> (estilos) y <b>Lucide</b> (íconos).</p>
+        <p>La lógica está repartida por tema y se carga en este orden: <code>base</code> (estado, ajustes, avisos), <code>inicio</code> (arranque), <code>medir</code>, <code>brujula</code>, <code>mapa</code>, <code>buscar</code>, <code>pois</code>, <code>guardado</code>, <code>datos</code> (copias y cachés), <code>altitud</code> y <code>gps</code>; después <code>tiras</code> (botones), <code>anillos</code>, <code>rutas</code>, <code>tarjetas</code> y <code>planos</code>. Aparte, <code>backup.js</code> (formatos), <code>wmm.js</code> (declinación) y <code>sw.js</code> (uso sin conexión).</p>
+        <p>Cada archivo lleva el número de versión y la app compara todos al iniciar: si falta actualizar alguno, avisa qué archivo es.</p>
+      </div></details>
+      <details class="set-doc"><summary>Servicios externos y privacidad</summary><div class="set-doc-b">
+        <p>Para mostrar el mapa la app pide mosaicos a <b>Esri</b> (satélite) y <b>OpenStreetMap</b> (calles); para buscar, a <b>Nominatim</b> y <b>Overpass</b> (OpenStreetMap); para la altitud, a <b>AWS</b>, <b>Open-Meteo</b> y <b>OpenTopoData</b>. Esos servicios reciben la zona que estás mirando o el texto que buscás, como en cualquier mapa web. Tus mediciones, POI y planos no se envían a ningún servidor.</p>
+      </div></details>
+      <details class="set-doc"><summary>Límites a tener presentes</summary><div class="set-doc-b">
+        <p>La precisión de superficies y distancias depende de la del GPS o de dónde toques el mapa. Esta app sirve para estimar y planificar: <b>no reemplaza un relevamiento topográfico</b> ni sirve para fines legales o de linderos. La imagen satelital puede ser antigua o no tener detalle al máximo zoom. La brújula depende del sensor del teléfono y de su calibración. La app solo funciona con la pantalla encendida: no puede dar alarmas ni avisos con el teléfono bloqueado.</p>
+      </div></details>
+
+      <div class="set-rule"></div>
       <div class="text-center text-[11px] text-slate-400 leading-relaxed">
         <div class="text-[10px] uppercase tracking-wide text-slate-500">Desarrollador</div>
         <div class="font-semibold text-slate-200 text-xs">Gabriel Andrés Anz</div>
         <div>App de uso libre y gratuito</div>
         <div>Año 2026 - Argentina</div>
+        <div class="mt-1 set-data">Versión <span id="setVersion">—</span></div>
         <div class="mt-2 text-[10px] text-slate-500">App hecha con IA Claude (Anthropic). Algunos análisis técnicos con Grok, Gemini, DeepSeek y ChatGPT.</div>
       </div>
     </div>

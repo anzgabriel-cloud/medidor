@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.05-v2-272';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.05-v2-273';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -379,7 +379,7 @@ function renderPoiList() {
   syncPoiCounts();
   const hitoK = poiListKind === 'hito', LP = listPois();
   if (!LP.length) {
-    list.innerHTML = hitoK ? '<div class="text-center py-10 text-slate-500 text-xs px-4">Sin hitos de altura. Creá uno desde Ajustes → Altitud → «Crear hito de altura».</div>' : '<div class="text-center py-10 text-slate-500 text-xs">Sin puntos de interés</div>';
+    list.innerHTML = hitoK ? '<div class="text-center py-10 text-slate-500 text-xs px-4">Sin hitos de altura. Creá uno desde Ajustes → Medición → «Crear hito de altura».</div>' : '<div class="text-center py-10 text-slate-500 text-xs">Sin puntos de interés</div>';
     return;
   }
   const rows = applyFilter(sortByProximity(LP, (p, ll) => ({ d: ll.distanceTo(L.latLng(p.lat, p.lng)), inside: false })), poiFilter);

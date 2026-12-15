@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-278';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-279';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -518,7 +518,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-278';   // versi�
     var nr = $('planoNameRow'); if (nr) nr.classList.toggle('pl-off', !ed || n === 0);
     if (ed && !ed._nameSet) { ed._nameSet = true; $('planoNameIn').value = ed.name || ''; }
     showMira(n === 1 && !!ed);
-    document.body.classList.toggle('plano-simple', n === 4 && !!ed);
+    document.body.classList.toggle('plano-simple', isSimple());
     simShow(n === 4 && !!ed);
     showSliders(!!ed);   // con una imagen en edición el zoom del mapa es continuo (sin saltos al soltar)
     if (n === 1 && ed) placePins(); else clearPins();
@@ -634,7 +634,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-278';   // versi�
   // ---------- Modo simple: una sola etapa. El plano está pegado al mapa; un selector decide qué se mueve con los dedos ----------
   function isSimple() { try { return !(typeof settings !== 'undefined' && settings && settings.planoModo === 'clasico'); } catch (e) { return true; } }
   var simImg = true, gestEl = null, trayEl = null, ghostEl = null;
-  var gP = {}, gS = null, gMoved = false, gRaf = 0, gT0 = 0, GAIN_S = 0.5;
+  var gP = {}, gS = null, gMoved = false, gRaf = 0, gT0 = 0, GAIN_S = 0.3, GAIN_R = 0.6;
   function gCnt() { return Object.keys(gP).length; }
   function pxOf(P, m, z, min) { return m.project(unprojC(P), z).subtract(min); }
   function updateHintN() {
@@ -642,8 +642,8 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-278';   // versi�
     trayCount();
     var k = ed.nails.length, tail = k ? ' ' + k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo).' : '';
     h.textContent = simImg
-      ? '1 dedo mueve la imagen; 2 dedos la escalan y giran. Arrastrá un clavo desde el borde derecho y soltalo sobre un hito: ese punto queda fijo.' + tail
-      : 'Movés y hacés zoom al mapa; la imagen queda pegada al terreno. Pasá a «Imagen» para seguir ajustándola.' + tail;
+      ? '1 dedo mueve la imagen; 2 dedos la escalan y giran. Arrastrá el botón del clavo hasta un hito y soltalo: ese punto queda fijo.' + tail
+      : 'Movés y hacés zoom al mapa; la imagen queda pegada al terreno. Pasá a «Mover imagen» para seguir ajustándola.' + tail;
   }
   function setSimImg(v) {
     simImg = !!v;
@@ -658,12 +658,12 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-278';   // versi�
     var m = getMap(); if (!m) return;
     if (!on) {
       if (gestEl) gestEl.style.display = 'none';
-      if (trayEl) trayEl.classList.add('pl-off');
+      if (trayEl) trayEl.disabled = true;
       if (ghostEl) ghostEl.classList.add('pl-off');
       gP = {}; gS = null; return;
     }
     if (!gestEl) buildSim(m);
-    trayEl.classList.remove('pl-off');
+    trayEl.disabled = false;
     setSimImg(simImg);
     trayCount();
   }
@@ -696,7 +696,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-278';   // versi�
     var th = Math.atan2(dqy, dqx) - Math.atan2(dpy, dpx);
     while (th > Math.PI) th -= 2 * Math.PI; while (th < -Math.PI) th += 2 * Math.PI;
     var wt = Math.max(0, Math.min(1, (lp - 20) / 40)); wt = wt * wt * (3 - 2 * wt);
-    s = Math.pow(Math.max(s, 0.01), wt); th *= wt;
+    s = Math.pow(Math.max(s, 0.01), wt * GAIN_R); th *= wt * GAIN_R;
     var cs = Math.cos(th) * s, sn = Math.sin(th) * s;
     var pmx = (p1.x + p2.x) / 2, pmy = (p1.y + p2.y) / 2, qmx = pmx + ((q1.x + q2.x) / 2 - pmx) * GAIN_S, qmy = pmy + ((q1.y + q2.y) / 2 - pmy) * GAIN_S;
     return function (x, y) { var ex = x - pmx, ey = y - pmy; return [qmx + cs * ex - sn * ey, qmy + sn * ex + cs * ey]; };
@@ -755,10 +755,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-278';   // versi�
     };
     gestEl.addEventListener('pointerup', up); gestEl.addEventListener('pointercancel', up);
     // Bandeja de clavos (borde derecho): se arrastra un clavo hasta el mapa
-    trayEl = document.createElement('div'); trayEl.id = 'plTray'; trayEl.className = 'pl-off';
-    trayEl.setAttribute('role', 'button'); trayEl.setAttribute('aria-label', 'Clavos: arrastrá uno hasta un punto del mapa para fijarlo'); trayEl.title = 'Arrastrá un clavo al mapa';
-    trayEl.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + HINT_PATH.n + '</svg><b id="plTrayN">0</b>';
-    document.body.appendChild(trayEl);
+    trayEl = $('planoNail');
     ghostEl = document.createElement('div'); ghostEl.id = 'plGhost'; ghostEl.className = 'pl-off'; ghostEl.innerHTML = '<span></span>'; document.body.appendChild(ghostEl);
     var ghosting = null, TIP = 64;
     function gpos(e) { ghostEl.style.transform = 'translate(' + e.clientX + 'px,' + (e.clientY - TIP) + 'px)'; }
@@ -831,7 +828,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-278';   // versi�
   function syncUI() {
     var busy = !!ed;
     function dis(id, v) { var e = $(id); if (e) e.disabled = !!v; }
-    dis('planoPick', busy); dis('planoActSave', !busy || (curStep !== 1 && curStep !== 4)); dis('planoActDel', !busy);
+    dis('planoPick', busy); dis('planoNail', !busy || curStep !== 4); dis('planoActSave', !busy || (curStep !== 1 && curStep !== 4)); dis('planoActDel', !busy);
     dis('planoUndo', !busy || (curStep !== 1 && curStep !== 4)); dis('planoRedo', !busy || (curStep !== 1 && curStep !== 4) || !redoS.length);
     var st1 = busy && curStep === 3, st2 = busy && curStep === 1;
     dis('planoMove', !st1); dis('planoLock', !(st1 || st2));

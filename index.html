@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-273">
+  <meta name="app-version" content="2026.12.05-v2-274">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -741,6 +741,7 @@
       <!-- ===== 7. GUÍA DE USO ===== -->
       <div class="set-group" id="setG7"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> Guía de uso</div>
       <div class="set-note mt-0 mb-2" style="font-size:12px"><b>Para qué sirve.</b> Medir terrenos, recorridos y distancias desde el celular, con la mayor precisión que permiten el GPS y los mapas, sin cuentas, sin servidores y sin internet constante. Guardás todo en el teléfono y lo llevás a otras herramientas cuando lo necesitás. Es una ayuda para estimar y planificar, no un relevamiento topográfico.</div>
+      <div class="set-note mt-0 mb-2" style="font-size:12px"><b>Para llegar.</b> Además de medir, permite <b>navegar a un POI «por cuerda»</b> (en línea recta, con distancia, rumbo y flecha) y <b>viajar por ruta</b> abriendo el destino en Google Maps, Apple Maps o Waze.</div>
 
       <div class="set-docgrp">Primeros pasos</div>
       <details class="set-doc"><summary>Cómo está armada la pantalla</summary><div class="set-doc-b">
@@ -799,8 +800,9 @@
         <p>Un resultado se muestra como pin sin guardar, con las opciones Cancelar, Navegar y Guardar POI.</p>
       </div></details>
       <details class="set-doc"><summary>Navegar y Ruta</summary><div class="set-doc-b">
-        <p><b>Navegar</b> (en un POI): la tarjeta muestra distancia, rumbo y una flecha según hacia dónde mirás; mientras navegás, Buscar, Medir y Listas se bloquean y solo se consulta el POI de destino.</p>
-        <p><b>Ruta</b> abre el destino en otra app de mapas para llegar en auto: Apple Maps, Google Maps, Waze, CoMaps u «Otro…» (menú de compartir del iPhone). La lista queda abierta hasta que elijas o toques Cancelar, y recuerda la última que usaste. La app no puede saber cuáles tenés instaladas.</p>
+        <p><b>Navegar</b> (en un POI) es navegar «por cuerda»: una línea recta hasta el destino, sin calles. La tarjeta muestra distancia, rumbo y una flecha según hacia dónde mirás; mientras navegás, Buscar, Medir y Listas se bloquean y solo se consulta el POI de destino.</p>
+        <p><b>Ruta</b> abre el destino en otra app de mapas para llegar en auto: Apple Maps, Google Maps, Waze u «Otro…» (menú de compartir del iPhone). Los destinos llegan ya cargados y esas tres apps arman la ruta desde tu ubicación. La lista queda abierta hasta que elijas o toques Cancelar, y recuerda la última que usaste. La app no puede saber cuáles tenés instaladas.</p>
+        <p><b>CoMaps</b> no está en la lista: su enlace no arma la ruta hacia el destino fijado, solo muestra el punto. Si usás CoMaps u Organic Maps, abrilos aparte (ver «Viajes sin señal»).</p>
       </div></details>
       <details class="set-doc"><summary>Brújula, rumbos y declinación</summary><div class="set-doc-b">
         <p>La rosa usa el sensor del teléfono (tocala una vez para activarlo) y, en movimiento rápido, el rumbo del GPS. Tiene un selector <b>V | M</b> (norte verdadero o magnético) y <b>1× | 2×</b> (tamaño). Debajo muestra el rumbo con su inverso y la letra cardinal.</p>
@@ -820,8 +822,13 @@
         <p><b>GeoJSON</b> es la copia completa: mediciones, recorridos, POI, hitos, anillos y rutas, con color, notas, fecha de creación y qué estaba oculto; con las casillas puede incluir además tus ajustes y los planos. <b>KML</b> (Google Earth) y <b>GPX</b> (GPS y apps de senderismo) conservan lo geográfico, nombres, colores y notas, pero no lo oculto, la fecha de creación, los ajustes ni los planos. <b>DXF</b> lleva solo las superficies, para CAD.</p>
         <p>Importar no duplica: lo que ya existe se omite. La app recuerda hacer copias cada 14 días si está instalada en la pantalla de inicio (cada 6 días si se usa desde Safari).</p>
       </div></details>
+      <details class="set-doc"><summary>Viajes sin señal: mapas sin conexión</summary><div class="set-doc-b">
+        <p>Esta app guarda solo los mapas que ya viste, y la búsqueda y las rutas necesitan internet. Para viajes donde la señal no es segura y es vital ubicarte y llegar rápido, instalá además <b>CoMaps</b> u <b>Organic Maps</b> y <b>bajá los mapas de la región antes de salir</b>: funcionan completos sin conexión, con calles y rutas. Los dos se alimentan de OpenStreetMap y son gratuitos y sin cuenta.</p>
+        <p>Pasá a ellos las coordenadas del POI con «Copiar» o «Compartir» (Consulta del POI) y usá esta app para medir y registrar.</p>
+      </div></details>
       <details class="set-doc"><summary>Sin conexión e instalación</summary><div class="set-doc-b">
         <p>Instalada en la pantalla de inicio (Compartir → Agregar a inicio) funciona sin señal: la app y los mapas que ya viste quedan guardados. Los mosaicos nuevos, la búsqueda, las rutas en otras apps y la altitud de puntos nuevos sí necesitan internet.</p>
+        <p><b>La app instalada en la pantalla de inicio y la que abrís desde Safari guardan sus datos por separado</b>: lo que cargaste en una no aparece en la otra. Para pasar datos de una a otra usá Exportar y Importar (con ajustes y planos en GeoJSON).</p>
         <p>Tras subir una versión nueva, cerrá y abrí la app dos veces para que Safari tome los archivos nuevos. Si aparece «Actualización incompleta», falta subir algún archivo: subí todos juntos.</p>
       </div></details>
       <details class="set-doc"><summary>Si algo no anda bien</summary><div class="set-doc-b">
@@ -841,7 +848,7 @@
         <p><b>Rumbo verdadero</b> por geodesia; <b>magnético</b> aplicando la declinación del modelo <b>WMM2025</b> (coeficientes incluidos en la app, vigentes hasta fines de 2029) o el valor que escribas. Se muestran también el rumbo inverso y la letra cardinal.</p>
       </div></details>
       <details class="set-doc"><summary>Altitud y curvas de nivel</summary><div class="set-doc-b">
-        <p><b>Fuente:</b> mosaicos Terrarium de AWS (≈30 m de resolución); como respaldo, Open-Meteo/Copernicus (90 m) y OpenTopoData/SRTM. Los resultados se guardan en una caché local para no repetir pedidos. Es un modelo: subestima cumbres afiladas (en el Lanín, de 33 a 41 m) y bajo monte incluye la copa de los árboles.</p>
+        <p><b>Fuente:</b> mosaicos Terrarium de AWS (≈30 m de resolución); como respaldo, Open-Meteo/Copernicus (90 m) y OpenTopoData/SRTM. Los resultados se guardan en una caché local para no repetir pedidos. Es un modelo: subestima cumbres afiladas y bajo monte incluye la copa de los árboles.</p>
         <p><b>Hito de altura:</b> se guarda la altura real que escribiste junto con la altura bruta del modelo en ese punto; la corrección es la diferencia y se aplica a todas las alturas, incluso sin conexión. Diferencias de más de 300 m se rechazan; si la corrección no se pudo aplicar, la app avisa y reintenta.</p>
         <p><b>Curvas:</b> se muestrea una grilla de alturas sobre la superficie (una muestra cada 25 m o más, según el tamaño) y se trazan las líneas de igual altura por interpolación lineal. La equidistancia se elige sola (1 a 500 m) según la densidad configurada; con desnivel menor a 3 m se avisa en vez de dibujar, porque sería ruido del modelo. La pendiente media sale de la variación entre muestras vecinas.</p>
       </div></details>
@@ -851,7 +858,7 @@
 
       <div class="set-docgrp">Datos y formatos</div>
       <details class="set-doc"><summary>Dónde se guardan tus datos</summary><div class="set-doc-b">
-        <p>Todo queda en el almacenamiento del navegador de este teléfono: mediciones, POI, anillos y rutas en <i>localStorage</i>; las imágenes de los planos en <i>IndexedDB</i>. Hay un <b>borrador automático</b> de la medición en curso (se ofrece recuperar si la app se cerró) y la app pide almacenamiento persistente para que iOS no lo limpie. No hay cuenta, servidor propio ni estadísticas de uso.</p>
+        <p>Todo queda en el almacenamiento del navegador de este teléfono (la app instalada en la pantalla de inicio y Safari tienen almacenamientos separados): mediciones, POI, anillos y rutas en <i>localStorage</i>; las imágenes de los planos en <i>IndexedDB</i>. Hay un <b>borrador automático</b> de la medición en curso (se ofrece recuperar si la app se cerró) y la app pide almacenamiento persistente para que iOS no lo limpie. No hay cuenta, servidor propio ni estadísticas de uso.</p>
         <p>Los mosaicos de mapa y de terreno viven aparte, en cachés del <i>service worker</i> con tope (satélite 3.000, calles 2.500, terreno 400 mosaicos).</p>
       </div></details>
       <details class="set-doc"><summary>Formatos de exportación</summary><div class="set-doc-b">
@@ -871,6 +878,25 @@
       </div></details>
       <details class="set-doc"><summary>Límites a tener presentes</summary><div class="set-doc-b">
         <p>La precisión de superficies y distancias depende de la del GPS o de dónde toques el mapa. Esta app sirve para estimar y planificar: <b>no reemplaza un relevamiento topográfico</b> ni sirve para fines legales o de linderos. La imagen satelital puede ser antigua o no tener detalle al máximo zoom. La brújula depende del sensor del teléfono y de su calibración. La app solo funciona con la pantalla encendida: no puede dar alarmas ni avisos con el teléfono bloqueado.</p>
+      </div></details>
+
+      <div class="set-docgrp">Novedades</div>
+      <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-274</b> · Guía con navegación «por cuerda» y rutas en Google Maps, Apple Maps y Waze; recomendación de CoMaps / Organic Maps para viajes sin señal; CoMaps retirado de «Ruta» (no arma la ruta al destino); Novedades y enlace al código en Ajustes.</p>
+        <p><b>v2-273</b> · Ajustes rehechos por temas y subtemas, con guía de uso y ficha técnica detalladas; copias de seguridad reordenadas; la versión se ve al final.</p>
+        <p><b>v2-272</b> · La lógica de la app se repartió en 11 archivos por tema (sin cambios de funcionamiento).</p>
+        <p><b>v2-271</b> · Copia completa: guarda lo oculto y la fecha de creación; en GeoJSON puede incluir ajustes y planos, y al importar se restauran.</p>
+        <p><b>v2-270</b> · Al editar una medición, el título dice «Editar superficie/distancia (nombre)».</p>
+        <p><b>v2-267</b> · Los avisos de Importar y Exportar muestran cantidades; si algo no se puede guardar, avisa; limpieza de código sin uso.</p>
+        <p><b>v2-266</b> · Todos los cuadros de diálogo con el criterio ámbar, crema y negro.</p>
+        <p><b>v2-264 y 265</b> · Avisos breves de una línea, junto al lugar donde ocurrió el evento.</p>
+        <p><b>v2-261 y 262</b> · «Ruta»: más apps y «Otro…»; la lista queda abierta con Cancelar.</p>
+        <p><b>v2-259 y 260</b> · Sin zoom de pellizco en la interfaz (solo en el mapa); el mapa ya no se escapa al GPS cuando estás quieto; los paneles de Listas suben sobre el teclado.</p>
+        <p><b>v2-258</b> · Semáforo de precisión del GPS al ubicar POI; reloj de arena al calcular curvas de nivel.</p>
+        <p class="opacity-70">Versiones anteriores: ver el historial de la página de descarga.</p>
+      </div></details>
+      <details class="set-doc"><summary>Código abierto</summary><div class="set-doc-b">
+        <p>Es una app de uso libre y gratuito. El código completo está publicado y se puede leer, copiar y mejorar: <a href="https://github.com/anzgabriel-cloud/medidor" target="_blank" rel="noopener noreferrer" class="underline" style="color:#fbbf24">github.com/anzgabriel-cloud/medidor</a>.</p>
       </div></details>
 
       <div class="set-rule"></div>

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.05-v2-273';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.05-v2-274';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.05-v2-273';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.05-v2-274';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -300,9 +300,7 @@ const ROUTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const ROUTE_APPS = {
   apple: { label: 'Apple Maps', url: (la, lo) => `https://maps.apple.com/?daddr=${la},${lo}&dirflg=d` },
   google: { label: 'Google Maps', url: (la, lo) => `https://www.google.com/maps/dir/?api=1&destination=${la},${lo}&travelmode=driving` },
-  waze: { label: 'Waze', url: (la, lo) => `https://waze.com/ul?ll=${la},${lo}&navigate=yes` },
-  // CoMaps (fork de Organic Maps): esquema cm:// con origen = tu ubicación; si aún no hay GPS, solo muestra el punto
-  comaps: { label: 'CoMaps', url: (la, lo) => { const u = userLL(); return u ? `cm://route?sll=${u.lat.toFixed(6)},${u.lng.toFixed(6)}&dll=${la},${lo}&type=vehicle` : `cm://map?ll=${la},${lo}`; } }
+  waze: { label: 'Waze', url: (la, lo) => `https://waze.com/ul?ll=${la},${lo}&navigate=yes` }
 };
 function openRouteApp(lat, lng, name) {
   const la = (+lat).toFixed(6), lo = (+lng).toFixed(6);

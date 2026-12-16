@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-284';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-285';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -642,10 +642,10 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-284';   // versi�
     trayCount();
     var k = ed.nails.length, tail = k ? ' ' + k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo).' : '';
     h.textContent = simMode === 'map'
-      ? 'Mover todo: el mapa y el plano se mueven juntos. Con 1 o 2 dedos centrás, acercás o alejás la vista.' + tail
+      ? 'Mapa y plano se mueven juntos: centrá, acercá, alejá.'
       : simMode === 'img'
-        ? 'Acomodar plano: 1 dedo lo mueve; 2 dedos lo escalan y giran, sin deformarlo. Ponelo en su sitio y a escala.' + tail
-        : 'Ajuste fino: con zoom sobre un hito, lo que ves se mueve y se deforma; lo que queda fuera de la pantalla se mantiene anclado.' + tail;
+        ? '1 dedo mueve; 2 dedos escalan y giran, sin deformar.'
+        : 'Con zoom: lo que ves se deforma; lo de fuera queda fijo.';
   }
   function setSimMode(md) {
     simMode = md; simImg = md !== 'map'; simFine = md === 'fine';

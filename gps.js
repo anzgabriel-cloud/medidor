@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.gps = '2026.12.05-v2-288';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.gps = '2026.12.05-v2-289';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [gps.js] GPS y arranque de la app. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== GPS ==========
 // Mantener la pantalla encendida mientras se graba: si el iPhone la apaga, Safari suspende el GPS y queda una brecha
@@ -265,4 +265,19 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 // Start
 window.addEventListener('DOMContentLoaded', init);
 
-document.getElementById('poiRefChk')?.addEventListener('change', (e) => { document.getElementById('poiRefBox').classList.toggle('hidden', !e.target.checked); });
+document.getElementById('poiRefChk')?.addEventListener('change', (e) => {
+  document.getElementById('poiRefBox').classList.toggle('hidden', !e.target.checked);
+  if (e.target.checked) { const pk = document.getElementById('poiParkChk'); if (pk && pk.checked) { pk.checked = false; poiParkName(false); } }   // hito y estacionamiento no se combinan
+});
+const PARK_NAME = 'Vehículo estacionado';
+/** Al tildar «Estacionamiento» el nombre pasa a «Vehículo estacionado» (si no escribiste uno propio); al destildar vuelve el nombre por defecto */
+function poiParkName(on) {
+  const inp = document.getElementById('poiNameInput'); if (!inp) return;
+  const v = (inp.value || '').trim();
+  if (on) { if (!v || /^POI \d+$/.test(v) || v === 'Hito de altura') { inp.dataset.parkPrev = v; inp.value = PARK_NAME; } }
+  else if (v === PARK_NAME) { inp.value = inp.dataset.parkPrev || ('POI ' + (pois.length + 1)); }
+}
+document.getElementById('poiParkChk')?.addEventListener('change', (e) => {
+  if (e.target.checked) { const rc = document.getElementById('poiRefChk'); if (rc && rc.checked) { rc.checked = false; document.getElementById('poiRefBox').classList.add('hidden'); } }
+  poiParkName(e.target.checked);
+});

@@ -3,7 +3,7 @@
 //   mediciones: { name, mode: 'polygon' | 'line', color: '#rrggbb', date, points: [{ lat, lng }] }
 //   POI:        { name, note, color: '#rrggbb', size: 's'|'m'|'l', lat, lng, elev?, ref? (hito de altura, m) }
 //   anillos:    { lat, lng, r (metros), color, ang? }        rutas a mano alzada: { pts: [[lat, lng]], color, date }
-const BACKUP_VERSION = '2026.12.05-v2-288';
+const BACKUP_VERSION = '2026.12.05-v2-289';
 const BACKUP_FORMATS = {
   geojson: {
     label: 'GeoJSON', ext: 'geojson', mime: 'application/geo+json',
@@ -55,7 +55,7 @@ function buildGeoJSON(saved, pois, ex) {
     if (!bkValidLL(+p.lat, +p.lng)) return;
     features.push({
       type: 'Feature',
-      properties: { kind: 'poi', name: p.name, note: p.note || '', color: p.color, size: bkSize(p.size), ...(bkRef(p.ref) !== null ? { ref: bkRef(p.ref) } : {}), ...(bkRef(p.ref) !== null && p.active ? { refActive: true } : {}), ...bkFlags(p.visible === false, p.id) },
+      properties: { kind: 'poi', name: p.name, note: p.note || '', color: p.color, size: bkSize(p.size), ...(p.park ? { park: true } : {}), ...(bkRef(p.ref) !== null ? { ref: bkRef(p.ref) } : {}), ...(bkRef(p.ref) !== null && p.active ? { refActive: true } : {}), ...bkFlags(p.visible === false, p.id) },
       geometry: { type: 'Point', coordinates: [+p.lng, +p.lat] }
     });
   });
@@ -203,9 +203,9 @@ function bkAddMeasure(model, { name, note, color, date, coords, poly, suffix, tr
     ...bkFlags(hidden, created)
   });
 }
-function bkAddPoi(model, { name, note, color, lat, lng, suffix, size, ref, active, hidden, created }) {
+function bkAddPoi(model, { name, note, color, lat, lng, suffix, size, ref, active, hidden, created, park }) {
   if (!bkValidLL(+lat, +lng)) { model.invalid++; return; }
-  model.pois.push({ name: String(name || 'POI importado') + (suffix || ''), note: String(note || ''), color: bkColor(color, '#f59e0b'), size: bkSize(size), lat: +lat, lng: +lng, ...(bkRef(ref) !== null ? { ref: bkRef(ref) } : {}), ...(bkRef(ref) !== null && (active === true || active === 1 || active === '1' || active === 'true') ? { active: true } : {}), ...bkFlags(hidden, created) });
+  model.pois.push({ name: String(name || 'POI importado') + (suffix || ''), note: String(note || ''), color: bkColor(color, '#f59e0b'), size: bkSize(size), lat: +lat, lng: +lng, ...(park === true && bkRef(ref) === null ? { park: true } : {}), ...(bkRef(ref) !== null ? { ref: bkRef(ref) } : {}), ...(bkRef(ref) !== null && (active === true || active === 1 || active === '1' || active === 'true') ? { active: true } : {}), ...bkFlags(hidden, created) });
 }
 
 function bkAddRing(model, { lat, lng, r, color, ang, title, hidden, created }) {
@@ -235,7 +235,7 @@ function parseGeoJSON(text) {
     const multi = (arr, fn) => (Array.isArray(arr) ? arr : []).forEach((x, i) => fn(x, ` (${i + 1})`));
     if (t === 'Point' && p.kind === 'ring') bkAddRing(model, { lat: g[1], lng: g[0], r: p.radius, color: p.color, ang: p.ang, title: p.title, hidden: base.hidden, created: base.created });
     else if (t === 'LineString' && p.kind === 'route') bkAddRoute(model, { coords: g, color: p.color, date: base.date, name: p.name, note: base.note, style: p.style, hidden: base.hidden, created: base.created });
-    else if (t === 'Point') bkAddPoi(model, { name: p.name, note: p.note, color: p.color, size: p.size, ref: p.ref, active: p.refActive, lat: g[1], lng: g[0], hidden: base.hidden, created: base.created });
+    else if (t === 'Point') bkAddPoi(model, { name: p.name, note: p.note, color: p.color, size: p.size, ref: p.ref, park: p.park, active: p.refActive, lat: g[1], lng: g[0], hidden: base.hidden, created: base.created });
     else if (t === 'MultiPoint') multi(g, (c, s) => bkAddPoi(model, { name: p.name, note: p.note, color: p.color, size: p.size, lat: c && c[1], lng: c && c[0], suffix: s }));
     else if (t === 'LineString') bkAddMeasure(model, { ...base, coords: g, poly: false });
     else if (t === 'MultiLineString') multi(g, (l, s) => bkAddMeasure(model, { ...base, coords: l, poly: false, suffix: s }));

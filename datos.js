@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.05-v2-288';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.05-v2-289';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -365,7 +365,8 @@ async function applyBackupModel(model) {
       id: newImportId(p.created),
       name: p.name, note: p.note, color: safeColor(p.color, POI_DEFAULT_COLOR),
       lat: p.lat, lng: p.lng, size: POI_SIZES[p.size] ? p.size : 'm', visible: !p.hidden,
-      ...(typeof p.ref === 'number' ? { ref: p.ref } : {})
+      ...(typeof p.ref === 'number' ? { ref: p.ref } : {}),
+      ...(p.park === true && typeof p.ref !== 'number' ? { park: true } : {})
     });
     if (p.active && typeof p.ref === 'number') activeHitoId = pois[pois.length - 1].id;
     poiCount++;

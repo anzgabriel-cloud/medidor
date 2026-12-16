@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.05-v2-288';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.05-v2-289';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -74,6 +74,7 @@ function openPoiModal(latlng, existing) {
   const confirmBtn = document.getElementById('confirmPoiBtn');
   const refChk = document.getElementById('poiRefChk'), refH = document.getElementById('poiRefH');
   if (refChk && refH) { const has = !!existing && typeof existing.ref === 'number'; refChk.checked = has; refH.value = has ? String(existing.ref) : '0'; document.getElementById('poiRefBox').classList.toggle('hidden', !has); }
+  const parkChk = document.getElementById('poiParkChk'); if (parkChk) parkChk.checked = !!existing && !!existing.park;
   if (existing) {
     if (title) title.textContent = 'Editar POI';
     if (hint) { hint.textContent = 'Cambiá el nombre, el color o la nota.'; hint.classList.remove('hidden'); }
@@ -139,11 +140,13 @@ function confirmPoi() {
     if (!isFinite(h) || Math.abs(h) >= 9000) { toast({ type: 'info', title: 'Falta la altura real', message: 'Escribí la altura real de este hito en metros (0 si está al nivel del mar).', duration: 3200 }); return; }
     refVal = h;
   }
+  const parkOn = !!(document.getElementById('poiParkChk') && document.getElementById('poiParkChk').checked) && refVal === null;
   if (editingPoiId) {
     const idx = pois.findIndex(p => p.id === editingPoiId);
     if (idx >= 0) {
       pois[idx] = { ...pois[idx], name, note, color: safeColor(poiColor, themeColor), size: POI_SIZES[poiEditSize] ? poiEditSize : (pois[idx].size || 'm') };
       if (refVal !== null) pois[idx].ref = refVal; else delete pois[idx].ref;
+      if (parkOn) pois[idx].park = true; else delete pois[idx].park;
       hitoTarget = pois[idx];
     }
   } else if (pendingPoi) {
@@ -158,6 +161,7 @@ function confirmPoi() {
       visible: true
     };
     if (refVal !== null) created.ref = refVal;
+    if (parkOn) created.park = true;
     pois.push(created);
     hitoTarget = created;
     if (gotoMarker) { const g = gotoMarker.getLatLng(); if (Math.abs(g.lat - created.lat) < 1e-9 && Math.abs(g.lng - created.lng) < 1e-9) clearGotoMarker(); }   // el POI ya marca ese punto
@@ -308,7 +312,17 @@ function hitoIcon(color, size) {
   </svg>`;
   return L.divIcon({ className: '', html: svg, iconSize: [w, w], iconAnchor: [Math.round(w / 2), Math.round(w * 0.61)] });   // el centro del punto marca la coordenada exacta
 }
-function poiIcon(color, size, ref) {
+/** Señal de estacionamiento: cuadrado blanco con borde y «E» en rojo (el color del POI no se usa) */
+function parkIcon(size) {
+  const k = poiK(size), w = Math.round(28 * k);
+  const svg = `<svg class="poi-pin" style="width:${w}px;height:${w}px" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="24" height="24" rx="4" fill="#fff" stroke="#dc2626" stroke-width="2.6"/>
+    <text x="14" y="21" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="20" fill="#dc2626">E</text>
+  </svg>`;
+  return L.divIcon({ className: '', html: svg, iconSize: [w, w], iconAnchor: [Math.round(w / 2), Math.round(w / 2)] });
+}
+function poiIcon(color, size, ref, park) {
+  if (park) return parkIcon(size);
   if (ref) return hitoIcon(color, size);
   const fill = safeColor(color, POI_DEFAULT_COLOR);
   const k = poiK(size), w = Math.round(22 * k), h = Math.round(34 * k);
@@ -343,8 +357,8 @@ function renderPois() {
   pois.forEach(p => {
     if (p.visible === false) return;
     if (hiddenKinds.has(typeof p.ref === 'number' ? 'hito' : 'poi')) return;
-    const marker = L.marker([p.lat, p.lng], { icon: poiIcon(p.color, p.size, typeof p.ref === 'number'), zIndexOffset: 1200 }).addTo(map);
-    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: 'top', className: 'poi-label', offset: poiTipOffset(p.size, typeof p.ref === 'number') });
+    const marker = L.marker([p.lat, p.lng], { icon: poiIcon(p.color, p.size, typeof p.ref === 'number', !!p.park), zIndexOffset: 1200 }).addTo(map);
+    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: 'top', className: 'poi-label', offset: poiTipOffset(p.size, typeof p.ref === 'number' || !!p.park) });
     marker.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
       if (poiMode) return;
@@ -399,7 +413,7 @@ function renderPoiList() {
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${safeColor(p.color, POI_DEFAULT_COLOR)}"></span>
         <div class="flex-1 min-w-0">
-          <div class="font-bold text-xs truncate">${typeof p.ref === 'number' ? '▲ ' : ''}${escapeHtml(p.name)}${hitoK && settings.elevRefId === p.id ? ' <span class="text-emerald-400">· REFERENCIA</span>' : ''}</div>
+          <div class="font-bold text-xs truncate">${typeof p.ref === 'number' ? '▲ ' : ''}${p.park ? '<span style="color:#f87171;font-weight:900">E</span> ' : ''}${escapeHtml(p.name)}${hitoK && settings.elevRefId === p.id ? ' <span class="text-emerald-400">· REFERENCIA</span>' : ''}</div>
           <div class="li-data text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${typeof p.ref === 'number' ? ' · ' + fmtElev(p.ref) + ' s.n.m.' + ((typeof p.refRaw === 'number' && p.refRawK === elevKey(p)) ? ' · modelo ' + fmtElev(p.refRaw) + ' (corrección ' + (p.ref - p.refRaw >= 0 ? '+' : '−') + fmtElev(Math.abs(p.ref - p.refRaw)) + ')' : '') : ((typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : '')}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
         </div>
       </div>

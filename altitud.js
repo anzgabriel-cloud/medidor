@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.altitud = '2026.12.05-v2-291';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.altitud = '2026.12.05-v2-292';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [altitud.js] Altitud s.n.m., perfil y curvas de nivel. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== ALTITUD (s.n.m.) y PERFIL ==========
 // Fuente: mosaicos de terreno de AWS (Terrarium, ≈30 m, interpolación bilineal); respaldos: Copernicus GLO-90 (90 m) vía Open-Meteo y Open Topo Data (SRTM).
@@ -195,7 +195,8 @@ async function getItemElev(item) {
 // Se arma una grilla de alturas del modelo de terreno sobre la superficie y se trazan las líneas de igual altura (marching squares).
 // Es una referencia del relieve: el modelo tiene ~30 m de resolución, por eso solo se ofrece desde cierto tamaño.
 const CONTOUR_MIN_AREA = 5000;       // 5.000 m²
-const CONTOUR_DENS = { pocas: 5, normal: 10, muchas: 20 };   // cantidad aproximada de curvas
+const CONTOUR_DENS = { pocas: 5, normal: 10, muchas: 20, c2: -2, c5: -5, c10: -10, c20: -20, c50: -50, c100: -100 };   // positivo = cantidad aproximada de curvas; negativo = equidistancia fija en metros
+const CONTOUR_MAX_LEVELS = 80;   // con equidistancia fija, si saldrían más curvas que éstas se usa un paso mayor
 const CONTOUR_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500];
 const contourCache = new Map();
 let contourLayers = [], contourToken = 0;
@@ -238,8 +239,18 @@ function buildContours(ringXY, nx, ny, x0, y0, dx, dy, z) {
   const range = mx - mn, slope = sSum / sN * 100;
   const out = { min: mn, max: mx, slope, levels: [], step: 0, flat: false };
   if (range < 3) { out.flat = true; return out; }
-  const raw = range / (CONTOUR_DENS[settings.contour] || 10);
-  const step = CONTOUR_STEPS.reduce((b, s) => Math.abs(Math.log(s / raw)) < Math.abs(Math.log(b / raw)) ? s : b, CONTOUR_STEPS[0]);   // el paso "redondo" más cercano al ideal
+  const dens = CONTOUR_DENS[settings.contour] || 10;
+  let step;
+  if (dens < 0) {   // equidistancia fija elegida por el usuario
+    step = -dens;
+    if (range / step > CONTOUR_MAX_LEVELS) {   // demasiadas curvas: paso mayor que dé 80 o menos
+      step = CONTOUR_STEPS.find(s => range / s <= CONTOUR_MAX_LEVELS) || CONTOUR_STEPS[CONTOUR_STEPS.length - 1];
+      out.capped = true;
+    }
+  } else {
+    const raw = range / dens;
+    step = CONTOUR_STEPS.reduce((b, s) => Math.abs(Math.log(s / raw)) < Math.abs(Math.log(b / raw)) ? s : b, CONTOUR_STEPS[0]);   // el paso "redondo" más cercano al ideal
+  }
   out.step = step;
   const clip = (ax, ay, bx, by) => {   // recorta el segmento al polígono
     const ts = [0, 1], ddx = bx - ax, ddy = by - ay;
@@ -354,7 +365,7 @@ async function showRingContours(a, onInfo) {
   const rel = `Desnivel ${n0(res.max - res.min)} ${unit} (${n0(res.min)}–${n0(res.max)}) · Pend. media ${nf0.format(res.slope)}% (${nf0.format(Math.atan(res.slope / 100) * 180 / Math.PI)}°)`;
   if (res.flat) { onInfo(`${rel}\nRelieve insuficiente: el desnivel es menor que el error del modelo.`, true); return; }
   paintContours(res, { lat: a.lat, lng: a.lng });
-  onInfo(`Curvas cada ${n0(res.step)} ${unit}${res.coarse ? ' (resolución reducida)' : ''}\n${rel}`, true);
+  onInfo(`Curvas cada ${n0(res.step)} ${unit}${res.coarse ? ' (resolución reducida)' : ''}${res.capped ? ' (paso ampliado: demasiadas curvas)' : ''}\n${rel}`, true);
 }
 async function showContours(item) {
   if (!item || !contourEligible(item)) return;
@@ -374,7 +385,7 @@ async function showContours(item) {
   if (res.flat) { say(`${rel}<br><span class="text-slate-400">Relieve insuficiente: el desnivel es menor que el error del modelo.</span>`); return; }
   let cen; try { const f = turf.pointOnFeature(turf.polygon([item.points.map(p => [p.lng, p.lat]).concat([[item.points[0].lng, item.points[0].lat]])])).geometry.coordinates; cen = { lat: f[1], lng: f[0] }; } catch (e) { cen = item.points[0]; }
   paintContours(res, cen);
-  say(`Cada <b>${n0(res.step)} ${unit}</b>${res.coarse ? ' <span class="text-slate-400">(resolución reducida)</span>' : ''} · ${rel}`);
+  say(`Cada <b>${n0(res.step)} ${unit}</b>${res.coarse ? ' <span class="text-slate-400">(resolución reducida)</span>' : ''}${res.capped ? ' <span class="text-slate-400">(paso ampliado: demasiadas curvas)</span>' : ''} · ${rel}`);
 }
 
 /** Línea/recorrido: muestras equiespaciadas a lo largo del trazado (≤ 400) */

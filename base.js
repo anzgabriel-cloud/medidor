@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.05-v2-291';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.05-v2-292';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -709,7 +709,7 @@ function toast(opts) {
     actions.forEach(a => {
       const btn = document.createElement('button');
       btn.className = `toast-btn ${a.style === 'danger' ? 'toast-btn-danger' : a.style === 'secondary' ? 'toast-btn-secondary' : 'toast-btn-primary'}${a.cls ? ' ' + a.cls : ''}`;
-      btn.textContent = a.label;
+      if (a.svg) { btn.innerHTML = `<span class="toast-ico">${a.svg}</span>`; btn.appendChild(document.createTextNode(a.label)); } else btn.textContent = a.label;
       btn.onclick = () => { dismissToast(el); a.onClick && a.onClick(); };
       wrap.appendChild(btn);
     });

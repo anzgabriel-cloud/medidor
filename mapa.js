@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.05-v2-291';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.05-v2-292';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -568,6 +568,7 @@ function askGotoPoi(auto) {
     duration: 0, autoClose: false,
     actions: [
       { label: 'Cancelar', style: 'secondary', onClick: () => clearGotoMarker() },
+      { label: 'Ruta', svg: ROUTE_ICON, cls: 'toast-btn-ruta', style: 'secondary', onClick: () => openRouteApp(ll.lat, ll.lng, name || 'Punto marcado') },
       { label: 'Navegar', style: 'secondary', onClick: () => startNavToPoi({ id: 'goto:tmp', name: name || 'Punto marcado', lat: ll.lat, lng: ll.lng, color: POI_DEFAULT_COLOR }) },
       { label: 'Guardar POI', style: 'primary', onClick: () => {
         openPoiModal(ll);

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-286';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-287';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -1129,6 +1129,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-286';   // versi�
       });
     } else done();
   }
+  (function () { var c = $('planoNameClr'), i = $('planoNameIn'); if (!c || !i) return; c.addEventListener('pointerdown', function (e) { e.preventDefault(); }); c.onclick = function () { i.value = ''; i.focus(); i.dispatchEvent(new Event('input', { bubbles: true })); }; })();
   $('planoNameIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); if (ed && (curStep === 1 || curStep === 4)) finishSave(); else e.target.blur(); } });
 
   // Barra de transparencia (planos guardados)

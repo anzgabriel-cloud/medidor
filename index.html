@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-281">
+  <meta name="app-version" content="2026.12.05-v2-282">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -606,10 +606,10 @@
 
       <div class="set-sub">Planos superpuestos: modo de ajuste</div>
       <select id="setPlanoModo" class="cg-input mt-1 mb-1">
-        <option value="simple">Simple (clavos y dedos)</option>
+        <option value="simple">Simple (selector y dedos)</option>
         <option value="clasico">Clásico (manijas y mira)</option>
       </select>
-      <div class="set-note">Simple: movés el mapa o la imagen con un selector, y fijás puntos con clavos que arrastrás desde el borde. Clásico: etapa de escala y después ajuste fino con manijas y mira.</div>
+      <div class="set-note">Simple: un selector en tres pasos (mover mapa, ubicar, ajuste fino) y los dedos hacen el resto. Clásico: etapa de escala y después ajuste fino con manijas y mira.</div>
 
       <div class="set-sub">Curvas de nivel</div>
       <select id="setContour" class="cg-input mt-1 mb-1">
@@ -786,7 +786,7 @@
       </div></details>
       <details class="set-doc"><summary>Plano superpuesto</summary><div class="set-doc-b">
         <p>Para apoyar un plano o croquis (una imagen) sobre el mapa. En el <b>modo simple</b> (el predeterminado) la imagen queda pegada al mapa y un selector de tres posiciones decide qué hacen los dedos: <b>Mover mapa</b> (movés y hacés zoom para ubicarte), <b>Ubicar</b> (1 dedo mueve todo el plano; 2 dedos lo escalan y giran: es el paso para ponerlo en lugar y a escala) y <b>Ajuste fino</b> (con zoom, solo se mueve y deforma lo que ves; lo que queda fuera de la pantalla se mantiene anclado).</p>
-        <p>Del panel (botón del clavo) sacás <b>clavos</b>: arrastrá y soltá sobre un hito (esquina de edificio, cruce, arroyo) y ese punto queda fijo; tocar un clavo lo quita. Una barra de <b>transparencia</b> permite ver el mapa debajo.</p>
+        <p>Una barra de <b>transparencia</b> permite ver el mapa debajo. Para afinar, hacé zoom sobre un hito (esquina de edificio, cruce, arroyo) y movés o girás solo esa zona con 1 o 2 dedos.</p>
         <p>En Ajustes → Medición podés volver al <b>modo clásico</b>: etapa 1 (mover, escalar y girar, y el candado) y etapa 2 (cuatro asas, cruces en las esquinas y clavos con la mira).</p>
         <p>Los planos guardados quedan en la lista <b>Planos superpuestos</b> (ordenados por cercanía); «Editar» conserva el zoom y permite cambiar nombre y ajuste. Las imágenes se guardan en el teléfono, no se suben a ningún lado.</p>
       </div></details>
@@ -891,6 +891,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-282</b> · Planos superpuestos (modo simple): se quitaron los clavos; el ajuste se hace solo con los dedos y el zoom. Los clavos siguen en el modo clásico.</p>
         <p><b>v2-281</b> · Planos superpuestos (modo simple): selector en tres pasos: Mover mapa · Ubicar (todo el plano, para ponerlo en lugar y a escala) · Ajuste fino (solo lo visible; lo de fuera de pantalla queda anclado).</p>
         <p><b>v2-280</b> · Planos superpuestos (modo simple): lo que queda fuera de la pantalla se mantiene anclado y solo se deforma lo visible; el ajuste es proporcional al zoom.</p>
         <p><b>v2-279</b> · Planos superpuestos (modo simple): los clavos salen del botón del panel (ya no hay bandeja en pantalla), selector «Mover mapa | Mover imagen», el panel de antes de subir la imagen ya es el nuevo, y el ajuste con los dedos es más lento y preciso.</p>

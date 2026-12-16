@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-281';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-282';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -645,7 +645,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-281';   // versi�
       ? 'Movés y hacés zoom al mapa; el plano queda pegado al terreno. Pasá a «Ubicar» para acomodar el plano.' + tail
       : simMode === 'img'
         ? '1 · Ubicá y escalá: 1 dedo mueve todo el plano; 2 dedos lo escalan y giran. Cuando esté en su lugar, pasá a «Ajuste fino».' + tail
-        : '2 · Ajuste fino: con zoom, lo que ves se mueve y lo que queda fuera de la pantalla se mantiene anclado. El botón del clavo fija un punto concreto.' + tail;
+        : '2 · Ajuste fino: con zoom, lo que ves se mueve y lo que queda fuera de la pantalla se mantiene anclado.' + tail;
   }
   function setSimMode(md) {
     simMode = md; simImg = md !== 'map'; simFine = md === 'fine';

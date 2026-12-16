@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-290';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-291';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -632,7 +632,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-290';   // versi�
 
 
   // ---------- Modo simple: una sola etapa. El plano está pegado al mapa; un selector decide qué se mueve con los dedos ----------
-  function isSimple() { try { return !(typeof settings !== 'undefined' && settings && settings.planoModo === 'clasico'); } catch (e) { return true; } }
+  function isSimple() { return true; }   // el modo clásico se quitó de Ajustes (código latente)
   var simImg = true, simFine = false, simMode = 'map', gestEl = null, trayEl = null, ghostEl = null;
   var gP = {}, gS = null, gMoved = false, gRaf = 0, gT0 = 0, GAIN_S = 0.3, GAIN_R = 0.6;
   function gCnt() { return Object.keys(gP).length; }

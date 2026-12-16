@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.05-v2-290';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.05-v2-291';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -232,14 +232,14 @@ function updateLiveSegmentLabels() {
     if (len < 46) continue;      // lado demasiado corto en pantalla: la etiqueta no entra
     const labelPx = L.point((aPx.x + bPx.x) / 2 + (-dy / len) * 16 * liveK(), (aPx.y + bPx.y) / 2 + (dx / len) * 16 * liveK());
     liveLabels.push(L.marker(map.containerPointToLatLng(labelPx), {
-      icon: L.divIcon({ className: 'dist-label-fixed', html: `<span style="font-size:${(12.5 * liveK()).toFixed(1)}px">${fmtLenShort(a.distanceTo(b))}</span>`, iconSize: [Math.round(70 * liveK()), Math.round(22 * liveK())], iconAnchor: [Math.round(35 * liveK()), Math.round(11 * liveK())] }),
+      icon: L.divIcon({ className: 'dist-label-fixed', html: `<span style="font-size:${(12.5 * liveK()).toFixed(1)}px">${fmtSideLen(a.distanceTo(b))}</span>`, iconSize: [Math.round(70 * liveK()), Math.round(22 * liveK())], iconAnchor: [Math.round(35 * liveK()), Math.round(11 * liveK())] }),
       interactive: false, zIndexOffset: 900
     }).addTo(map));
   }
   segments.forEach(([i, j]) => {
     const a = points[i], b = points[j];
     const dist = a.distanceTo(b);
-    const distTxt = fmtLenShort(dist);
+    const distTxt = fmtSideLen(dist);
     let html = distTxt;
     let iconW = Math.round(70 * liveK()), iconH = Math.round(22 * liveK());
     html = `<span style="font-size:${(13 * liveK()).toFixed(1)}px">${distTxt}</span>`;
@@ -647,7 +647,7 @@ function redraw() {
     const labelPx = L.point(midPx.x + (-dy / len) * 18, midPx.y + (dx / len) * 18);
     const labelLL = map.containerPointToLatLng(labelPx);
     const midLL = map.containerPointToLatLng(midPx);
-    const distTxt = fmtLenShort(dist);
+    const distTxt = fmtSideLen(dist);
     const zDraw = map.getZoom();
     const scaleDraw = Math.pow(1.18, zDraw - 15);
     const fontDraw = Math.max(10, Math.min(22, 11.5 * scaleDraw));
@@ -778,7 +778,7 @@ function renderMeasureCard() {
     if (trackMode) {
       const secs = (gpsLive.recMs + (gpsLive.recStart ? Date.now() - gpsLive.recStart : 0)) / 1000;
       html += cell('Velocidad', fmtSpeed(gpsLive.speed), 'mc-spd');
-      if (secs > 5 && liveDist > 0) html += cell('Prom.', fmtSpeed(liveDist / secs));
+      if (secs > 5 && liveDist > 0) html += cell('Vel. prom.', fmtSpeed(liveDist / secs));
     }
   }
   scheduleMeasureElev(measureElevSig());
@@ -870,7 +870,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-290';
+const APP_VERSION = '2026.12.05-v2-291';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -893,7 +893,7 @@ function clearKinkMarkers() {
 
 // ========== SAVED LAYERS (read-only) ==========
 function formatDist(m) {
-  return fmtLenShort(m);
+  return fmtSideLen(m);
 }
 
 function computeItemStats(item) {

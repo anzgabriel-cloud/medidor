@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.05-v2-290';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.05-v2-291';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -214,6 +214,11 @@ function fmtLenShort(m) {
   if (isImp()) { const mi = m / MI; return mi >= 0.5 ? mi.toFixed(2) + ' mi' : Math.round(m * FT) + ' ft'; }
   return m >= 1000 ? (m / 1000).toFixed(2) + ' km' : Math.round(m) + ' m';
 }
+/** Largo de un lado (etiquetas de «Lados»): 1 decimal. 250,3 m / 1.20 km · 820.5 ft / 0.85 mi */
+function fmtSideLen(m) {
+  if (isImp()) { const mi = m / MI; return mi >= 0.5 ? mi.toFixed(2) + ' mi' : (m * FT).toFixed(1) + ' ft'; }
+  return m >= 1000 ? (m / 1000).toFixed(2) + ' km' : m.toFixed(1) + ' m';
+}
 function fmtAcc(m) { return isImp() ? Math.round(m * FT) + ' ft' : Math.round(m) + ' m'; }
 const lenMain = (m) => isImp() ? { v: m / MI, u: 'mi' } : { v: m / 1000, u: 'km' };
 const lenSub = (m) => isImp() ? `${nf0.format(m * FT)} ft` : `${nf0.format(m)} m`;
@@ -342,7 +347,6 @@ function refreshSettingsUI() {
   syncTrackStep();
   const sz = document.getElementById('setSatZoom'); if (sz) sz.value = settings.satZoom;
   const cd = document.getElementById('setContour'); if (cd) cd.value = settings.contour;
-  const pmo = document.getElementById('setPlanoModo'); if (pmo) pmo.value = settings.planoModo === 'clasico' ? 'clasico' : 'simple';
   const sn = document.getElementById('setSnap'); if (sn) sn.value = settings.snapAdj === false ? 'off' : 'on';
   const dm = document.getElementById('setDim'); if (dm) dm.value = String(settings.dimAfter);
   const st = document.getElementById('setSatStatus'); if (st) st.textContent = satStatusText();
@@ -440,7 +444,6 @@ function initSettingsUI() {
   document.getElementById('setGpsAcc').onchange = (e) => { settings.gpsMaxAcc = +e.target.value; saveSettings(); };
   document.getElementById('setGpsStep').onchange = (e) => { settings.gpsMinStep = +e.target.value; saveSettings(); syncTrackStep(); };
   document.getElementById('setDim').onchange = (e) => { settings.dimAfter = +e.target.value; saveSettings(); dimReset(); };
-  document.getElementById('setPlanoModo').onchange = (e) => { settings.planoModo = e.target.value === 'clasico' ? 'clasico' : 'simple'; saveSettings(); };
   document.getElementById('setSnap').onchange = (e) => { settings.snapAdj = e.target.value !== 'off'; saveSettings(); };
   document.getElementById('setContour').onchange = (e) => {
     if (CONTOUR_DENS[e.target.value]) settings.contour = e.target.value;

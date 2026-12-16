@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-283';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-284';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -718,6 +718,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-283';   // versi�
       out[k] = projC(m.unproject(L.point(x, y).add(gS.min), gS.z));
     }
     ed.layer.setFast(true);
+    if (!ed.warped && gS.w.some(function (x) { return x < 0.999; })) ed.warped = true;   // con pesos < 1 la malla deja de ser una transformación de las 4 esquinas: se dibuja y se guarda como malla
     applyGrid(out, ed.warped || ed.nails.length > 0);
     ed.dirty = true;
   }

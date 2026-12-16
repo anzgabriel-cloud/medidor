@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-282';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-283';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -633,7 +633,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-282';   // versi�
 
   // ---------- Modo simple: una sola etapa. El plano está pegado al mapa; un selector decide qué se mueve con los dedos ----------
   function isSimple() { try { return !(typeof settings !== 'undefined' && settings && settings.planoModo === 'clasico'); } catch (e) { return true; } }
-  var simImg = true, simFine = false, simMode = 'img', gestEl = null, trayEl = null, ghostEl = null;
+  var simImg = true, simFine = false, simMode = 'map', gestEl = null, trayEl = null, ghostEl = null;
   var gP = {}, gS = null, gMoved = false, gRaf = 0, gT0 = 0, GAIN_S = 0.3, GAIN_R = 0.6;
   function gCnt() { return Object.keys(gP).length; }
   function pxOf(P, m, z, min) { return m.project(unprojC(P), z).subtract(min); }
@@ -642,10 +642,10 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-282';   // versi�
     trayCount();
     var k = ed.nails.length, tail = k ? ' ' + k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo).' : '';
     h.textContent = simMode === 'map'
-      ? 'Movés y hacés zoom al mapa; el plano queda pegado al terreno. Pasá a «Ubicar» para acomodar el plano.' + tail
+      ? 'Mover todo: el mapa y el plano se mueven juntos. Con 1 o 2 dedos centrás, acercás o alejás la vista.' + tail
       : simMode === 'img'
-        ? '1 · Ubicá y escalá: 1 dedo mueve todo el plano; 2 dedos lo escalan y giran. Cuando esté en su lugar, pasá a «Ajuste fino».' + tail
-        : '2 · Ajuste fino: con zoom, lo que ves se mueve y lo que queda fuera de la pantalla se mantiene anclado.' + tail;
+        ? 'Acomodar plano: 1 dedo lo mueve; 2 dedos lo escalan y giran, sin deformarlo. Ponelo en su sitio y a escala.' + tail
+        : 'Ajuste fino: con zoom sobre un hito, lo que ves se mueve y se deforma; lo que queda fuera de la pantalla se mantiene anclado.' + tail;
   }
   function setSimMode(md) {
     simMode = md; simImg = md !== 'map'; simFine = md === 'fine';
@@ -806,7 +806,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.05-v2-282';   // versi�
     undoS = []; redoS = [];
     ed.layer = new Overlay(p, o.url);
     setOpacityUI(p.op); closeBar();
-    if (isSimple()) { simMode = o.id ? 'fine' : 'img'; setStep(4); }   // modo simple: una sola etapa, el plano ya está pegado al mapa
+    if (isSimple()) { simMode = 'map'; setStep(4); }   // modo simple: una sola etapa, el plano ya está pegado al mapa
     else if (fl0) { ed.fl = fl0; ed.layer.hide(true); showFloat(true); flWho(true); setStep(3); }   // imagen nueva: etapa 1 (escala gruesa)
     else {
       setStep(1);

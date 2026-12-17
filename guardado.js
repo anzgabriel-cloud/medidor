@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.05-v2-294';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.05-v2-295';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -295,11 +295,13 @@ function infoActionRows(item, poi) {
     : { key: 'go', icon: 'crosshair', label: 'Ir', cls: 'text-white', run: () => { if (poi) goToPoi(poi); else focusSaved(item); } });
   if (poi) rows.push({ key: 'gmaps', icon: 'corner-up-right', svg: ROUTE_ICON, label: 'Ruta en auto (Apple Maps, Google Maps, Waze)', short: 'Ruta', cls: 'text-sky-300', run: () => openRouteApp(poi.lat, poi.lng, poi.name) });   // solo POI: cómo llegar en auto
   rows.push({ key: 'del', icon: 'trash-2', label: 'Eliminar', short: 'Borrar', cls: 'text-red-400', run: () => { if (poi) confirmDeletePoi(poi); else deleteSavedItem(item); } });
+  if (!poi && item && item.mode === 'polygon') rows.push({ key: 'pdf', icon: 'file-text', svg: PDF_ICON, label: 'Informe PDF de la superficie', short: 'PDF', cls: 'text-amber-300', run: () => makeSurfaceReport(item) });   // informe completo (forma, vértices, lados) en PDF
   if (!poi && item && item.mode === 'line') rows.push({ key: 'profile', icon: 'mountain', label: 'Ver perfil terreno', short: 'Ver perfil terreno', cls: 'text-amber-300', run: () => openProfile(item) });   // a la derecha
   return rows;
 }
 /** Ruta en auto hasta el punto con una app de mapas del teléfono (el origen es tu ubicación). Una página web no puede saber qué apps hay instaladas:
  *  se ofrece elegir entre las tres más comunes (cada enlace abre la app si está instalada) y se recuerda la última usada. */
+const PDF_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 17.5v-4h1.3a1.2 1.2 0 0 1 0 2.4H8M12.2 13.5v4h.9a2 2 0 0 0 0-4zM16.6 17.5v-4h2M16.6 15.5h1.5" stroke-width="1.3"/></svg>';   // hoja con la sigla PDF
 const ROUTE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.6L21.4 12 12 21.4 2.6 12z"/><path d="M9.6 15.4v-2.6a1.6 1.6 0 0 1 1.6-1.6h3.6"/><path d="M13.2 9.4l1.9 1.8-1.9 1.8"/></svg>';   // «cómo llegar»: rombo con flecha que dobla a la derecha
 const ROUTE_APPS = {
   apple: { label: 'Apple Maps', url: (la, lo) => `https://maps.apple.com/?daddr=${la},${lo}&dirflg=d` },

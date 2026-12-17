@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-294">
+  <meta name="app-version" content="2026.12.05-v2-295">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -833,6 +833,7 @@
       <details class="set-doc"><summary>Altitud, hitos y curvas de nivel</summary><div class="set-doc-b">
         <p>Las alturas (s.n.m.) salen de un modelo de terreno, no del GPS. Con un <b>hito de altura</b> el modelo se corrige a un valor real: la Consulta indica «Ref.: ▲ nombre» o «Sin referencia (modelo)». Una diferencia de más de 300 m con el modelo se rechaza como error de carga.</p>
         <p>Las <b>curvas de nivel</b> se ofrecen en superficies de 5.000 m² o más y en anillos de 40 m a 30 km. En Ajustes → Medición elegís la separación: automática (pocas, normal o muchas) o una curva cada 100, 50, 20, 10, 5 o 2 m. Mientras se calculan, una tarjeta con un reloj de arena lo indica. Son una referencia del relieve.</p>
+        <p>El botón <b>PDF</b> de la Consulta de una superficie arma un <b>informe</b> de una a varias hojas: datos generales, la forma del polígono con sus puntos y lados, y los cuadros de vértices (coordenadas, altitud, ángulo) y lados (longitud y rumbos). Las altitudes necesitan conexión la primera vez; sin ella el informe sale igual, con «—». Se guarda o se comparte desde el aviso que aparece al terminar.</p>
       </div></details>
 
       <div class="set-docgrp">Datos y uso en campo</div>
@@ -872,6 +873,7 @@
       <details class="set-doc"><summary>Altitud y curvas de nivel</summary><div class="set-doc-b">
         <p><b>Fuente:</b> mosaicos Terrarium de AWS (≈30 m de resolución); como respaldo, Open-Meteo/Copernicus (90 m) y OpenTopoData/SRTM. Los resultados se guardan en una caché local para no repetir pedidos. Es un modelo: subestima cumbres afiladas y bajo monte incluye la copa de los árboles.</p>
         <p><b>Hito de altura:</b> se guarda la altura real que escribiste junto con la altura bruta del modelo en ese punto; la corrección es la diferencia y se aplica a todas las alturas, incluso sin conexión. Diferencias de más de 300 m se rechazan; si la corrección no se pudo aplicar, la app avisa y reintenta.</p>
+        <p><b>Informe PDF</b> (informe.js): el PDF se escribe directamente en el teléfono, sin librerías: texto en Helvetica estándar y la forma del polígono en vectores (proyección local, norte arriba). Funciona sin conexión; solo las altitudes se piden al modelo de terreno.</p>
         <p><b>Curvas:</b> se muestrea una grilla de alturas sobre la superficie (una muestra cada 25 m o más, según el tamaño) y se trazan las líneas de igual altura por interpolación lineal. La equidistancia se elige sola (1 a 500 m) según la densidad configurada, o es fija si se eligió «una curva cada X m» (si saldrían más de 80 curvas se usa un paso mayor y se avisa); con desnivel menor a 3 m se avisa en vez de dibujar, porque sería ruido del modelo. La pendiente media sale de la variación entre muestras vecinas.</p>
       </div></details>
       <details class="set-doc"><summary>Brújula y flecha</summary><div class="set-doc-b">
@@ -905,6 +907,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-295</b> · Consulta de una superficie: nuevo botón <b>PDF</b> junto a «Curvas de nivel». Genera un informe completo: nombre, nota, fecha de creación, superficie, perímetro y altitud media; la forma del polígono dibujada (norte arriba, puntos numerados, largo de cada lado y escala); y cuadros con los vértices (coordenadas en el formato elegido, altitud y ángulo interior) y los lados (longitud, rumbo verdadero y magnético, dirección). Se guarda o se comparte desde el mismo aviso. Archivo nuevo: informe.js.</p>
         <p><b>v2-294</b> · En la Guía, «Anillo por radio» pasó a llamarse «Anillo con radio».</p>
         <p><b>v2-293</b> · Editar una superficie o distancia guardada: el nombre y la nota se editan ahora en el mismo panel de acciones (junto a puntos y colores) y «Guardar cambios» guarda directo, sin el cuadro de la segunda etapa.</p>
         <p><b>v2-292</b> · La lista se llama «Recorridos». Al buscar por rubros, el aviso del lugar suma el botón «Ruta» (mismo rombo con flecha que en los POI). Curvas de nivel: nuevas opciones de equidistancia fija (una curva cada 100, 50, 20, 10, 5 o 2 m).</p>
@@ -1066,5 +1069,6 @@
   <script src="rutas.js"></script>
   <script src="tarjetas.js"></script>
   <script src="planos.js"></script>
+  <script src="informe.js"></script>
 </body>
 </html>

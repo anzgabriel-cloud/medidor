@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.05-v2-294';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.05-v2-295';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -508,7 +508,7 @@ function checkAppVersion() {
     if (css !== APP_VERSION) bad.push('styles.css');
     if (typeof BACKUP_VERSION === 'undefined' || BACKUP_VERSION !== APP_VERSION) bad.push('backup.js');
     if (typeof wmmDeclination !== 'function') bad.push('wmm.js');
-    ['base', 'inicio', 'medir', 'brujula', 'mapa', 'buscar', 'pois', 'guardado', 'datos', 'altitud', 'gps', 'tiras', 'rutas', 'anillos', 'tarjetas', 'planos'].forEach(n => { if (!window.MV || window.MV[n] !== APP_VERSION) bad.push(n + '.js'); });
+    ['base', 'inicio', 'medir', 'brujula', 'mapa', 'buscar', 'pois', 'guardado', 'datos', 'altitud', 'gps', 'tiras', 'rutas', 'anillos', 'tarjetas', 'planos', 'informe'].forEach(n => { if (!window.MV || window.MV[n] !== APP_VERSION) bad.push(n + '.js'); });
     if (bad.length) {
       toast({ type: 'warning', title: 'Actualización incompleta', message: `Falta actualizar ${bad.join(' y ')} (la app es ${APP_VERSION}). Subí todos los archivos de la app juntos y recargá.`, duration: 15000 });
     }

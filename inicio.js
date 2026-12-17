@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.05-v2-296';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.05-v2-297';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -605,3 +605,18 @@ function updateClearBtnState() {
   clearBtn.classList.toggle('opacity-35', !canClear);
 }
 
+
+/* ---- Aviso legal: se muestra al abrir la app la primera vez y cada vez que cambia su texto (LEGAL_VER) ---- */
+(function () {
+  const LEGAL_VER = '1', KEY = 'medidor_aviso_legal';
+  const modal = document.getElementById('legalModal'); if (!modal) return;
+  let ok = ''; try { ok = localStorage.getItem(KEY) || ''; } catch (e) {}
+  const close = () => { modal.classList.add('hidden'); try { localStorage.setItem(KEY, LEGAL_VER); } catch (e) {} };
+  document.getElementById('legalOk').onclick = close;
+  document.getElementById('legalMore').onclick = () => {
+    close();
+    const sm = document.getElementById('settingsModal'); if (sm) sm.classList.remove('hidden');
+    const d = document.querySelector('#settingsModal .set-legal'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start' }), 80); }
+  };
+  if (ok !== LEGAL_VER) setTimeout(() => modal.classList.remove('hidden'), 500);
+})();

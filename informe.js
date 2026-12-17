@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-296';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-297';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [informe.js] Informe PDF de una superficie guardada: forma del polígono dibujada en vectores + cuadros de vértices
    (coordenadas, altitud, ángulo) y lados (longitud, rumbos). El PDF se arma acá mismo (sin librerías, funciona sin conexión;
    solo las altitudes necesitan conexión la primera vez). Tipografía estándar Helvetica, ya incluida en cualquier lector. */
@@ -249,11 +249,19 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-296';   // versi
       `Rumbos medidos desde el norte, en sentido horario. Declinación magnética usada: ${decl >= 0 ? '+' : '−'}${Math.abs(decl).toFixed(1)}° (${decl >= 0 ? 'este' : 'oeste'}).`,
       ...(contNote ? [contNote] : []),
       ...(cont && cont.levels && cont.levels.length ? ['Las curvas son una referencia del relieve con la resolución del modelo (unos 30 m); no reemplazan un levantamiento altimétrico.'] : []),
-      'La precisión de la medición depende de cómo se marcaron los puntos (GPS o toque sobre el mapa). Este informe no reemplaza una mensura.'
+      'La precisión de la medición depende de cómo se marcaron los puntos (GPS o toque sobre el mapa).'
     ];
     ensure(16 + notes.length * 22);
     d.text(MX, d.y + 9, 'Notas', 11, { bold: true }); d.y += 16;
     notes.forEach(t => { wrap(t, 8.5, false, CW - 10).forEach((l, i) => { d.text(MX + (i ? 10 : 0), d.y + 8, (i ? '' : '• ') + l, 8.5, { color: GREY }); d.y += 11; }); d.y += 2; });
+
+    // — Aviso legal (cuadro destacado)
+    const legal = 'AVISO IMPORTANTE. Este informe es una estimación orientativa generada con la app Medidor de Terrenos a partir de puntos marcados con GPS o sobre el mapa y de datos de terceros (mapas, modelo de terreno). No es una mensura, un plano ni un levantamiento topográfico o altimétrico, y no tiene validez técnica ni legal: no debe usarse para deslindes, linderos, escrituras, trámites, valuaciones, obras ni decisiones legales o contractuales. Para esos fines se requiere un profesional matriculado. La app se ofrece «tal cual», sin garantías; su autor, Gabriel Andrés Anz, no se responsabiliza por el uso que se haga de este informe ni de sus datos. Quien lo utilice es responsable de verificar la información.';
+    const ll2 = wrap(legal, 8.5, false, CW - 24), lh = ll2.length * 11.5 + 18;
+    ensure(lh + 8); d.y += 6;
+    d.rect(MX, d.y, CW, lh, { fill: [0.995, 0.96, 0.9], stroke: AMBER, lw: 1.2 });
+    ll2.forEach((l, i) => d.text(MX + 12, d.y + 15 + i * 11.5, l, 8.5, { color: INK, bold: i === 0 && false }));
+    d.y += lh + 6;
 
     // — Pie de página
     const N = d.pages.length;
@@ -261,6 +269,7 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-296';   // versi
       d.c = c;
       d.line(MX, PH - 38, PW - MX, PH - 38, 0.5, LINE);
       d.text(MX, PH - 25, 'Medidor de Terrenos · ' + stamp, 8, { color: GREY });
+      d.text(PW / 2 + 40, PH - 25, 'Estimación orientativa, sin validez técnica ni legal', 7.5, { color: GREY, align: 'c' });
       d.text(PW - MX, PH - 25, `Página ${i + 1} de ${N}`, 8, { color: GREY, align: 'r' });
     });
     return d.build('Informe de superficie - ' + (item.name || ''));

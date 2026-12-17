@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.05-v2-292';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.05-v2-293';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -325,6 +325,8 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     const i = document.getElementById('poiNameInput');
     if (i) { i.value = ''; i.focus(); }
   };
+  document.getElementById('editNoteInput').addEventListener('input', growEditNote);
+  document.getElementById('editNameClr').onclick = (e) => { e.preventDefault(); const i = document.getElementById('editNameInput'); i.value = ''; i.focus(); };
   document.getElementById('saveNameClear').onclick = (e) => {
     e.preventDefault(); e.stopPropagation();
     const i = document.getElementById('saveNameInput');
@@ -514,6 +516,18 @@ function checkAppVersion() {
 }
 
 /** Al editar una medición guardada, el título del panel dice «Editar …» y el nombre de la medición (en vez de «Medir …») */
+let editMetaFor = null;
+/** Nombre y nota se editan en el propio panel de acciones: se cargan al empezar a editar una medición guardada */
+function fillEditMeta() {
+  const ni = document.getElementById('editNameInput'), no = document.getElementById('editNoteInput');
+  if (!ni || !no) return;
+  if (!editingId) { editMetaFor = null; return; }
+  if (editMetaFor === editingId) return;
+  const it = saved.find(s => s.id === editingId); if (!it) return;
+  editMetaFor = editingId; ni.value = it.name || ''; no.value = it.note || '';
+  growEditNote();
+}
+function growEditNote() { const no = document.getElementById('editNoteInput'); if (!no) return; no.style.height = 'auto'; no.style.height = Math.min(no.scrollHeight, 86) + 'px'; }
 function syncEditTitle() {
   const mc = document.getElementById('mainControls'), pt = document.getElementById('panelTitle');
   if (!mc || !pt) return;
@@ -523,6 +537,7 @@ function syncEditTitle() {
 }
 function updateSaveBtnLabel() {
   syncEditTitle();
+  fillEditMeta();
   const label = document.getElementById('saveBtnLabel');
   const btn = document.getElementById('saveBtn');
   if (!label || !btn) return;

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.05-v2-292';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.05-v2-293';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -7,9 +7,13 @@ function openSaveModal() {
   if (isLocked) return toast({ type: 'warning', title: 'Medición bloqueada', message: 'Entrá en Editar para modificarla.' });
   if (points.length < 2) return toast({ type: 'warning', title: 'Muy pocos puntos', message: 'Agregá al menos 2 puntos antes de guardar.' });
   if (trackMode && gpsWatchId !== null) return toast({ type: 'info', title: 'Grabación en curso', message: 'Detené la grabación antes de guardar.' });
-  // Al editar: guardar cambios directo, sin modal
+  // Al editar: guardar cambios directo, sin modal (nombre y nota se editan en el panel de acciones)
   const isTrack = trackMode;
   const existing = editingId ? saved.find(s => s.id === editingId) : null;
+  if (existing && editMetaFor === editingId) {
+    const en = document.getElementById('editNameInput'), eo = document.getElementById('editNoteInput');
+    return commitSave((en.value.trim() || existing.name || `Medición ${saved.length + 1}`), eo.value.trim());
+  }
   // Al editar, el nombre actual queda cargado y se puede cambiar
   const noteEl = document.getElementById('saveNoteInput'); if (noteEl) noteEl.value = existing ? (existing.note || '') : '';
   document.getElementById('saveNameInput').value = existing ? existing.name : (isTrack ? `Recorrido ${saved.length + 1}` : `Medición ${saved.length + 1}`);
@@ -407,7 +411,7 @@ function startEditSaved(item) {
   // Quitar esta medición de las locked layers mientras se edita
   removeLockedLayer(item.id);
 
-  editingId = item.id;
+  editingId = item.id; editMetaFor = null;
   isLocked = false;
   setDrawingActive(true);
   updateLockUI();

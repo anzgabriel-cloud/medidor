@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.05-v2-301';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.05-v2-302';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -154,7 +154,6 @@ function refreshBackupUI() {
   const h = document.getElementById('bkHelp');
   if (h) h.textContent = BACKUP_FORMATS[f].help;
   const ex0 = extraData();
-  const bo = document.getElementById('bkOpts'); if (bo) bo.classList.toggle('off', f !== 'geojson');   // ajustes y planos solo viajan en GeoJSON
   const bs = document.getElementById('bkSummary');
   if (bs) {
     const pl = (window.MedidorPlanos && window.MedidorPlanos.count && window.MedidorPlanos.count()) || 0;
@@ -270,8 +269,7 @@ async function exportBackup(opts) {
   }
   const fmt = full ? 'geojson' : getBackupFmt();
   const poiData = pois.map(p => ({ ...p, active: typeof p.ref === 'number' && settings.elevRefId === p.id, elev: (typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? p.elev : null }));
-  const incSet = fmt === 'geojson' && (full || (document.getElementById('bkIncSettings') && document.getElementById('bkIncSettings').checked));
-  const incPl = fmt === 'geojson' && (full || (document.getElementById('bkIncPlanos') && document.getElementById('bkIncPlanos').checked)) && window.MedidorPlanos && window.MedidorPlanos.count();
+  const incSet = full, incPl = full && !!(window.MedidorPlanos && window.MedidorPlanos.count());   // ajustes y planos solo viajan en la copia completa
   let planosN = 0;
   if (incSet || incPl) {
     ex.meta = { app: APP_VERSION, exportedAt: new Date().toISOString() };
@@ -318,7 +316,7 @@ function buildDxf(polys) {
     const label = asc(it.name || 'Superficie') + ' - ' + Math.round(st.area).toLocaleString('en-US') + ' m2';
     ents.push('0', 'TEXT', '8', ln, '10', f3(cx), '20', f3(cy), '30', '0.0', '40', f3(Math.max(0.5, diag / 40)), '1', label, '72', '1', '11', f3(cx), '21', f3(cy), '31', '0.0');
   });
-  const out = ['0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '0', 'ENDSEC',
+  const out = ['999', 'MEDIDOR UTM zona=' + zone + ' hemisferio=' + (south ? 'S' : 'N'), '0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '0', 'ENDSEC',
     '0', 'SECTION', '2', 'TABLES',
     '0', 'TABLE', '2', 'LTYPE', '70', '1', '0', 'LTYPE', '2', 'CONTINUOUS', '70', '0', '3', 'Solid line', '72', '65', '73', '0', '40', '0.0', '0', 'ENDTAB',
     '0', 'TABLE', '2', 'LAYER', '70', String(layers.length)];
@@ -346,7 +344,7 @@ async function exportPlanos() {
     const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
     const how = await deliverFile(blob, `planos_${Date.now()}.json`);
     if (how === 'cancel') return;
-    toast({ type: 'success', title: 'Planos exportados', message: `${obj.planos.length} plano(s) con sus imágenes. Se importan con el botón Importar.` + whereTxt(how), duration: 6000 });
+    toast({ type: 'success', title: 'Planos exportados', message: `${obj.planos.length} plano(s) con sus imágenes. Se importan con «Importar planos superpuestos».` + whereTxt(how), duration: 6000 });
   } catch (e) { toast({ type: 'error', title: 'No se pudieron exportar los planos', message: 'Probá de nuevo.' }); }
 }
 async function importPlanos(text) {
@@ -367,7 +365,7 @@ function newImportId(created) {
   return Date.now().toString() + Math.random().toString(16).slice(2);
 }
 // Incorpora el modelo leído por backup.js; omite POI duplicados
-async function applyBackupModel(model) {
+async function applyBackupModel(model, opts) {
   let count = 0, poiCount = 0, dupes = 0;
   const today = new Date().toLocaleDateString('es-AR');
   const sigs = new Set(saved.map(itemSig));
@@ -398,8 +396,8 @@ async function applyBackupModel(model) {
   });
   const rr = model.rings && model.rings.length && window.MedidorAnillos ? window.MedidorAnillos.add(model.rings) : { added: 0, dupes: 0 };
   const rt = model.routes && model.routes.length && window.MedidorRutas ? window.MedidorRutas.add(model.routes) : { added: 0, dupes: 0 };
-  const meta = model.meta && typeof model.meta === 'object' ? model.meta : null;
-  if (!count && !poiCount && !dupM && !dupes && !rr.added && !rr.dupes && !rt.added && !rt.dupes && !meta) throw new Error('Sin geometrías válidas');
+  const meta = !(opts && opts.skipExtras) && model.meta && typeof model.meta === 'object' ? model.meta : null;
+  if (!count && !poiCount && !dupM && !model.dupPre && !dupes && !rr.added && !rr.dupes && !rt.added && !rt.dupes && !meta) throw new Error('Sin geometrías válidas');
   if (count) { persist(); renderSaved(); refreshLockedLayers(); }
   if (poiCount) {
     persistPois(); renderPois();
@@ -411,7 +409,8 @@ async function applyBackupModel(model) {
   if (model.holes) omitted.push(`${model.holes} polígono(s) con huecos`);
   if (model.invalid) omitted.push(`${model.invalid} geometría(s) inválida(s) o no soportada(s)`);
   if (dupes) omitted.push(`${dupes} POI ya existente(s)`);
-  if (dupM) omitted.push(`${dupM} medición(es) ya existente(s)`);
+  if (dupM || model.dupPre) omitted.push(`${dupM + (model.dupPre || 0)} medición(es) ya existente(s)`);
+  if (model.open) omitted.push(`${model.open} polilínea(s) abierta(s)`);
   if (rr.dupes) omitted.push(`${rr.dupes} anillo(s) ya existente(s)`);
   if (rt.dupes) omitted.push(`${rt.dupes} ruta(s) ya existente(s)`);
   let planosTxt = '', setChanged = false;
@@ -429,24 +428,111 @@ async function applyBackupModel(model) {
   });
   if (setChanged) setTimeout(() => location.reload(), 1600);
 }
-function importBackup(e) {
-  const file = e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
-  if (file.size > 25 * 1048576) { toast({ type: 'error', title: 'Archivo demasiado grande', message: 'El límite es 25 MB.' }); return; }
-  const reader = new FileReader();
-  reader.onload = async (ev) => {
-    try {
-      const text = String(ev.target.result || '').replace(/^﻿/, '');
-      if (/^\s*\{/.test(text.slice(0, 200)) && text.slice(0, 400).includes('medidor-planos')) { importPlanos(text); return; }
-      const fmt = detectBackupFormat(file.name, text);
-      if (!fmt) throw new Error('Formato no reconocido');
-      await applyBackupModel(parseBackup(fmt, text));
-    } catch (err) {
-      toast({ type: 'error', title: 'Error al importar', message: 'Verificá que sea un archivo GeoJSON, KML o GPX válido con mediciones o POI.' });
+// ---- Importar superficies desde CAD (DXF): polilíneas cerradas en UTM (POLYLINE y LWPOLYLINE) ----
+function parseDxf(text) {
+  const t = text.split(/\r?\n/), G = [];
+  for (let i = 0; i + 1 < t.length; i += 2) G.push([parseInt(t[i], 10), t[i + 1].trim()]);
+  let zone = null, south = null, sec = '', i = 0;
+  const layerCol = {}, polys = [], labels = {};
+  G.forEach(g => { if (g[0] === 999) { const m = /zona=(\d+)\s+hemisferio=([NS])/i.exec(g[1]); if (m && +m[1] >= 1 && +m[1] <= 60) { zone = +m[1]; south = m[2].toUpperCase() === 'S'; } } });
+  while (i < G.length && polys.length < 3000) {
+    const c = G[i][0], v = G[i][1];
+    if (c === 0 && v === 'SECTION') { sec = G[i + 1] ? G[i + 1][1] : ''; i += 2; continue; }
+    if (c === 0 && v === 'ENDSEC') { sec = ''; i++; continue; }
+    if (sec === 'TABLES' && c === 0 && v === 'LAYER') {
+      let n = '', col = 7; i++;
+      while (i < G.length && G[i][0] !== 0) { if (G[i][0] === 2) n = G[i][1]; if (G[i][0] === 62) col = Math.abs(parseInt(G[i][1], 10)) || 7; i++; }
+      layerCol[n] = col; continue;
     }
+    if (sec === 'ENTITIES' && c === 0) {
+      if (v === 'POLYLINE') {
+        let layer = '', flag = 0; i++;
+        while (i < G.length && G[i][0] !== 0) { if (G[i][0] === 8) layer = G[i][1]; if (G[i][0] === 70) flag = parseInt(G[i][1], 10) || 0; i++; }
+        const pts = [];
+        while (i < G.length && G[i][0] === 0 && G[i][1] === 'VERTEX' && pts.length < 5000) {
+          let x = NaN, y = NaN; i++;
+          while (i < G.length && G[i][0] !== 0) { if (G[i][0] === 10) x = parseFloat(G[i][1]); if (G[i][0] === 20) y = parseFloat(G[i][1]); i++; }
+          if (isFinite(x) && isFinite(y)) pts.push([x, y]);
+        }
+        polys.push({ layer, flag, pts }); continue;
+      }
+      if (v === 'LWPOLYLINE') {
+        let layer = '', flag = 0, x = NaN; const pts = []; i++;
+        while (i < G.length && G[i][0] !== 0) {
+          const k = G[i][0];
+          if (k === 8) layer = G[i][1]; else if (k === 70) flag = parseInt(G[i][1], 10) || 0;
+          else if (k === 10) x = parseFloat(G[i][1]);
+          else if (k === 20) { const y = parseFloat(G[i][1]); if (isFinite(x) && isFinite(y) && pts.length < 5000) pts.push([x, y]); x = NaN; }
+          i++;
+        }
+        polys.push({ layer, flag, pts }); continue;
+      }
+      if (v === 'TEXT') {
+        let layer = '', lab = ''; i++;
+        while (i < G.length && G[i][0] !== 0) { if (G[i][0] === 8) layer = G[i][1]; if (G[i][0] === 1) lab = G[i][1]; i++; }
+        if (lab && !labels[layer]) labels[layer] = lab; continue;
+      }
+    }
+    i++;
+  }
+  return { zone, south, polys, layerCol, labels };
+}
+async function importDxf(text) {
+  let P = null; try { P = parseDxf(text); } catch (e) {}
+  if (!P || !P.polys.length) { toast({ type: 'error', title: 'No se pudo importar el DXF', message: 'No encontré polilíneas en el archivo. Tiene que ser un DXF con superficies cerradas (como el que exporta la app).' }); return; }
+  let zone = P.zone, south = P.south;
+  if (zone == null) {
+    const c = map.getCenter();
+    zone = Math.min(60, Math.max(1, Math.floor((c.lng + 180) / 6) + 1)); south = c.lat < 0;
+    const go = await confirmToast({ title: 'El archivo no indica su zona UTM', message: `Se asume la zona ${zone} ${south ? 'Sur' : 'Norte'} (WGS84), la del mapa ahora. Si no es la correcta, las superficies caerían en otro lugar. ¿Importar?`, confirmLabel: 'Importar' });
+    if (!go) return;
+  }
+  const ACI = { 1: '#ef4444', 2: '#facc15', 3: '#22c55e', 4: '#06b6d4', 5: '#3b82f6', 6: '#d946ef', 7: '#f5f5f5', 30: '#f97316' };
+  const measures = []; let invalid = 0, open = 0, dupPre = 0;
+  const near = (a, b) => Math.abs(a.lat - b.lat) < 6e-7 && Math.abs(a.lng - b.lng) < 6e-7;
+  P.polys.forEach(pl => {
+    let pts = pl.pts.slice();
+    const closed = (pl.flag & 1) || (pts.length > 3 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1e-6);
+    if (!closed) { open++; return; }
+    if (pts.length > 3 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1e-6) pts.pop();
+    if (pts.length < 3 || pts.some(p => p[0] < 100000 || p[0] > 900000 || p[1] < 0 || p[1] > 10000000)) { invalid++; return; }
+    const ll = pts.map(p => { const r = fromUTM(zone, south, p[0], p[1]); return { lat: +r.lat.toFixed(8), lng: +r.lng.toFixed(8) }; });
+    if (saved.some(s => s.mode === 'polygon' && s.points.length === ll.length && s.points.every((q, k) => near(q, ll[k])))) { dupPre++; return; }
+    const lab = P.labels[pl.layer], m = lab && /^(.*) - [\d.,]+ m2$/.exec(lab);
+    const name = ((m ? m[1] : pl.layer) || 'Superficie').trim().slice(0, 60);
+    measures.push({ name, note: '', mode: 'polygon', color: ACI[P.layerCol[pl.layer]] || '#f59e0b', points: ll });
+  });
+  await applyBackupModel({ measures, pois: [], rings: [], routes: [], invalid, open, dupPre });
+}
+
+// Un importador por opción (mismas cuatro que se exportan): full · parts · dxf · planos
+function importFrom(kind) {
+  return (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 25 * 1048576) { toast({ type: 'error', title: 'Archivo demasiado grande', message: 'El límite es 25 MB.' }); return; }
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        const text = String(ev.target.result || '').replace(/^﻿/, '');
+        const isPlanos = /^\s*\{/.test(text.slice(0, 200)) && text.slice(0, 400).includes('medidor-planos');
+        if (kind === 'planos') {
+          if (!isPlanos) { toast({ type: 'error', title: 'No es una copia de planos', message: 'Elegí el archivo que se exportó con «Solo planos superpuestos».' }); return; }
+          await importPlanos(text); return;
+        }
+        if (isPlanos) { toast({ type: 'error', title: 'Es una copia de planos', message: 'Importala con la opción «Solo planos».' }); return; }
+        if (kind === 'dxf') { await importDxf(text); return; }
+        const fmt = detectBackupFormat(file.name, text);
+        if (!fmt) throw new Error('Formato no reconocido');
+        if (kind === 'full' && fmt !== 'geojson') { toast({ type: 'error', title: 'No es una copia completa', message: 'La copia completa es un archivo GeoJSON. Para KML o GPX usá «Copia por partes».' }); return; }
+        await applyBackupModel(parseBackup(fmt, text), kind === 'parts' ? { skipExtras: true } : null);
+      } catch (err) {
+        toast({ type: 'error', title: 'Error al importar', message: kind === 'full' ? 'Verificá que sea una copia completa GeoJSON válida.' : 'Verificá que sea un archivo GeoJSON, KML o GPX válido con mediciones o POI.' });
+      }
+    };
+    reader.readAsText(file);
   };
-  reader.readAsText(file);
 }
 
 // ========== BORRAR TODO (mediciones y POI) ==========

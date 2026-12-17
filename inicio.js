@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.05-v2-301';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.05-v2-302';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -385,7 +385,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
   };
   document.getElementById('exportBtn').onclick = exportBackup;
   document.getElementById('exportFullBtn').onclick = () => exportBackup({ full: true });
-  document.getElementById('importInput').onchange = importBackup;
+  [['importFullInput', 'full'], ['importPartsInput', 'parts'], ['importDxfInput', 'dxf'], ['importPlanosInput', 'planos']].forEach(([id, k]) => { document.getElementById(id).onchange = importFrom(k); });
   document.querySelectorAll('.bk-fmt').forEach(b => b.onclick = () => setBackupFmt(b.dataset.fmt));
   document.querySelectorAll('.north-pick').forEach(b => b.onclick = () => setCompassNorth(b.dataset.north));
   syncNorthUI();

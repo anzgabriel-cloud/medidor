@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-301">
+  <meta name="app-version" content="2026.12.05-v2-302">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -763,7 +763,7 @@
       <div class="set-sect sect-exp" id="setSectExp"><span class="sect-n">1</span><div><b>EXPORTAR</b><em>Sacar tus datos de la app a un archivo</em></div></div>
       <div class="sect-body">
         <label class="text-[10px] uppercase tracking-wide text-slate-500" for="setExportDest">Dónde se guarda el archivo</label>
-        <select id="setExportDest" class="set-select mt-1 mb-1">
+        <select id="setExportDest" class="cg-input mt-1 mb-1">
           <option value="downloads">Carpeta Descargas (automático)</option>
           <option value="ask">Elegir dónde guardar cada vez</option>
         </select>
@@ -775,7 +775,7 @@
         </button>
         <div class="set-note">Un solo archivo GeoJSON con <b>todo</b>: mediciones, recorridos, POI, hitos, anillos, rutas, tus ajustes y los planos con sus imágenes. Es la que sirve para restaurar o pasar todo a otro teléfono.</div>
 
-        <div class="set-mini">Por partes o para otras apps</div>
+        <div class="set-mini">Copia por partes</div>
         <label class="text-[10px] uppercase tracking-wide text-slate-500">Formato</label>
         <div class="grid grid-cols-3 gap-2 mt-1 mb-1">
           <button type="button" data-fmt="geojson" class="bk-fmt py-2 rounded-xl text-xs font-bold border">GeoJSON</button>
@@ -783,18 +783,17 @@
           <button type="button" data-fmt="gpx" class="bk-fmt py-2 rounded-xl text-xs font-bold border">GPX</button>
         </div>
         <div id="bkHelp" class="set-note mt-0 mb-2"></div>
-        <div id="bkOpts" class="bk-opts">
-          <label class="bk-chk"><input type="checkbox" id="bkIncSettings" checked><span>Incluir mis ajustes</span></label>
-          <label class="bk-chk"><input type="checkbox" id="bkIncPlanos" checked><span>Incluir planos superpuestos con sus imágenes <em>(puede pesar)</em></span></label>
-          <div class="set-note mt-1">Solo GeoJSON puede llevar ajustes y planos; con KML o GPX las casillas no se usan.</div>
-        </div>
         <button id="exportBtn" type="button" class="mt-2 w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-40">
-          <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-400"></i> Exportar en el formato elegido
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-400"></i> Exportar lo seleccionado
         </button>
-        <button id="exportDxfBtn" type="button" class="mt-2 w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-40">
+        <div class="set-note">Mediciones, recorridos, POI, anillos y rutas, sin tus ajustes ni los planos (eso va en la copia completa).</div>
+
+        <div class="set-mini">Superficies a CAD</div>
+        <button id="exportDxfBtn" type="button" class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-40">
           <i data-lucide="ruler" class="w-3.5 h-3.5 text-amber-400"></i> Superficies a CAD (DXF · AutoCAD)
         </button>
         <div class="set-note mb-2">Coordenadas UTM en metros: AutoCAD lo abre directo y desde ahí se guarda como DWG. Cada superficie va en su propia capa, con nombre y área.</div>
+        <div class="set-mini">Solo planos</div>
         <button id="exportPlanosBtn" type="button" class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-40">
           <i data-lucide="image" class="w-3.5 h-3.5 text-amber-400"></i> Solo planos superpuestos (con imágenes)
         </button>
@@ -804,11 +803,35 @@
       <!-- ---- 2 · IMPORTAR ---- -->
       <div class="set-sect sect-imp" id="setSectImp"><span class="sect-n">2</span><div><b>IMPORTAR</b><em>Traer datos a la app desde un archivo</em></div></div>
       <div class="sect-body">
+        <div class="set-note mt-0 mb-1">Se importan las mismas cuatro opciones que se exportan. Lo que ya está en la app se omite, no se duplica, y al terminar un aviso cuenta qué se importó y qué se omitió. <b>Importar nunca borra nada.</b></div>
+
+        <div class="set-mini">Copia completa</div>
         <label class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
-          <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i> Importar archivo
-          <input type="file" id="importInput" accept=".json,.geojson,.kml,.gpx" class="hidden">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i> Importar copia completa
+          <input type="file" id="importFullInput" accept=".json,.geojson" class="hidden">
         </label>
-        <div class="set-note">Sirve para restaurar una copia o traer datos de otra app. El formato se detecta solo: <b>GeoJSON</b> (copia de esta app), <b>KML</b>, <b>GPX</b> o una copia de <b>planos</b>. Lo que ya está en la app se omite, no se duplica, y al terminar un aviso cuenta qué se importó y qué se omitió. Si la copia trae ajustes, la app se reinicia sola para aplicarlos. <b>Importar nunca borra nada.</b></div>
+        <div class="set-note">El archivo GeoJSON de «Exportar copia completa»: restaura todo, con tus ajustes y los planos. Si trae ajustes, la app se reinicia sola para aplicarlos.</div>
+
+        <div class="set-mini">Copia por partes</div>
+        <label class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i> Importar GeoJSON · KML · GPX
+          <input type="file" id="importPartsInput" accept=".json,.geojson,.kml,.gpx" class="hidden">
+        </label>
+        <div class="set-note">El formato se detecta solo. Trae mediciones, recorridos, POI, anillos y rutas, y no toca tus ajustes ni tus planos aunque el archivo los tenga. También sirve para datos de Google Earth o de un GPS.</div>
+
+        <div class="set-mini">Superficies desde CAD</div>
+        <label class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i> Importar superficies (DXF)
+          <input type="file" id="importDxfInput" class="hidden">
+        </label>
+        <div class="set-note">Lee las polilíneas cerradas de un DXF en coordenadas UTM (como el que exporta la app). Si el archivo no indica su zona UTM, la app te la pregunta.</div>
+
+        <div class="set-mini">Solo planos</div>
+        <label class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i> Importar planos superpuestos
+          <input type="file" id="importPlanosInput" accept=".json" class="hidden">
+        </label>
+        <div class="set-note">La copia aparte de planos con sus imágenes.</div>
       </div>
 
       <!-- ---- 3 · PONER A CERO ---- -->
@@ -919,8 +942,8 @@
         <p>Las confirmaciones (guardado, borrado) son de una línea y aparecen junto al lugar donde ocurrió el evento. Los consejos largos traen «No volver a mostrar»; se reactivan en Ajustes → Pantalla. Las advertencias de peligro y las confirmaciones de borrado no se pueden ocultar.</p>
       </div></details>
       <details class="set-doc"><summary>Copias de seguridad: cómo y cuándo</summary><div class="set-doc-b">
-        <p>En Ajustes → Mis datos hay tres pasos separados: <b>1 Exportar</b> (con «Exportar copia completa» sacás todo en un archivo), <b>2 Importar</b> y <b>3 Poner a cero</b>. Para exportar por partes o para otras apps elegís el formato. Para restaurar o pasar tus datos a otro teléfono, <b>Importar archivo</b>.</p>
-        <p><b>GeoJSON</b> es la copia completa: mediciones, recorridos, POI, hitos, anillos y rutas, con color, notas, fecha de creación y qué estaba oculto; con las casillas puede incluir además tus ajustes y los planos. <b>KML</b> (Google Earth) y <b>GPX</b> (GPS y apps de senderismo) conservan lo geográfico, nombres, colores y notas, pero no lo oculto, la fecha de creación, los ajustes ni los planos. <b>DXF</b> lleva solo las superficies, para CAD.</p>
+        <p>En Ajustes → Mis datos hay tres pasos separados: <b>1 Exportar</b> (con «Exportar copia completa» sacás todo en un archivo), <b>2 Importar</b> y <b>3 Poner a cero</b>. Cada paso tiene las mismas cuatro opciones: <b>copia completa</b>, <b>por partes</b> (GeoJSON, KML o GPX), <b>superficies a CAD (DXF)</b> y <b>solo planos</b>. Para restaurar o pasar tus datos a otro teléfono, usá «Importar copia completa».</p>
+        <p><b>GeoJSON</b> es la copia completa: mediciones, recorridos, POI, hitos, anillos y rutas, con color, notas, fecha de creación y qué estaba oculto; la copia completa incluye además tus ajustes y los planos. <b>KML</b> (Google Earth) y <b>GPX</b> (GPS y apps de senderismo) conservan lo geográfico, nombres, colores y notas, pero no lo oculto, la fecha de creación, los ajustes ni los planos. <b>DXF</b> lleva solo las superficies, para CAD, y también se puede importar.</p>
         <p><b>Dónde se guardan:</b> por defecto en la carpeta Descargas del teléfono (en iPhone, Archivos › Descargas). Si preferís elegir la carpeta, un pendrive o una nube, cambiá «Dónde se guardan los archivos» a «Elegir dónde guardar cada vez».</p>
         <p><b>Borrar todo:</b> en Ajustes → Mis datos → «Borrar TODO (volver a cero)» dejás la app como nueva. Te ofrece hacer antes una copia completa o borrar sin copia; en ese caso no se puede recuperar nada.</p>
         <p>Importar no duplica: lo que ya existe se omite. La app recuerda hacer copias cada 14 días si está instalada en la pantalla de inicio (cada 6 días si se usa desde Safari).</p>
@@ -968,7 +991,7 @@
       <details class="set-doc"><summary>Formatos de exportación</summary><div class="set-doc-b">
         <p><b>GeoJSON</b> (FeatureCollection): cada elemento es una <i>Feature</i> con propiedades propias de la app (tipo, nombre, color, nota, fecha, tamaño del POI, radio y ángulo del anillo, estilo de línea, oculto y fecha de creación). Un miembro adicional <code>medidor</code> puede llevar la versión, los ajustes (unidades, coordenadas, GPS, curvas, imán, pantalla negra, etiquetas, norte, declinación, tipos ocultos, app de rutas, capa) y los planos con sus imágenes. Al importar se valida cada campo y se ignora lo desconocido.</p>
         <p><b>KML</b> y <b>GPX</b> usan los campos estándar (nombre, descripción, color, geometría) más datos extendidos propios para recuperar tipo, color, radio, etc. al importar. Otras aplicaciones leen las geometrías; lo que no tiene equivalente (ocultos, fecha de creación, ajustes, planos) no viaja. Superficies con huecos no se importan.</p>
-        <p><b>DXF</b> (AutoCAD R12): polilíneas cerradas en UTM por superficie, una capa por superficie, con un texto de nombre y área.</p>
+        <p><b>DXF</b> (AutoCAD R12): polilíneas cerradas en UTM por superficie, una capa por superficie, con un texto de nombre y área y un comentario con la zona UTM. Al importar se leen las polilíneas cerradas (POLYLINE y LWPOLYLINE); si falta la zona se pregunta.</p>
       </div></details>
 
       <div class="set-docgrp">Arquitectura</div>
@@ -984,6 +1007,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-302</b> · Exportar / Importar: «Dónde se guarda» con el mismo selector de flecha que el resto; la copia por partes (GeoJSON, KML o GPX) ya no tiene casillas y se exporta con «Exportar lo seleccionado». Importar ahora tiene las mismas cuatro opciones que Exportar: copia completa, por partes, superficies desde CAD (DXF, nuevo) y solo planos. El DXF exportado lleva la zona UTM.</p>
         <p><b>v2-301</b> · Ajustes reordenado: Pantalla (etiquetas, avisos, restablecer), Medición (unidades y coordenadas, altitud, grabación, ahorro de batería, imán), GPS y brújula, Mapas sin conexión (imagen, mapas guardados, curvas de nivel) y Mis datos. La Guía y la Ficha siguen el mismo orden, con «Desarrollador, versión y licencia» al final.</p>
         <p><b>v2-300</b> · Los largos de los lados fijos y vivos (gris y blanco) son más chicos, del mismo tamaño que los ángulos. Informe PDF: el aviso «Armando el informe…» desaparece cuando el informe está listo, así nunca se ven los dos juntos.</p>
         <p><b>v2-299</b> · Ajustes: la sección de copias se reordenó en tres partes bien separadas y numeradas: <b>1 Exportar</b> (con «Exportar copia completa» de un toque, y debajo las opciones por partes y para otras apps), <b>2 Importar</b> y <b>3 Poner a cero</b> (en rojo, con sus seguridades). La sección pasó a llamarse «Mis datos».</p>

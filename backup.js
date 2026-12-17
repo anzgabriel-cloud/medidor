@@ -3,11 +3,11 @@
 //   mediciones: { name, mode: 'polygon' | 'line', color: '#rrggbb', date, points: [{ lat, lng }] }
 //   POI:        { name, note, color: '#rrggbb', size: 's'|'m'|'l', lat, lng, elev?, ref? (hito de altura, m) }
 //   anillos:    { lat, lng, r (metros), color, ang? }        rutas a mano alzada: { pts: [[lat, lng]], color, date }
-const BACKUP_VERSION = '2026.12.05-v2-301';
+const BACKUP_VERSION = '2026.12.05-v2-302';
 const BACKUP_FORMATS = {
   geojson: {
     label: 'GeoJSON', ext: 'geojson', mime: 'application/geo+json',
-    help: 'Copia completa: todo lo guardado, con color, notas, fecha de creación y qué estaba oculto. Con las casillas puede llevar también tus ajustes y los planos. Recomendado para respaldar.'
+    help: 'Todo lo guardado, con color, notas, fecha de creación y qué estaba oculto. Formato propio de la app, sin pérdidas.'
   },
   kml: {
     label: 'KML', ext: 'kml', mime: 'application/vnd.google-earth.kml+xml',

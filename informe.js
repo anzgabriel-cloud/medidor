@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-295';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-296';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [informe.js] Informe PDF de una superficie guardada: forma del polígono dibujada en vectores + cuadros de vértices
    (coordenadas, altitud, ángulo) y lados (longitud, rumbos). El PDF se arma acá mismo (sin librerías, funciona sin conexión;
    solo las altitudes necesitan conexión la primera vez). Tipografía estándar Helvetica, ya incluida en cualquier lector. */
@@ -66,6 +66,11 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-295';   // versi
       o = o || {}; let ops = o.fill && o.stroke ? 'B' : o.fill ? 'f' : 'S';
       this.c.push(`q ${o.alpha ? '/GA gs ' : ''}${o.fill ? col(o.fill) + ' ' : ''}${o.stroke ? col(o.stroke, 1) + ' ' : ''}${n2(o.lw || 0.6)} w ${n2(x)} ${n2(PH - y - h)} ${n2(w)} ${n2(h)} re ${ops} Q`);
     };
+    /** Muchos segmentos sueltos en un solo trazo (curvas de nivel) */
+    this.segs = function (list, lw, color) {
+      if (!list.length) return;
+      this.c.push(`q ${col(color, 1)} ${n2(lw)} w 1 J ${list.map(s => `${n2(s[0][0])} ${n2(PH - s[0][1])} m ${n2(s[1][0])} ${n2(PH - s[1][1])} l`).join(' ')} S Q`);
+    };
     this.poly = function (pts, o) {
       o = o || {}; const ops = o.fill && o.stroke ? 'b' : o.fill ? 'f' : 's';
       const path = pts.map((p, i) => `${n2(p[0])} ${n2(PH - p[1])} ${i ? 'l' : 'm'}`).join(' ');
@@ -115,7 +120,7 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-295';   // versi
   }
 
   // ---------- contenido del informe ----------
-  function buildReport(item, stats, elevs, elev) {
+  function buildReport(item, stats, elevs, elev, cont) {
     const d = new Doc(); d.newPage();
     const ll = stats.latlngs, n = ll.length, color = rgbOf(item.color);
     item = Object.assign({}, item, { name: String(item.name || '').replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F]/gu, '').replace(/\s+/g, ' ').trim() });
@@ -222,11 +227,28 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-295';   // versi
     sRows.push(['Perímetro', fmtSideLen(stats.total), '', '', '']);
     table('Lados', [{ h: 'LADO', w: 90 }, { h: 'LONGITUD', w: 120, a: 'r' }, { h: 'RUMBO VERDADERO', w: 120, a: 'r' }, { h: 'RUMBO MAGNÉTICO', w: 110, a: 'r' }, { h: 'DIRECCIÓN', w: 75, a: 'r' }], sRows, { totalRow: true });
 
+    // — Curvas de nivel (superficies de 5.000 m² o más, con conexión)
+    let contNote = '';
+    if (cont && cont.levels && cont.levels.length) {
+      ensure(16 + 300 + 34); d.text(MX, d.y + 9, 'Relieve: curvas de nivel', 11, { bold: true }); d.y += 16;
+      const cy0 = d.y; d.rect(MX, cy0, CW, 300, { fill: [0.99, 0.99, 0.995], stroke: LINE, lw: 0.8 });
+      drawShape(d, ll, { bx: MX, by: cy0, bw: CW, bh: 300, color: [0.96, 0.93, 0.86], dark, contours: cont });
+      d.y = cy0 + 300 + 11;
+      const u = elevUnit(), st = fmtElev(cont.step).replace(/\s*(m|ft)$/, '');
+      d.text(MX, d.y + 7, `Curvas cada ${st} ${u}; más gruesas y numeradas cada ${nf0.format(elevConv(cont.step * 5))} ${u}. Alturas del modelo de terreno: ${fmtElev(cont.min)} a ${fmtElev(cont.max)} (desnivel ${fmtElev(cont.max - cont.min)}).`, 8.5, { color: GREY });
+      d.y += 24;
+      if (cont.coarse) contNote = 'Las curvas se calcularon con una grilla más gruesa (sin los mosaicos de terreno): son aún más generales.';
+      else if (cont.capped) contNote = 'El intervalo elegido en Ajustes daba demasiadas curvas; se usó uno mayor.';
+    } else if (cont && cont.flat) contNote = 'No se dibujan curvas de nivel: el desnivel del terreno es menor que el error del modelo.';
+    else if (cont === false) contNote = 'No se pudieron calcular las curvas de nivel (hace falta conexión la primera vez).';
+
     // — Notas
     const notes = [
       'Superficie calculada sobre el elipsoide terrestre a partir de las coordenadas de los vértices.',
       'Altitudes del modelo de terreno (resolución de unos 30 m): son una referencia, no una cota de agrimensor.',
       `Rumbos medidos desde el norte, en sentido horario. Declinación magnética usada: ${decl >= 0 ? '+' : '−'}${Math.abs(decl).toFixed(1)}° (${decl >= 0 ? 'este' : 'oeste'}).`,
+      ...(contNote ? [contNote] : []),
+      ...(cont && cont.levels && cont.levels.length ? ['Las curvas son una referencia del relieve con la resolución del modelo (unos 30 m); no reemplazan un levantamiento altimétrico.'] : []),
       'La precisión de la medición depende de cómo se marcaron los puntos (GPS o toque sobre el mapa). Este informe no reemplaza una mensura.'
     ];
     ensure(16 + notes.length * 22);
@@ -256,7 +278,28 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-295';   // versi
     const offX = o.bx + (o.bw - spanX * s) / 2, offY = o.by + (o.bh - spanY * s) / 2;
     const P = m.map(p => [offX + (p[0] - x0) * s, offY + (y1 - p[1]) * s]);
     d.poly(P, { fill: o.color, alpha: true });
-    d.poly(P, { stroke: o.dark, lw: 1.8 });
+    if (o.contours) {   // curvas de nivel: finas, y más gruesas y con la altitud cada cinco
+      const toP = (c) => [offX + ((c[1] - lng0) * kx - x0) * s, offY + (y1 - (c[0] - lat0) * ky) * s];
+      const thin = [], thick = [];
+      o.contours.levels.forEach(l => { const tgt = l.index ? thick : thin; l.ll.forEach(sg => tgt.push([toP(sg[0]), toP(sg[1])])); });
+      d.segs(thin, 0.6, [0.66, 0.39, 0.1]);
+      d.segs(thick, 1.2, [0.5, 0.27, 0.04]);
+    }
+    d.poly(P, { stroke: o.dark, lw: o.contours ? 1.4 : 1.8 });
+    if (o.contours) {   // etiquetas de las curvas maestras, en el tramo más cercano al centro
+      let cx = 0, cy = 0; P.forEach(p => { cx += p[0]; cy += p[1]; }); cx /= n; cy /= n;
+      const placed = [];
+      o.contours.levels.forEach(l => {
+        if (!l.index) return;
+        let best = null, bd = Infinity;
+        l.ll.forEach(sg => { const a = toP2(sg[0]), b = toP2(sg[1]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dd = Math.hypot(mx - cx, my - cy); if (dd < bd && !placed.some(q => Math.hypot(q[0] - mx, q[1] - my) < 16)) { bd = dd; best = [mx, my]; } });
+        if (!best) return; placed.push(best);
+        const txt = nf0.format(elevConv(l.v)), w = tw(txt, 7, true);
+        d.rect(best[0] - w / 2 - 2, best[1] - 5.5, w + 4, 10, { fill: [1, 1, 1] });
+        d.text(best[0], best[1] + 2.4, txt, 7, { bold: true, align: 'c', color: [0.4, 0.2, 0.02] });
+      });
+      function toP2(c) { return [offX + ((c[1] - lng0) * kx - x0) * s, offY + (y1 - (c[0] - lat0) * ky) * s]; }
+    }
     // orientación (en pantalla, y hacia abajo): >0 = horario
     let A = 0; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; }
     const sg = A > 0 ? 1 : -1;
@@ -264,7 +307,7 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-295';   // versi
     // largo de cada lado, rotado a lo largo del lado y por fuera
     for (let i = 0; i < n; i++) {
       const a = P[i], b = P[(i + 1) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (len < 34) continue;
+      if (len < 34 || o.contours) continue;
       const txt = fmtSideLen(ll[i].distanceTo(ll[(i + 1) % n])), nv = nrm(i), size = 7.5, w = tw(txt, size, false);
       let th = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); if (th > Math.PI / 2 || th < -Math.PI / 2) th += Math.PI;
       const cx = (a[0] + b[0]) / 2 + nv[0] * 8.5, cy = (a[1] + b[1]) / 2 + nv[1] * 8.5;
@@ -300,14 +343,20 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-295';   // versi
     if (!item || item.mode !== 'polygon') return;
     const stats = computeItemStats(item);
     if (!stats.isPoly) return toast({ type: 'warning', title: 'Sin superficie', message: 'Hacen falta al menos 3 puntos.' });
-    toast({ type: 'info', title: 'Armando el informe…', message: 'Buscando las altitudes y dibujando la forma.', duration: 4000 });
+    toast({ type: 'info', title: 'Armando el informe…', message: 'Buscando las altitudes y las curvas de nivel, y dibujando la forma.', duration: 8000 });
     let elevs = null, elev = null;
     if (true) {   // las altitudes ya consultadas quedan en caché: sin conexión solo faltan las nuevas
       try { elev = await withTimeout(getItemElev(item), 25000); } catch (e) {}
       try { elevs = await withTimeout(fetchElevations(stats.latlngs.map(p => L.latLng(p.lat, p.lng))), elev ? 6000 : 15000); } catch (e) {}
     }
+    let cont = null;   // null = no corresponde (superficie chica); false = no se pudo; objeto = curvas
+    if (typeof contourEligible === 'function' && contourEligible(item)) {
+      if (elev || (elevs && elevs.some(v => typeof v === 'number'))) {
+        try { cont = (await withTimeout(computeContours(item), 40000)) || false; } catch (e) { cont = false; }
+      } else cont = false;
+    }
     let bytes;
-    try { bytes = buildReport(item, stats, elevs, elev); }
+    try { bytes = buildReport(item, stats, elevs, elev, cont); }
     catch (e) { console.error(e); return toast({ type: 'error', title: 'No se pudo armar el informe', message: String(e && e.message || e) }); }
     const base = ('Informe - ' + (item.name || 'superficie')).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
     const fname = base + '.pdf';

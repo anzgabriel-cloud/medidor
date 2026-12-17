@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.05-v2-298';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.05-v2-299';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -230,7 +230,7 @@ function applySettingsSnapshot(m) {
   return stored() !== before;
 }
 
-// ---- Entrega de archivos: Descargas (automático) o elegir carpeta / medio externo (Ajustes → Copias de seguridad) ----
+// ---- Entrega de archivos: Descargas (automático) o elegir carpeta / medio externo (Ajustes → Mis datos) ----
 async function deliverFile(blob, name) {
   if (settings.exportDest === 'ask') {
     if (window.showSaveFilePicker) {   // Chrome/Edge (computadora y Android): selector de carpeta

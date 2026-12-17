@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.05-v2-297';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.05-v2-298';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -230,16 +230,48 @@ function applySettingsSnapshot(m) {
   return stored() !== before;
 }
 
-async function exportBackup() {
-  const ex = extraData();
-  if (!saved.length && !pois.length && !ex.rings.length && !ex.routes.length) {
-    toast({ type: 'warning', title: 'Nada para exportar', message: 'Todavía no hay mediciones, POI, anillos ni rutas guardados.' });
-    return;
+// ---- Entrega de archivos: Descargas (automático) o elegir carpeta / medio externo (Ajustes → Copias de seguridad) ----
+async function deliverFile(blob, name) {
+  if (settings.exportDest === 'ask') {
+    if (window.showSaveFilePicker) {   // Chrome/Edge (computadora y Android): selector de carpeta
+      try {
+        const ext = (name.match(/\.[a-z0-9]+$/i) || ['.bin'])[0];
+        const h = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'Archivo', accept: { [blob.type || 'application/octet-stream']: [ext] } }] });
+        const w = await h.createWritable(); await w.write(blob); await w.close();
+        return 'picked';
+      } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+    }
+    if (navigator.canShare && navigator.share) {   // iPhone: hoja de compartir → «Guardar en Archivos» (cualquier carpeta, USB, iCloud…)
+      let file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+      if (!navigator.canShare({ files: [file] })) file = new File([blob], name, { type: 'application/octet-stream' });
+      if (navigator.canShare({ files: [file] })) {
+        const go = await confirmToast({ title: 'Elegí dónde guardarlo', message: 'Se abre la hoja de compartir: tocá «Guardar en Archivos» para elegir la carpeta, un disco o pendrive, o la nube.', confirmLabel: 'Elegir dónde' });
+        if (!go) return 'cancel';
+        try { await navigator.share({ files: [file], title: name }); return 'shared'; }
+        catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+      }
+    }
   }
-  const fmt = getBackupFmt();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  return 'download';
+}
+const DL_HINT = ' Queda en la carpeta Descargas (iPhone: Archivos › Descargas).';
+const whereTxt = (how) => how === 'download' ? DL_HINT : how === 'picked' ? ' Guardado donde elegiste.' : '';
+
+async function exportBackup(opts) {
+  const full = !!(opts && opts.full === true);
+  const ex = extraData();
+  if (!full && !saved.length && !pois.length && !ex.rings.length && !ex.routes.length) {
+    toast({ type: 'warning', title: 'Nada para exportar', message: 'Todavía no hay mediciones, POI, anillos ni rutas guardados.' });
+    return false;
+  }
+  const fmt = full ? 'geojson' : getBackupFmt();
   const poiData = pois.map(p => ({ ...p, active: typeof p.ref === 'number' && settings.elevRefId === p.id, elev: (typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? p.elev : null }));
-  const incSet = fmt === 'geojson' && document.getElementById('bkIncSettings') && document.getElementById('bkIncSettings').checked;
-  const incPl = fmt === 'geojson' && document.getElementById('bkIncPlanos') && document.getElementById('bkIncPlanos').checked && window.MedidorPlanos && window.MedidorPlanos.count();
+  const incSet = fmt === 'geojson' && (full || (document.getElementById('bkIncSettings') && document.getElementById('bkIncSettings').checked));
+  const incPl = fmt === 'geojson' && (full || (document.getElementById('bkIncPlanos') && document.getElementById('bkIncPlanos').checked)) && window.MedidorPlanos && window.MedidorPlanos.count();
   let planosN = 0;
   if (incSet || incPl) {
     ex.meta = { app: APP_VERSION, exportedAt: new Date().toISOString() };
@@ -251,14 +283,13 @@ async function exportBackup() {
   }
   const out = buildBackup(fmt, saved, poiData, ex);
   const blob = new Blob([out.text], { type: out.mime });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `mediciones_${Date.now()}.${out.ext}`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  const how = await deliverFile(blob, `mediciones_${Date.now()}.${out.ext}`);
+  if (how === 'cancel') { toast({ type: 'info', title: 'Copia no guardada', message: 'Cancelaste el guardado.' }); return false; }
   try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); } catch (e) {}
   updateBackupInfo();
-  toast({ type: 'success', title: 'Exportado (' + BACKUP_FORMATS[fmt].label + ')', message: `${saved.length} medición(es) y ${pois.length} POI` + extraText(ex) + ' exportados.' + (incSet ? ' Con ajustes.' : '') + (planosN ? ` Con ${planosN} plano(s).` : '') });
+  const msg0 = `${saved.length} medición(es) y ${pois.length} POI` + extraText(ex) + ' exportados.' + (incSet ? ' Con ajustes.' : '') + (planosN ? ` Con ${planosN} plano(s).` : '');
+  toast({ type: 'success', title: 'Exportado (' + BACKUP_FORMATS[fmt].label + ')', message: msg0 + whereTxt(how), duration: 6000 });
+  return true;
 }
 
 // ---- Exportar superficies a CAD (DXF, AutoCAD): polígonos cerrados en UTM (metros), una capa por superficie con nombre y área ----
@@ -295,17 +326,14 @@ function buildDxf(polys) {
   out.push('0', 'ENDTAB', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES', ...ents, '0', 'ENDSEC', '0', 'EOF');
   return { text: out.join('\r\n') + '\r\n', zone, south };
 }
-function exportDxf() {
+async function exportDxf() {
   const polys = saved.filter(s => s.mode === 'polygon' && Array.isArray(s.points) && s.points.length >= 3);
   if (!polys.length) { toast({ type: 'warning', title: 'Sin superficies', message: 'Todavía no hay mediciones de superficie guardadas para exportar.' }); return; }
   const out = buildDxf(polys);
   const blob = new Blob([out.text], { type: 'application/dxf' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `superficies_UTM${out.zone}${out.south ? 'S' : 'N'}_${Date.now()}.dxf`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  toast({ type: 'success', title: 'Exportado a CAD (DXF)', message: `${polys.length} superficie(s) en UTM zona ${out.zone}${out.south ? ' Sur' : ' Norte'} (WGS84), en metros.`, duration: 5000 });
+  const how = await deliverFile(blob, `superficies_UTM${out.zone}${out.south ? 'S' : 'N'}_${Date.now()}.dxf`);
+  if (how === 'cancel') return;
+  toast({ type: 'success', title: 'Exportado a CAD (DXF)', message: `${polys.length} superficie(s) en UTM zona ${out.zone}${out.south ? ' Sur' : ' Norte'} (WGS84), en metros.` + whereTxt(how), duration: 6000 });
 }
 document.getElementById('exportDxfBtn').onclick = exportDxf;
 
@@ -316,12 +344,9 @@ async function exportPlanos() {
   try {
     const obj = await P.exportAll();
     const blob = new Blob([JSON.stringify(obj)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `planos_${Date.now()}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    toast({ type: 'success', title: 'Planos exportados', message: `${obj.planos.length} plano(s) con sus imágenes. Se importan con el botón Importar.` });
+    const how = await deliverFile(blob, `planos_${Date.now()}.json`);
+    if (how === 'cancel') return;
+    toast({ type: 'success', title: 'Planos exportados', message: `${obj.planos.length} plano(s) con sus imágenes. Se importan con el botón Importar.` + whereTxt(how), duration: 6000 });
   } catch (e) { toast({ type: 'error', title: 'No se pudieron exportar los planos', message: 'Probá de nuevo.' }); }
 }
 async function importPlanos(text) {
@@ -441,7 +466,7 @@ async function resetAllData() {
       confirmLabel: 'Exportar copia'
     });
     if (!go) return;
-    exportBackup();
+    await exportBackup();
     if (backupAgeDays() === null || backupAgeDays() > 30 / 1440) return;   // no se pudo exportar
   }
   const ok = await confirmToast({
@@ -465,6 +490,53 @@ async function resetAllData() {
   try { updateUndoRedoUI(); } catch (e) {}
   toast({ type: 'success', title: 'Todo borrado', message: 'Mediciones, POI, anillos y rutas eliminados.' });
 }
+
+// ========== BORRAR TODO (volver a cero) ==========
+function wipeOpen() {
+  const ex = extraData(), pl = window.MedidorPlanos ? window.MedidorPlanos.count() : 0;
+  document.getElementById('wipeCount').innerHTML = `Hoy hay: <b>${saved.length}</b> medición(es), <b>${pois.length}</b> POI, <b>${ex.rings.length}</b> anillo(s), <b>${ex.routes.length}</b> ruta(s) y <b>${pl}</b> plano(s).`;
+  wipeView(1);
+  document.getElementById('wipeModal').classList.remove('hidden');
+}
+function wipeView(n, withCopy) {
+  document.getElementById('wipeV1').classList.toggle('hidden', n !== 1);
+  document.getElementById('wipeV2').classList.toggle('hidden', n !== 2);
+  const inp = document.getElementById('wipeInput'), go = document.getElementById('wipeGo');
+  inp.value = ''; document.getElementById('wipeTypeBox').classList.toggle('hidden', !!withCopy);
+  document.getElementById('wipeWarn').innerHTML = withCopy
+    ? '<b>Copia lista.</b> Ahora se borra todo de la app. Para recuperarlo hay que importar esa copia.'
+    : '<b>No se podrá recuperar absolutamente nada</b> de lo que hoy hay en la app: ni mediciones, ni POI, ni planos, ni ajustes. No hay forma de deshacerlo.';
+  go.disabled = !withCopy; go.dataset.copy = withCopy ? '1' : '';
+}
+async function wipeEverything() {
+  if (navPoi) stopNav();
+  try { if (inspectItem || inspectPoi) hideMeasurementInfo(); } catch (e) {}
+  saved.slice().forEach(m => removeLockedLayer(m.id));
+  saved = []; pois = []; poiSession = []; poiSessionRedo = []; editingId = null;
+  try { if (window.MedidorAnillos) window.MedidorAnillos.clear(); if (window.MedidorRutas) window.MedidorRutas.clear(); } catch (e) {}
+  settings = { ...DEFAULT_SETTINGS };
+  try { Object.keys(localStorage).filter(k => k.indexOf('medidor_') === 0 && k !== 'medidor_aviso_legal').forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { sessionStorage.clear(); } catch (e) {}
+  try { await Promise.race([new Promise(r => { const q = indexedDB.deleteDatabase('medidor_planos_db'); q.onsuccess = q.onerror = q.onblocked = () => r(); }), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+  try { for (const k of Object.keys(TILE_KINDS)) await caches.delete(TILE_KINDS[k].name); } catch (e) {}
+  document.getElementById('wipeModal').classList.add('hidden');
+  toast({ type: 'success', title: 'Todo borrado', message: 'La app vuelve a empezar de cero…', duration: 2500 });
+  setTimeout(() => location.reload(), 1200);
+}
+document.getElementById('dataWipeBtn').onclick = wipeOpen;
+document.getElementById('wipeCancel1').onclick = document.getElementById('wipeCancel2').onclick = () => document.getElementById('wipeModal').classList.add('hidden');
+document.getElementById('wipeNoCopy').onclick = () => wipeView(2, false);
+document.getElementById('wipeInput').oninput = (e) => { document.getElementById('wipeGo').disabled = e.target.value.trim().toUpperCase() !== 'BORRAR'; };
+document.getElementById('wipeCopy').onclick = async () => {
+  const btn = document.getElementById('wipeCopy'); btn.disabled = true;
+  document.getElementById('wipeModal').classList.add('hidden');   // deja ver los avisos del guardado
+  let ok = false;
+  try { ok = await exportBackup({ full: true }); } catch (e) { ok = false; }
+  btn.disabled = false;
+  if (ok) { wipeView(2, true); document.getElementById('wipeModal').classList.remove('hidden'); }
+  else document.getElementById('wipeModal').classList.remove('hidden');
+};
+document.getElementById('wipeGo').onclick = () => { if (!document.getElementById('wipeGo').disabled) wipeEverything(); };
 
 // ========== MOSAICOS GUARDADOS (caché del service worker) ==========
 const TILE_KINDS = {

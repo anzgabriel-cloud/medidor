@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.05-v2-297">
+  <meta name="app-version" content="2026.12.05-v2-298">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -553,6 +553,33 @@
     </div>
   </div>
 
+
+  <!-- BORRAR TODO (volver a cero) -->
+  <div id="wipeModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="wipeTitle">
+    <div class="legal-card wipe-card">
+      <h2 id="wipeTitle">Borrar TODO (volver a cero)</h2>
+      <div id="wipeV1">
+        <div class="legal-body">
+          <p>Se va a dejar la app como recién instalada. Se borra:</p>
+          <ul class="wipe-list"><li>Mediciones, recorridos, POI e hitos</li><li>Anillos y rutas</li><li>Planos superpuestos con sus imágenes</li><li>Tus ajustes y preferencias</li><li>Los mapas guardados sin conexión</li></ul>
+          <p id="wipeCount"></p>
+        </div>
+        <button id="wipeCopy" type="button" class="wipe-btn wipe-main">Hacer copia completa y después borrar</button>
+        <div class="wipe-sub">La copia es un GeoJSON con todo, incluidos ajustes y planos. Se guarda donde esté configurado en Ajustes → Copias de seguridad.</div>
+        <button id="wipeNoCopy" type="button" class="wipe-btn wipe-red">Borrar todo SIN copia</button>
+        <button id="wipeCancel1" type="button" class="legal-more">Cancelar</button>
+      </div>
+      <div id="wipeV2" class="hidden">
+        <div class="legal-body">
+          <p id="wipeWarn"><b>No se podrá recuperar absolutamente nada.</b></p>
+          <div id="wipeTypeBox"><p>Para confirmar, escribí <b>BORRAR</b>:</p><input id="wipeInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="BORRAR"></div>
+        </div>
+        <button id="wipeGo" type="button" class="wipe-btn wipe-red" disabled>Borrar todo ahora</button>
+        <button id="wipeCancel2" type="button" class="legal-more">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- SETTINGS MODAL -->
   <div id="settingsModal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 max-w-sm w-full shadow-2xl" style="max-height:90vh;overflow-y:auto">
@@ -726,6 +753,12 @@
       <div class="set-note">Tus datos viven solo en este teléfono y en este navegador: no hay cuenta ni servidor. Si borrás los datos del sitio, se pierden. Exportá una copia de vez en cuando; la app te lo recuerda.</div>
 
       <div class="set-sub">Exportar copia</div>
+      <label class="text-[10px] uppercase tracking-wide text-slate-500" for="setExportDest">Dónde se guardan los archivos</label>
+      <select id="setExportDest" class="set-select mt-1 mb-1">
+        <option value="downloads">Carpeta Descargas (automático)</option>
+        <option value="ask">Elegir dónde guardar cada vez</option>
+      </select>
+      <div class="set-note mt-0 mb-2">Por defecto, las copias (y los DXF y planos) se guardan solos en la carpeta <b>Descargas</b> del teléfono; en iPhone se ven en la app Archivos › Descargas. Con «Elegir dónde guardar» te deja decidir: en iPhone se abre la hoja de compartir y con «Guardar en Archivos» elegís cualquier carpeta, un disco o pendrive USB-C, iCloud Drive u otra nube; en Android y en la computadora se abre el selector de carpetas. Conviene guardar al menos una copia fuera del teléfono.</div>
       <label class="text-[10px] uppercase tracking-wide text-slate-500">Formato</label>
       <div class="grid grid-cols-3 gap-2 mt-1 mb-1">
         <button type="button" data-fmt="geojson" class="bk-fmt py-2 rounded-xl text-xs font-bold border">GeoJSON</button>
@@ -764,6 +797,10 @@
         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Borrar mediciones, POI, anillos y rutas
       </button>
       <div class="set-note">Deja esas listas en cero. Exige exportar una copia antes (si no hiciste una en los últimos 30 minutos) y pide confirmación. No borra los planos, los ajustes ni los mapas guardados.</div>
+      <button id="dataWipeBtn" type="button" class="w-full mt-2 py-2 rounded-xl text-xs font-bold text-white bg-red-600 border border-red-400/50 flex items-center justify-center gap-1.5">
+        <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Borrar TODO (volver a cero)
+      </button>
+      <div class="set-note">Deja la app como recién instalada: borra mediciones, POI, anillos, rutas, planos con sus imágenes, ajustes y mapas guardados sin conexión. Podés hacer antes una copia completa o borrar sin copia (en ese caso no se recupera nada).</div>
 
       <!-- ===== 6. AVISOS Y RESTABLECER ===== -->
       <div class="set-group" id="setG6"><i data-lucide="bell" class="w-3.5 h-3.5"></i> Avisos y restablecer</div>
@@ -869,6 +906,8 @@
       <details class="set-doc"><summary>Copias de seguridad: cómo y cuándo</summary><div class="set-doc-b">
         <p>En Ajustes → Copias de seguridad elegís el formato y tocás <b>Exportar copia</b>. Para restaurar o pasar tus datos a otro teléfono, <b>Importar archivo</b>.</p>
         <p><b>GeoJSON</b> es la copia completa: mediciones, recorridos, POI, hitos, anillos y rutas, con color, notas, fecha de creación y qué estaba oculto; con las casillas puede incluir además tus ajustes y los planos. <b>KML</b> (Google Earth) y <b>GPX</b> (GPS y apps de senderismo) conservan lo geográfico, nombres, colores y notas, pero no lo oculto, la fecha de creación, los ajustes ni los planos. <b>DXF</b> lleva solo las superficies, para CAD.</p>
+        <p><b>Dónde se guardan:</b> por defecto en la carpeta Descargas del teléfono (en iPhone, Archivos › Descargas). Si preferís elegir la carpeta, un pendrive o una nube, cambiá «Dónde se guardan los archivos» a «Elegir dónde guardar cada vez».</p>
+        <p><b>Borrar todo:</b> en Ajustes → Copias de seguridad → «Borrar TODO (volver a cero)» dejás la app como nueva. Te ofrece hacer antes una copia completa o borrar sin copia; en ese caso no se puede recuperar nada.</p>
         <p>Importar no duplica: lo que ya existe se omite. La app recuerda hacer copias cada 14 días si está instalada en la pantalla de inicio (cada 6 días si se usa desde Safari).</p>
       </div></details>
       <details class="set-doc"><summary>Viajes sin señal: mapas sin conexión</summary><div class="set-doc-b">
@@ -930,6 +969,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-298</b> · Ajustes → Copias de seguridad: nuevo botón <b>Borrar TODO (volver a cero)</b>, que ofrece hacer antes una copia completa (con ajustes y planos) o borrar sin copia, avisando que no se recupera nada (hay que escribir BORRAR). Además, «Dónde se guardan los archivos»: por defecto la carpeta Descargas (se avisa al exportar), o elegir carpeta, pendrive o nube cada vez.</p>
         <p><b>v2-297</b> · Aviso legal reforzado: al abrir la app (una vez) aparece un aviso con «Entendido»; en la Guía hay una sección «Aviso legal y límites de uso» abierta al comienzo; y cada informe PDF lleva un cuadro de aviso al final y una leyenda al pie de todas las hojas. Dice que la app es una estimación, que no reemplaza a un profesional matriculado ni tiene validez técnica o legal, y que el autor no se responsabiliza por el uso.</p>
         <p><b>v2-296</b> · El informe PDF de una superficie suma una figura de <b>curvas de nivel</b> (con el intervalo elegido en Ajustes, curvas maestras numeradas cada cinco y leyenda). Solo en superficies de 5.000 m² o más y con conexión; si no corresponde, el informe lo aclara en las notas.</p>
         <p><b>v2-295</b> · Consulta de una superficie: nuevo botón <b>PDF</b> junto a «Curvas de nivel». Genera un informe completo: nombre, nota, fecha de creación, superficie, perímetro y altitud media; la forma del polígono dibujada (norte arriba, puntos numerados, largo de cada lado y escala); y cuadros con los vértices (coordenadas en el formato elegido, altitud y ángulo interior) y los lados (longitud, rumbo verdadero y magnético, dirección). Se guarda o se comparte desde el mismo aviso. Archivo nuevo: informe.js.</p>

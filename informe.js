@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-299';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-300';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [informe.js] Informe PDF de una superficie guardada: forma del polígono dibujada en vectores + cuadros de vértices
    (coordenadas, altitud, ángulo) y lados (longitud, rumbos). El PDF se arma acá mismo (sin librerías, funciona sin conexión;
    solo las altitudes necesitan conexión la primera vez). Tipografía estándar Helvetica, ya incluida en cualquier lector. */
@@ -348,11 +348,16 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-299';   // versi
 
   // ---------- entrega ----------
   const withTimeout = (p, ms) => Promise.race([p, new Promise(res => setTimeout(() => res(null), ms))]);
+  // Un solo aviso a la vez: el de «armando» se cierra cuando está listo (o falla), y el de «listo» cuando se arma otro informe
+  const reportToasts = [];
+  function closeReportToasts() { while (reportToasts.length) { try { dismissToast(reportToasts.pop()); } catch (e) {} } }
   async function makeSurfaceReport(item) {
     if (!item || item.mode !== 'polygon') return;
     const stats = computeItemStats(item);
     if (!stats.isPoly) return toast({ type: 'warning', title: 'Sin superficie', message: 'Hacen falta al menos 3 puntos.' });
-    toast({ type: 'info', title: 'Armando el informe…', message: 'Buscando las altitudes y las curvas de nivel, y dibujando la forma.', duration: 8000 });
+    closeReportToasts();
+    const prog = toast({ type: 'info', title: 'Armando el informe…', message: 'Buscando las altitudes y las curvas de nivel, y dibujando la forma.', duration: 0 });
+    reportToasts.push(prog);
     let elevs = null, elev = null;
     if (true) {   // las altitudes ya consultadas quedan en caché: sin conexión solo faltan las nuevas
       try { elev = await withTimeout(getItemElev(item), 25000); } catch (e) {}
@@ -366,7 +371,7 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-299';   // versi
     }
     let bytes;
     try { bytes = buildReport(item, stats, elevs, elev, cont); }
-    catch (e) { console.error(e); return toast({ type: 'error', title: 'No se pudo armar el informe', message: String(e && e.message || e) }); }
+    catch (e) { console.error(e); closeReportToasts(); return toast({ type: 'error', title: 'No se pudo armar el informe', message: String(e && e.message || e) }); }
     const base = ('Informe - ' + (item.name || 'superficie')).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
     const fname = base + '.pdf';
     const blob = new Blob([bytes], { type: 'application/pdf' });
@@ -384,14 +389,15 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.05-v2-299';   // versi
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     };
     const open = () => { const url = URL.createObjectURL(blob); if (!window.open(url, '_blank')) download(); setTimeout(() => URL.revokeObjectURL(url), 120000); };
-    toast({
+    closeReportToasts();
+    reportToasts.push(toast({
       type: 'success', title: 'Informe listo', message: fname + '.' + warn, duration: 0, autoClose: false,
       actions: [
         { label: 'Cerrar', style: 'secondary', onClick: () => {} },
         { label: 'Abrir', style: 'secondary', onClick: open },
         { label: 'Guardar / compartir', style: 'primary', onClick: share }
       ]
-    });
+    }));
   }
   window.makeSurfaceReport = makeSurfaceReport;
   window.MedidorInforme = { build: buildReport, textWidth: tw };

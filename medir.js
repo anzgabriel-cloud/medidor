@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.05-v2-299';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.05-v2-300';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -232,7 +232,7 @@ function updateLiveSegmentLabels() {
     if (len < 46) continue;      // lado demasiado corto en pantalla: la etiqueta no entra
     const labelPx = L.point((aPx.x + bPx.x) / 2 + (-dy / len) * 16 * liveK(), (aPx.y + bPx.y) / 2 + (dx / len) * 16 * liveK());
     liveLabels.push(L.marker(map.containerPointToLatLng(labelPx), {
-      icon: L.divIcon({ className: 'dist-label-fixed', html: `<span style="font-size:${(12.5 * liveK()).toFixed(1)}px">${fmtSideLen(a.distanceTo(b))}</span>`, iconSize: [Math.round(70 * liveK()), Math.round(22 * liveK())], iconAnchor: [Math.round(35 * liveK()), Math.round(11 * liveK())] }),
+      icon: L.divIcon({ className: 'dist-label-fixed', html: `<span style="font-size:${(11 * liveK()).toFixed(1)}px">${fmtSideLen(a.distanceTo(b))}</span>`, iconSize: [Math.round(70 * liveK()), Math.round(22 * liveK())], iconAnchor: [Math.round(35 * liveK()), Math.round(11 * liveK())] }),
       interactive: false, zIndexOffset: 900
     }).addTo(map));
   }
@@ -242,13 +242,13 @@ function updateLiveSegmentLabels() {
     const distTxt = fmtSideLen(dist);
     let html = distTxt;
     let iconW = Math.round(70 * liveK()), iconH = Math.round(22 * liveK());
-    html = `<span style="font-size:${(13 * liveK()).toFixed(1)}px">${distTxt}</span>`;
+    html = `<span style="font-size:${(12 * liveK()).toFixed(1)}px">${distTxt}</span>`;   // mismo tamaño que el ángulo en edición (fijos 11, vivo 12)
     if (mode === 'line') {
       const brg = trueBearing(a, b);
       const decl = magneticDeclination((a.lat + b.lat) / 2, (a.lng + b.lng) / 2);
       const mag = magneticBearing(brg, decl);
       const brgShown = compassNorth === 'M' ? mag : brg;    // el norte elegido en Ajustes
-      html = `<span style="line-height:1.2;display:block;text-align:center"><span style="font-size:${(14 * liveK()).toFixed(1)}px">${distTxt}</span><br><span style="font-size:${(13 * liveK()).toFixed(1)}px;color:#fbbf24;font-weight:800">${brg0(brgShown)}° ${compassNorth === 'M' ? 'M' : 'V'}</span></span>`;
+      html = `<span style="line-height:1.2;display:block;text-align:center"><span style="font-size:${(12 * liveK()).toFixed(1)}px">${distTxt}</span><br><span style="font-size:${(13 * liveK()).toFixed(1)}px;color:#fbbf24;font-weight:800">${brg0(brgShown)}° ${compassNorth === 'M' ? 'M' : 'V'}</span></span>`;
       iconW = Math.round(96 * liveK()); iconH = Math.round(42 * liveK());
     }
     const aPx = map.latLngToContainerPoint(a), bPx = map.latLngToContainerPoint(b);
@@ -870,7 +870,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-299';
+const APP_VERSION = '2026.12.05-v2-300';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;

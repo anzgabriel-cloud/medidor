@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.18-v2-308';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.18-v2-309';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -352,7 +352,20 @@ function updateUserLocation(lat, lng, accuracy) {
 /** Al navegar a un POI, el punto azul no debe salirse de la pantalla: si sale de la zona segura (sin tapar con los paneles),
  *  el mapa se corre lo mínimo para traerlo de vuelta. Si moviste el mapa vos, se espera unos segundos antes de volver a seguirte. */
 let navUserTouchT = 0;
+// ¿El GPS (punto azul y flecha) manda para centrar la pantalla? Sí: en grabación, navegación y al viajar el mapa te sigue. No: la pantalla queda donde la dejás (el botón de ubicación sigue centrando cuando lo tocás).
+let followGps = true;
+try { if (localStorage.getItem('medidor_seguir_gps') === '0') followGps = false; } catch (e) {}
+function setFollowGps(on) {
+  followGps = !!on;
+  try { localStorage.setItem('medidor_seguir_gps', followGps ? '1' : '0'); } catch (e) {}
+  syncFollowUI();
+  if (followGps) { try { keepUserInView(); } catch (e) {} }
+}
+function syncFollowUI() {
+  document.querySelectorAll('.follow-pick').forEach(b => b.setAttribute('aria-pressed', (b.dataset.follow === '1') === followGps ? 'true' : 'false'));
+}
 function keepUserInView(force) {
+  if (!followGps) return;   // Ajustes › Brújula y GPS: la pantalla no la mueve el GPS
   if (!force && (dragging || selectedVertex >= 0 || (drawingActive && !trackMode))) return;   // editando/midiendo a mano: la pantalla no se va sola al punto GPS
   const recording = gpsWatchId !== null && trackMode;
   const moving = isTravelling();   // viajando (≥ ~5 km/h): el punto y la flecha se mantienen en el centro aunque no haya navegación ni grabación
@@ -384,7 +397,7 @@ function startUserLocationWatch(centerOnFirst) {
     keepUserInView();
     if (!didCenter) {
       didCenter = true;
-      map.flyTo([lat, lng], Math.max(map.getZoom(), 16), { duration: 1.0 });
+      if (followGps) map.flyTo([lat, lng], Math.max(map.getZoom(), 16), { duration: 1.0 });
       try {
         localStorage.setItem('medidor_last_view', JSON.stringify({ lat, lng, zoom: Math.max(map.getZoom(), 16) }));
       } catch (e) {}

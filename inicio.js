@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.18-v2-308';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.18-v2-309';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -406,6 +406,8 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
   document.querySelectorAll('.north-pick').forEach(b => b.onclick = () => setCompassNorth(b.dataset.north));
   syncNorthUI();
   document.querySelectorAll('.lbl-pick').forEach(b => b.onclick = () => setLabelMode(b.dataset.lbl));
+  document.querySelectorAll('.follow-pick').forEach(b => b.onclick = () => setFollowGps(b.dataset.follow === '1'));
+  syncFollowUI();
   syncLabelUI();
   document.querySelectorAll('#folderMenu .fm-eye').forEach(e => {
     const toggle = (ev) => { ev.stopPropagation(); ev.preventDefault(); setKindHidden(e.dataset.kind, !hiddenKinds.has(e.dataset.kind)); };

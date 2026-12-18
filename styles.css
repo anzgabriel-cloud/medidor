@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.18-v2-308"; }
+:root { --app-version: "2026.12.18-v2-309"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2004,3 +2004,7 @@ body .toast-actions:has(.toast-btn-ruta) .toast-ico { margin-right: 3px; }
 
 /* v2-308: panel flotante de diagnóstico de la brújula (opcional, desde Ajustes) */
 #compDiagFloat { display: none; position: fixed; left: 8px; top: calc(env(safe-area-inset-top, 0px) + 215px); z-index: 30; max-width: 62vw; padding: 6px 8px; border-radius: 10px; border: 1px solid #d97706; background: rgba(2,6,23,.88); color: #fff; font: 600 10.5px/1.35 ui-monospace, Menlo, monospace; white-space: pre; pointer-events: none; }
+
+/* v2-309: selector «El GPS centra la pantalla» (mismo criterio que Norte de la brújula) */
+.follow-pick { background: #1e293b; border-color: #475569; color: #cbd5e1; }
+.follow-pick[aria-pressed="true"] { background: rgba(245,158,11,.2); border-color: #f59e0b; color: #fbbf24; }

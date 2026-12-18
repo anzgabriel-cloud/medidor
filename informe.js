@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-311';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-312';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [informe.js] Informe PDF de una superficie guardada: forma del polígono dibujada en vectores + cuadros de vértices
    (coordenadas, altitud, ángulo) y lados (longitud, rumbos). El PDF se arma acá mismo (sin librerías, funciona sin conexión;
    solo las altitudes necesitan conexión la primera vez). Tipografía estándar Helvetica, ya incluida en cualquier lector. */
@@ -139,14 +139,14 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-311';   // versi
     const ensure = (h) => { if (d.y + h > PH - MARGIN_B) { d.newPage(); d.y = 46; runningHeader(); } };
     const runningHeader = () => {
       d.text(MX, 30, (item.name || 'Superficie'), 8.5, { bold: true, color: GREY });
-      d.text(PW - MX, 30, 'Informe de superficie', 8.5, { align: 'r', color: GREY });
+      d.text(PW - MX, 30, 'Resumen de superficie', 8.5, { align: 'r', color: GREY });
       d.line(MX, 36, PW - MX, 36, 0.5, LINE);
       d.y = 54;
     };
 
     // — Encabezado
     d.rect(0, 0, PW, 9, { fill: AMBER });
-    d.text(MX, 40, 'INFORME DE SUPERFICIE', 9, { bold: true, color: AMBER });
+    d.text(MX, 40, 'RESUMEN DE SUPERFICIE', 9, { bold: true, color: AMBER });
     d.text(PW - MX, 40, 'Medidor de Terrenos', 9, { align: 'r', color: GREY });
     let y = 66;
     wrap(item.name || 'Superficie', 22, true, CW).slice(0, 2).forEach(l => { d.text(MX, y, l, 22, { bold: true }); y += 26; });
@@ -278,7 +278,7 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-311';   // versi
       d.text(PW / 2 + 40, PH - 25, 'Estimación orientativa, sin validez técnica ni legal', 7.5, { color: GREY, align: 'c' });
       d.text(PW - MX, PH - 25, `Página ${i + 1} de ${N}`, 8, { color: GREY, align: 'r' });
     });
-    return d.build('Informe de superficie - ' + (item.name || ''));
+    return d.build('Resumen de superficie - ' + (item.name || ''));
   }
 
   /** Dibuja el polígono, norte arriba, con puntos numerados, largo de cada lado, flecha norte y barra de escala */

@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.18-v2-312">
+  <meta name="app-version" content="2026.12.18-v2-313">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -551,7 +551,7 @@
       <h2 id="legalTitle">Aviso importante</h2>
       <div class="legal-body">
         <p><b>Medidor de Terrenos</b> es una herramienta de <b>estimación y planificación</b>. Sus resultados son aproximados.</p>
-        <p><b>No es un instrumento certificado ni reemplaza a un agrimensor, topógrafo o ingeniero.</b> No sirve como base de mensuras, deslindes, linderos, escrituras, trámites, valuaciones, obras ni decisiones legales. Los informes PDF no tienen validez técnica ni legal.</p>
+        <p><b>No es un instrumento certificado ni reemplaza a un agrimensor, topógrafo o ingeniero.</b> No sirve como base de mensuras, deslindes, linderos, escrituras, trámites, valuaciones, obras ni decisiones legales. Los resúmenes PDF no tienen validez técnica ni legal.</p>
         <p>Tampoco es un medio de navegación para situaciones de riesgo: el GPS, los mapas y la brújula pueden fallar.</p>
         <p>Se ofrece «tal cual», sin garantías. <b>El autor, Gabriel Andrés Anz, no se responsabiliza</b> por el uso que se haga de la app ni de sus resultados; quien los use debe verificarlos con un profesional.</p>
       </div>
@@ -875,8 +875,8 @@
 
       <div class="set-docgrp">Aviso legal</div>
       <details class="set-doc set-legal" open><summary>Aviso legal y límites de uso</summary><div class="set-doc-b">
-        <p><b>Esta app es una herramienta de estimación y planificación.</b> Sus resultados (superficies, distancias, rumbos, coordenadas, altitudes, curvas de nivel y los informes PDF) son <b>aproximados</b> y dependen de la precisión del GPS, de dónde toques el mapa y de datos de terceros.</p>
-        <p><b>No es un instrumento de medición certificado ni reemplaza a un profesional matriculado</b> (agrimensor, topógrafo, ingeniero). No la uses como base de mensuras, deslindes o linderos, escrituras, planos, trámites catastrales o municipales, valuaciones, obras, compraventas ni ninguna decisión legal o contractual. Los informes PDF <b>no tienen validez técnica ni legal</b>.</p>
+        <p><b>Esta app es una herramienta de estimación y planificación.</b> Sus resultados (superficies, distancias, rumbos, coordenadas, altitudes, curvas de nivel y los resúmenes PDF) son <b>aproximados</b> y dependen de la precisión del GPS, de dónde toques el mapa y de datos de terceros.</p>
+        <p><b>No es un instrumento de medición certificado ni reemplaza a un profesional matriculado</b> (agrimensor, topógrafo, ingeniero). No la uses como base de mensuras, deslindes o linderos, escrituras, planos, trámites catastrales o municipales, valuaciones, obras, compraventas ni ninguna decisión legal o contractual. Los resúmenes PDF <b>no tienen validez técnica ni legal</b>.</p>
         <p><b>No es un medio de navegación para situaciones de riesgo</b> (montaña, rutas, travesías, aire o agua). La señal GPS, los mapas y la brújula pueden fallar o estar desactualizados: llevá siempre medios alternativos y planificá con anticipación.</p>
         <p>Los mapas, imágenes satelitales, modelos de terreno y buscadores son de terceros y pueden tener errores, antigüedad o faltantes. La app solo funciona con la pantalla encendida y no da alarmas con el teléfono bloqueado.</p>
         <p>La app se ofrece <b>«tal cual», sin garantías de ningún tipo</b> (licencia MIT). <b>Gabriel Andrés Anz, su autor, no se hace responsable</b> de daños, pérdidas, reclamos o decisiones que resulten del uso de la app, de sus resultados o de sus informes, en la máxima medida que permita la ley. <b>Quien use los resultados es responsable de verificarlos</b> con un profesional y con relevamientos adecuados antes de actuar sobre ellos.</p>
@@ -953,7 +953,7 @@
       <details class="set-doc"><summary>Altitud, hitos y curvas de nivel</summary><div class="set-doc-b">
         <p>Las alturas (s.n.m.) salen de un modelo de terreno, no del GPS. Con un <b>hito de altura</b> el modelo se corrige a un valor real: la Consulta indica «Ref.: ▲ nombre» o «Sin referencia (modelo)». Una diferencia de más de 300 m con el modelo se rechaza como error de carga.</p>
         <p>Las <b>curvas de nivel</b> se ofrecen en superficies de 5.000 m² o más y en anillos de 40 m a 30 km. En Ajustes → Mapas elegís la separación: automática (pocas, normal o muchas) o una curva cada 100, 50, 20, 10, 5 o 2 m. Mientras se calculan, una tarjeta con un reloj de arena lo indica. Son una referencia del relieve.</p>
-        <p>El botón <b>PDF</b> de la Consulta de una superficie arma un <b>informe</b> de una a varias hojas: datos generales, la forma del polígono con sus puntos y lados, y los cuadros de vértices (coordenadas, altitud, ángulo) y lados (longitud y rumbos). Las altitudes necesitan conexión la primera vez; sin ella el informe sale igual, con «—». Si la superficie tiene 5.000 m² o más, suma una figura con las curvas de nivel. Se guarda o se comparte desde el aviso que aparece al terminar.</p>
+        <p>El botón <b>PDF</b> de la Consulta de una superficie arma un <b>resumen</b> de una a varias hojas: datos generales, la forma del polígono con sus puntos y lados, y los cuadros de vértices (coordenadas, altitud, ángulo) y lados (longitud y rumbos). Las altitudes necesitan conexión la primera vez; sin ella el informe sale igual, con «—». Si la superficie tiene 5.000 m² o más, suma una figura con las curvas de nivel. Se guarda o se comparte desde el aviso que aparece al terminar.</p>
       </div></details>
 
       <div class="set-docgrp">Datos y uso en campo</div>
@@ -995,7 +995,7 @@
       <details class="set-doc"><summary>Altitud y curvas de nivel</summary><div class="set-doc-b">
         <p><b>Fuente:</b> mosaicos Terrarium de AWS (≈30 m de resolución); como respaldo, Open-Meteo/Copernicus (90 m) y OpenTopoData/SRTM. Los resultados se guardan en una caché local para no repetir pedidos. Es un modelo: subestima cumbres afiladas y bajo monte incluye la copa de los árboles.</p>
         <p><b>Hito de altura:</b> se guarda la altura real que escribiste junto con la altura bruta del modelo en ese punto; la corrección es la diferencia y se aplica a todas las alturas, incluso sin conexión. Diferencias de más de 300 m se rechazan; si la corrección no se pudo aplicar, la app avisa y reintenta.</p>
-        <p><b>Informe PDF</b> (informe.js): el PDF se escribe directamente en el teléfono, sin librerías: texto en Helvetica estándar y la forma del polígono en vectores (proyección local, norte arriba). Funciona sin conexión; solo las altitudes se piden al modelo de terreno.</p>
+        <p><b>Resumen PDF</b> (informe.js): el PDF se escribe directamente en el teléfono, sin librerías: texto en Helvetica estándar y la forma del polígono en vectores (proyección local, norte arriba). Funciona sin conexión; solo las altitudes se piden al modelo de terreno.</p>
         <p><b>Curvas:</b> se muestrea una grilla de alturas sobre la superficie (una muestra cada 25 m o más, según el tamaño) y se trazan las líneas de igual altura por interpolación lineal. La equidistancia se elige sola (1 a 500 m) según la densidad configurada, o es fija si se eligió «una curva cada X m» (si saldrían más de 80 curvas se usa un paso mayor y se avisa); con desnivel menor a 3 m se avisa en vez de dibujar, porque sería ruido del modelo. La pendiente media sale de la variación entre muestras vecinas.</p>
       </div></details>
       <details class="set-doc"><summary>Brújula y flecha</summary><div class="set-doc-b">
@@ -1026,6 +1026,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-313</b> · «Informe» pasa a «Resumen» también en los avisos y botones del PDF; nota de altitudes con redacción técnica («no equivalen a una cota topográfica»).</p>
         <p><b>v2-312</b> · PDF: el título «Informe de superficie» pasa a «Resumen de superficie».</p>
         <p><b>v2-311</b> · Buscador: el panel de rubros e historial se agranda hasta la altura de la columna de modos; el campo dice «Buscar lugares o coordenadas…»; la búsqueda de lugares y rubros se hace solo dentro del mapa visible (ya no trae lugares de otras ciudades o países).</p>
         <p><b>v2-310</b> · Informes PDF: marca de agua diagonal «DOCUMENTO SIN VALOR LEGAL» en todas las páginas (translúcida, no tapa el contenido).</p>

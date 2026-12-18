@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.18-v2-312';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.18-v2-313';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -295,7 +295,7 @@ function infoActionRows(item, poi) {
     : { key: 'go', icon: 'crosshair', label: 'Ir', cls: 'text-white', run: () => { if (poi) goToPoi(poi); else focusSaved(item); } });
   if (poi) rows.push({ key: 'gmaps', icon: 'corner-up-right', svg: ROUTE_ICON, label: 'Ruta en auto (Apple Maps, Google Maps, Waze)', short: 'Ruta', cls: 'text-sky-300', run: () => openRouteApp(poi.lat, poi.lng, poi.name) });   // solo POI: cómo llegar en auto
   rows.push({ key: 'del', icon: 'trash-2', label: 'Eliminar', short: 'Borrar', cls: 'text-red-400', run: () => { if (poi) confirmDeletePoi(poi); else deleteSavedItem(item); } });
-  if (!poi && item && item.mode === 'polygon') rows.push({ key: 'pdf', icon: 'file-text', svg: PDF_ICON, label: 'Informe PDF de la superficie', short: 'PDF', cls: 'text-amber-300', run: () => makeSurfaceReport(item) });   // informe completo (forma, vértices, lados) en PDF
+  if (!poi && item && item.mode === 'polygon') rows.push({ key: 'pdf', icon: 'file-text', svg: PDF_ICON, label: 'Resumen PDF de la superficie', short: 'PDF', cls: 'text-amber-300', run: () => makeSurfaceReport(item) });   // informe completo (forma, vértices, lados) en PDF
   if (!poi && item && item.mode === 'line') rows.push({ key: 'profile', icon: 'mountain', label: 'Ver perfil terreno', short: 'Ver perfil terreno', cls: 'text-amber-300', run: () => openProfile(item) });   // a la derecha
   return rows;
 }

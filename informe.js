@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-312';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-313';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [informe.js] Informe PDF de una superficie guardada: forma del polígono dibujada en vectores + cuadros de vértices
    (coordenadas, altitud, ángulo) y lados (longitud, rumbos). El PDF se arma acá mismo (sin librerías, funciona sin conexión;
    solo las altitudes necesitan conexión la primera vez). Tipografía estándar Helvetica, ya incluida en cualquier lector. */
@@ -151,7 +151,7 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-312';   // versi
     let y = 66;
     wrap(item.name || 'Superficie', 22, true, CW).slice(0, 2).forEach(l => { d.text(MX, y, l, 22, { bold: true }); y += 26; });
     y -= 6;
-    d.text(MX, y + 10, [created, 'Informe generado ' + stamp].filter(Boolean).join('   ·   '), 8.5, { color: GREY });
+    d.text(MX, y + 10, [created, 'Resumen generado ' + stamp].filter(Boolean).join('   ·   '), 8.5, { color: GREY });
     y += 22;
     if (item.note) {
       const nl = wrap(item.note, 9.5, false, CW - 42).slice(0, 6);
@@ -251,7 +251,7 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-312';   // versi
     // — Notas
     const notes = [
       'Superficie calculada sobre el elipsoide terrestre a partir de las coordenadas de los vértices.',
-      'Altitudes del modelo de terreno (resolución de unos 30 m): son una referencia, no una cota de agrimensor.',
+      'Altitudes del modelo de terreno (resolución de unos 30 m): son una referencia, no equivalen a una cota topográfica.',
       `Rumbos medidos desde el norte, en sentido horario. Declinación magnética usada: ${decl >= 0 ? '+' : '−'}${Math.abs(decl).toFixed(1)}° (${decl >= 0 ? 'este' : 'oeste'}).`,
       ...(contNote ? [contNote] : []),
       ...(cont && cont.levels && cont.levels.length ? ['Las curvas son una referencia del relieve con la resolución del modelo (unos 30 m); no reemplazan un levantamiento altimétrico.'] : []),
@@ -262,7 +262,7 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-312';   // versi
     notes.forEach(t => { wrap(t, 8.5, false, CW - 10).forEach((l, i) => { d.text(MX + (i ? 10 : 0), d.y + 8, (i ? '' : '• ') + l, 8.5, { color: GREY }); d.y += 11; }); d.y += 2; });
 
     // — Aviso legal (cuadro destacado)
-    const legal = 'AVISO IMPORTANTE. Este informe es una estimación orientativa generada con la app Medidor de Terrenos a partir de puntos marcados con GPS o sobre el mapa y de datos de terceros (mapas, modelo de terreno). No es una mensura, un plano ni un levantamiento topográfico o altimétrico, y no tiene validez técnica ni legal: no debe usarse para deslindes, linderos, escrituras, trámites, valuaciones, obras ni decisiones legales o contractuales. Para esos fines se requiere un profesional matriculado. La app se ofrece «tal cual», sin garantías; su autor, Gabriel Andrés Anz, no se responsabiliza por el uso que se haga de este informe ni de sus datos. Quien lo utilice es responsable de verificar la información.';
+    const legal = 'AVISO IMPORTANTE. Este resumen es una estimación orientativa generada con la app Medidor de Terrenos a partir de puntos marcados con GPS o sobre el mapa y de datos de terceros (mapas, modelo de terreno). No es una mensura, un plano ni un levantamiento topográfico o altimétrico, y no tiene validez técnica ni legal: no debe usarse para deslindes, linderos, escrituras, trámites, valuaciones, obras ni decisiones legales o contractuales. Para esos fines se requiere un profesional matriculado. La app se ofrece «tal cual», sin garantías; su autor, Gabriel Andrés Anz, no se responsabiliza por el uso que se haga de este resumen ni de sus datos. Quien lo utilice es responsable de verificar la información.';
     const ll2 = wrap(legal, 8.5, false, CW - 24), lh = ll2.length * 11.5 + 18;
     ensure(lh + 8); d.y += 6;
     d.rect(MX, d.y, CW, lh, { fill: [0.995, 0.96, 0.9], stroke: AMBER, lw: 1.2 });
@@ -362,7 +362,7 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-312';   // versi
     const stats = computeItemStats(item);
     if (!stats.isPoly) return toast({ type: 'warning', title: 'Sin superficie', message: 'Hacen falta al menos 3 puntos.' });
     closeReportToasts();
-    const prog = toast({ type: 'info', title: 'Armando el informe…', message: 'Buscando las altitudes y las curvas de nivel, y dibujando la forma.', duration: 0 });
+    const prog = toast({ type: 'info', title: 'Armando el resumen…', message: 'Buscando las altitudes y las curvas de nivel, y dibujando la forma.', duration: 0 });
     reportToasts.push(prog);
     let elevs = null, elev = null;
     if (true) {   // las altitudes ya consultadas quedan en caché: sin conexión solo faltan las nuevas
@@ -377,8 +377,8 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-312';   // versi
     }
     let bytes;
     try { bytes = buildReport(item, stats, elevs, elev, cont); }
-    catch (e) { console.error(e); closeReportToasts(); return toast({ type: 'error', title: 'No se pudo armar el informe', message: String(e && e.message || e) }); }
-    const base = ('Informe - ' + (item.name || 'superficie')).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+    catch (e) { console.error(e); closeReportToasts(); return toast({ type: 'error', title: 'No se pudo armar el resumen', message: String(e && e.message || e) }); }
+    const base = ('Resumen - ' + (item.name || 'superficie')).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
     const fname = base + '.pdf';
     const blob = new Blob([bytes], { type: 'application/pdf' });
     const warn = elevs && elevs.some(v => typeof v !== 'number') ? ' Algunas altitudes no se pudieron obtener (sin conexión).' : (!elevs ? ' Sin conexión: faltan las altitudes.' : '');
@@ -397,7 +397,7 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-312';   // versi
     const open = () => { const url = URL.createObjectURL(blob); if (!window.open(url, '_blank')) download(); setTimeout(() => URL.revokeObjectURL(url), 120000); };
     closeReportToasts();
     reportToasts.push(toast({
-      type: 'success', title: 'Informe listo', message: fname + '.' + warn, duration: 0, autoClose: false,
+      type: 'success', title: 'Resumen listo', message: fname + '.' + warn, duration: 0, autoClose: false,
       actions: [
         { label: 'Cerrar', style: 'secondary', onClick: () => {} },
         { label: 'Abrir', style: 'secondary', onClick: open },

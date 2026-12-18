@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.18-v2-305"; }
+:root { --app-version: "2026.12.18-v2-306"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1996,3 +1996,8 @@ body .toast-actions:has(.toast-btn-ruta) .toast-ico { margin-right: 3px; }
 #mainControls[data-mode="track"].rec-locked #actionCol { position: relative; }
 #mainControls[data-mode="track"].rec-locked #actionCol > * { opacity: .45; }
 #mainControls[data-mode="track"].rec-locked #actionCol::after { content: ''; position: absolute; inset: 0; z-index: 4; }
+
+/* v2-306: puntos clave del perfil de terreno — texto de sistema crema, datos (P#, altura, distancia) en blanco */
+#profileModal .prof-key { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px; border: 1px solid #26334a; background: rgba(2,6,23,.8); color: #f5e6c8; font-size: 11px; line-height: 1.2; touch-action: manipulation; }
+#profileModal .prof-key b { color: #fff; font-weight: 700; }
+#profileModal .prof-key:active { border-color: #d97706; }

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.18-v2-305';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.18-v2-306';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -175,7 +175,7 @@ function init() {
     const ph = trackPhase();
     if (ph === 'rec') {
       stopGpsTracking({ keepMode: true, noClose: true });
-      toast({ type: 'info', title: 'Grabación en pausa', message: 'Tocá Reanudar para seguir sumando puntos.', duration: 2200 });
+      toast({ type: 'info', title: 'Grabación en pausa', message: 'Tocá Reanudar para seguir agregando puntos.', duration: 2200 });
     } else if (ph === 'paused') startGpsRecording();
   };
   document.getElementById('trackStopBtn').onclick = () => {

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.altitud = '2026.12.18-v2-305';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.altitud = '2026.12.18-v2-306';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [altitud.js] Altitud s.n.m., perfil y curvas de nivel. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== ALTITUD (s.n.m.) y PERFIL ==========
 // Fuente: mosaicos de terreno de AWS (Terrarium, ≈30 m, interpolación bilineal); respaldos: Copernicus GLO-90 (90 m) vía Open-Meteo y Open Topo Data (SRTM).
@@ -526,6 +526,53 @@ function profileInk(hex) {
   const t = Math.min(0.9, 0.55 + (0.12 - lum) * 3);
   return '#' + c.map(v => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join('');
 }
+/** Vértices del trazado más cercanos a las cumbres y valles del perfil. Devuelve [{ i: índice del vértice, d: distancia, z: altura (m), hi: cumbre }] ordenados por distancia (máx. 8; la más alta y la más baja siempre) */
+function profileKeyVertices(item, p) {
+  const pts = item.points || [];
+  if (pts.length < 2 || !p.z || p.z.length < 3) return [];
+  const lls = pts.map(q => L.latLng(q.lat, q.lng));
+  const cum = [0]; for (let i = 1; i < lls.length; i++) cum.push(cum[i - 1] + lls[i - 1].distanceTo(lls[i]));
+  const tot = cum[cum.length - 1] || 1, sc = (p.total || tot) / tot;
+  const n = p.z.length;
+  const zs = p.z.map((v, i) => { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); let s = 0; for (let j = a; j <= b; j++) s += p.z[j]; return s / (b - a + 1); });
+  const zmin = Math.min(...zs), zmax = Math.max(...zs), range = zmax - zmin;
+  if (range < 3) return [];   // terreno prácticamente plano: no hay cumbres ni valles que marcar
+  const h = Math.max(range * 0.12, 2);   // un cambio de altura menor a esto no cuenta como cumbre o valle
+  // recorrido en zigzag: se confirma una cumbre o un valle cuando el perfil se aparta h del extremo
+  const ex = []; let hi = 0, lo = 0, dir = 0;   // dir: 0 sin definir · 1 subiendo (sigue la cumbre) · −1 bajando (sigue el valle)
+  for (let i = 1; i < n; i++) {
+    if (zs[i] > zs[hi]) hi = i;
+    if (zs[i] < zs[lo]) lo = i;
+    if (dir === 0) {
+      if (zs[i] - zs[lo] >= h) { ex.push({ s: lo, hi: false }); dir = 1; hi = i; }
+      else if (zs[hi] - zs[i] >= h) { ex.push({ s: hi, hi: true }); dir = -1; lo = i; }
+    } else if (dir === 1) {
+      if (zs[hi] - zs[i] >= h) { ex.push({ s: hi, hi: true }); dir = -1; lo = i; }
+    } else if (zs[i] - zs[lo] >= h) { ex.push({ s: lo, hi: false }); dir = 1; hi = i; }
+  }
+  if (dir === 1) ex.push({ s: hi, hi: true }); else if (dir === -1) ex.push({ s: lo, hi: false });
+  let gHi = 0, gLo = 0; for (let i = 1; i < n; i++) { if (zs[i] > zs[gHi]) gHi = i; if (zs[i] < zs[gLo]) gLo = i; }
+  if (!ex.some(e => e.s === gHi)) ex.push({ s: gHi, hi: true });
+  if (!ex.some(e => e.s === gLo)) ex.push({ s: gLo, hi: false });
+  for (let k = ex.length - 1; k >= 0; k--) if ((ex[k].s === 0 || ex[k].s === n - 1) && ex[k].s !== gHi && ex[k].s !== gLo) ex.splice(k, 1);   // el inicio y el final no son cumbres ni valles por sí mismos
+  ex.sort((a, b) => a.s - b.s);
+  ex.forEach((e, k) => {   // relevancia: cuánto se aparta de los extremos vecinos (la más alta y la más baja, siempre)
+    const nb = [ex[k - 1], ex[k + 1]].filter(Boolean).map(o => Math.abs(zs[o.s] - zs[e.s]));
+    e.prom = (e.s === gHi || e.s === gLo) ? Infinity : (nb.length ? Math.min(...nb) : 0);
+  });
+  const keep = ex.sort((a, b) => b.prom - a.prom).slice(0, 8);
+  const seen = new Set(), out = [];
+  keep.forEach(e => {
+    const ds = p.d[e.s]; let bj = 0, bd = Infinity;
+    for (let j = 0; j < cum.length; j++) { const dd = Math.abs(cum[j] * sc - ds); if (dd < bd) { bd = dd; bj = j; } }
+    if (seen.has(bj)) return; seen.add(bj);
+    const dv = cum[bj] * sc;
+    let k = 0; while (k < n - 1 && p.d[k + 1] <= dv) k++;
+    const k2 = Math.min(n - 1, k + 1), f = p.d[k2] > p.d[k] ? (dv - p.d[k]) / (p.d[k2] - p.d[k]) : 0;
+    out.push({ i: bj, d: dv, z: p.z[k] + (p.z[k2] - p.z[k]) * Math.min(1, Math.max(0, f)), hi: e.hi });
+  });
+  return out.sort((a, b) => a.d - b.d);
+}
 function drawProfile(body, item, p) {
   const W = 340, H = 180, l = 40, r = 10, t = 12, b = 24;
   const zs = p.z.map(elevConv);
@@ -547,6 +594,19 @@ function drawProfile(body, item, p) {
     <text x="${l - 4}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#94a3b8">${nf0.format(v)}</text>`).join('');
   const xTicks = [0, 0.5, 1].map((f, i) => `<text x="${X(total * f).toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}" font-size="9" fill="#94a3b8">${escapeHtml(fmtAxisLen(total * f, total))}</text>`).join('');
   const st = profileStats(p.z);
+  // Puntos (vértices) clave: el vértice más cercano a cada cumbre y a cada valle del trazado (la más alta y la más baja siempre), para ubicarlos en el recorrido
+  const keys = profileKeyVertices(item, p);
+  const manyV = (item.points || []).length > 150;   // en un recorrido grabado con cientos de puntos no se numeran: se rotula con la altura
+  const keyTxt = (k) => manyV ? nf0.format(elevConv(k.z)) : 'P' + (k.i + 1);
+  const keyMarks = keys.map(k => {
+    const cx = X(k.d), cy = Y(elevConv(k.z)), hi = k.hi, c = hi ? '#fda4af' : '#7dd3fc';
+    const ly = hi ? cy - 7 : (cy + 14 > H - b - 2 ? cy - 7 : cy + 14);
+    const anc = cx < l + 14 ? 'start' : cx > W - r - 14 ? 'end' : 'middle';
+    return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.6" fill="${c}" stroke="#020617" stroke-width="1.2"/>
+      <text x="${cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anc}" font-size="9.5" font-weight="700" fill="#fff" stroke="#020617" stroke-width="2.6" paint-order="stroke" stroke-linejoin="round">${keyTxt(k)}</text>`;
+  }).join('');
+  const keyChips = keys.length ? `<div class="text-[9px] text-slate-400 uppercase mt-2">Puntos clave del trayecto <span class="normal-case">· vértice más cercano a cada cumbre (▲) y valle (▼)</span></div>
+    <div class="flex flex-wrap gap-1.5 mt-1">${keys.map((k, n) => `<button type="button" class="prof-key" data-k="${n}"><span class="${k.hi ? 'text-rose-300' : 'text-sky-300'}">${k.hi ? '▲' : '▼'}</span> ${manyV ? '' : '<b>P' + (k.i + 1) + '</b> · '}<b>${escapeHtml(fmtElev(k.z))}</b> · ${escapeHtml(fmtAxisLen(k.d, total))}</button>`).join('')}</div>` : '';
   const stat = (cap, val, cls) => `<div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800 text-center"><div class="text-[9px] text-slate-400 uppercase">${cap}</div><div class="text-xs font-bold ${cls}">${val}</div></div>`;
   body.innerHTML = `
     <div id="profReadout" class="text-[11px] text-slate-300 h-4 mb-1 font-mono">Deslizá el dedo sobre el gráfico</div>
@@ -555,10 +615,12 @@ function drawProfile(body, item, p) {
       ${grid}${xTicks}
       <path d="${area}" fill="url(#profGrad)"/>
       <path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+      ${keyMarks}
       <line id="profCur" x1="0" x2="0" y1="${t}" y2="${H - b}" stroke="#fff" stroke-width="1" visibility="hidden"/>
       <circle id="profDot" r="4" fill="#fff" stroke="${color}" stroke-width="2" visibility="hidden"/>
     </svg>
     <div class="text-[9px] text-slate-500 mt-1">Altura en ${elevUnit()} s.n.m. · distancia a lo largo del trazado</div>
+    ${keyChips}
     <div class="grid grid-cols-4 gap-1.5 mt-2">
       ${stat('Mínima', fmtElev(st.min), 'text-sky-300')}${stat('Máxima', fmtElev(st.max), 'text-rose-300')}
       ${stat('Subida', '+' + fmtElev(st.up), 'text-emerald-300')}${stat('Bajada', '−' + fmtElev(st.down), 'text-amber-300')}
@@ -571,8 +633,14 @@ function drawProfile(body, item, p) {
     const rect = svg.getBoundingClientRect();
     const x = (ev.clientX - rect.left) / rect.width * W;
     const d = Math.min(total, Math.max(0, (x - l) / (W - l - r) * total));
+    show(nearestSample(d));
+  };
+  const nearestSample = (d) => {
     let i = 0; while (i < p.d.length - 1 && p.d[i + 1] <= d) i++;
     if (i < p.d.length - 1 && d - p.d[i] > p.d[i + 1] - d) i++;
+    return i;
+  };
+  const show = (i) => {
     cur.setAttribute('x1', pts[i][0]); cur.setAttribute('x2', pts[i][0]); cur.setAttribute('visibility', 'visible');
     dot.setAttribute('cx', pts[i][0]); dot.setAttribute('cy', pts[i][1]); dot.setAttribute('visibility', 'visible');
     const j = Math.min(p.d.length - 1, i + 1), k = Math.max(0, i - 1);
@@ -581,6 +649,7 @@ function drawProfile(body, item, p) {
     ro.classList.add('prof-live');   // dato medido: en blanco
     ro.textContent = `${fmtAxisLen(p.d[i], total)} · ${fmtElev(p.z[i])} · pendiente ${slope >= 0 ? '+' : '−'}${Math.abs(slope).toFixed(0)}%`;
   };
+  body.querySelectorAll('.prof-key').forEach(btn => { btn.onclick = () => show(nearestSample(keys[+btn.dataset.k].d)); });   // tocar un punto clave lleva el cursor ahí
   svg.onpointerdown = (ev) => { svg.setPointerCapture?.(ev.pointerId); move(ev); };
   svg.onpointermove = move;
 }

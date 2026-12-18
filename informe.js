@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-309';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-310';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [informe.js] Informe PDF de una superficie guardada: forma del polígono dibujada en vectores + cuadros de vértices
    (coordenadas, altitud, ángulo) y lados (longitud, rumbos). El PDF se arma acá mismo (sin librerías, funciona sin conexión;
    solo las altitudes necesitan conexión la primera vez). Tipografía estándar Helvetica, ya incluida en cualquier lector. */
@@ -89,9 +89,15 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.18-v2-309';   // versi
       objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
       objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
       objs[5] = `<< /Title (${esc(enc(title))}) /Producer (Medidor de Terrenos) /Creator (Medidor de Terrenos) >>`;
+      // Marca de agua diagonal en todas las páginas (arriba de todo, muy translúcida: no tapa el texto)
+      const WM = 'DOCUMENTO SIN VALOR LEGAL', wmCodes = enc(WM), th = Math.PI / 4;
+      const wmSize = Math.min(PW, PH) * 0.92 / (tw(WM, 1, true) * Math.SQRT1_2 + 0.72 * Math.SQRT1_2);   // el largo diagonal del texto entra en la hoja con margen
+      const wmW = tw(WM, wmSize, true), wmCap = 0.72 * wmSize;
+      const wmX = PW / 2 - (wmW / 2) * Math.cos(th) + (wmCap / 2) * Math.sin(th), wmY = PH / 2 - (wmW / 2) * Math.sin(th) - (wmCap / 2) * Math.cos(th);
+      const wmOps = `q /GW gs 0.35 g BT /F2 ${n2(wmSize)} Tf ${n2(Math.cos(th))} ${n2(Math.sin(th))} ${n2(-Math.sin(th))} ${n2(Math.cos(th))} ${n2(wmX)} ${n2(wmY)} Tm (${esc(wmCodes)}) Tj ET Q`;
       this.pages.forEach((c, i) => {
-        const body = c.join('\n');
-        objs[6 + i * 2] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n2(PW)} ${n2(PH)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /ExtGState << /GA << /ca 0.28 /CA 1 >> >> >> /Contents ${7 + i * 2} 0 R >>`;
+        const body = c.join('\n') + '\n' + wmOps;
+        objs[6 + i * 2] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n2(PW)} ${n2(PH)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /ExtGState << /GA << /ca 0.28 /CA 1 >> /GW << /ca 0.16 /CA 0.16 >> >> >> /Contents ${7 + i * 2} 0 R >>`;
         objs[7 + i * 2] = `<< /Length ${body.length} >>\nstream\n${body}\nendstream`;
       });
       let out = '%PDF-1.4\n', offs = [];

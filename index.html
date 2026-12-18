@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.18-v2-309">
+  <meta name="app-version" content="2026.12.18-v2-310">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -1026,6 +1026,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-310</b> · Informes PDF: marca de agua diagonal «DOCUMENTO SIN VALOR LEGAL» en todas las páginas (translúcida, no tapa el contenido).</p>
         <p><b>v2-309</b> · Ajustes: la sección pasa a llamarse «Brújula y GPS» y suma «Centrado de la pantalla»: elegís si el GPS (punto azul y flecha) manda para centrar el mapa al grabar, navegar o viajar («Sí, me sigue») o si la pantalla queda fija donde la dejás («No»; el botón de ubicación sigue funcionando).</p>
         <p><b>v2-308</b> · Ajustes › GPS y brújula › «Diagnóstico de la brújula»: panel opcional sobre el mapa con el rumbo del sensor, el del GPS, la diferencia, cuál se usa, la inclinación y la declinación, para encontrar la causa de un rumbo corrido.</p>\n        <p><b>v2-307</b> · Brújula y flecha del GPS al caminar: si el sensor del teléfono contradice el rumbo de marcha del GPS (más de 50° durante 1,5 s, caminando a ~3 km/h o más), pasa a mandar el rumbo del GPS (se ve «GPS» junto al rumbo) hasta que vuelvan a coincidir (menos de 25° durante 2,5 s). Parado, o si coinciden, sigue mandando el sensor. Corrige la flecha y la brújula corridas ~90° o invertidas por imanes, cables de alta tensión, metales o sensor sin calibrar.</p>
         <p><b>v2-306</b> · Perfil de terreno: marca en el gráfico los puntos (vértices) más cercanos a las cumbres y a los valles del trayecto (la más alta y la más baja siempre), con su número «P», altura y distancia; abajo, una lista «Puntos clave del trayecto» y al tocar uno el cursor va a ese lugar. En recorridos grabados (cientos de puntos) se rotula con la altura. Aviso de pausa: «seguir agregando puntos».</p>

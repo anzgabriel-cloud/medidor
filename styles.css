@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.18-v2-306"; }
+:root { --app-version: "2026.12.18-v2-308"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2001,3 +2001,6 @@ body .toast-actions:has(.toast-btn-ruta) .toast-ico { margin-right: 3px; }
 #profileModal .prof-key { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 8px; border: 1px solid #26334a; background: rgba(2,6,23,.8); color: #f5e6c8; font-size: 11px; line-height: 1.2; touch-action: manipulation; }
 #profileModal .prof-key b { color: #fff; font-weight: 700; }
 #profileModal .prof-key:active { border-color: #d97706; }
+
+/* v2-308: panel flotante de diagnóstico de la brújula (opcional, desde Ajustes) */
+#compDiagFloat { display: none; position: fixed; left: 8px; top: calc(env(safe-area-inset-top, 0px) + 215px); z-index: 30; max-width: 62vw; padding: 6px 8px; border-radius: 10px; border: 1px solid #d97706; background: rgba(2,6,23,.88); color: #fff; font: 600 10.5px/1.35 ui-monospace, Menlo, monospace; white-space: pre; pointer-events: none; }

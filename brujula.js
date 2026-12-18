@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.18-v2-306';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.18-v2-308';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -68,7 +68,9 @@ function noteGpsHeading(c) {
   const h = (typeof c.heading === 'number' && isFinite(c.heading)) ? c.heading : null;
   compassGps = { h, speed: sp, t: Date.now() };
 }
+let compassRaw = null;   // última lectura cruda del sensor (para el diagnóstico)
 function onDeviceOrientation(e) {
+  compassRaw = { wk: (typeof e.webkitCompassHeading === 'number' && isFinite(e.webkitCompassHeading)) ? e.webkitCompassHeading : null, a: e.alpha, b: e.beta, g: e.gamma, abs: e.absolute === true, acc: (typeof e.webkitCompassAccuracy === 'number') ? e.webkitCompassAccuracy : null };
   let h = null;
   if (typeof e.webkitCompassHeading === 'number' && isFinite(e.webkitCompassHeading)) h = e.webkitCompassHeading;   // iOS (norte magnético)
   else if (e.absolute === true && typeof e.alpha === 'number') h = wrap360(360 - e.alpha);                          // Android (norte magnético)
@@ -114,6 +116,7 @@ function updateCompassSettle() {
 }
 /** Rumbo a mostrar: el sensor del teléfono; el GPS solo como respaldo si el sensor no da datos */
 let fastGps = false;
+let walkGps = false, walkOverride = false, walkBadSince = 0, walkGoodSince = 0;   // caminando: el GPS corrige un sensor que contradice la marcha
 function pickHeading() {
   const now = Date.now();
   const gpsOk = compassGps.h !== null && now - compassGps.t < 5000;
@@ -126,6 +129,23 @@ function pickHeading() {
     if (compassGps.speed >= 8) fastGps = true; else if (compassGps.speed < 5) fastGps = false;
   } else fastGps = false;
   if (fastGps) { return { h: compassGps.h, src: 'GPS' }; }
+  // A pie (desde ~3 km/h): el sensor magnético se desvía con imanes (funda, soporte), cables de alta tensión, metales o sin calibrar, y a veces da un rumbo corrido ~90° o invertido.
+  // Si el rumbo de marcha del GPS contradice al sensor (más de 50° durante 1,5 s), manda el del GPS hasta que vuelvan a coincidir (menos de 25° durante 2,5 s).
+  // Parado, o si coinciden, sigue mandando el sensor (indica hacia dónde apunta el teléfono).
+  if (gpsOk && senOk) {
+    const spd = Math.max(compassGps.speed, (now - gpsSpeed.t < 5000 && gpsSpeed.v) || 0);   // velocidad del GPS o, si no la informa, la calculada entre fijos
+    if (spd >= 0.8) walkGps = true; else if (spd < 0.5) walkGps = false;
+  } else walkGps = false;
+  if (walkGps) {
+    const diff = Math.abs(shortDiff(compassSensor.h, compassGps.h));
+    if (!walkOverride) {
+      if (diff > 50) { if (!walkBadSince) walkBadSince = now; if (now - walkBadSince >= 1500) { walkOverride = true; walkGoodSince = 0; } } else walkBadSince = 0;
+    } else if (diff < 25) {
+      if (!walkGoodSince) walkGoodSince = now;
+      if (now - walkGoodSince >= 2500) { walkOverride = false; walkBadSince = 0; }
+    } else walkGoodSince = 0;
+  } else { walkOverride = false; walkBadSince = 0; walkGoodSince = 0; }
+  if (walkOverride) return { h: compassGps.h, src: 'GPS' };
   if (senOk) { return { h: compassSensor.h, src: 'sensor', poor: sensorPoor() }; }
   if (gpsOk && compassGps.speed >= 1) { return { h: compassGps.h, src: 'GPS' }; }
   return null;
@@ -977,3 +997,46 @@ function updateModeTheme() {
   mc?.setAttribute('data-rec', (trackMode && gpsWatchId !== null) ? '1' : '0');
   if (m !== 'track' && typeof setRecLock === 'function') setRecLock(false, true);   // el bloqueo del panel de grabación solo vale dentro de él
 }
+
+// ---- Diagnóstico de la brújula (Ajustes › GPS y brújula): panel flotante con los rumbos crudos, para ver de dónde viene un rumbo corrido ----
+(function () {
+  const KEY = 'medidor_diag_brujula';
+  let box = null, timer = null;
+  const f0 = (v) => (v === null || v === undefined || !isFinite(v)) ? '—' : Math.round(wrap360(v)) + '°';
+  function render() {
+    if (!box) return;
+    const now = Date.now(), s = compassSensor, g = compassGps, r = compassRaw;
+    const senOk = s.h !== null && now - s.t < 3000, gpsOk = g.h !== null && now - g.t < 5000;
+    const spd = Math.max(g.speed || 0, (now - gpsSpeed.t < 5000 && gpsSpeed.v) || 0) * 3.6;
+    const dif = senOk && gpsOk ? shortDiff(g.h, s.h) : null;
+    let p = null; try { p = pickHeading(); } catch (e) {}
+    const ll = userLL() || (map && map.getCenter ? map.getCenter() : { lat: -34.6, lng: -58.4 });
+    const dec = magneticDeclination(ll.lat, ll.lng);
+    const lines = [
+      `Sensor V ${senOk ? f0(s.h) : 'sin datos'}   (crudo M ${r && r.wk !== null ? f0(r.wk) : '—'})`,
+      `GPS rumbo ${gpsOk ? f0(g.h) : '—'}   ${spd.toFixed(1)} km/h`,
+      `Sensor − GPS ${dif === null ? '—' : (dif >= 0 ? '+' : '−') + Math.abs(Math.round(dif)) + '°'}`,
+      `Usa: ${p ? (p.src === 'GPS' ? (walkOverride ? 'GPS (corrige al sensor)' : 'GPS') : 'sensor') : 'ninguno'}`,
+      `Inclinación β ${r && r.b !== null && r.b !== undefined ? Math.round(r.b) : '—'}° γ ${r && r.g !== null && r.g !== undefined ? Math.round(r.g) : '—'}°`,
+      `Error del sensor ${s.acc === null || s.acc === undefined ? '—' : s.acc < 0 ? 'sin calibrar' : '±' + Math.round(s.acc) + '°'}`,
+      `Declinación ${(dec >= 0 ? '+' : '−') + Math.abs(dec).toFixed(1)}°${getDeclOverride() !== null ? ' (manual)' : ' (auto)'}`
+    ];
+    box.textContent = lines.join('\n');
+  }
+  function apply(on) {
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+    if (!box) { box = document.createElement('div'); box.id = 'compDiagFloat'; document.body.appendChild(box); }
+    box.style.display = on ? 'block' : 'none';
+    clearInterval(timer); timer = null;
+    if (on) { render(); timer = setInterval(render, 300); }
+    const btn = document.getElementById('compDiagBtn');
+    if (btn) { btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.textContent = on ? 'Ocultar el diagnóstico' : 'Mostrar el diagnóstico en pantalla'; }
+  }
+  function init() {
+    const btn = document.getElementById('compDiagBtn'); if (!btn) return;
+    let on = false; try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+    btn.onclick = () => apply(!(box && box.style.display === 'block'));
+    apply(on);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
+})();

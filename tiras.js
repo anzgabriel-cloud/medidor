@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.17-v2-304';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.18-v2-305';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -99,6 +99,10 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.17-v2-304';   // versió
     var pb = (typeof poiMode !== 'undefined' && poiMode && typeof poiSession !== 'undefined' && poiSession.length > 0);   // POI ubicados sin pulsar Guardar
     var pl = !!(window.MedidorPlanos && window.MedidorPlanos.busy && window.MedidorPlanos.busy());
     var busy = lb || dl || ts || fr || rg || pb || pl;
+    // Huella del panel de grabación: solo existe mientras hay un recorrido en curso (desde que se inicia hasta guardar o descartar); al terminar, el bloqueo se libera
+    var mcEl = $('mainControls'); if (mcEl) mcEl.setAttribute('data-trk', ts ? '1' : '0');
+    if (!ts && typeof setRecLock === 'function') setRecLock(false, true);
+    var recLocked = !!(mcEl && mcEl.classList.contains('rec-locked'));
     function press(id, on) { var e = $(id); if (e) e.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     var actId = medir ? TOOLS[cur] : null;   // midiendo: la columna se oculta y queda solo el botón del modo activo
     Object.keys(TOOLS).forEach(function (k) { var e = $(TOOLS[k]); if (e) { if (TOOLS[k] === actId) e.setAttribute('data-active', '1'); else e.removeAttribute('data-active'); } });
@@ -118,6 +122,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.17-v2-304';   // versió
       if (ts && k === cur && !nv && !searching && !listing && !menuOpen) lock = false;            // el botón del recorrido en curso nunca se bloquea a sí mismo
       if (k === 'poi' && ts && !nv && !searching && !listing && !menuOpen) lock = false;          // ubicar un POI sobre la marcha, sin cortar la grabación
       if (k === 'track' && ts && cur === 'poi' && !nv && !searching && !listing && !menuOpen) lock = false;   // y volver al recorrido
+      if (ts && recLocked && k === cur) lock = true;   // con la huella bloqueada, el botón del modo en curso (Grabar recorrido) tampoco responde
       lockEl(TOOLS[k], lock);
     });
   }

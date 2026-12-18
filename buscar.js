@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.18-v2-310';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.18-v2-311';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -39,6 +39,7 @@ function goSearchHist(h) {
   map.flyTo([h.lat, h.lng], h.kind === 'place' ? 16 : 17, { duration: 1.1 });
 }
 function showSearchHist() {
+  sizeSearchPanel();
   const box = document.getElementById('searchResults');
   const a = loadSearchHist();
   box.innerHTML = '';
@@ -65,7 +66,21 @@ function showSearchHist() {
   box.classList.remove('hidden');
 }
 
+/** El panel de rubros / historial / resultados llega hasta la altura de la columna de modos (arriba de la tira de herramientas) */
+function sizeSearchPanel() {
+  try {
+    const st = document.getElementById('stripBottom'), hd = document.querySelector('header');
+    if (!st || !hd) return;
+    const top = st.getBoundingClientRect().top, bottom = hd.getBoundingClientRect().top - 4;
+    const h = Math.max(224, Math.floor(bottom - top));
+    document.documentElement.style.setProperty('--sr-max', h + 'px');
+  } catch (e) {}
+}
+window.addEventListener('resize', sizeSearchPanel);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', sizeSearchPanel);
+
 async function doSearch(q) {
+  sizeSearchPanel();
   const box = document.getElementById('searchResults');
   const info = (html) => { box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">${html}</div>`; box.classList.remove('hidden'); };
   const pc = parseSearchCoords(q);
@@ -78,21 +93,18 @@ async function doSearch(q) {
     const tm = setTimeout(() => ctl.abort(), 10000);
     let data;
     try {
-      // Primero lo que está dentro del mapa visible (calles, barrios, comercios por su nombre) y después el resto del mundo
-      const vb = mapViewboxStr();
-      const near = vb ? fetch(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&limit=8&bounded=1&viewbox=${vb}&q=${encodeURIComponent(q)}`, { signal: ctl.signal }).then(r => r.ok ? r.json() : []).catch(() => []) : Promise.resolve([]);
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&limit=8${viewboxParam()}&q=${encodeURIComponent(q)}`, { signal: ctl.signal });
+      // Solo lo que está dentro del mapa visible (nada de otras ciudades o países)
+      const b0 = map.getBounds();
+      const vb = `${b0.getWest().toFixed(5)},${b0.getNorth().toFixed(5)},${b0.getEast().toFixed(5)},${b0.getSouth().toFixed(5)}`;
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&limit=12&bounded=1&viewbox=${vb}&q=${encodeURIComponent(q)}`, { signal: ctl.signal });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      const far = await res.json();
-      const inView = await near;
-      const seenN = {};
-      inView.forEach(it => { it._view = true; seenN[it.display_name] = 1; });
-      data = inView.concat(far.filter(it => !seenN[it.display_name]));
+      data = await res.json();
+      data.forEach(it => { it._view = true; });
     } finally { clearTimeout(tm); }
     if (seq !== searchSeq) return; // llegó una respuesta vieja
     const cat = catMatch(q);
     if (!data.length) {
-      if (!cat) return info('Sin resultados. Probá con otro nombre o agregá la localidad.');
+      if (!cat) return info('Sin resultados dentro del mapa visible. Movelo o alejalo un poco hasta la zona donde buscás.');
       box.innerHTML = ''; box.appendChild(catRow(cat)); lucide.createIcons(); box.classList.remove('hidden'); return;
     }
     box.innerHTML = '';
@@ -101,7 +113,7 @@ async function doSearch(q) {
     data.forEach(item => {
       if (item._view !== lastView && data.some(x => x._view) && (item._view || lastView)) {
         const hd = document.createElement('div'); hd.className = 'sh-head'; hd.innerHTML = '<span></span>';
-        hd.firstChild.textContent = item._view ? 'En el mapa visible' : 'En otros lugares';
+        hd.firstChild.textContent = 'En el mapa visible';
         box.appendChild(hd);
       } else if (lastView === null && item._view) {
         const hd = document.createElement('div'); hd.className = 'sh-head'; hd.innerHTML = '<span></span>'; hd.firstChild.textContent = 'En el mapa visible'; box.appendChild(hd);
@@ -196,6 +208,7 @@ async function fetchJsonTo(url, opts, ms) {
   } finally { clearTimeout(tm); }
 }
 async function searchCategory(cat) {
+  sizeSearchPanel();
   const box = document.getElementById('searchResults');
   const info = (html) => { box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">${html}</div>`; box.classList.remove('hidden'); };
   if (navigator.onLine === false) return info('Sin conexión: esta búsqueda necesita internet.');

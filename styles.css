@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.18-v2-310"; }
+:root { --app-version: "2026.12.18-v2-311"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2008,3 +2008,6 @@ body .toast-actions:has(.toast-btn-ruta) .toast-ico { margin-right: 3px; }
 /* v2-309: selector «El GPS centra la pantalla» (mismo criterio que Norte de la brújula) */
 .follow-pick { background: #1e293b; border-color: #475569; color: #cbd5e1; }
 .follow-pick[aria-pressed="true"] { background: rgba(245,158,11,.2); border-color: #f59e0b; color: #fbbf24; }
+
+/* v2-311: el panel del buscador llega hasta la altura de la columna de modos */
+body.ui-min #searchResults { max-height: var(--sr-max, 224px) !important; }

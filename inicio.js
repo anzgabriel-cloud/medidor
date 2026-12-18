@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.05-v2-302';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.05-v2-303';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -383,6 +383,22 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     if (!inspectItem || !inspectItem.points) return;
     copyToClipboard(inspectItem.points.map(p => `${(+p.lat).toFixed(6)}, ${(+p.lng).toFixed(6)}`).join('\n'), e.currentTarget);
   };
+  // Panel de grabación: la huella con candado bloquea/desbloquea todos sus botones (un toque sin querer no cambia la distancia ni detiene nada)
+  window.setRecLock = function (on, silent) {
+    const mc = document.getElementById('mainControls'), b = document.getElementById('recLockBtn');
+    if (!mc || !b) return;
+    on = !!on; if (mc.classList.contains('rec-locked') === on) return;
+    mc.classList.toggle('rec-locked', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', on ? 'Desbloquear los botones del panel de grabación' : 'Bloquear los botones del panel de grabación');
+    if (!silent) toast({ type: 'info', title: on ? 'Panel bloqueado' : 'Panel desbloqueado', message: on ? 'Tocá la huella para desbloquear.' : 'Los botones vuelven a funcionar.', duration: 1800 });
+  };
+  document.getElementById('recLockBtn').onclick = () => setRecLock(!document.getElementById('mainControls').classList.contains('rec-locked'));
+  document.getElementById('actionCol').addEventListener('pointerdown', (e) => {   // tocar el panel bloqueado hace latir la huella
+    const mc = document.getElementById('mainControls');
+    if (!mc.classList.contains('rec-locked')) return;
+    const b = document.getElementById('recLockBtn'); b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse');
+  });
   document.getElementById('exportBtn').onclick = exportBackup;
   document.getElementById('exportFullBtn').onclick = () => exportBackup({ full: true });
   [['importFullInput', 'full'], ['importPartsInput', 'parts'], ['importDxfInput', 'dxf'], ['importPlanosInput', 'planos']].forEach(([id, k]) => { document.getElementById(id).onchange = importFrom(k); });

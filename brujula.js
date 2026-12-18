@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.05-v2-302';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.05-v2-303';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -728,6 +728,10 @@ function addLockedLayer(item) {
     layers.push(hit);
     lineEntry = window.MedidorPick.add({ map, hit, d: window.MedidorPick.lineDist(latlngs), open: (e) => { L.DomEvent.stopPropagation(e); if (e.originalEvent) e.originalEvent.stopPropagation(); showMeasurementInfo(item); } });
   }
+  if (item.mode === 'line' && !item.track && latlngs.length >= 2) {   // «A» y «B» en los extremos de una distancia guardada
+    const ab = (ll, t, f) => L.marker(ll, { icon: L.divIcon({ className: 'free-arrow', html: '<div class="free-ab" style="background:' + f + '">' + t + '</div>', iconSize: [21, 21], iconAnchor: [10.5, 10.5] }), interactive: false, keyboard: false, zIndexOffset: 400 }).addTo(map);
+    layers.push(ab(latlngs[0], 'A', '#800020'), ab(latlngs[latlngs.length - 1], 'B', '#1e40af'));
+  }
   // Puntos de los vértices: en reposo las superficies y distancias se ven limpias; los puntos aparecen al abrir su Consulta
   const dots = [];
   const dotsOn = !!item.track || (inspectItem && inspectItem.id === item.id);
@@ -789,7 +793,7 @@ function scheduleSharedEdges() { clearTimeout(sharedEdgeT); sharedEdgeT = setTim
 function rebuildSharedEdges() {
   sharedEdgeLayers.forEach(l => { try { map.removeLayer(l); } catch (e) {} });
   sharedEdgeLayers = [];
-  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-302): los linderos se dibujan como al principio, cada superficie con su color
+  if (!map || settings.sharedEdges !== true) return;   // desactivado (v2-303): los linderos se dibujan como al principio, cada superficie con su color
   if (!sharedZoomHooked) { sharedZoomHooked = true; map.on('zoomend', scheduleSharedEdges); }
   const polys = lockedLayers.filter(e => e.poly && map.hasLayer(e.poly)).map(e => saved.find(it => it.id === e.id)).filter(it => it && it.mode === 'polygon' && it.visible !== false && !hiddenKinds.has('polygon') && it.points && it.points.length >= 3);
   if (polys.length < 2) return;
@@ -944,6 +948,7 @@ function clearActiveMeasurement(opts = {}) {
   updateMetrics(0, 0);
   updateSelfIntersectWarning(false);
   resetHistory();
+  try { updateEndBadges(); } catch (e) {}
 
   // Si se estaba editando una medición guardada y se cancela, restaurarla en el mapa
   const wasEditing = editingId;
@@ -970,4 +975,5 @@ function updateModeTheme() {
   mc?.setAttribute('data-mode', m);
   syncEditTitle();
   mc?.setAttribute('data-rec', (trackMode && gpsWatchId !== null) ? '1' : '0');
+  if (m !== 'track' && typeof setRecLock === 'function') setRecLock(false, true);   // el bloqueo del panel de grabación solo vale dentro de él
 }

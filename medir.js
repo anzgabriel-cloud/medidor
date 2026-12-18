@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.05-v2-302';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.05-v2-303';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -18,6 +18,7 @@ function startDrag(index, e) {
   document.body.classList.add('is-dragging');
   map.dragging.disable(); map.touchZoom.disable(); map.doubleClickZoom.disable(); map.scrollWheelZoom.disable();
   if (markers[index]) markers[index].setIcon(vertexIcon(true));
+  try { updateEndBadges(); } catch (e) {}
   const touch = e.touches ? e.touches[0] : e;
   if (touch && touch.clientX != null && points[index]) {
     const rect = map.getContainer().getBoundingClientRect();
@@ -81,6 +82,7 @@ function hookHandleTouch() {
     document.body.classList.add('is-dragging');
     map.dragging.disable(); map.touchZoom.disable(); map.doubleClickZoom.disable(); map.scrollWheelZoom.disable();
     if (markers[dragIndex]) markers[dragIndex].setIcon(vertexIcon(true));
+    try { updateEndBadges(); } catch (e) {}
     dragGrabOffsetX = h.mx - x; dragGrabOffsetY = h.my - y;   // el punto queda donde está: sin salto
     dragAnchor = { fx: x, fy: y, vx: h.mx, vy: h.my };
     holdArmRing();
@@ -601,10 +603,26 @@ function rebuildMarkers() {
   markers.forEach(m => map.removeLayer(m));
   markers = [];
   points.forEach((ll, idx) => markers.push(makeVertexMarker(ll, idx)));
+  try { updateEndBadges(); } catch (e) {}
 }
 
 // ========== DRAW ==========
+// Distancia: «A» (inicio, bordó) y «B» (final, azul oscuro), como en la ruta a mano alzada; se ocultan si ese punto se arrastra o está seleccionado
+const LINE_A_COL = '#800020', LINE_B_COL = '#1e40af';
+let endBadges = [];
+function lineBadgeMarker(ll, txt, fill) {
+  return L.marker(ll, { icon: L.divIcon({ className: 'free-arrow', html: '<div class="free-ab" style="background:' + fill + '">' + txt + '</div>', iconSize: [21, 21], iconAnchor: [10.5, 10.5] }), interactive: false, keyboard: false, zIndexOffset: 900 });
+}
+function updateEndBadges() {
+  endBadges.forEach(m => { try { map.removeLayer(m); } catch (e) {} });
+  endBadges = [];
+  if (!map || mode !== 'line' || trackMode || poiMode || points.length < 2) return;
+  const n = points.length, skip = (i) => (dragging && dragIndex === i) || selectedVertex === i;
+  if (!skip(0)) endBadges.push(lineBadgeMarker(points[0], 'A', LINE_A_COL).addTo(map));
+  if (!skip(n - 1)) endBadges.push(lineBadgeMarker(points[n - 1], 'B', LINE_B_COL).addTo(map));
+}
 function updateGeometry() {
+  try { updateEndBadges(); } catch (e) {}
   // En distancia/recorrido la polilínea se reutiliza (setLatLngs) en lugar de quitarla y crearla en cada punto
   const reuse = mode === 'line' && !!lineLayer && !polyLayer && points.length >= 2;
   if (polyLayer) map.removeLayer(polyLayer);
@@ -870,7 +888,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.05-v2-302';
+const APP_VERSION = '2026.12.05-v2-303';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;

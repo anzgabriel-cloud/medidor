@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.05-v2-302';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.05-v2-303';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -602,6 +602,7 @@ function selectVertex(idx) {
   if (selectedVertex !== idx) vertexSelT = Date.now();
   selectedVertex = idx;
   markers.forEach((m, i) => m.setIcon(vertexIcon(false, isLocked, i === idx)));
+  try { updateEndBadges(); } catch (e) {}
   positionVertexBtn();
   try { updatePinnedHandle(); } catch (e) {}
 }
@@ -610,6 +611,7 @@ function deselectVertex() {
   selectedVertex = -1;
   // si hay un arrastre en curso, el punto arrastrado conserva su ícono de arrastre
   markers.forEach((m, i) => m.setIcon(vertexIcon(dragging && i === dragIndex, isLocked, false)));
+  try { updateEndBadges(); } catch (e) {}
   positionVertexBtn();
   try { updatePinnedHandle(); } catch (e) {}
 }

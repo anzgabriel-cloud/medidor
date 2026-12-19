@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.19-v2-322';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.19-v2-323';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -325,7 +325,7 @@ function openRouteApp(lat, lng, name) {
   };
   toast({
     type: 'info', title: 'Ruta en auto' + (name ? ' a «' + name + '»' : ''), message: 'Elegí la app de mapas (se abre si la tenés instalada):', duration: 0, autoClose: false,
-    actions: keys.map((k, i) => ({ label: ROUTE_APPS[k].label, style: i === 0 ? 'primary' : 'secondary', cls: 'toast-btn-route' + (i === 0 ? ' last' : ''), onClick: () => go(k) })).concat([{ label: 'Otro…', style: 'secondary', cls: 'toast-btn-route', onClick: () => go('otro') }, { label: 'Cancelar', style: 'secondary', cls: 'toast-btn-cancel', onClick: () => {} }])
+    actions: keys.map((k, i) => ({ label: ROUTE_APPS[k].label, style: i === 0 ? 'primary' : 'secondary', cls: 'toast-btn-route' + (i === 0 ? ' last' : ''), onClick: () => go(k) })).concat([{ label: 'Otro…', style: 'secondary', cls: 'toast-btn-route', onClick: () => go('otro') }, { label: 'Cancelar', style: 'secondary', close: true, onClick: () => {} }])
   });
 }
 /** Consulta (POI y mediciones): encabezado con ícono y acciones a la vista (Editar | Navegar | Borrar (POI) · + Ir (mediciones)) */

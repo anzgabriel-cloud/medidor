@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.19-v2-322';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.19-v2-323';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -158,22 +158,6 @@ const CAT_SEARCH = [
 ];
 const noAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 function catMatch(q) { const n = noAccent(q); if (!n) return null; return CAT_SEARCH.find(c => c.kw.indexOf(n) >= 0) || null; }
-/** Sesgo (no filtro) hacia el mapa visible para las búsquedas de lugares: lo cercano aparece primero */
-/** Mapa visible como «oeste,norte,este,sur» (para limitar la búsqueda a lo que se ve); '' si el zoom es muy lejano */
-function mapViewboxStr() {
-  try {
-    if (!map || map.getZoom() < 12) return '';
-    const b = map.getBounds();
-    return `${b.getWest().toFixed(5)},${b.getNorth().toFixed(5)},${b.getEast().toFixed(5)},${b.getSouth().toFixed(5)}`;
-  } catch (e) { return ''; }
-}
-function viewboxParam() {
-  try {
-    if (!map || map.getZoom() < 8) return '';
-    const b = map.getBounds();
-    return `&viewbox=${b.getWest().toFixed(4)},${b.getNorth().toFixed(4)},${b.getEast().toFixed(4)},${b.getSouth().toFixed(4)}`;
-  } catch (e) { return ''; }
-}
 function catRow(cat) {
   const div = document.createElement('div');
   div.className = 'p-2.5 text-xs font-bold text-amber-300 cursor-pointer border-b border-slate-800/50 flex items-center gap-2';

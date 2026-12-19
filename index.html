@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.19-v2-322">
+  <meta name="app-version" content="2026.12.19-v2-323">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -894,7 +894,7 @@
       </div></details>
       <details class="set-doc"><summary>Ver y Medir: la mira y el botón +</summary><div class="set-doc-b">
         <p>La app arranca en <b>Vista</b>: podés explorar y consultar lo guardado sin riesgo de modificar nada. Tocar una herramienta de la columna entra en <b>Medición</b> con esa herramienta y deja visible solo su botón; tocarla de nuevo vuelve a Vista.</p>
-        <p>Para colocar algo, movés el mapa hasta que la <b>mira</b> (círculo con punto negro) quede sobre el lugar y tocás <b>+</b>. Para ajustar un punto ya colocado, tocalo: aparece una manija punteada debajo; la arrastrás con precisión (el punto se mueve despacio y sin saltos) y el punto elegido queda seleccionado para seguir ajustando. Tocado un punto en rojo se muestra un tacho: tocarlo lo borra.</p>
+        <p>Para colocar algo, movés el mapa hasta que la <b>mira</b> (círculo con punto negro) quede sobre el lugar y tocás <b>+</b>. Para ajustar un punto ya colocado, tocalo: aparece una manija punteada (círculo con la cruz de mover); la arrastrás con precisión (el punto se mueve despacio y sin saltos) y el punto elegido queda seleccionado para seguir ajustando. La perillita crema con una flechita circular, pegada al aro, gira la manija 360° alrededor del punto: arrastrala para ubicarla donde no estorbe (un toque corto la gira 20°). Tocado un punto en rojo se muestra un tacho: tocarlo lo borra. En toda medición nueva o en edición, el botón crema con X roja (arriba a la derecha del panel) cierra y vuelve a la columna de modos; si hay cambios sin guardar, pregunta antes de descartarlos.</p>
         <p><b>Trabajo sin terminar:</b> desde que apretás + y hasta guardar o descartar, el resto de las herramientas, Buscar y Listas quedan bloqueados (el aviso te lo dice). Solo ubicar un POI sigue libre mientras grabás un recorrido.</p>
       </div></details>
 
@@ -1030,6 +1030,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-323</b> · Revisión general: sin errores en la prueba de uso completa (modos, guardado, edición, Consulta, búsqueda, PDF, avisos, borrar todo); código sin uso eliminado; guía actualizada (manija con perillita de giro y botón de cerrar).</p>
         <p><b>v2-322</b> · Botón de cerrar (crema, X roja) también en las mediciones nuevas: Superficie, Distancia, POI, Recorrido y Ruta a mano alzada. Vuelve a la columna de modos; si hay algo hecho sin guardar, pregunta antes de descartarlo.</p>
         <p><b>v2-321</b> · En el aviso del pin de búsqueda, «Ruta», «Navegar» y «Guardar POI» llevan su ícono y los colores de la Consulta de POI: Ruta y Navegar en celeste sobre fondo oscuro, Guardar POI en ámbar.</p>
         <p><b>v2-320</b> · El botón de cerrar de los avisos (lista de apps de Ruta, «¿Eliminar?», pin de búsqueda) tiene el mismo tamaño que los demás y va arriba a la derecha, con borde oscuro para que se vea sobre el fondo crema.</p>

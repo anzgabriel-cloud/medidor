@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.19-v2-322"; }
+:root { --app-version: "2026.12.19-v2-323"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1783,7 +1783,6 @@ button.poi-color.active { transform: scale(1.25); box-shadow: 0 0 8px rgba(255,2
 /* v2-303: botones de «Ruta en auto» con los colores de la app: fondo negro, texto crema, borde ámbar; la última app usada, en ámbar lleno */
 body .toast-btn.toast-btn-route { background: #0f172a !important; color: #f5e6c8 !important; border: 1.5px solid #f59e0b; }
 body .toast-btn.toast-btn-route.last { background: #f59e0b !important; color: #0f172a !important; }
-body .toast-btn.toast-btn-cancel { background: transparent !important; color: #0f172a !important; border: 1.5px solid #64748b; }
 
 /* v2-303: ventana «Nuevo/Editar POI» con el criterio de colores: textos de sistema crema, datos blancos, bordes ámbar, fondos negros */
 #poiModal > div { background: #0f172a !important; border: 1.5px solid #d97706 !important; box-shadow: 0 8px 28px rgba(0,0,0,.55); }

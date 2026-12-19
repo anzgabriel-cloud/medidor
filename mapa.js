@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.19-v2-324';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.19-v2-325';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -134,6 +134,7 @@ function enterPoiMode() {
     if (gpsWatchId !== null) stopGpsTracking();
     else if (trackMode) { trackMode = false; setGpsBtnState(false); refreshTrackBar(); }
   }
+  commitPoiSession();   // lo que quedara sin guardar de una sesión anterior se conserva (nunca se pierde en silencio)
   poiMode = true;
   poiColor = themeColor;
   poiSession = [];
@@ -157,6 +158,7 @@ function enterPoiMode() {
 }
 
 function exitPoiMode(openList) {
+  commitPoiSession();   // al salir del modo POI lo ubicado queda guardado
   poiMode = false; hitoFlow = false;
   setPoiAim(false);
   const nb = document.getElementById('newBtn');
@@ -584,7 +586,7 @@ function askGotoPoi(auto) {
       { label: 'Ruta', svg: ROUTE_ICON, cls: 'toast-btn-ruta toast-btn-route toast-btn-sky', style: 'secondary', onClick: () => openRouteApp(ll.lat, ll.lng, name || 'Punto marcado') },
       { label: 'Navegar', icon: 'navigation', cls: 'toast-btn-ruta toast-btn-route toast-btn-sky', style: 'secondary', onClick: () => startNavToPoi({ id: 'goto:tmp', name: name || 'Punto marcado', lat: ll.lat, lng: ll.lng, color: POI_DEFAULT_COLOR }) },
       { label: 'Guardar POI', icon: 'map-pin', cls: 'toast-btn-ruta toast-btn-route last', style: 'primary', onClick: () => {
-        openPoiModal(ll);
+        poiDirect = true; openPoiModal(ll);
         if (name) { const inp = document.getElementById('poiNameInput'); if (inp) { inp.value = name; inp.select(); } }   // nombre del lugar buscado
       } }
     ]

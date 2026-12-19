@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.19-v2-324">
+  <meta name="app-version" content="2026.12.19-v2-325">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -292,7 +292,7 @@
             <button id="poiPlaceHeaderBtn" class="text-xs font-semibold rounded-md inline-flex items-center justify-center gap-1 h-8 px-2 act-btn act-poi bg-amber-500 text-slate-950 border border-amber-400" aria-label="Nuevo POI" disabled>
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nuevo POI
             </button>
-            <button id="poiDoneBtn" class="act-btn act-poi ringbtn poi-save" aria-label="Guardar POI" title="Guardar los POI ubicados y terminar" disabled>
+            <button id="poiDoneBtn" class="act-btn act-poi ringbtn poi-save" aria-label="Guardar POI" title="Guardar todos los POI ubicados" disabled>
               <i data-lucide="save" class="w-3.5 h-3.5"></i>
             </button>
                         <button id="ringNewBtn" type="button" class="act-btn act-ring ringbtn ring-new" aria-label="Nuevo anillo" title="Dejar caer el anillo en la mira"><i data-lucide="plus" class="w-3.5 h-3.5"></i></button>
@@ -928,7 +928,7 @@
         <p>Un círculo alrededor de la mira con el radio que escribas, en m o km (o ft y mi en imperial). Sirve para ver qué hay «a menos de X metros». Es solo visual: el nombre es opcional y se puede editar. En la Consulta del anillo podés activar curvas de nivel (de 40 m a 30 km de radio).</p>
       </div></details>
       <details class="set-doc"><summary>POI: marcas y pines</summary><div class="set-doc-b">
-        <p>Un POI es un punto de interés con nombre, nota, color y tamaño. Se ubica con la mira y <b>+</b>; también desde una búsqueda o desde coordenadas pegadas. El panel de ubicar muestra un <b>semáforo de precisión del GPS</b> (verde hasta 10 m, amarillo hasta 25 m, rojo más allá) para saber si conviene esperar antes de guardar.</p>
+        <p>Un POI es un punto de interés con nombre, nota, color y tamaño. Se ubica con la mira y <b>+</b>; también desde una búsqueda o desde coordenadas pegadas. El panel de ubicar muestra un <b>semáforo de precisión del GPS</b> (verde hasta 10 m, amarillo hasta 25 m, rojo más allá) para saber si conviene esperar antes de guardar. Como en el resto de las mediciones, <b>se guarda con el disquete</b>: cada POI que ubicás con <b>+</b> (nombre y nota, botón «Colocar POI») queda en la sesión, y el disquete guarda todos juntos, sean uno o varios. Antes del disquete podés deshacer, rehacer o borrar; si salís con la X, te pregunta si querés descartarlos.</p>
         <p><b>Estacionamiento (E):</b> al crear o editar un POI, tildá «Estacionamiento» para marcar dónde dejaste el vehículo. Se dibuja como la señal de la E roja y el nombre queda en «Vehículo estacionado» (podés cambiarlo). No se combina con el hito de altura. La copia completa en GeoJSON lo conserva; KML y GPX lo traen como un POI común.</p>
         <p><b>Hito de altura (▲):</b> un POI con altura conocida que corrige todas las alturas de la app (ver Altitud). Se crea desde Ajustes → Medición o tildando la casilla al crear un POI.</p>
       </div></details>
@@ -1040,6 +1040,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-325</b> · Ubicar POI se guarda como el resto de las mediciones: al tocar + se completa nombre y nota con «Colocar POI» (ya no dice «Guardar») y todos los POI de la sesión, uno o varios, se guardan juntos con el disquete. Hasta entonces se pueden deshacer, rehacer o descartar. Los hitos de altura y «Guardar POI» de una búsqueda se siguen guardando al instante.</p>
         <p><b>v2-324</b> · Brújula que aprende: caminando derecho con el teléfono en la mano, la app compara el sensor con el rumbo del GPS y, si marca siempre corrido por la misma cantidad de grados, lo compensa (también parado). Ajustes › Brújula y GPS › «Corrección de la brújula»: Automática / Desactivada, estado y «Borrar la corrección aprendida». El diagnóstico muestra la corrección aplicada.</p>
         <p><b>v2-323</b> · Revisión general: sin errores en la prueba de uso completa (modos, guardado, edición, Consulta, búsqueda, PDF, avisos, borrar todo); código sin uso eliminado; guía actualizada (manija con perillita de giro y botón de cerrar).</p>
         <p><b>v2-322</b> · Botón de cerrar (crema, X roja) también en las mediciones nuevas: Superficie, Distancia, POI, Recorrido y Ruta a mano alzada. Vuelve a la columna de modos; si hay algo hecho sin guardar, pregunta antes de descartarlo.</p>

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.19-v2-324';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.19-v2-325';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -336,15 +336,13 @@ function init() {
       document.body.appendChild(pin);
       setTimeout(() => pin.remove(), 1500);
     }
+    poiDirect = false;
     setTimeout(() => openPoiModal(ll), 880);
   };
   document.getElementById('poiDoneBtn').onclick = () => {
     if (!poiMode || !poiSession.length) return;
-    // Cierra la serie: los POI quedan guardados, se bloquean deshacer/rehacer/borrar y se liberan las demás herramientas
-    const n = poiSession.length;
-    poiSession = []; poiSessionRedo = [];
-    updateUndoRedoUI();
-    document.getElementById('poiDoneBtn').disabled = true;
+    // Disquete: guarda todos los POI ubicados en la sesión (1 o varios) y libera las demás herramientas
+    const n = commitPoiSession();
     toast({ type: 'success', title: n === 1 ? 'POI guardado' : n + ' POI guardados', message: 'Podés ubicar otros o elegir otra herramienta.', duration: 2000 });
   };
   map.on('move', updatePoiCenterCoords);
@@ -356,6 +354,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
   if (poiPanel) poiPanel.onclick = (e) => e.stopPropagation();
   document.getElementById('cancelPoiBtn').onclick = () => {
     if (pendingPoi && gotoMarker && !editingPoiId) { const g = gotoMarker.getLatLng(); if (Math.abs(g.lat - pendingPoi.lat) < 1e-9 && Math.abs(g.lng - pendingPoi.lng) < 1e-9) clearGotoMarker(); }   // cancelar el alta también quita la marca de búsqueda
+    poiDirect = false;
     pendingPoi = null;
     editingPoiId = null;
     document.getElementById('poiModal').classList.add('hidden');

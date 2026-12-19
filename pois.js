@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.19-v2-324';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.19-v2-325';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -102,7 +102,7 @@ function openPoiModal(latlng, existing) {
     document.getElementById('poiSizeLabel')?.classList.add('hidden');
     const sr2 = document.getElementById('poiEditSizeRow'); if (sr2) { sr2.classList.add('hidden'); sr2.classList.remove('flex'); }
     if (delBtn) delBtn.classList.add('hidden');
-    if (confirmBtn) confirmBtn.textContent = 'Guardar POI';
+    if (confirmBtn) confirmBtn.textContent = (poiMode && !poiDirect) ? 'Colocar POI' : 'Guardar POI';   // en la sesión de POI se guarda con el disquete
   }
   const hf = hitoFlow && !existing; hitoFlow = false;
   document.getElementById('poiModal').classList.toggle('hito-flow', hf);
@@ -168,7 +168,7 @@ function confirmPoi() {
     fetchElevations([L.latLng(created.lat, created.lng)]).then(v => {
       if (v[0] !== null) { created.elev = v[0]; created.elevAt = elevStamp(created); persistPois(); renderPoiList(); }
     });
-    if (poiMode) {
+    if (poiMode && !poiDirect && refVal === null) {   // provisional: queda en la sesión hasta el disquete (los hitos de altura se guardan al instante)
       poiSession.push(created.id);
       poiSessionRedo = [];
       updateUndoRedoUI();
@@ -176,6 +176,8 @@ function confirmPoi() {
       if (done) done.disabled = false;
     }
   }
+  const wasProv = poiSession.indexOf(hitoTarget && hitoTarget.id) >= 0;
+  poiDirect = false;
   pendingPoi = null;
   editingPoiId = null;
   document.getElementById('poiModal').classList.add('hidden');
@@ -184,6 +186,7 @@ function confirmPoi() {
   if (poiMode) setPoiAim(true);
   if (hitoTarget && typeof hitoTarget.ref === 'number') applyHito(hitoTarget);
   else if (hitoTarget && hitoTarget.id === settings.elevRefId) { clearElevCalibration(); toast({ type: 'info', title: 'Calibración quitada', message: 'Ese POI ya no es un hito de altura.', duration: 3000 }); }
+  else if (wasProv) toast({ type: 'success', title: 'POI colocado', message: 'Se guarda con el disquete.', duration: 2600 });
   else toast({ type: 'success', title: 'POI guardado', at: hitoTarget, duration: 2000 });
 }
 /** Altura del MODELO de terreno en el hito (sin corrección). Se guarda en el hito (refRaw) para poder recalcular sin conexión */
@@ -259,6 +262,17 @@ function redoPoi() {
   const done = document.getElementById('poiDoneBtn');
   if (done) done.disabled = poiSession.length === 0;
 }
+/** Disquete (o salir del modo POI): los POI ubicados en la sesión pasan a quedar guardados */
+function commitPoiSession() {
+  if (!poiSession.length && !poiSessionRedo.length) return 0;
+  const n = poiSession.length;
+  poiSession = []; poiSessionRedo = [];
+  persistPois();
+  try { updateUndoRedoUI(); } catch (e) {}
+  const done = document.getElementById('poiDoneBtn'); if (done) done.disabled = true;
+  return n;
+}
+let poiDirect = false;   // el alta viene de la búsqueda («Guardar POI» del pin): se guarda ahí mismo, sin pasar por el disquete
 function clearPoiSession() {
   if (!poiSession.length) return;
   const ids = new Set(poiSession);
@@ -278,7 +292,8 @@ function persistPois() {
     const h = settings.elevRefId && pois.find(q => q.id === settings.elevRefId && typeof q.ref === 'number');
     if (!h) { settings.elevOffset = 0; settings.elevRefId = ''; try { saveSettings(); } catch (e) {} pois.forEach(q => { delete q.elev; delete q.elevAt; }); refreshOpenElev(); }
   }
-  try { localStorage.setItem('medidor_pois', JSON.stringify(pois)); } catch (e) { toast({ type: 'error', title: 'No se pudo guardar', message: 'El almacenamiento del navegador está lleno o bloqueado.' }); }
+  const toStore = poiSession.length ? pois.filter(q => poiSession.indexOf(q.id) < 0) : pois;   // los POI ubicados en esta sesión se guardan recién con el disquete
+  try { localStorage.setItem('medidor_pois', JSON.stringify(toStore)); } catch (e) { toast({ type: 'error', title: 'No se pudo guardar', message: 'El almacenamiento del navegador está lleno o bloqueado.' }); }
   syncPoiCounts();
   try { refreshBackupUI(); } catch (e) {}
 }

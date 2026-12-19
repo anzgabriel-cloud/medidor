@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.18-v2-316';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.18-v2-317';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -38,9 +38,9 @@ const DRAG_GAIN = 0.6;   // la mira recorre ~60 % de lo que se mueve el dedo (el
 let dragAnchor = null;     // { fx, fy, vx, vy }: dedo y punto (px) al empezar el arrastre
 const ARM_R = 30;   // px: radio de la manija
 // v2-315: la manija se puede girar 360° alrededor del punto (armAng: 0 = abajo del punto, en radianes) para ubicarla donde no estorbe
-let armRotT = 0, armAng = 0, armArrows = null, rotating = false, rotDelta = 0;
+let armRotT = 0, armAng = 0, armArrows = null, rotating = false, rotDelta = 0, rotMoved = false, rotSpun = false, rotStart = null, rotSide = 1, rotHold = null, rotSpin = null;
 try { const a = parseFloat(localStorage.getItem('medidor_arm_ang')); if (isFinite(a)) armAng = a; } catch (e) {}
-const ARM_DRAG_R = 15;   // dentro de este radio (el ícono de mover) se TIRA del punto; en la banda de afuera, con las flechitas, se GIRA la manija
+const ARM_DRAG_R = 12;   // dentro de este radio (el ícono de mover) se TIRA del punto; en la banda de afuera, con las flechitas, se GIRA la manija
 function armDir() { return { dx: Math.sin(armAng), dy: Math.cos(armAng) }; }
 function armPos(i) { const mp = map.latLngToContainerPoint(points[i == null ? dragIndex : i]); const d = armDir(); return { x: mp.x + OFFSET * d.dx, y: mp.y + OFFSET * d.dy, mx: mp.x, my: mp.y }; }
 /** Dos flechitas semicirculares alrededor del aro: indican que la manija se puede girar */
@@ -108,6 +108,12 @@ function hookHandleTouch() {
     if (dh > ARM_DRAG_R) {   // banda de las flechitas: GIRAR la manija alrededor del punto (el punto no se mueve)
       dragIndex = selectedVertex; dragging = true; rotating = true; fromHandle = false;
       rotDelta = armAng - Math.atan2(x - h.mx, y - h.my);
+      // un toque corto sobre una flechita gira la manija un paso hacia ese lado; mantenido, gira sin parar; arrastrando, sigue al dedo
+      const dd = armDir(); rotSide = (dd.dx * (y - h.y) - dd.dy * (x - h.x)) < 0 ? 1 : -1;
+      rotMoved = false; rotSpun = false; rotStart = { x, y };
+      clearTimeout(rotHold); clearInterval(rotSpin);
+      rotHold = setTimeout(() => { if (rotating && !rotMoved) { rotSpun = true; rotSpin = setInterval(() => { armAng += rotSide * 0.11; showArmHandle(dragIndex); }, 70); } }, 380);
+      if (armRing) armRing.setStyle({ weight: 4.5, fillOpacity: 0.3 });
       map.dragging.disable(); map.touchZoom.disable(); map.doubleClickZoom.disable(); map.scrollWheelZoom.disable();
       try { navigator.vibrate && navigator.vibrate(8); } catch (er) {}
       return;
@@ -147,7 +153,14 @@ function updateDragVisuals(touchX, touchY, targetLatLng) {
 function onPointerMove(e) { if (!dragging) return; e.preventDefault(); moveVertex(e.clientX, e.clientY); }
 function onTouchMove(e) { if (!dragging || !e.touches.length) return; e.preventDefault(); moveVertex(e.touches[0].clientX, e.touches[0].clientY); }
 function moveVertex(clientX, clientY) {
-  if (rotating) { rotateArm(clientX, clientY); return; }
+  if (rotating) {
+    if (!rotMoved && rotStart) {
+      const r0 = map.getContainer().getBoundingClientRect();
+      if (Math.hypot(clientX - r0.left - rotStart.x, clientY - r0.top - rotStart.y) < 8) return;
+      rotMoved = true; clearTimeout(rotHold); clearInterval(rotSpin);
+    }
+    rotateArm(clientX, clientY); return;
+  }
   if (dragIndex < 0 || dragIndex >= points.length) return;
   if (dragClient0) dragTravel = Math.max(dragTravel, Math.hypot(clientX - dragClient0.x, clientY - dragClient0.y));
   if (selectedVertex >= 0 && dragTravel >= TAP_MAX_PX) deselectVertex();   // ya es un arrastre: fuera la etiqueta roja
@@ -188,6 +201,9 @@ let closeSnapWas = false;
 function endDrag(ev) {
   if (!dragging) return;
   if (rotating) {   // terminó de girar la manija: se guarda el ángulo y todo queda como estaba
+    clearTimeout(rotHold); clearInterval(rotSpin);
+    if (!rotMoved && !rotSpun && points[dragIndex]) { armAng += rotSide * 0.35; showArmHandle(dragIndex); }   // toque corto: un paso de 20°
+    if (armRing) armRing.setStyle({ weight: 2.5, fillOpacity: 0.18 });
     rotating = false; dragging = false; dragIndex = -1; armRotT = Date.now();
     map.dragging.enable(); map.touchZoom.enable(); map.doubleClickZoom.enable(); map.scrollWheelZoom.enable();
     try { localStorage.setItem('medidor_arm_ang', String(armAng)); } catch (e) {}
@@ -933,7 +949,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.18-v2-316';
+const APP_VERSION = '2026.12.18-v2-317';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;

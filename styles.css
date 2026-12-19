@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.19-v2-325"; }
+:root { --app-version: "2026.12.19-v2-326"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2048,3 +2048,7 @@ body .toast-btn .toast-ico svg { stroke: currentColor; }
 /* v2-324: selector de la corrección de la brújula (mismo aspecto que «El GPS centra la pantalla») */
 .corr-pick { background: #1e293b; border-color: #475569; color: #cbd5e1; }
 .corr-pick[aria-pressed="true"] { background: rgba(245,158,11,.2); border-color: #f59e0b; color: #fbbf24; }
+
+/* v2-326: reloj de arena girando mientras se busca */
+.srch-wait { display: inline-flex; align-items: center; gap: 8px; color: #f5e6c8; }
+.srch-wait .srch-glass { color: #fbbf24; flex: none; animation: cbFlip 1.8s ease-in-out infinite; }

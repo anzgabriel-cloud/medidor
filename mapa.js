@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.19-v2-325';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.19-v2-326';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -134,6 +134,7 @@ function enterPoiMode() {
     if (gpsWatchId !== null) stopGpsTracking();
     else if (trackMode) { trackMode = false; setGpsBtnState(false); refreshTrackBar(); }
   }
+  if (settings.poiSize !== 'm') { settings.poiSize = 'm'; saveSettings(); try { refreshPoiSizeUI(); } catch (e) {} }   // v2-326: siempre arranca en tamaño medio
   commitPoiSession();   // lo que quedara sin guardar de una sesión anterior se conserva (nunca se pierde en silencio)
   poiMode = true;
   poiColor = themeColor;

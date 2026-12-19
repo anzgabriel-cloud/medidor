@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.19-v2-325';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.19-v2-326';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -87,7 +87,7 @@ async function doSearch(q) {
   if (pc) { showCoordResult(pc); return; }
   if (navigator.onLine === false) return info('Sin conexión: la búsqueda de lugares necesita internet.');
   const seq = ++searchSeq;
-  info('Buscando…');
+  info('<span class="srch-wait"><svg class="srch-glass" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg><span>Buscando…</span></span>');
   try {
     const ctl = new AbortController();
     const tm = setTimeout(() => ctl.abort(), 10000);
@@ -121,7 +121,7 @@ async function doSearch(q) {
       lastView = !!item._view;
       const div = document.createElement('div');
       div.className = 'p-2.5 text-xs text-slate-200 hover:bg-slate-800 cursor-pointer border-b border-slate-800/50 flex items-center gap-2';
-      div.innerHTML = `<i data-lucide="map-pin" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i><span class="truncate">${escapeHtml(item.display_name)}</span>`;
+      div.innerHTML = `<i data-lucide="map-pin" class="w-4 h-4 text-amber-400 flex-shrink-0"></i><span class="truncate">${escapeHtml(item.display_name)}</span>`;
       div.onclick = () => {
         box.classList.add('hidden');
         const short = String(item.display_name).split(',')[0];
@@ -198,7 +198,7 @@ async function searchCategory(cat) {
   if (navigator.onLine === false) return info('Sin conexión: esta búsqueda necesita internet.');
   if (map.getZoom() < 11) return info('Acercá el mapa (zoom) a la zona donde querés buscar: la búsqueda se hace dentro de lo que ves.');
   const seq = ++searchSeq;
-  info('Buscando ' + escapeHtml(cat.label.toLowerCase()) + ' en el mapa visible…');
+  info('<span class="srch-wait"><svg class="srch-glass" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg><span>Buscando ' + escapeHtml(cat.label.toLowerCase()) + ' en el mapa visible…</span></span>');
   const b = map.getBounds(), ctr = map.getCenter();
   const bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(x => x.toFixed(5)).join(',');
   const parts = [];
@@ -246,7 +246,7 @@ async function searchCategory(cat) {
   rows.slice(0, 40).forEach(r => {
     const div = document.createElement('div');
     div.className = 'sh-row';
-    div.innerHTML = '<i data-lucide="map-pin" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i><span class="sh-txt"><b></b><small></small></span>';
+    div.innerHTML = '<i data-lucide="map-pin" class="w-4 h-4 text-amber-400 flex-shrink-0"></i><span class="sh-txt"><b></b><small></small></span>';
     div.querySelector('b').textContent = r.name;
     div.querySelector('small').textContent = (r.addr ? r.addr + ' · ' : '') + 'a ' + fmtLenShort(r.d) + ' del centro';
     div.onclick = () => {

@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.19-v2-323">
+  <meta name="app-version" content="2026.12.19-v2-324">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -724,6 +724,16 @@
       <button id="gpsStatusRefresh" type="button" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200 mb-1">Buscar señal / actualizar</button>
       <div class="set-note">El navegador del iPhone no informa la cantidad de satélites: la precisión en metros es el mejor indicador de la calidad de la señal.</div>
 
+      <div class="set-sub">Corrección de la brújula</div>
+      <label class="text-[10px] uppercase tracking-wide text-slate-500">Si el sensor marca siempre corrido</label>
+      <div class="grid grid-cols-2 gap-2 mt-1 mb-1">
+        <button type="button" data-corr="1" class="corr-pick py-2 rounded-xl text-xs font-bold border" aria-pressed="true">Automática</button>
+        <button type="button" data-corr="0" class="corr-pick py-2 rounded-xl text-xs font-bold border" aria-pressed="false">Desactivada</button>
+      </div>
+      <div id="compCorrStatus" class="set-data mb-1"></div>
+      <button id="compCorrReset" type="button" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200 mb-1">Borrar la corrección aprendida</button>
+      <div class="set-note">Mientras caminás derecho (de 4 a 10 km/h) con el teléfono en la mano, siempre agarrado igual, la app compara el sensor con el rumbo del GPS. Si el sensor marca siempre corrido por la misma cantidad de grados (por ejemplo, por una calibración mala del iPhone), lo aprende y lo compensa, también cuando estás parado. Con el celular en otra posición (bolsillo, de costado) puede corregir mal: en ese caso, desactivala o borrá lo aprendido. Si recalibrás el iPhone, se reajusta sola al caminar.</div>
+
       <div class="set-sub">Diagnóstico de la brújula</div>
       <button id="compDiagBtn" type="button" aria-pressed="false" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200 mt-1 mb-1">Mostrar el diagnóstico en pantalla</button>
       <div class="set-note">Muestra, sobre el mapa, el rumbo del sensor, el del GPS, la diferencia entre ambos, cuál está usando la app y la inclinación del teléfono. Sirve para ver de dónde viene un rumbo corrido: sacá una captura mientras caminás.</div>
@@ -1030,6 +1040,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-324</b> · Brújula que aprende: caminando derecho con el teléfono en la mano, la app compara el sensor con el rumbo del GPS y, si marca siempre corrido por la misma cantidad de grados, lo compensa (también parado). Ajustes › Brújula y GPS › «Corrección de la brújula»: Automática / Desactivada, estado y «Borrar la corrección aprendida». El diagnóstico muestra la corrección aplicada.</p>
         <p><b>v2-323</b> · Revisión general: sin errores en la prueba de uso completa (modos, guardado, edición, Consulta, búsqueda, PDF, avisos, borrar todo); código sin uso eliminado; guía actualizada (manija con perillita de giro y botón de cerrar).</p>
         <p><b>v2-322</b> · Botón de cerrar (crema, X roja) también en las mediciones nuevas: Superficie, Distancia, POI, Recorrido y Ruta a mano alzada. Vuelve a la columna de modos; si hay algo hecho sin guardar, pregunta antes de descartarlo.</p>
         <p><b>v2-321</b> · En el aviso del pin de búsqueda, «Ruta», «Navegar» y «Guardar POI» llevan su ícono y los colores de la Consulta de POI: Ruta y Navegar en celeste sobre fondo oscuro, Guardar POI en ámbar.</p>

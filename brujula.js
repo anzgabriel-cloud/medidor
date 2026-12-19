@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.19-v2-323';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.19-v2-324';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -67,6 +67,7 @@ function noteGpsHeading(c) {
   const sp = (typeof c.speed === 'number' && isFinite(c.speed)) ? c.speed : 0;
   const h = (typeof c.heading === 'number' && isFinite(c.heading)) ? c.heading : null;
   compassGps = { h, speed: sp, t: Date.now() };
+  try { learnCompass({ speed: (typeof c.speed === 'number' && isFinite(c.speed)) ? c.speed : null, heading: h, accuracy: c.accuracy }); } catch (e) {}
 }
 let compassRaw = null;   // última lectura cruda del sensor (para el diagnóstico)
 function onDeviceOrientation(e) {
@@ -114,6 +115,61 @@ function updateCompassSettle() {
     toast({ type: 'warning', title: 'Brújula asentándose', message: 'Mové el teléfono dibujando un 8 en el aire. Hasta que mejore, la flecha puede estar corrida unos grados.', duration: 9000 });
   }
 }
+// ---- v2-324: corrección de la brújula aprendida caminando ----
+// Si el sensor del teléfono marca siempre corrido respecto del GPS (p. ej. +66° por una calibración mala del iPhone), la app lo aprende mientras
+// caminás derecho y lo compensa. Se usa el sensor CRUDO contra el rumbo de marcha del GPS (verdadero): d = GPS − sensor, promedio circular de las últimas 40 muestras.
+// Solo cuenta con marcha pareja (1,2–3,5 m/s), buena señal, sin giros ni temblor, y si las muestras coinciden entre sí (confianza ≥ 0,85).
+const CORR_KEY = 'medidor_comp_corr', CORR_ON_KEY = 'medidor_comp_corr_on';
+let corrOn = true; try { corrOn = localStorage.getItem(CORR_ON_KEY) !== '0'; } catch (e) {}
+let corrSaved = null; try { const o = JSON.parse(localStorage.getItem(CORR_KEY) || 'null'); if (o && isFinite(o.c)) corrSaved = o; } catch (e) {}
+const corrWin = []; let corrPrev = null, corrSaveT = 0;
+function corrStats() {
+  const n = corrWin.length; if (!n) return null;
+  let sx = 0, sy = 0; corrWin.forEach(d => { const a = d * Math.PI / 180; sx += Math.cos(a); sy += Math.sin(a); });
+  return { c: wrap360(Math.atan2(sy, sx) * 180 / Math.PI), r: Math.hypot(sx, sy) / n, n };
+}
+/** Grados a sumar al sensor (0 si está desactivada o todavía no aprendió nada confiable) */
+function corrNow() {
+  if (!corrOn) return 0;
+  const st = corrStats();
+  if (st && st.n >= 15 && st.r >= 0.85) return st.c;
+  return corrSaved ? corrSaved.c : 0;
+}
+function learnCompass(c) {
+  if (!corrOn) return;
+  const sp = c.speed, h = c.heading, now = Date.now();
+  if (!(typeof sp === 'number' && isFinite(sp) && sp >= 1.2 && sp <= 3.5) || !(typeof h === 'number' && isFinite(h))) { corrPrev = null; return; }
+  if (c.accuracy && c.accuracy > 25) return;
+  if (!(compassSensor.h !== null && now - compassSensor.t < 1500) || sensorPoor()) return;
+  const prev = corrPrev; corrPrev = { g: h, s: compassSensor.h, t: now };
+  if (!prev || now - prev.t > 3000) return;
+  if (Math.abs(shortDiff(prev.g, h)) > 12 || Math.abs(shortDiff(prev.s, compassSensor.h)) > 15) return;   // giro o temblor: no cuenta
+  corrWin.push(shortDiff(compassSensor.h, h)); if (corrWin.length > 40) corrWin.shift();
+  const st = corrStats();
+  if (st && st.n >= 15 && st.r >= 0.85 && now - corrSaveT > 10000) {   // guarda lo aprendido para el próximo uso
+    corrSaveT = now; corrSaved = { c: st.c, r: +st.r.toFixed(2), n: st.n, ts: now };
+    try { localStorage.setItem(CORR_KEY, JSON.stringify(corrSaved)); } catch (e) {}
+  }
+}
+function corrStatusText() {
+  if (!corrOn) return 'Desactivada: se usa el sensor tal cual.';
+  const st = corrStats(), live = st && st.n >= 15 && st.r >= 0.85;
+  const sg = (v) => { const x = v > 180 ? v - 360 : v; return (x >= 0 ? '+' : '−') + Math.abs(Math.round(x)) + '°'; };
+  if (live) return Math.abs(shortDiff(0, st.c)) < 5 ? 'El sensor coincide con el GPS: no hace falta corregir.' : `Corrigiendo ${sg(st.c)} (aprendido caminando, confianza ${Math.round(st.r * 100)} %).`;
+  if (corrSaved && Math.abs(shortDiff(0, corrSaved.c)) >= 5) return `Corrigiendo ${sg(corrSaved.c)} (lo aprendido la última vez; se actualiza al caminar).`;
+  return st && st.n ? `Aprendiendo… ${st.n}/15 muestras. Caminá derecho con el teléfono en la mano, siempre igual.` : 'Todavía sin datos: caminá derecho unos 30 s con el teléfono en la mano, siempre igual.';
+}
+(function () {
+  function init() {
+    const box = document.getElementById('compCorrStatus'); if (!box) return;
+    const sync = () => { box.textContent = corrStatusText(); document.querySelectorAll('.corr-pick').forEach(b => b.setAttribute('aria-pressed', (b.dataset.corr === '1') === corrOn ? 'true' : 'false')); };
+    document.querySelectorAll('.corr-pick').forEach(b => b.onclick = () => { corrOn = b.dataset.corr === '1'; try { localStorage.setItem(CORR_ON_KEY, corrOn ? '1' : '0'); } catch (e) {} sync(); });
+    const rs = document.getElementById('compCorrReset');
+    if (rs) rs.onclick = () => { corrWin.length = 0; corrSaved = null; corrPrev = null; try { localStorage.removeItem(CORR_KEY); } catch (e) {} sync(); toast({ type: 'success', title: 'Corrección borrada', message: 'La app vuelve a aprender cuando caminés.', duration: 2500 }); };
+    sync(); setInterval(sync, 1500);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
+})();
 /** Rumbo a mostrar: el sensor del teléfono; el GPS solo como respaldo si el sensor no da datos */
 let fastGps = false;
 let walkGps = false, walkOverride = false, walkBadSince = 0, walkGoodSince = 0;   // caminando: el GPS corrige un sensor que contradice la marcha
@@ -137,7 +193,7 @@ function pickHeading() {
     if (spd >= 0.8) walkGps = true; else if (spd < 0.5) walkGps = false;
   } else walkGps = false;
   if (walkGps) {
-    const diff = Math.abs(shortDiff(compassSensor.h, compassGps.h));
+    const diff = Math.abs(shortDiff(wrap360(compassSensor.h + corrNow()), compassGps.h));
     if (!walkOverride) {
       if (diff > 50) { if (!walkBadSince) walkBadSince = now; if (now - walkBadSince >= 1500) { walkOverride = true; walkGoodSince = 0; } } else walkBadSince = 0;
     } else if (diff < 25) {
@@ -146,7 +202,7 @@ function pickHeading() {
     } else walkGoodSince = 0;
   } else { walkOverride = false; walkBadSince = 0; walkGoodSince = 0; }
   if (walkOverride) return { h: compassGps.h, src: 'GPS' };
-  if (senOk) { return { h: compassSensor.h, src: 'sensor', poor: sensorPoor() }; }
+  if (senOk) { return { h: wrap360(compassSensor.h + corrNow()), src: 'sensor', poor: sensorPoor() }; }
   if (gpsOk && compassGps.speed >= 1) { return { h: compassGps.h, src: 'GPS' }; }
   return null;
 }
@@ -1016,6 +1072,7 @@ function updateModeTheme() {
       `Sensor V ${senOk ? f0(s.h) : 'sin datos'}   (crudo M ${r && r.wk !== null ? f0(r.wk) : '—'})`,
       `GPS rumbo ${gpsOk ? f0(g.h) : '—'}   ${spd.toFixed(1)} km/h`,
       `Sensor − GPS ${dif === null ? '—' : (dif >= 0 ? '+' : '−') + Math.abs(Math.round(dif)) + '°'}`,
+      `Corrección ${(() => { const k = corrNow(); const x = k > 180 ? k - 360 : k; return corrOn ? (x >= 0 ? '+' : '−') + Math.abs(Math.round(x)) + '°' : 'apagada'; })()}  (${corrWin.length} muestras)`,
       `Usa: ${p ? (p.src === 'GPS' ? (walkOverride ? 'GPS (corrige al sensor)' : 'GPS') : 'sensor') : 'ninguno'}`,
       `Inclinación β ${r && r.b !== null && r.b !== undefined ? Math.round(r.b) : '—'}° γ ${r && r.g !== null && r.g !== undefined ? Math.round(r.g) : '—'}°`,
       `Error del sensor ${s.acc === null || s.acc === undefined ? '—' : s.acc < 0 ? 'sin calibrar' : '±' + Math.round(s.acc) + '°'}`,

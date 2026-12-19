@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.19-v2-329';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.19-v2-330';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -1044,12 +1044,23 @@ function clearActiveMeasurement(opts = {}) {
 }
 
 /** Marca el modo activo en el panel para que los botones de acción tomen su color */
+/** v2-330: el título del panel lleva delante el icono claro del modo (el botón solitario de la izquierda ya no hace falta) */
+const TITLE_ICON_BTN = { poi: 'modePoiBtn', polygon: 'modePolyBtn', line: 'modeLineBtn', track: 'modeTrackBtn', free: 'modeFreeBtn', ring: 'modeRingBtn' };
+function syncTitleIcon(m) {
+  const pt = document.getElementById('panelTitle'); if (!pt) return;
+  const old = pt.querySelector('.pt-ic'); if (old && old.getAttribute('data-m') === m) return;
+  if (old) old.remove();
+  const src = document.querySelector('#' + (TITLE_ICON_BTN[m] || 'x') + ' svg'); if (!src) return;
+  const ic = src.cloneNode(true); ic.setAttribute('class', 'pt-ic'); ic.setAttribute('data-m', m); ic.removeAttribute('width'); ic.removeAttribute('height'); ic.setAttribute('aria-hidden', 'true');
+  pt.insertBefore(ic, pt.firstChild);
+}
 function updateModeTheme() {
   try { syncLineBusy(); } catch (e) {}
   try { if (document.documentElement.style.getPropertyValue('--theme-color').trim() !== themeColor) { document.documentElement.style.setProperty('--theme-color', themeColor); applyLabelTint(themeColor); } } catch (e) {}   // el color de los puntos siempre sigue al color elegido
   const m = poiMode ? 'poi' : (trackMode ? 'track' : mode);
   const mc = document.getElementById('mainControls');
   mc?.setAttribute('data-mode', m);
+  try { syncTitleIcon(m); } catch (e) {}
   if (window._emLastMode !== m) { window._emLastMode = m; if (!editingId) { try { resetEditMeta(); } catch (e) {} } }   // v2-328: nombre y nota no pasan de un modo a otro
   syncEditTitle();
   mc?.setAttribute('data-rec', (trackMode && gpsWatchId !== null) ? '1' : '0');

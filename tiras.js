@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.19-v2-329';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.19-v2-330';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -184,6 +184,46 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.19-v2-329';   // versió
     fit();
   })();
 
+
+  // --- v2-330: selector de colores como paleta de pintor: un botón con el color actual que abre un panal de abejas ---
+  (function () {
+    var pal = $('colorPalette'), row = $('colorRow'); if (!pal || !row) return;
+    var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'colorBtn'; btn.setAttribute('aria-label', 'Elegir color'); btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.83-.44-1.12-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/><circle cx="13.5" cy="6.5" r="1.5" fill="#ef4444" stroke="none"/><circle cx="17.5" cy="10.5" r="1.5" fill="#facc15" stroke="none"/><circle cx="8.5" cy="7.5" r="1.5" fill="#22c55e" stroke="none"/><circle cx="6.5" cy="12.5" r="1.5" fill="#3b82f6" stroke="none"/></svg><i class="cb-dot" aria-hidden="true"></i>';
+    row.insertBefore(btn, row.firstChild);
+    var pop = null;
+    function active() { return pal.querySelector('.color-swatch.active'); }
+    function paintDot() { var a = active(); btn.querySelector('.cb-dot').style.background = a ? a.getAttribute('data-color') : 'transparent'; var d = pal.querySelector('.color-swatch'); btn.disabled = !!(d && d.disabled); }
+    function close() { if (pop) { pop.remove(); pop = null; } btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', outside, true); }
+    function outside(e) { if (pop && !pop.contains(e.target) && !btn.contains(e.target)) close(); }
+    function open() {
+      close(); if (btn.disabled) return;
+      pop = document.createElement('div'); pop.id = 'colorHoney'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Colores');
+      var sw = Array.prototype.slice.call(pal.querySelectorAll('.color-swatch')), rows = [4, 5, 4], k = 0;
+      rows.forEach(function (n, ri) {
+        var r = document.createElement('div'); r.className = 'hx-row' + (n === 4 ? ' off' : '');
+        for (var i = 0; i < n && k < sw.length; i++, k++) {
+          (function (o) {
+            var h = document.createElement('button'); h.type = 'button'; h.className = 'hx' + (o.classList.contains('active') ? ' active' : '');
+            h.setAttribute('aria-label', o.getAttribute('aria-label') || 'Color'); h.setAttribute('aria-pressed', o.classList.contains('active') ? 'true' : 'false');
+            var c = document.createElement('i'); c.style.background = o.getAttribute('data-color'); h.appendChild(c);
+            h.onclick = function () { o.click(); close(); paintDot(); };
+            r.appendChild(h);
+          })(sw[k]);
+        }
+        pop.appendChild(r);
+      });
+      document.body.appendChild(pop);
+      var b = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+      var left = Math.max(8, Math.min(window.innerWidth - pw - 8, b.right - pw)), top = b.top - ph - 8; if (top < 8) top = b.bottom + 8;
+      pop.style.left = left + 'px'; pop.style.top = top + 'px';
+      btn.setAttribute('aria-expanded', 'true');
+      document.addEventListener('pointerdown', outside, true);
+    }
+    btn.onclick = function () { if (pop) close(); else open(); };
+    if (window.MutationObserver) new MutationObserver(paintDot).observe(pal, { attributes: true, subtree: true, attributeFilter: ['class', 'disabled'] });
+    paintDot();
+  })();
 
   // --- Editar POI: mismo selector con flechitas ---
   (function () {

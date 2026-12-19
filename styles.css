@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.19-v2-329"; }
+:root { --app-version: "2026.12.19-v2-330"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -592,7 +592,7 @@ body.ui-min.med2 #panelTitle {
 
 /* Colores: una fila de círculos que se desliza hacia el costado ("…" del boceto) */
 body.ui-min.med2 #colorRow { margin: 0 0 6px; }
-body.ui-min.med2 #colorRow > :not(#colorPalette):not(.color-arrow) { display: none; }
+body.ui-min.med2 #colorRow > :not(#colorPalette):not(.color-arrow):not(#colorBtn) { display: none; }
 body.ui-min.med2 #colorRow { gap: 0; }
 body.ui-min.med2 #colorPalette {
   flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 4px; margin: -4px;
@@ -2089,3 +2089,24 @@ body .toast-btn .toast-ico svg { stroke: currentColor; }
 .em-hh { display: none; align-items: center; gap: 8px; margin: 2px 0 4px 31px; color: #f5e6c8; font-size: 11px; line-height: 1.2; }
 .em-poi:has(#editPoiHito:checked) .em-hh { display: flex; }
 .em-hh input { width: 76px; height: 34px; box-sizing: border-box; background: #000; color: #fff; border: 1.5px solid #d97706; border-radius: 10px; text-align: center; font: 600 16px system-ui, sans-serif; flex: none; }
+
+/* v2-330: icono del modo delante del título; sin el botón solitario de la izquierda el panel usa todo el ancho (la X cierra) */
+body.ui-min.med2 #panelTitle { display: flex !important; align-items: center; gap: 8px; width: auto; }
+#panelTitle .pt-ic { order: -1; width: 24px; height: 24px; flex: none; color: #f59e0b !important; stroke: #f59e0b; }
+#panelTitle .pt-ic * { stroke: #f59e0b; }
+body.med-focus:has(#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="poi"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"])) #stripBottom { display: none !important; }
+body.ui-min.med2.med-focus:has(#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="poi"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"])) #bottomToolbar { left: 12px; }
+
+/* v2-330: selector de color = paleta de pintor + panal de abejas */
+#colorRow > :not(#colorBtn) { display: none !important; }
+#colorBtn { position: relative; flex: none; width: 46px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #000; color: #f5e6c8; border: 1.5px solid #d97706; padding: 0; }
+#colorBtn[aria-expanded="true"] { background: #f5e6c8; color: #7c2d12; }
+#colorBtn:disabled { opacity: .4; }
+#colorBtn .cb-dot { position: absolute; right: 3px; bottom: 3px; width: 13px; height: 13px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+#colorHoney { position: fixed; z-index: 3500; padding: 10px 12px 12px; background: #0b1220; border: 1.5px solid #d97706; border-radius: 16px; box-shadow: 0 8px 26px rgba(0,0,0,.6); }
+#colorHoney .hx-row { display: flex; justify-content: center; margin-top: -9px; }
+#colorHoney .hx-row:first-child { margin-top: 0; }
+#colorHoney .hx { position: relative; width: 44px; height: 50px; padding: 0; border: 0; background: rgba(245,230,200,.28); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+#colorHoney .hx i { position: absolute; inset: 4px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+#colorHoney .hx.active { background: #fff; }
+#colorHoney .hx.active i { inset: 6px; }

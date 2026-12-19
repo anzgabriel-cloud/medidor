@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.19-v2-326';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.19-v2-327';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -13,6 +13,11 @@ function openSaveModal() {
   if (existing && editMetaFor === editingId) {
     const en = document.getElementById('editNameInput'), eo = document.getElementById('editNoteInput');
     return commitSave((en.value.trim() || existing.name || `Medición ${saved.length + 1}`), eo.value.trim());
+  }
+  // v2-327: medición NUEVA de superficie o distancia — nombre y nota se cargan en el panel y el disquete guarda directo (sin cuadro aparte)
+  if (!existing && !isTrack && (mode === 'polygon' || mode === 'line')) {
+    const en = document.getElementById('editNameInput'), eo = document.getElementById('editNoteInput');
+    if (en && eo) return commitSave(en.value.trim() || `Medición ${saved.length + 1}`, eo.value.trim());
   }
   // Al editar, el nombre actual queda cargado y se puede cambiar
   const noteEl = document.getElementById('saveNoteInput'); if (noteEl) noteEl.value = existing ? (existing.note || '') : '';

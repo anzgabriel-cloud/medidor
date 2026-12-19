@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.19-v2-326"; }
+:root { --app-version: "2026.12.19-v2-327"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2052,3 +2052,18 @@ body .toast-btn .toast-ico svg { stroke: currentColor; }
 /* v2-326: reloj de arena girando mientras se busca */
 .srch-wait { display: inline-flex; align-items: center; gap: 8px; color: #f5e6c8; }
 .srch-wait .srch-glass { color: #fbbf24; flex: none; animation: cbFlip 1.8s ease-in-out infinite; }
+
+/* v2-327: Superficie y Distancia NUEVAS usan el mismo panel que Editar (nombre + disquete, sin cuadro aparte); la nota (Obs) queda plegada tras el botón del bloc */
+#mainControls:is([data-mode="polygon"], [data-mode="line"]) #editMeta { display: block; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"]) #editPanelClose { display: flex; top: 4px; right: 6px; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"]) #editGrab { display: flex; height: 18px; margin: -4px 0 2px; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"]) #panelTitle { padding-right: 40px; }
+#mainControls[data-em-min="1"]:is([data-mode="polygon"], [data-mode="line"]) #editMeta { display: none !important; }
+#editMeta .em-name { display: flex; align-items: center; gap: 6px; }
+#editMeta .em-name #editNameInput { flex: 1 1 auto; min-width: 0; width: auto; }
+#editMeta #editNameClr { right: 50px; }
+#editMeta .em-notebtn { flex: none; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #000; color: #f5e6c8; border: 1.5px solid #d97706; padding: 0; }
+#editMeta.note-open .em-notebtn { background: #f59e0b; color: #0f172a; border-color: #fbbf24; }
+#editMeta:not(.note-open) #editNoteInput { display: none; }
+#editMeta:not(.note-open) .em-name { margin-bottom: 0; }
+#editMeta:has(#editNoteInput:not(:placeholder-shown)) .em-notebtn { box-shadow: 0 0 0 2px rgba(251,191,36,.55); }

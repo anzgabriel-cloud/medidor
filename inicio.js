@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.19-v2-326';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.19-v2-327';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -387,6 +387,11 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     if (i) { i.value = ''; i.focus(); }
   };
   document.getElementById('editNoteInput').addEventListener('input', growEditNote);
+  document.getElementById('editNoteBtn').onclick = () => {
+    const box = document.getElementById('editMeta'), no = document.getElementById('editNoteInput');
+    const open = !box.classList.contains('note-open');
+    setNoteOpen(open); if (open && no) no.focus();
+  };
   document.getElementById('editNameClr').onclick = (e) => { e.preventDefault(); const i = document.getElementById('editNameInput'); i.value = ''; i.focus(); };
   document.getElementById('saveNameClear').onclick = (e) => {
     e.preventDefault(); e.stopPropagation();
@@ -601,11 +606,24 @@ let editMetaFor = null;
 function fillEditMeta() {
   const ni = document.getElementById('editNameInput'), no = document.getElementById('editNoteInput');
   if (!ni || !no) return;
-  if (!editingId) { editMetaFor = null; return; }
+  if (!editingId) { if (editMetaFor !== null) resetEditMeta(); return; }   // medición nueva: los campos arrancan vacíos (y se conservan mientras se escribe)
   if (editMetaFor === editingId) return;
   const it = saved.find(s => s.id === editingId); if (!it) return;
   editMetaFor = editingId; ni.value = it.name || ''; no.value = it.note || '';
+  setNoteOpen(!!no.value);
   growEditNote();
+}
+/** Vacía nombre y nota del panel (al empezar o terminar una medición) */
+function resetEditMeta() {
+  const ni = document.getElementById('editNameInput'), no = document.getElementById('editNoteInput');
+  editMetaFor = null; if (ni) ni.value = ''; if (no) { no.value = ''; growEditNote(); } setNoteOpen(false);
+}
+/** v2-327: la nota (Obs) queda plegada: se abre con el botón del bloc de notas, o sola si ya tiene texto */
+function setNoteOpen(on) {
+  const box = document.getElementById('editMeta'), btn = document.getElementById('editNoteBtn'), no = document.getElementById('editNoteInput');
+  if (box) box.classList.toggle('note-open', !!on);
+  if (btn) { btn.setAttribute('aria-expanded', on ? 'true' : 'false'); btn.setAttribute('aria-label', on ? 'Ocultar la nota' : 'Agregar una nota'); }
+  if (on && no) growEditNote();
 }
 function growEditNote() { const no = document.getElementById('editNoteInput'); if (!no) return; no.style.height = 'auto'; no.style.height = Math.min(no.scrollHeight, 86) + 'px'; }
 function syncEditTitle() {

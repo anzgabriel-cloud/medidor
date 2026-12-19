@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.19-v2-326';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.19-v2-327';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -1033,6 +1033,7 @@ function clearActiveMeasurement(opts = {}) {
   if (!opts.keepDrawing) setDrawingActive(false);
   else updateDrawingUI();
   updateLockUI();
+  try { resetEditMeta(); } catch (e) {}   // v2-327: nombre y nota del panel arrancan vacíos en cada medición nueva
   if (wasEditing) {
     const item = saved.find(s => s.id === wasEditing);
     if (item && item.visible !== false) {

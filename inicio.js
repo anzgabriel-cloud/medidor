@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.19-v2-321';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.19-v2-322';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -266,7 +266,29 @@ function init() {
     }
     const cl = document.getElementById('editPanelClose');
     if (cl) cl.onclick = async () => {
-      if (!editingId) return;
+      if (!editingId) {   // v2-322: medición NUEVA — el mismo botón de cerrar vuelve a la columna de modos (Vista)
+        const leave = () => { const vb = document.getElementById('viewVerBtn'); if (vb && appView === 'medir') vb.click(); };
+        const m = poiMode ? 'poi' : trackMode ? 'track' : (em() && em().getAttribute('data-mode'));
+        if (m === 'polygon' || m === 'line') {
+          if (points.length) {
+            const ok = await confirmToast({ title: '¿Salir sin guardar?', message: 'Se descarta la medición que estás haciendo.', confirmLabel: 'Descartar', danger: true });
+            if (!ok) return;
+          }
+          clearActiveMeasurement({ keepDrawing: false }); try { setDrawingActive(false); } catch (e) {}
+          leave(); return;
+        }
+        if (m === 'poi') {
+          if (poiSession.length) {
+            const ok = await confirmToast({ title: '¿Salir sin guardar?', message: 'Se descartan los POI colocados ahora.', confirmLabel: 'Descartar', danger: true });
+            if (!ok) return;
+            clearPoiSession();
+          }
+          leave(); return;
+        }
+        const busy = (m === 'track' && trackSession()) || (m === 'free' && window.MedidorRutas && window.MedidorRutas.busy()) || (m === 'plano' && window.MedidorPlanos && window.MedidorPlanos.busy());
+        if (busy) { toast({ type: 'info', title: 'Hay algo sin terminar', message: 'Guardalo o descartalo (borrar) antes de salir de la medición.', duration: 3500 }); return; }
+        leave(); return;
+      }
       const it = saved.find(s => s.id === editingId);
       let changed = false;
       if (it) {

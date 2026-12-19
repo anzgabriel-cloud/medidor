@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.19-v2-321"; }
+:root { --app-version: "2026.12.19-v2-322"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2041,3 +2041,7 @@ body .toast-btn.toast-btn-sky { color: #7dd3fc !important; }
 body .toast-btn.toast-btn-sky .toast-ico { color: #7dd3fc; }
 body .toast-btn.toast-btn-route.last .toast-ico { color: #0f172a; }
 body .toast-btn .toast-ico svg { stroke: currentColor; }
+
+/* v2-322: el botón de cerrar también está en las mediciones nuevas (Superficie, Distancia, POI, Recorrido, Ruta libre, Plano): vuelve a la columna de modos */
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="poi"], [data-mode="track"], [data-mode="free"], [data-mode="plano"]) #editPanelClose { display: flex; top: 4px; right: 6px; }
+#mainControls[data-mode="track"][data-trk="1"]:not([data-editing]) #editPanelClose { display: none; }   /* grabando: ahí va el candado de huella */

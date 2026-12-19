@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.altitud = '2026.12.19-v2-319';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.altitud = '2026.12.19-v2-320';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [altitud.js] Altitud s.n.m., perfil y curvas de nivel. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== ALTITUD (s.n.m.) y PERFIL ==========
 // Fuente: mosaicos de terreno de AWS (Terrarium, ≈30 m, interpolación bilineal); respaldos: Copernicus GLO-90 (90 m) vía Open-Meteo y Open Topo Data (SRTM).

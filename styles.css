@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.18-v2-314"; }
+:root { --app-version: "2026.12.18-v2-315"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2011,3 +2011,13 @@ body .toast-actions:has(.toast-btn-ruta) .toast-ico { margin-right: 3px; }
 
 /* v2-311: el panel del buscador llega hasta la altura de la columna de modos */
 body.ui-min #searchResults { max-height: var(--sr-max, 224px) !important; }
+
+/* v2-315: panel de edición de superficie/distancia — cerrar sin guardar (círculo crema, X roja) y manija crema para achicar */
+#editPanelClose, #editGrab { display: none; }
+#mainControls[data-editing]:is([data-mode="polygon"], [data-mode="line"]) #editPanelClose { display: flex; top: 4px; right: 6px; }
+#mainControls[data-editing]:is([data-mode="polygon"], [data-mode="line"]) #editGrab { display: flex; height: 18px; margin: -4px 0 2px; }
+#editGrab span, #editGrab:active span { background: #f5e6c8; }
+#mainControls[data-editing][data-em-min="1"] #editMeta { display: none !important; }
+#mainControls[data-editing]:is([data-mode="polygon"], [data-mode="line"]) #panelTitle { padding-right: 40px; }
+.arm-arrows { background: none; border: 0; color: #fff; pointer-events: none; filter: drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 0 4px rgba(0,0,0,.6)); }
+.arm-arrows svg { display: block; }

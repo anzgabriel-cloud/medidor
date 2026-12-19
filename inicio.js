@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.18-v2-314';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.18-v2-315';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -51,6 +51,7 @@ function init() {
 
   map.on('click', (e) => {
     if (dragging || isLocked || closePromptOpen) return;
+    if (Date.now() - armRotT < 700) return;   // el toque que terminó de girar la manija no cuenta como toque al mapa
     if (selectedVertex >= 0) { deselectVertex(); return; }   // tocar el mapa solo quita la selección
     if (inspectItem) return;
     if (appView === 'ver') return; // modo Ver: el mapa no agrega puntos
@@ -246,6 +247,43 @@ function init() {
     pulseButton('newBtn');
     toast({ type: 'success', title: 'Nueva medición', message: 'Tocá el mapa para agregar puntos.', duration: 2200 });
   };
+  // v2-315: edición de una medición guardada — cerrar sin guardar (si no cambió nada, sin preguntar) y achicar el panel
+  {
+    const em = () => document.getElementById('mainControls');
+    const setMin = (on) => { const mc = em(); if (mc) mc.setAttribute('data-em-min', on ? '1' : '0'); const g = document.getElementById('editGrab'); if (g) g.setAttribute('aria-expanded', on ? 'false' : 'true'); try { localStorage.setItem('medidor_em_min', on ? '1' : '0'); } catch (e) {} };
+    let v0 = false; try { v0 = localStorage.getItem('medidor_em_min') === '1'; } catch (e) {}
+    setMin(v0);
+    const g = document.getElementById('editGrab');
+    if (g) {
+      let y0 = null;
+      g.addEventListener('pointerdown', (e) => { y0 = e.clientY; });
+      g.addEventListener('pointerup', (e) => {
+        const dy = y0 == null ? 0 : e.clientY - y0; y0 = null;
+        const isMin = em().getAttribute('data-em-min') === '1';
+        if (dy > 14) setMin(true); else if (dy < -14) setMin(false); else setMin(!isMin);
+      });
+      g.addEventListener('pointercancel', () => { y0 = null; });
+    }
+    const cl = document.getElementById('editPanelClose');
+    if (cl) cl.onclick = async () => {
+      if (!editingId) return;
+      const it = saved.find(s => s.id === editingId);
+      let changed = false;
+      if (it) {
+        const ni = document.getElementById('editNameInput'), no = document.getElementById('editNoteInput');
+        const op = it.points || [];
+        changed = points.length !== op.length || points.some((p, i) => Math.abs(p.lat - op[i].lat) > 1e-9 || Math.abs(p.lng - op[i].lng) > 1e-9)
+          || (ni && ni.value.trim() !== (it.name || '').trim()) || (no && no.value.trim() !== (it.note || '').trim())
+          || (it.color && themeColor !== it.color);
+      }
+      if (changed) {
+        const ok = await confirmToast({ title: '¿Salir sin guardar?', message: 'Se descartan los cambios hechos en "' + ((it && it.name) || 'la medición') + '".', confirmLabel: 'Descartar', danger: true });
+        if (!ok) return;
+      }
+      clearActiveMeasurement();
+      const vb = document.getElementById('viewVerBtn'); if (vb && appView === 'medir') vb.click();
+    };
+  }
   document.getElementById('layerBtn').onclick = cycleLayer;
   document.getElementById('locateBtn').onclick = locateMe;
   document.getElementById('savedBtn').onclick = () => openSaved();

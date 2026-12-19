@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.18-v2-314';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.18-v2-315';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -436,7 +436,7 @@ function startEditSaved(item) {
     if (!map.getBounds().intersects(bb)) map.fitBounds(bb, { padding: [60, 60], maxZoom: 18 });
   }
 
-  toast({ type: 'info', title: 'Edición activa', message: `"${item.name}" está lista para editar. Usá Nueva para cancelar sin guardar.` });
+  toast({ type: 'info', title: 'Edición activa', message: `"${item.name}" está lista para editar. Con la X salís sin guardar.` });
 }
 
 function focusSaved(item) {

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.19-v2-327';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.19-v2-328';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -15,6 +15,16 @@ function openSaveModal() {
     return commitSave((en.value.trim() || existing.name || `Medición ${saved.length + 1}`), eo.value.trim());
   }
   // v2-327: medición NUEVA de superficie o distancia — nombre y nota se cargan en el panel y el disquete guarda directo (sin cuadro aparte)
+  if (!existing && isTrack) {   // recorrido grabado nuevo: nombre, nota y «quitar puntos rectos» en el panel
+    const en = document.getElementById('editNameInput'), eo = document.getElementById('editNoteInput'), cs = document.getElementById('editSimplify');
+    if (en && eo) {
+      const sr = document.getElementById('saveSimplifyRow'), sc = document.getElementById('saveSimplify');
+      const can = points.length > 2;
+      if (sr) sr.style.display = can ? 'flex' : 'none';
+      if (sc) sc.checked = can && (!cs || cs.checked);
+      return commitSave(en.value.trim() || `Recorrido ${saved.length + 1}`, eo.value.trim());
+    }
+  }
   if (!existing && !isTrack && (mode === 'polygon' || mode === 'line')) {
     const en = document.getElementById('editNameInput'), eo = document.getElementById('editNoteInput');
     if (en && eo) return commitSave(en.value.trim() || `Medición ${saved.length + 1}`, eo.value.trim());

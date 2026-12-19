@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.19-v2-327';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.19-v2-328';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -332,6 +332,9 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.19-v2-327';   // versi
   $('ringSaveBtn').onclick = function () {
     if (!draft || !(draft.r > 0)) return;
     var nr = { id: 'r' + Date.now().toString(36) + Math.random().toString(16).slice(2, 5), lat: draft.lat, lng: draft.lng, r: draft.r, color: draft.color, ang: draft.ang, u: unit, hidden: false, ts: Date.now() };
+    var en = $('editNameInput'), nm = en ? en.value.trim().slice(0, 60) : '';   // v2-328: nombre del panel (el anillo no lleva nota)
+    if (nm) nr.name = nm;
+    try { resetEditMeta(); } catch (e) {}
     rings.push(nr); sessionIds.push(nr.id); redoStack = [];
     persist(); renderSaved();
     var r = draft.r, ru = unit;

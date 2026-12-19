@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.19-v2-327';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.19-v2-328';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -446,6 +446,8 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.19-v2-327';   // versió
   // Guardar: pide nombre y nota (mismo cuadro que las otras mediciones)
   $('freeSaveBtn').onclick = function () {
     var pts = allPts(); if (pts.length < 2) return;
+    var en = $('editNameInput'), eo = $('editNoteInput');   // v2-328: nombre y nota en el panel, el disquete guarda directo
+    if (en && eo) { commitRoute(en.value.trim(), eo.value.trim()); try { resetEditMeta(); } catch (e) {} return; }
     var modal = $('saveModal'), ni = $('saveNameInput');
     if (!modal || !ni) { commitRoute('', ''); return; }
     ni.value = 'Ruta ' + (saved.length + 1);

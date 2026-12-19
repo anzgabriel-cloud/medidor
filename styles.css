@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.19-v2-327"; }
+:root { --app-version: "2026.12.19-v2-328"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2067,3 +2067,12 @@ body .toast-btn .toast-ico svg { stroke: currentColor; }
 #editMeta:not(.note-open) #editNoteInput { display: none; }
 #editMeta:not(.note-open) .em-name { margin-bottom: 0; }
 #editMeta:has(#editNoteInput:not(:placeholder-shown)) .em-notebtn { box-shadow: 0 0 0 2px rgba(251,191,36,.55); }
+
+/* v2-328: nombre + nota plegada también en Recorrido (fuera de la grabación), Ruta libre y Anillo */
+#mainControls:is([data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #editMeta { display: block; }
+#mainControls[data-em-min="1"]:is([data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editMeta { display: block !important; }
+.em-simp { display: none; align-items: center; gap: 8px; margin-top: 6px; color: #f5e6c8; font-size: 12px; font-weight: 600; line-height: 1.2; }
+.em-simp input { width: 20px; height: 20px; accent-color: #f59e0b; flex: none; }
+#mainControls[data-mode="track"]:not([data-editing]) #editSimpRow { display: flex; }
+#mainControls[data-mode="ring"] .em-notebtn { display: none; }
+#mainControls[data-mode="ring"] #editNameInput { padding-right: 34px; }

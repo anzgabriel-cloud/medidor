@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.19-v2-327';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.19-v2-328';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -1050,6 +1050,7 @@ function updateModeTheme() {
   const m = poiMode ? 'poi' : (trackMode ? 'track' : mode);
   const mc = document.getElementById('mainControls');
   mc?.setAttribute('data-mode', m);
+  if (window._emLastMode !== m) { window._emLastMode = m; if (!editingId) { try { resetEditMeta(); } catch (e) {} } }   // v2-328: nombre y nota no pasan de un modo a otro
   syncEditTitle();
   mc?.setAttribute('data-rec', (trackMode && gpsWatchId !== null) ? '1' : '0');
   if (m !== 'track' && typeof setRecLock === 'function') setRecLock(false, true);   // el bloqueo del panel de grabación solo vale dentro de él

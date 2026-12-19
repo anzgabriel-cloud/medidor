@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.19-v2-320"; }
+:root { --app-version: "2026.12.19-v2-321"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2035,3 +2035,9 @@ body .toast .x-close.toast-xc { top: 8px; right: 9px; border: 1.5px solid #0f172
 #wipeModal .wipe-card { position: relative; }
 #wipeModal .wipe-card > h2 { padding-right: 36px; }
 #wipeModal #wipeCancel1, #wipeModal #wipeCancel2 { display: none !important; }
+
+/* v2-321: botones del aviso del pin de búsqueda = mismos colores que las acciones de la Consulta de POI (Ruta y Navegar celestes, Guardar POI ámbar) */
+body .toast-btn.toast-btn-sky { color: #7dd3fc !important; }
+body .toast-btn.toast-btn-sky .toast-ico { color: #7dd3fc; }
+body .toast-btn.toast-btn-route.last .toast-ico { color: #0f172a; }
+body .toast-btn .toast-ico svg { stroke: currentColor; }

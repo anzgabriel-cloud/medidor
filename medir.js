@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.18-v2-315';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.18-v2-316';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -40,12 +40,12 @@ const ARM_R = 30;   // px: radio de la manija
 // v2-315: la manija se puede girar 360° alrededor del punto (armAng: 0 = abajo del punto, en radianes) para ubicarla donde no estorbe
 let armRotT = 0, armAng = 0, armArrows = null, rotating = false, rotDelta = 0;
 try { const a = parseFloat(localStorage.getItem('medidor_arm_ang')); if (isFinite(a)) armAng = a; } catch (e) {}
-const ARM_DRAG_R = 22;   // dentro de este radio (el ícono de mover) se TIRA del punto; en la banda de afuera, con las flechitas, se GIRA la manija
+const ARM_DRAG_R = 15;   // dentro de este radio (el ícono de mover) se TIRA del punto; en la banda de afuera, con las flechitas, se GIRA la manija
 function armDir() { return { dx: Math.sin(armAng), dy: Math.cos(armAng) }; }
 function armPos(i) { const mp = map.latLngToContainerPoint(points[i == null ? dragIndex : i]); const d = armDir(); return { x: mp.x + OFFSET * d.dx, y: mp.y + OFFSET * d.dy, mx: mp.x, my: mp.y }; }
 /** Dos flechitas semicirculares alrededor del aro: indican que la manija se puede girar */
 function armArrowsIcon() {
-  const c = 40, r = 33, a0 = 52 * Math.PI / 180, hd = 5.5;
+  const c = 30, r = 20.5, a0 = 40 * Math.PI / 180, hd = 4;
   const arc = () => {
     const sx = c + r * Math.cos(-a0), sy = c + r * Math.sin(-a0), ex = c + r * Math.cos(a0), ey = c + r * Math.sin(a0);
     const tx = -Math.sin(a0), ty = Math.cos(a0);   // tangente en el extremo (sentido horario)
@@ -53,7 +53,7 @@ function armArrowsIcon() {
     const h1x = ex - tx * hd * 1.3 + nx * hd, h1y = ey - ty * hd * 1.3 + ny * hd, h2x = ex - tx * hd * 1.3 - nx * hd, h2y = ey - ty * hd * 1.3 - ny * hd;
     return `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)} A${r} ${r} 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}"/><path d="M${h1x.toFixed(1)} ${h1y.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)} L${h2x.toFixed(1)} ${h2y.toFixed(1)}"/>`;
   };
-  return L.divIcon({ className: 'arm-arrows', html: `<svg viewBox="0 0 80 80" width="80" height="80" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g>${arc()}</g><g transform="rotate(180 ${c} ${c})">${arc()}</g></svg>`, iconSize: [80, 80], iconAnchor: [40, 40] });
+  return L.divIcon({ className: 'arm-arrows', html: `<svg viewBox="0 0 60 60" width="60" height="60" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g>${arc()}</g><g transform="rotate(180 ${c} ${c})">${arc()}</g></svg>`, iconSize: [60, 60], iconAnchor: [30, 30] });
 }
 function rotateArm(clientX, clientY) {
   if (dragIndex < 0 || !points[dragIndex]) return;
@@ -67,7 +67,7 @@ function showArmHandle(idx) {
   if (idx == null) idx = dragIndex;
   if (idx < 0 || !points[idx]) return;
   const h = armPos(idx), hl = map.containerPointToLatLng(L.point(h.x, h.y));
-  if (!armRing) armRing = L.circleMarker(hl, { radius: 24, color: themeColor, weight: 2.5, opacity: 0.95, fillColor: themeColor, fillOpacity: 0.18, dashArray: '4,4', interactive: false, pane: 'armPane' }).addTo(map);
+  if (!armRing) armRing = L.circleMarker(hl, { radius: 27, color: themeColor, weight: 2.5, opacity: 0.95, fillColor: themeColor, fillOpacity: 0.18, dashArray: '4,4', interactive: false, pane: 'armPane' }).addTo(map);
   else armRing.setLatLng(hl);
   if (!guideLine) guideLine = L.polyline([points[idx], hl], { color: themeColor, weight: 1.5, opacity: 0.55, dashArray: '3,3', interactive: false, pane: 'armPane' }).addTo(map);
   else guideLine.setLatLngs([points[idx], hl]);
@@ -92,7 +92,7 @@ function hookHandleTouch() {
   const begin = (e) => {
     if (e.type === 'touchstart' || (e.type === 'pointerdown' && e.pointerType === 'touch')) lastTouchEvT = Date.now();
     if (e.type === 'mousedown' && Date.now() - lastTouchEvT < 800) return;   // mouse «emulado» tras un toque: no vuelve a empezar un arrastre
-    if (dragging) { if (fromHandle && e.type === 'touchstart') e.preventDefault(); return; }   // mismo toque: corta el mouse emulado
+    if (dragging) { if ((fromHandle || rotating) && e.type === 'touchstart') e.preventDefault(); return; }   // mismo toque: corta el mouse emulado
     if (selectedVertex < 0 || !points[selectedVertex] || !canSelectVertex()) return;
     const t = e.touches ? e.touches[0] : e;
     if (!t || t.clientX == null) return;
@@ -933,7 +933,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.18-v2-315';
+const APP_VERSION = '2026.12.18-v2-316';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;

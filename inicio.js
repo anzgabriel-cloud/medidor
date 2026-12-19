@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.18-v2-315';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.18-v2-316';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -284,6 +284,7 @@ function init() {
       const vb = document.getElementById('viewVerBtn'); if (vb && appView === 'medir') vb.click();
     };
   }
+  [['poiModalX', 'cancelPoiBtn'], ['ringEditX', 'ringEditCancel'], ['saveModalX', 'cancelSaveBtn']].forEach(([x, b]) => { const xe = document.getElementById(x), be = document.getElementById(b); if (xe && be) xe.onclick = () => be.click(); });
   document.getElementById('layerBtn').onclick = cycleLayer;
   document.getElementById('locateBtn').onclick = locateMe;
   document.getElementById('savedBtn').onclick = () => openSaved();

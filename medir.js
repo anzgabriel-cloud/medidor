@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.19-v2-318';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.19-v2-319';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -43,9 +43,9 @@ try { const a = parseFloat(localStorage.getItem('medidor_arm_ang')); if (isFinit
 function armDir() { return { dx: Math.sin(armAng), dy: Math.cos(armAng) }; }
 function armPos(i) { const mp = map.latLngToContainerPoint(points[i == null ? dragIndex : i]); const d = armDir(); return { x: mp.x + OFFSET * d.dx, y: mp.y + OFFSET * d.dy, mx: mp.x, my: mp.y }; }
 /** v2-318: perillita cream pegada al aro, con una flechita circular: tirando de ella se gira la manija alrededor del punto */
-const KNOB_D = 37, KNOB_HIT = 17;   // px: distancia del centro de la manija a la perillita, y radio de toque
+const KNOB_D = 42, KNOB_HIT = 19;   // px: distancia del centro de la manija a la perillita, y radio de toque
 function armArrowsIcon() {
-  return L.divIcon({ className: 'arm-knob', html: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#f5e6c8" stroke="#d97706" stroke-width="1.6"/><g stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.76 9.25 A5.5 5.5 0 1 1 10.12 6.83"/><path d="M7.48 10.98 L10.12 6.83 L5.42 5.34"/></g></svg>', iconSize: [24, 24], iconAnchor: [12, 12] });
+  return L.divIcon({ className: 'arm-knob', html: '<svg viewBox="0 0 30 30" width="30" height="30" fill="none" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#f5e6c8" stroke="#d97706" stroke-width="2"/><path d="M20.75 10.18 A7.5 7.5 0 1 1 8.86 10.70" stroke="#000" stroke-width="2.8" stroke-linecap="round"/><path d="M11.84 6.44 L12.05 12.94 L5.66 8.46 Z" fill="#000" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>', iconSize: [30, 30], iconAnchor: [15, 15] });
 }
 function rotateArm(clientX, clientY) {
   if (dragIndex < 0 || !points[dragIndex]) return;
@@ -941,7 +941,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.19-v2-318';
+const APP_VERSION = '2026.12.19-v2-319';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.19-v2-318';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.19-v2-319';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -284,6 +284,7 @@ function init() {
       const vb = document.getElementById('viewVerBtn'); if (vb && appView === 'medir') vb.click();
     };
   }
+  { const wx = document.getElementById('wipeX'); if (wx) wx.onclick = () => { const v2 = document.getElementById('wipeV2'); const b = document.getElementById(v2 && !v2.classList.contains('hidden') ? 'wipeCancel2' : 'wipeCancel1'); if (b) b.click(); }; }
   [['poiModalX', 'cancelPoiBtn'], ['ringEditX', 'ringEditCancel'], ['saveModalX', 'cancelSaveBtn']].forEach(([x, b]) => { const xe = document.getElementById(x), be = document.getElementById(b); if (xe && be) xe.onclick = () => be.click(); });
   document.getElementById('layerBtn').onclick = cycleLayer;
   document.getElementById('locateBtn').onclick = locateMe;

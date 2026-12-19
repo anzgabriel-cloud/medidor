@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.19-v2-318';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.19-v2-319';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -713,6 +713,13 @@ function toast(opts) {
     wrap.className = 'toast-actions';
     actions.forEach(a => {
       const btn = document.createElement('button');
+      const isX = a.close || /^cancelar$/i.test(String(a.label).trim());   // «Cancelar» = botón redondo con X (igual en toda la app)
+      if (isX) {
+        btn.className = 'toast-btn toast-x'; btn.type = 'button'; btn.setAttribute('aria-label', a.label); btn.title = a.label;
+        btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+        btn.onclick = () => { dismissToast(el); a.onClick && a.onClick(); };
+        wrap.appendChild(btn); return;
+      }
       btn.className = `toast-btn ${a.style === 'danger' ? 'toast-btn-danger' : a.style === 'secondary' ? 'toast-btn-secondary' : 'toast-btn-primary'}${a.cls ? ' ' + a.cls : ''}`;
       if (a.svg) { btn.innerHTML = `<span class="toast-ico">${a.svg}</span>`; btn.appendChild(document.createTextNode(a.label)); } else btn.textContent = a.label;
       btn.onclick = () => { dismissToast(el); a.onClick && a.onClick(); };

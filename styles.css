@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.19-v2-318"; }
+:root { --app-version: "2026.12.19-v2-319"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2027,3 +2027,11 @@ body.ui-min #searchResults { max-height: var(--sr-max, 224px) !important; }
 :is(#poiModal, #ringEditModal, #saveModal) :is(#cancelPoiBtn, #ringEditCancel, #cancelSaveBtn) { display: none !important; }
 :is(#poiModal, #ringEditModal, #saveModal) > div > h3 { padding-right: 36px; }
 .modal-x { top: 12px !important; right: 12px !important; }
+
+/* v2-319: «Cancelar» de los avisos = botón redondo crema con X roja y borde oscuro (el aviso es crema); perillita de giro más grande */
+body .toast-btn.toast-x { width: 36px; height: 36px; min-width: 36px; padding: 0 !important; border-radius: 50% !important; background: #f5e6c8 !important; color: #dc2626 !important; border: 2px solid #0f172a !important; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+body .toast-btn.toast-x:active { background: #e3d0a8 !important; }
+body .toast-btn.toast-x svg { stroke: #dc2626; pointer-events: none; }
+#wipeModal .wipe-card { position: relative; }
+#wipeModal .wipe-card > h2 { padding-right: 36px; }
+#wipeModal #wipeCancel1, #wipeModal #wipeCancel2 { display: none !important; }

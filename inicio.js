@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.19-v2-328';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.19-v2-329';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -314,6 +314,7 @@ function init() {
   document.getElementById('poiBtn').onclick = openPoiDrawer;
   document.getElementById('poiPlaceHeaderBtn').onclick = () => {
     if (!poiMode || !map) return;
+    if (!hitoFlow && !panelPoiHeightOk()) return;
     pulseButton('poiPlaceHeaderBtn');
     const ll = poiAimLatLng();
     const el = document.getElementById('poiCrosshair');
@@ -337,7 +338,8 @@ function init() {
       setTimeout(() => pin.remove(), 1500);
     }
     poiDirect = false;
-    setTimeout(() => openPoiModal(ll), 880);
+    const hf0 = hitoFlow;   // el hito de altura creado desde Ajustes sigue con su formulario corto
+    setTimeout(() => { if (hf0) openPoiModal(ll); else placePoiFromPanel(ll); }, 880);
   };
   document.getElementById('poiDoneBtn').onclick = () => {
     if (!poiMode || !poiSession.length) return;
@@ -387,6 +389,8 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     if (i) { i.value = ''; i.focus(); }
   };
   document.getElementById('editNoteInput').addEventListener('input', growEditNote);
+  { const pk = document.getElementById('editPoiPark'), hi = document.getElementById('editPoiHito');   // estacionamiento y hito no se combinan
+    if (pk && hi) { pk.onchange = () => { if (pk.checked) hi.checked = false; }; hi.onchange = () => { if (hi.checked) { pk.checked = false; const h = document.getElementById('editPoiRefH'); if (h) setTimeout(() => { h.focus(); h.select(); }, 30); } }; } }
   document.getElementById('editNoteBtn').onclick = () => {
     const box = document.getElementById('editMeta'), no = document.getElementById('editNoteInput');
     const open = !box.classList.contains('note-open');
@@ -617,6 +621,7 @@ function fillEditMeta() {
 function resetEditMeta() {
   const ni = document.getElementById('editNameInput'), no = document.getElementById('editNoteInput');
   editMetaFor = null; if (ni) ni.value = ''; if (no) { no.value = ''; growEditNote(); } setNoteOpen(false);
+  ['editPoiPark', 'editPoiHito'].forEach(id => { const c = document.getElementById(id); if (c) c.checked = false; }); const rh = document.getElementById('editPoiRefH'); if (rh) rh.value = '0';
 }
 /** v2-327: la nota (Obs) queda plegada: se abre con el botón del bloc de notas, o sola si ya tiene texto */
 function setNoteOpen(on) {

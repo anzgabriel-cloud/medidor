@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.19-v2-328"; }
+:root { --app-version: "2026.12.19-v2-329"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2076,3 +2076,16 @@ body .toast-btn .toast-ico svg { stroke: currentColor; }
 #mainControls[data-mode="track"]:not([data-editing]) #editSimpRow { display: flex; }
 #mainControls[data-mode="ring"] .em-notebtn { display: none; }
 #mainControls[data-mode="ring"] #editNameInput { padding-right: 34px; }
+
+/* v2-329: POI — nombre, nota y las dos casillas (estacionamiento, hito) en el panel */
+#mainControls[data-mode="poi"] #editMeta { display: block; }
+#mainControls[data-em-min="1"][data-mode="poi"] #editMeta { display: block !important; }
+.em-poi { display: none; margin-top: 6px; }
+#mainControls[data-mode="poi"] .em-poi { display: block; }
+.em-chk { display: flex; align-items: center; gap: 9px; min-height: 34px; color: #fbbf24; font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer; }
+.em-chk input { width: 22px; height: 22px; flex: none; accent-color: #f59e0b; }
+.em-chk .park-e { flex: none; }
+.em-chk .em-tri { flex: none; width: 20px; text-align: center; color: #f59e0b; }
+.em-hh { display: none; align-items: center; gap: 8px; margin: 2px 0 4px 31px; color: #f5e6c8; font-size: 11px; line-height: 1.2; }
+.em-poi:has(#editPoiHito:checked) .em-hh { display: flex; }
+.em-hh input { width: 76px; height: 34px; box-sizing: border-box; background: #000; color: #fff; border: 1.5px solid #d97706; border-radius: 10px; text-align: center; font: 600 16px system-ui, sans-serif; flex: none; }

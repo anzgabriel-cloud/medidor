@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.19-v2-328';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.19-v2-329';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -131,13 +131,13 @@ function openPoiModal(latlng, existing) {
 }
 
 function confirmPoi() {
-  if (!pendingPoi && !editingPoiId) return;
+  if (!pendingPoi && !editingPoiId) return false;
   const name = (document.getElementById('poiNameInput').value || '').trim() || `POI ${pois.length + 1}`;
   const note = (document.getElementById('poiNoteInput').value || '').trim();
   let refVal = null, hitoTarget = null;
   if (document.getElementById('poiRefChk').checked) {
     const h = parseFloat(String(document.getElementById('poiRefH').value).replace(',', '.').replace('−', '-'));
-    if (!isFinite(h) || Math.abs(h) >= 9000) { toast({ type: 'info', title: 'Falta la altura real', message: 'Escribí la altura real de este hito en metros (0 si está al nivel del mar).', duration: 3200 }); return; }
+    if (!isFinite(h) || Math.abs(h) >= 9000) { toast({ type: 'info', title: 'Falta la altura real', message: 'Escribí la altura real de este hito en metros (0 si está al nivel del mar).', duration: 3200 }); return false; }
     refVal = h;
   }
   const parkOn = !!(document.getElementById('poiParkChk') && document.getElementById('poiParkChk').checked) && refVal === null;
@@ -188,6 +188,7 @@ function confirmPoi() {
   else if (hitoTarget && hitoTarget.id === settings.elevRefId) { clearElevCalibration(); toast({ type: 'info', title: 'Calibración quitada', message: 'Ese POI ya no es un hito de altura.', duration: 3000 }); }
   else if (wasProv) toast({ type: 'success', title: 'POI colocado', message: 'Se guarda con el disquete.', duration: 2600 });
   else toast({ type: 'success', title: 'POI guardado', at: hitoTarget, duration: 2000 });
+  return true;
 }
 /** Altura del MODELO de terreno en el hito (sin corrección). Se guarda en el hito (refRaw) para poder recalcular sin conexión */
 const rawTried = new Set();
@@ -670,3 +671,20 @@ function openPoiDrawer(kind) {
   document.getElementById('poiDrawer').classList.remove('hidden');
 }
 
+
+/** v2-329: en la sesión de POI, nombre, nota, estacionamiento y hito se cargan en el panel (sin cuadro aparte) */
+function panelPoiHeightOk() {
+  if (!document.getElementById('editPoiHito').checked) return true;
+  const h = parseFloat(String(document.getElementById('editPoiRefH').value).replace(',', '.').replace('−', '-'));
+  if (!isFinite(h) || Math.abs(h) >= 9000) { toast({ type: 'info', title: 'Falta la altura real', message: 'Escribí la altura real de este hito en metros (0 si está al nivel del mar).', duration: 3200 }); return false; }
+  return true;
+}
+function placePoiFromPanel(ll) {
+  const g = (id) => document.getElementById(id);
+  pendingPoi = ll; editingPoiId = null;
+  g('poiNameInput').value = g('editNameInput').value.trim() || (g('editPoiHito').checked ? 'Hito de altura' : '');
+  g('poiNoteInput').value = g('editNoteInput').value.trim();
+  g('poiRefChk').checked = g('editPoiHito').checked; g('poiRefH').value = g('editPoiRefH').value;
+  g('poiParkChk').checked = g('editPoiPark').checked;
+  if (confirmPoi()) { try { resetEditMeta(); } catch (e) {} }   // lo cargado en el panel vale para un solo POI
+}

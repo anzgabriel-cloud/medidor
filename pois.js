@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-334';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -451,7 +451,7 @@ function renderPoiList() {
       renderPois();                // redibuja el mapa y la lista
       list.scrollTop = sc;
     };
-    div.querySelector(`[data-edit="${p.id}"]`).onclick = () => openPoiModal(L.latLng(p.lat, p.lng), p);
+    div.querySelector(`[data-edit="${p.id}"]`).onclick = () => startEditPoi(p);
     if (hitoK) div.querySelector(`[data-ref="${p.id}"]`).onclick = async () => {
       const sc = list.scrollTop;
       if (settings.elevRefId === p.id) { clearElevCalibration(); toast({ type: 'info', title: 'Referencia quitada', message: 'Las alturas vuelven a las del modelo.', duration: 2500 }); }
@@ -691,4 +691,63 @@ function placePoiFromPanel(ll) {
   g('poiParkChk').checked = g('editPoiPark').checked;
   poiFromPanel = true; let ok = false; try { ok = confirmPoi(); } finally { poiFromPanel = false; }
   if (ok) { try { resetEditMeta(); } catch (e) {} }   // lo cargado en el panel vale para un solo POI
+}
+
+
+/** v2-335: editar un POI usa el mismo panel que «Ubicar POI» (nombre, nota, tipo, tamaño, color y disquete) */
+let poiEditPrev = null;
+function startEditPoi(p) {
+  if (!p) return;
+  try { document.getElementById('poiDrawer').classList.add('hidden'); } catch (e) {}
+  try { document.getElementById('savedDrawer').classList.add('hidden'); } catch (e) {}
+  try { hideMeasurementInfo(); } catch (e) {}
+  if (poiMode) exitPoiMode(false);
+  if (poiEditId) endPoiEdit(true);
+  const wasView = appView;
+  ensureMedir();
+  poiEditPrev = { view: wasView, size: settings.poiSize, theme: themeColor };
+  poiEditId = p.id;
+  const g = (id) => document.getElementById(id);
+  settings.poiSize = POI_SIZES[p.size] ? p.size : 'm'; try { refreshPoiSizeUI(); } catch (e) {}
+  themeColor = poiColor = safeColor(p.color, POI_DEFAULT_COLOR);
+  document.documentElement.style.setProperty('--theme-color', themeColor); try { applyLabelTint(themeColor); } catch (e) {}
+  document.querySelectorAll('.color-swatch').forEach(b => b.classList.toggle('active', b.dataset.color === themeColor));
+  updateModeTheme();
+  const isHito = typeof p.ref === 'number', isPark = !isHito && !!p.park;
+  g('editPoiPoi').checked = !isHito && !isPark; g('editPoiPark').checked = isPark; g('editPoiHito').checked = isHito;
+  g('editPoiRefH').value = isHito ? String(p.ref) : '0';
+  g('editNameInput').value = p.name || ''; g('editNoteInput').value = p.note || '';
+  setNoteOpen(!!p.note);
+  poiAutoTxt = (p.name || '');   // lo que ya tiene el nombre no se pisa solo
+  const done = g('poiDoneBtn'); if (done) done.disabled = false;
+  try { setPoiAim(false); } catch (e) {}
+  if (map && !map.getBounds().contains([p.lat, p.lng])) map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), 17), { duration: 0.8 });
+}
+function endPoiEdit(silent) {
+  if (!poiEditId) return;
+  const prev = poiEditPrev || {};
+  poiEditId = null; poiEditPrev = null;
+  if (prev.size) { settings.poiSize = prev.size; try { saveSettings(); refreshPoiSizeUI(); } catch (e) {} }
+  if (prev.theme) {
+    themeColor = prev.theme; poiColor = prev.theme;
+    document.documentElement.style.setProperty('--theme-color', themeColor); try { applyLabelTint(themeColor); } catch (e) {}
+    document.querySelectorAll('.color-swatch').forEach(b => b.classList.toggle('active', b.dataset.color === themeColor));
+  }
+  try { resetEditMeta(); } catch (e) {}
+  const done = document.getElementById('poiDoneBtn'); if (done) done.disabled = true;
+  updateModeTheme();
+  try { updateUndoRedoUI(); } catch (e) {}
+  if (!silent && prev.view === 'ver') { const vb = document.getElementById('viewVerBtn'); if (vb && appView === 'medir') vb.click(); }
+}
+function savePoiEdit() {
+  const p = pois.find(q => q.id === poiEditId); if (!p) { endPoiEdit(); return; }
+  if (!panelPoiHeightOk()) return;
+  const g = (id) => document.getElementById(id);
+  pendingPoi = null; editingPoiId = p.id;
+  g('poiNameInput').value = g('editNameInput').value.trim() || poiAutoText(poiPanelKind());
+  g('poiNoteInput').value = g('editNoteInput').value.trim();
+  g('poiRefChk').checked = g('editPoiHito').checked; g('poiRefH').value = g('editPoiRefH').value;
+  g('poiParkChk').checked = g('editPoiPark').checked;
+  poiColor = themeColor; poiEditSize = POI_SIZES[settings.poiSize] ? settings.poiSize : 'm';
+  if (confirmPoi()) endPoiEdit();
 }

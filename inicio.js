@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-334';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -53,7 +53,7 @@ function init() {
     if (dragging || isLocked || closePromptOpen) return;
     if (Date.now() - armRotT < 700) return;   // el toque que terminó de girar la manija no cuenta como toque al mapa
     if (selectedVertex >= 0) { deselectVertex(); return; }   // tocar el mapa solo quita la selección
-    if (inspectItem) return;
+    if (inspectItem || poiEditId) return;
     if (appView === 'ver') return; // modo Ver: el mapa no agrega puntos
     if (poiMode) {   // en Modo POI el punto se ubica solo con la mira (botón «Nuevo POI»), no tocando el mapa
       const now = Date.now();
@@ -266,6 +266,7 @@ function init() {
     }
     const cl = document.getElementById('editPanelClose');
     if (cl) cl.onclick = async () => {
+      if (poiEditId) { endPoiEdit(); return; }
       if (!editingId) {   // v2-322: medición NUEVA — el mismo botón de cerrar vuelve a la columna de modos (Vista)
         const leave = () => { const vb = document.getElementById('viewVerBtn'); if (vb && appView === 'medir') vb.click(); };
         const m = poiMode ? 'poi' : trackMode ? 'track' : (em() && em().getAttribute('data-mode'));
@@ -327,7 +328,13 @@ function init() {
       pin.style.left = (r.left + r.width / 2 - pw / 2) + 'px';
       pin.style.top = (r.top + r.height / 2 - ph) + 'px';
       const _fc = safeColor(poiColor, '#f59e0b'), _light = labelLuminance(_fc).lum >= 0.72, _edge = _light ? '#111827' : '#fff', _dot = _light ? '#000' : '#fff';   // colores claros: borde oscuro y punto negro (igual que el POI ya colocado)
-      if (hitoFlow) {   // hito de altura: cae el triángulo, con el punto central sobre la coordenada
+      const dropKind = hitoFlow ? 'hito' : poiPanelKind();   // v2-335: cae lo que se está ubicando (pin, cartel E o triángulo)
+      if (dropKind === 'park') {
+        const cw = Math.round(30 * pk);
+        pin.style.left = (r.left + r.width / 2 - cw / 2) + 'px';
+        pin.style.top = (r.top + r.height / 2 - cw / 2) + 'px';
+        pin.innerHTML = `<svg viewBox="0 0 30 30" width="${cw}" height="${cw}"><circle cx="15" cy="15" r="13.4" fill="#fff" stroke="#d33a32" stroke-width="3.6"/><path d="M10.6 7.8h9.6v2.9h-6.3v2.9h5.6v2.9h-5.6v3h6.5v2.9h-9.8z" fill="#000"/></svg>`;
+      } else if (dropKind === 'hito') {   // hito de altura: cae el triángulo, con el punto central sobre la coordenada
         const tw = Math.round(28 * pk), fill = safeColor(poiColor, '#f59e0b');
         pin.style.left = (r.left + r.width / 2 - tw / 2) + 'px';
         pin.style.top = (r.top + r.height / 2 - Math.round(tw * 0.61)) + 'px';
@@ -342,6 +349,7 @@ function init() {
     setTimeout(() => { if (hf0) openPoiModal(ll); else placePoiFromPanel(ll); }, 880);
   };
   document.getElementById('poiDoneBtn').onclick = () => {
+    if (poiEditId) { savePoiEdit(); return; }
     if (!poiMode || !poiSession.length) return;
     // Disquete: guarda todos los POI ubicados en la sesión (1 o varios) y libera las demás herramientas
     const n = commitPoiSession();

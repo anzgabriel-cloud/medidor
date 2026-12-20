@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.20-v2-334';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -62,6 +62,7 @@ let dragIndex = -1;
 let currentTiles = 'esri';
 let lockedLayers = [];
 let editingId = null;
+let poiEditId = null;   // v2-335: POI que se está editando en el panel (mismo panel que «Ubicar POI»)
 let liveLabels = [];
 let inspectLayers = [];
 let inspectItem = null;

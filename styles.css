@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-334"; }
+:root { --app-version: "2026.12.20-v2-335"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2211,3 +2211,8 @@ body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #colorRow { margin
 #mainControls[data-mode="poi"] .em-chk > span:last-child { white-space: nowrap; }
 #mainControls[data-mode="poi"] .em-chk { font-size: 14px; gap: 10px; }
 #mainControls[data-mode="poi"] .em-chk > span:last-child { white-space: normal; line-height: 1.15; }
+
+/* v2-335: editar un POI en el mismo panel que «Ubicar POI» */
+#mainControls[data-poi-edit="1"] #panelTitle::before { content: 'Editar POI'; }
+body.ui-min.med2 #mainControls[data-poi-edit="1"] :is(#poiPlaceHeaderBtn, #histRow, #poiGpsLight, #undoBtn, #redoBtn, #clearBtn) { display: none !important; }
+body.ui-min.med2 #mainControls[data-poi-edit="1"] #actionCol #poiDoneBtn { flex: 0 0 150px !important; margin-left: 0 !important; }

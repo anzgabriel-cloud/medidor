@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-334';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -1067,12 +1067,13 @@ function syncPoiTools(m) {
 function updateModeTheme() {
   try { syncLineBusy(); } catch (e) {}
   try { if (document.documentElement.style.getPropertyValue('--theme-color').trim() !== themeColor) { document.documentElement.style.setProperty('--theme-color', themeColor); applyLabelTint(themeColor); } } catch (e) {}   // el color de los puntos siempre sigue al color elegido
-  const m = poiMode ? 'poi' : (trackMode ? 'track' : mode);
+  const m = (poiMode || poiEditId) ? 'poi' : (trackMode ? 'track' : mode);
   const mc = document.getElementById('mainControls');
   mc?.setAttribute('data-mode', m);
+  if (poiEditId) mc?.setAttribute('data-poi-edit', '1'); else mc?.removeAttribute('data-poi-edit');
   try { syncTitleIcon(m); } catch (e) {}
   try { syncPoiTools(m); } catch (e) {}
-  if (window._emLastMode !== m) { window._emLastMode = m; if (!editingId) { try { resetEditMeta(); } catch (e) {} } }   // v2-328: nombre y nota no pasan de un modo a otro
+  if (window._emLastMode !== m) { window._emLastMode = m; if (!editingId && !poiEditId) { try { resetEditMeta(); } catch (e) {} } }   // v2-328: nombre y nota no pasan de un modo a otro
   syncEditTitle();
   mc?.setAttribute('data-rec', (trackMode && gpsWatchId !== null) ? '1' : '0');
   if (m !== 'track' && typeof setRecLock === 'function') setRecLock(false, true);   // el bloqueo del panel de grabación solo vale dentro de él

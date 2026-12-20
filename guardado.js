@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.20-v2-334';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -285,7 +285,7 @@ function onInfoMenuOutside(e) {
 /** Acciones de la Consulta (las usa el menú ⋯ de las mediciones y los botones a la vista de los POI) */
 function infoActionRows(item, poi) {
   const rows = [];
-  rows.push({ key: 'edit', icon: 'pencil', label: 'Editar', cls: 'text-amber-300', run: () => { if (poi) { hideMeasurementInfo(); openPoiModal(L.latLng(poi.lat, poi.lng), poi); } else startEditSaved(item); } });
+  rows.push({ key: 'edit', icon: 'pencil', label: 'Editar', cls: 'text-amber-300', run: () => { if (poi) { hideMeasurementInfo(); startEditPoi(poi); } else startEditSaved(item); } });
   if (poi) {
     const navigating = navPoi && navPoi.id === poi.id;
     const here = !navigating && standingOnPoi(poi);

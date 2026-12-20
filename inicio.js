@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-336';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -397,6 +397,33 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     if (i) { i.value = ''; i.focus(); }
   };
   document.getElementById('editNoteInput').addEventListener('input', growEditNote);
+
+  {   // v2-336: ayuda del panel; textos automáticos ya seleccionados para editarlos de una; mira que sube si el panel crece
+    const mc = document.getElementById('mainControls'), hb = document.getElementById('editHelpBtn'), hp = document.getElementById('editHelp');
+    const setHelp = (on) => { if (on) mc.setAttribute('data-help', '1'); else mc.removeAttribute('data-help'); if (hb) hb.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+    if (hb) hb.onclick = (e) => { e.stopPropagation(); setHelp(mc.getAttribute('data-help') !== '1'); };
+    if (hp) hp.onclick = () => setHelp(false);
+    const ni = document.getElementById('editNameInput'), rh = document.getElementById('editPoiRefH');
+    const selAuto = (el, test) => { const go = () => { if (test()) { try { el.setSelectionRange(0, el.value.length); } catch (e) {} el.select(); } }; el.addEventListener('focus', () => setTimeout(go, 30)); el.addEventListener('pointerup', () => setTimeout(go, 0)); };
+    if (ni) selAuto(ni, () => mc.getAttribute('data-mode') === 'poi' && (ni.value.trim() === poiAutoTxt || /^(POI|Hito de altitud) \d+$/.test(ni.value.trim()) || ni.value.trim() === 'Vehículo estacionado aquí'));
+    if (rh) selAuto(rh, () => true);
+    const bt = document.getElementById('bottomToolbar'), cr = document.getElementById('poiCrosshair');
+    const fitAim = () => {
+      if (!bt || !cr || !cr.offsetParent) return;
+      const par = cr.offsetParent.getBoundingClientRect(), r = bt.getBoundingClientRect();
+      let up = 0;
+      if (r.height > 0 && getComputedStyle(bt).display !== 'none') {
+        const base = par.height * 0.46, need = (base + 96) - (r.top - par.top - 8);
+        up = Math.max(0, Math.min(need, Math.max(0, base - 110)));
+      }
+      document.documentElement.style.setProperty('--aim-up', Math.round(up) + 'px');
+      try { updatePoiCenterCoords(); } catch (e) {}
+    };
+    if (bt && window.ResizeObserver) new ResizeObserver(fitAim).observe(bt);
+    window.addEventListener('resize', fitAim);
+    if (mc) new MutationObserver(() => setTimeout(fitAim, 0)).observe(mc, { attributes: true });
+    window._fitAim = fitAim;
+  }
   {   // v2-331: tres casillas excluyentes (POI · Estacionamiento · Hito); al elegir una se escribe sola la descripción en el nombre
     const ids = ['editPoiPoi', 'editPoiPark', 'editPoiHito'], boxes = ids.map(id => document.getElementById(id));
     if (boxes.every(Boolean)) boxes.forEach((c, n) => { c.onchange = () => {

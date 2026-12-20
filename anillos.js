@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.20-v2-336';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -42,8 +42,8 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.20-v2-335';   // versi
     rings.forEach(function (x) { if (Math.abs(x.lat - lat) < 0.0004 && Math.abs(x.lng - lng) < 0.0004) n++; });   // ~40 m: mismo centro
     return ANGS[n % ANGS.length];
   }
-  function safeColor(c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#00ff66'; }
-  function curColor() { try { return safeColor(themeColor); } catch (e) { return '#00ff66'; } }
+  function safeColor(c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#3ecf7e'; }
+  function curColor() { try { return safeColor(themeColor); } catch (e) { return '#3ecf7e'; } }
 
   // --- Dibujo: círculo + radio hacia el este + etiqueta ---
   function build(m, a, interactive) {
@@ -142,7 +142,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.20-v2-335';   // versi
     window.MedidorConsulta.open(spec);
   }
   // Editar: nombre (opcional), radio (m o km) y color
-  var RCOLORS = ['#00ff66', '#1a8f3c', '#ffe600', '#ff6600', '#48cae4', '#3b82f6', '#8a2be2', '#ff00a0', '#e10600', '#ffffff', '#9ca3af', '#111827', '#8b5a2b'];
+  var RCOLORS = ['#3ecf7e', '#1a8f3c', '#ffe600', '#ff6600', '#48cae4', '#3b82f6', '#8a2be2', '#ff00a0', '#e10600', '#ffffff', '#9ca3af', '#111827', '#8b5a2b'];
   function editRing(a, after) {
     var nameIn = $('ringEditName'), modal = $('ringEditModal'), inp = $('ringEditRadius'), ub = $('ringEditUnit'), box = $('ringEditColors'), err = $('ringEditErr');
     if (!modal || !inp || !ub || !box) return;

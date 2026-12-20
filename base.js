@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.20-v2-336';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -9,11 +9,11 @@ lucide.createIcons();
 // ========== STATE ==========
 let map, tileLayer;
 let mode = 'polygon';
-let themeColor = '#00ff66';
+let themeColor = '#3ecf7e';
 
 /** Color de texto legible: los colores muy oscuros (negro) se muestran en blanco */
 function labelLuminance(color) {
-  const hex = String(color || '#00ff66').replace('#', '');
+  const hex = String(color || '#3ecf7e').replace('#', '');
   const full = hex.length === 3 ? hex.split('').map(c => c + c).join('') : hex;
   const n = parseInt(full, 16);
   const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
@@ -26,7 +26,7 @@ function darkenColor(color, k) {
   return '#' + h(r) + h(g) + h(b);
 }
 function labelTextColor(color) {
-  return labelLuminance(color).lum < 0.22 ? '#ffffff' : (color || '#00ff66');
+  return labelLuminance(color).lum < 0.22 ? '#ffffff' : (color || '#3ecf7e');
 }
 function applyLabelTint(color, inspect = false) {
   const { r, g, b, lum } = labelLuminance(color);
@@ -138,7 +138,7 @@ const tiles = {
 function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-function safeColor(c, fallback = '#00ff66') {
+function safeColor(c, fallback = '#3ecf7e') {
   return /^#[0-9a-fA-F]{6}$/.test(String(c || '')) ? c : fallback;
 }
 

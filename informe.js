@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.informe = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.informe = '2026.12.20-v2-336';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [informe.js] Informe PDF de una superficie guardada: forma del polígono dibujada en vectores + cuadros de vértices
    (coordenadas, altitud, ángulo) y lados (longitud, rumbos). El PDF se arma acá mismo (sin librerías, funciona sin conexión;
    solo las altitudes necesitan conexión la primera vez). Tipografía estándar Helvetica, ya incluida en cualquier lector. */
@@ -44,7 +44,7 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.20-v2-335';   // versi
   // ---------- documento ----------
   const PW = 595.28, PH = 841.89, MX = 40, CW = PW - 2 * MX;
   const AMBER = [0.851, 0.467, 0.024], INK = [0.1, 0.1, 0.12], GREY = [0.42, 0.44, 0.48], LINE = [0.82, 0.83, 0.86], SOFT = [0.965, 0.965, 0.975];
-  const rgbOf = (hex) => { const h = String(hex || '#00ff66').replace('#', ''); const v = parseInt(h.length === 3 ? h.split('').map(x => x + x).join('') : h, 16) || 0; return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]; };
+  const rgbOf = (hex) => { const h = String(hex || '#3ecf7e').replace('#', ''); const v = parseInt(h.length === 3 ? h.split('').map(x => x + x).join('') : h, 16) || 0; return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]; };
   const col = (c, st) => `${c.map(n2).join(' ')} ${st ? 'RG' : 'rg'}`;
 
   function Doc() {

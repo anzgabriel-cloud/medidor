@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.20-v2-336';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -37,8 +37,8 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.20-v2-335';   // versió
     try { if (strokes.length) localStorage.setItem(DKEY, JSON.stringify(strokes)); else localStorage.removeItem(DKEY); } catch (e) {}
   }
   function getMap() { try { return (typeof map !== 'undefined' && map && map.getContainer) ? map : null; } catch (e) { return null; } }
-  function safeColor(c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#00ff66'; }
-  function curColor() { try { return safeColor(themeColor); } catch (e) { return '#00ff66'; } }
+  function safeColor(c) { return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#3ecf7e'; }
+  function curColor() { try { return safeColor(themeColor); } catch (e) { return '#3ecf7e'; } }
   function fmtKm(m) { return Math.round(m) >= 1000 ? (Math.round(m / 10) / 100).toString().replace('.', ',') + ' km' : Math.round(m) + ' m'; }
   function allPts() { var r = []; strokes.forEach(function (s) { r = r.concat(s); }); return r; }
   function dist(pts) {
@@ -216,7 +216,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.20-v2-335';   // versió
     }).catch(function () { show('—', '', 'sin conexión o sin datos'); });
   }
   // Editar: siempre se puede cambiar nombre, nota y color (mismo cuadro que al guardar, con selector de color)
-  var COLORS = ['#00ff66', '#1a8f3c', '#ffe600', '#ff6600', '#48cae4', '#3b82f6', '#8a2be2', '#ff00a0', '#e10600', '#ffffff', '#9ca3af', '#111827', '#8b5a2b'];
+  var COLORS = ['#3ecf7e', '#1a8f3c', '#ffe600', '#ff6600', '#48cae4', '#3b82f6', '#8a2be2', '#ff00a0', '#e10600', '#ffffff', '#9ca3af', '#111827', '#8b5a2b'];
   function editRoute(rt) {
     var modal = $('saveModal'), ni = $('saveNameInput'), row = $('saveColorRow'), box = $('saveColorSwatches');
     if (!modal || !ni || !row || !box) return;

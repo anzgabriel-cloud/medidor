@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-336';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -265,7 +265,7 @@ function refreshInspectOverlays() {
   if (!inspectItem) return;
   const item = inspectItem;
   const stats = computeItemStats(item);
-  const color = item.color || '#00ff66';
+  const color = item.color || '#3ecf7e';
   document.documentElement.style.setProperty('--inspect-color', color);
   applyLabelTint(color, true);
   const latlngs = stats.latlngs;
@@ -522,7 +522,7 @@ function showMeasurementInfo(item) {
   inspectShowCoords = false;
   const stats = computeItemStats(item);
   const fmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
-  const color = item.color || '#00ff66';
+  const color = item.color || '#3ecf7e';
   setInfoActions(null, item);
   document.getElementById('infoColorDot').style.background = color;
   document.getElementById('infoName').textContent = item.name || 'Medición';
@@ -771,7 +771,7 @@ function addLockedLayer(item) {
   if (hiddenKinds.has(item.mode === 'polygon' ? 'polygon' : (item.track ? 'track' : 'line'))) { scheduleSharedEdges(); return; }   // tipo oculto con el ojo del menú de listas
   const latlngs = item.points.map(p => L.latLng(p.lat, p.lng));
   if (latlngs.length < 2) return;
-  const color = item.color || '#00ff66';
+  const color = item.color || '#3ecf7e';
   const layers = [];
   let polyForSort = null;
   const onShapeClick = (e) => {
@@ -1070,6 +1070,7 @@ function updateModeTheme() {
   const m = (poiMode || poiEditId) ? 'poi' : (trackMode ? 'track' : mode);
   const mc = document.getElementById('mainControls');
   mc?.setAttribute('data-mode', m);
+  if (m !== 'poi') mc?.removeAttribute('data-help');
   if (poiEditId) mc?.setAttribute('data-poi-edit', '1'); else mc?.removeAttribute('data-poi-edit');
   try { syncTitleIcon(m); } catch (e) {}
   try { syncPoiTools(m); } catch (e) {}

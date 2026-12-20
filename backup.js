@@ -3,7 +3,7 @@
 //   mediciones: { name, mode: 'polygon' | 'line', color: '#rrggbb', date, points: [{ lat, lng }] }
 //   POI:        { name, note, color: '#rrggbb', size: 's'|'m'|'l', lat, lng, elev?, ref? (hito de altura, m) }
 //   anillos:    { lat, lng, r (metros), color, ang? }        rutas a mano alzada: { pts: [[lat, lng]], color, date }
-const BACKUP_VERSION = '2026.12.20-v2-335';
+const BACKUP_VERSION = '2026.12.20-v2-336';
 const BACKUP_FORMATS = {
   geojson: {
     label: 'GeoJSON', ext: 'geojson', mime: 'application/geo+json',
@@ -73,7 +73,7 @@ function buildGeoJSON(saved, pois, ex) {
 
 // KML usa colores aabbggrr
 const bkKmlColor = (hex, alpha) => {
-  const h = bkColor(hex, '#00ff66').slice(1);
+  const h = bkColor(hex, '#3ecf7e').slice(1);
   return alpha + h.slice(4, 6) + h.slice(2, 4) + h.slice(0, 2);
 };
 const bkFromKmlColor = (c) => {
@@ -93,7 +93,7 @@ function buildKML(saved, pois, ex) {
       `<description>${bkEsc(m.note || '')}</description>`,
       `<Style><LineStyle><color>${bkKmlColor(m.color, 'ff')}</color><width>3</width></LineStyle>` +
         (poly ? `<PolyStyle><color>${bkKmlColor(m.color, '59')}</color></PolyStyle>` : '') + '</Style>',
-      `<ExtendedData>${data('mode', poly ? 'polygon' : 'line')}${bkIsTrack(m) ? data('track', '1') : ''}${data('color', bkColor(m.color, '#00ff66'))}${data('date', m.date || '')}</ExtendedData>`,
+      `<ExtendedData>${data('mode', poly ? 'polygon' : 'line')}${bkIsTrack(m) ? data('track', '1') : ''}${data('color', bkColor(m.color, '#3ecf7e'))}${data('date', m.date || '')}</ExtendedData>`,
       poly
         ? `<Polygon><outerBoundaryIs><LinearRing><coordinates>${ring.join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon>`
         : `<LineString><tessellate>1</tessellate><coordinates>${ring.join(' ')}</coordinates></LineString>`,
@@ -114,7 +114,7 @@ function buildKML(saved, pois, ex) {
     if (!bkValidLL(+a.lat, +a.lng) || !(+a.r > 0)) return;
     out.push('<Placemark>',
       `<name>Anillo ${bkEsc(bkRingLabel(a.r))}</name>`,
-      `<ExtendedData>${data('kind', 'ring')}${data('radius', Math.round(a.r * 10) / 10)}${data('color', bkColor(a.color, '#00ff66'))}${a.name ? data('title', String(a.name).slice(0, 60)) : ''}${Number.isFinite(+a.ang) ? data('ang', Math.round(+a.ang)) : ''}</ExtendedData>`,
+      `<ExtendedData>${data('kind', 'ring')}${data('radius', Math.round(a.r * 10) / 10)}${data('color', bkColor(a.color, '#3ecf7e'))}${a.name ? data('title', String(a.name).slice(0, 60)) : ''}${Number.isFinite(+a.ang) ? data('ang', Math.round(+a.ang)) : ''}</ExtendedData>`,
       `<Point><coordinates>${bkFix(a.lng)},${bkFix(a.lat)},0</coordinates></Point>`,
       '</Placemark>');
   });
@@ -125,7 +125,7 @@ function buildKML(saved, pois, ex) {
       `<name>${bkEsc(r.name || 'Ruta a mano alzada')}</name>`,
       `<description>${bkEsc(r.note || '')}</description>`,
       `<Style><LineStyle><color>${bkKmlColor(r.color, 'ff')}</color><width>3</width></LineStyle></Style>`,
-      `<ExtendedData>${data('kind', 'route')}${data('color', bkColor(r.color, '#00ff66'))}${data('date', r.date || '')}${data('style', bkStyle(r.style))}</ExtendedData>`,
+      `<ExtendedData>${data('kind', 'route')}${data('color', bkColor(r.color, '#3ecf7e'))}${data('date', r.date || '')}${data('style', bkStyle(r.style))}</ExtendedData>`,
       `<LineString><tessellate>1</tessellate><coordinates>${pts.map(p => `${bkFix(p[1])},${bkFix(p[0])},0`).join(' ')}</coordinates></LineString>`,
       '</Placemark>');
   });
@@ -153,7 +153,7 @@ function buildGPX(saved, pois, ex) {
       `<name>${bkEsc(m.name)}</name>`,
       `<desc>${bkEsc((m.date || '') + (m.note ? ' | ' + m.note : ''))}</desc>`,
       `<type>${poly ? 'polygon' : bkIsTrack(m) ? 'track' : 'line'}</type>`,
-      `<extensions><md:color>${bkColor(m.color, '#00ff66')}</md:color></extensions>`,
+      `<extensions><md:color>${bkColor(m.color, '#3ecf7e')}</md:color></extensions>`,
       '<trkseg>',
       ...pts.map(p => `<trkpt lat="${bkFix(p.lat)}" lon="${bkFix(p.lng)}"/>`),
       '</trkseg>', '</trk>');
@@ -161,13 +161,13 @@ function buildGPX(saved, pois, ex) {
   ((ex && ex.rings) || []).forEach(a => {
     if (!bkValidLL(+a.lat, +a.lng) || !(+a.r > 0)) return;
     out.push(`<wpt lat="${bkFix(a.lat)}" lon="${bkFix(a.lng)}"><name>Anillo ${bkEsc(bkRingLabel(a.r))}</name>` +
-      `<extensions><md:kind>ring</md:kind><md:radius>${Math.round(a.r * 10) / 10}</md:radius><md:color>${bkColor(a.color, '#00ff66')}</md:color>${a.name ? `<md:title>${bkEsc(String(a.name).slice(0, 60))}</md:title>` : ''}${Number.isFinite(+a.ang) ? `<md:ang>${Math.round(+a.ang)}</md:ang>` : ''}</extensions></wpt>`);
+      `<extensions><md:kind>ring</md:kind><md:radius>${Math.round(a.r * 10) / 10}</md:radius><md:color>${bkColor(a.color, '#3ecf7e')}</md:color>${a.name ? `<md:title>${bkEsc(String(a.name).slice(0, 60))}</md:title>` : ''}${Number.isFinite(+a.ang) ? `<md:ang>${Math.round(+a.ang)}</md:ang>` : ''}</extensions></wpt>`);
   });
   ((ex && ex.routes) || []).forEach(r => {
     const pts = (r.pts || []).filter(p => bkValidLL(+p[0], +p[1]));
     if (pts.length < 2) return;
     out.push('<trk>', `<name>${bkEsc(r.name || 'Ruta a mano alzada')}</name>`, `<desc>${bkEsc((r.date || '') + (r.note ? ' | ' + r.note : ''))}</desc>`, '<type>route</type>',
-      `<extensions><md:color>${bkColor(r.color, '#00ff66')}</md:color><md:style>${bkStyle(r.style)}</md:style></extensions>`, '<trkseg>',
+      `<extensions><md:color>${bkColor(r.color, '#3ecf7e')}</md:color><md:style>${bkStyle(r.style)}</md:style></extensions>`, '<trkseg>',
       ...pts.map(p => `<trkpt lat="${bkFix(p[0])}" lon="${bkFix(p[1])}"/>`), '</trkseg>', '</trk>');
   });
   out.push('</gpx>');
@@ -197,7 +197,7 @@ function bkAddMeasure(model, { name, note, color, date, coords, poly, suffix, tr
     mode: poly ? 'polygon' : 'line',
     ...(track && !poly ? { track: true } : {}),
     note: bkDateRe.test(String(note || '').trim()) ? '' : String(note || '').slice(0, 2000),
-    color: bkColor(color, '#00ff66'),
+    color: bkColor(color, '#3ecf7e'),
     date: String(date || bkToday()).replace(/[<>&"']/g, '').slice(0, 40),
     points: c.map(x => ({ lat: x[1], lng: x[0] })),
     ...bkFlags(hidden, created)
@@ -210,14 +210,14 @@ function bkAddPoi(model, { name, note, color, lat, lng, suffix, size, ref, activ
 
 function bkAddRing(model, { lat, lng, r, color, ang, title, hidden, created }) {
   if (!bkValidLL(+lat, +lng) || !(+r > 0) || +r > 2e7) { model.invalid++; return; }
-  model.rings.push({ lat: +lat, lng: +lng, r: +r, color: bkColor(color, '#00ff66'), ...(title && String(title).trim() ? { name: String(title).replace(/[<>&"']/g, '').trim().slice(0, 60) } : {}), ...(Number.isFinite(+ang) && ang !== null && ang !== '' ? { ang: ((Math.round(+ang) % 360) + 360) % 360 } : {}), ...bkFlags(hidden, created) });
+  model.rings.push({ lat: +lat, lng: +lng, r: +r, color: bkColor(color, '#3ecf7e'), ...(title && String(title).trim() ? { name: String(title).replace(/[<>&"']/g, '').trim().slice(0, 60) } : {}), ...(Number.isFinite(+ang) && ang !== null && ang !== '' ? { ang: ((Math.round(+ang) % 360) + 360) % 360 } : {}), ...bkFlags(hidden, created) });
 }
 const bkStyle = (s) => (s === 'dot' || s === 'dashdot' ? s : 'dash');   // tipo de línea de las rutas a mano alzada
 function bkAddRoute(model, { coords, color, date, name, note, style, hidden, created }) {
   const c = (coords || []).filter(x => Array.isArray(x) && bkValidLL(+x[1], +x[0])).map(x => [+x[1], +x[0]]);   // [lat, lng]
   if (c.length < 2) { model.invalid++; return; }
   const nm = String(name || '').trim().slice(0, 100);
-  model.routes.push({ pts: c, color: bkColor(color, '#00ff66'), date: date ? String(date).replace(/[<>&"']/g, '').slice(0, 40) : null,
+  model.routes.push({ pts: c, color: bkColor(color, '#3ecf7e'), date: date ? String(date).replace(/[<>&"']/g, '').slice(0, 40) : null,
     name: nm === 'Ruta a mano alzada' ? '' : nm, note: bkDateRe.test(String(note || '').trim()) ? '' : String(note || '').slice(0, 2000), style: bkStyle(style), ...bkFlags(hidden, created) });
 }
 

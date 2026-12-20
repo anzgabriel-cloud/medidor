@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.20-v2-336';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -434,7 +434,7 @@ function startEditSaved(item) {
   updateLockUI();
 
   setMode(item.mode || 'polygon');
-  themeColor = item.color || '#00ff66';
+  themeColor = item.color || '#3ecf7e';
   document.documentElement.style.setProperty('--theme-color', themeColor);
   applyLabelTint(themeColor);
   document.querySelectorAll('.color-swatch').forEach(b => {

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-335"; }
+:root { --app-version: "2026.12.20-v2-336"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -142,7 +142,7 @@ html, body {
 #poiCrosshair {
   display: none;
   position: absolute;
-  left: 50%; top: 46%;
+  left: 50%; top: calc(46% - var(--aim-up, 0px));
   transform: translate(-50%, -50%);
   z-index: 15;
   pointer-events: none;
@@ -172,7 +172,7 @@ html, body {
 }
 #poiPlaceBar {
   display: none;
-  position: absolute; left: 50%; top: calc(46% + 50px);
+  position: absolute; left: 50%; top: calc(46% + 50px - var(--aim-up, 0px));
   transform: translateX(-50%);
   z-index: 15;
   pointer-events: none;
@@ -195,9 +195,9 @@ html, body {
 
 .vertex-marker {
   width: 22px; height: 22px;
-  background: var(--theme-color, #00ff66);
+  background: var(--theme-color, #3ecf7e);
   border: 3px solid #fff; border-radius: 50%;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.7), 0 0 10px var(--theme-color, #00ff66);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.7), 0 0 10px var(--theme-color, #3ecf7e);
   cursor: grab; touch-action: none;
 }
 .vertex-marker.recording {
@@ -216,7 +216,7 @@ html, body {
   width: 64px; height: 64px;
   background: rgba(255, 255, 255, 0.10);
   border: 2px dashed rgba(255, 255, 255, 0.9);
-  box-shadow: 0 0 0 2px var(--theme-color, #00ff66), 0 0 14px rgba(0,0,0,0.4);
+  box-shadow: 0 0 0 2px var(--theme-color, #3ecf7e), 0 0 14px rgba(0,0,0,0.4);
   backdrop-filter: blur(0.5px);
   position: relative; border-radius: 50%;
 }
@@ -227,18 +227,18 @@ html, body {
 .vertex-marker.dragging::before {
   top: 50%; left: 18%; right: 18%; height: 1.5px;
   transform: translateY(-50%);
-  box-shadow: 0 0 3px var(--theme-color, #00ff66);
+  box-shadow: 0 0 3px var(--theme-color, #3ecf7e);
 }
 .vertex-marker.dragging::after {
   left: 50%; top: 18%; bottom: 18%; width: 1.5px;
   transform: translateX(-50%);
-  box-shadow: 0 0 3px var(--theme-color, #00ff66);
+  box-shadow: 0 0 3px var(--theme-color, #3ecf7e);
 }
 
 .midpoint-marker {
   width: 18px; height: 18px;
   background: #fff;
-  border: 2px solid var(--theme-color, #00ff66);
+  border: 2px solid var(--theme-color, #3ecf7e);
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 2px 6px rgba(0,0,0,0.6);
@@ -253,7 +253,7 @@ html, body {
 .midpoint-marker::after { width: 2px; height: 8px; }
 
 .dist-label {
-  color: var(--label-text, var(--theme-color, #00ff66));
+  color: var(--label-text, var(--theme-color, #3ecf7e));
   font-weight: 800; white-space: nowrap;
   pointer-events: none;
   transform: translate(-50%, -50%);
@@ -261,7 +261,7 @@ html, body {
   text-align: center;
   display: inline-flex; align-items: center; justify-content: center;
   width: max-content;
-  background: radial-gradient(ellipse at center, var(--label-center, rgba(0,255,102,0.5)) 0%, var(--label-mid, rgba(0,255,102,0.18)) 62%, transparent 100%);
+  background: radial-gradient(ellipse at center, var(--label-center, rgba(62,207,126,0.5)) 0%, var(--label-mid, rgba(62,207,126,0.18)) 62%, transparent 100%);
   text-shadow: 0 1px 2px rgba(0,0,0,0.75);
 }
 .dist-label span { display: block; text-align: center; width: 100%; }
@@ -277,14 +277,14 @@ body.is-dragging .dist-label,
 body.is-dragging .midpoint-marker { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.12s ease; }
 
 .inspect-seg-label {
-  color: var(--inspect-label-text, var(--inspect-color, #00ff66));
+  color: var(--inspect-label-text, var(--inspect-color, #3ecf7e));
   font-weight: 800; white-space: nowrap;
   pointer-events: none; transform: translate(-50%, -50%);
   padding: 1px 4px; border-radius: 3px;
   text-align: center;
   display: inline-flex; align-items: center; justify-content: center;
   width: max-content;
-  background: radial-gradient(ellipse at center, var(--inspect-label-center, rgba(0,255,102,0.5)) 0%, var(--inspect-label-mid, rgba(0,255,102,0.18)) 62%, transparent 100%);
+  background: radial-gradient(ellipse at center, var(--inspect-label-center, rgba(62,207,126,0.5)) 0%, var(--inspect-label-mid, rgba(62,207,126,0.18)) 62%, transparent 100%);
   text-shadow: 0 1px 2px rgba(0,0,0,0.85);
 }
 .inspect-seg-label span { display: block; text-align: center; width: 100%; }
@@ -294,7 +294,7 @@ body.is-dragging .midpoint-marker { opacity: 0 !important; pointer-events: none 
 .nav-stop i { display: block; width: 10px; height: 10px; margin: 0 auto; background: #fff; border-radius: 2px; }
 .fixed-compass-svg { display: block; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.7)); }
 .inspect-angle-text {
-  color: var(--inspect-label-text, var(--inspect-color, #00ff66));
+  color: var(--inspect-label-text, var(--inspect-color, #3ecf7e));
   font-weight: 700; white-space: nowrap;
   pointer-events: none; transform: translate(-50%, -50%);
   letter-spacing: -0.02em;
@@ -302,7 +302,7 @@ body.is-dragging .midpoint-marker { opacity: 0 !important; pointer-events: none 
   text-align: center;
   display: inline-flex; align-items: center; justify-content: center;
   width: max-content;
-  background: radial-gradient(ellipse at center, var(--inspect-label-center, rgba(0,255,102,0.5)) 0%, var(--inspect-label-mid, rgba(0,255,102,0.18)) 62%, transparent 100%);
+  background: radial-gradient(ellipse at center, var(--inspect-label-center, rgba(62,207,126,0.5)) 0%, var(--inspect-label-mid, rgba(62,207,126,0.18)) 62%, transparent 100%);
   text-shadow: 0 1px 2px rgba(0,0,0,0.8);
 }
 .inspect-angle-text span { display: block; text-align: center; width: 100%; }
@@ -318,7 +318,7 @@ body.is-dragging .midpoint-marker { opacity: 0 !important; pointer-events: none 
   text-align: right; line-height: 1.1; padding: 12px 16px 12px 30px; font-family: system-ui, -apple-system, sans-serif;
   color: #fff;
   text-shadow: 0 1px 3px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.6);
-  background: radial-gradient(closest-side at 62% 50%, var(--label-center, rgba(0,255,102,0.5)) 0%, var(--label-mid, rgba(0,255,102,0.18)) 55%, transparent 100%);
+  background: radial-gradient(closest-side at 62% 50%, var(--label-center, rgba(62,207,126,0.5)) 0%, var(--label-mid, rgba(62,207,126,0.18)) 55%, transparent 100%);
 }
 #liveReadout .lr-warn {
   background: radial-gradient(closest-side at 62% 50%, rgba(239,68,68,0.60) 0%, rgba(239,68,68,0.22) 55%, transparent 100%);
@@ -332,7 +332,7 @@ body.is-dragging .midpoint-marker { opacity: 0 !important; pointer-events: none 
   font-weight: 800; white-space: nowrap;
   pointer-events: none; transform: translate(-50%, -50%);
   padding: 3px 6px; border-radius: 4px;
-  background: radial-gradient(closest-side at center, var(--label-center, rgba(0,255,102,0.55)) 0%, var(--label-mid, rgba(0,255,102,0.22)) 58%, transparent 100%);
+  background: radial-gradient(closest-side at center, var(--label-center, rgba(62,207,126,0.55)) 0%, var(--label-mid, rgba(62,207,126,0.22)) 58%, transparent 100%);
   text-shadow: 0 1px 3px rgba(0,0,0,0.9), 0 0 2px rgba(0,0,0,0.6);
 }
 .angle-label-live {
@@ -340,7 +340,7 @@ body.is-dragging .midpoint-marker { opacity: 0 !important; pointer-events: none 
   font-weight: 800; white-space: nowrap;
   pointer-events: none; transform: translate(-50%, -50%);
   padding: 3px 7px; border-radius: 4px;
-  background: radial-gradient(ellipse at center, var(--label-center, rgba(0,255,102,0.5)) 0%, var(--label-mid, rgba(0,255,102,0.2)) 58%, transparent 100%);
+  background: radial-gradient(ellipse at center, var(--label-center, rgba(62,207,126,0.5)) 0%, var(--label-mid, rgba(62,207,126,0.2)) 58%, transparent 100%);
   text-shadow: 0 1px 2px rgba(0,0,0,0.8);
   letter-spacing: -0.02em;
 }
@@ -722,9 +722,9 @@ body.ui-min #toastContainer {
 
 /* v2-22: rumbos en cuadrícula (brújula y navegación); la navegación va bajo la brújula */
 .cap-grid { display: inline-grid; grid-template-columns: auto auto auto; column-gap: 9px; row-gap: 1px; align-items: baseline; justify-items: center; line-height: 1.25; }
-.cap-grid .cap-n { color: #00ff66; font-size: 12px; font-weight: 800; }
+.cap-grid .cap-n { color: #3ecf7e; font-size: 12px; font-weight: 800; }
 .cap-grid .cap-n.on { color: #fbbf24; font-size: 14px; }
-.cap-grid .cap-c { color: #00ff66; font-size: 12px; font-weight: 800; }
+.cap-grid .cap-c { color: #3ecf7e; font-size: 12px; font-weight: 800; }
 #compassCaption { text-align: center; }
 #navBox { position: relative; margin-top: 4px; padding: 3px 9px 3px 9px; border-radius: 9px; background: rgba(2,6,23,.92); border: 2px solid #38bdf8; box-shadow: 0 2px 8px rgba(0,0,0,.6); white-space: nowrap; align-self: flex-end; display: flex; align-items: center; gap: 8px; padding-right: 5px; }
 #navBox.hidden { display: none; }
@@ -833,7 +833,7 @@ body.lbl-off .dist-label, body.lbl-off .poi-label, body.lbl-off .item-name-tag {
 .inspect-pt-label { display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .inspect-pt-label span {
   font-weight: 800; color: #fff; line-height: 1; padding: 3px 6px; border-radius: 999px; white-space: nowrap;
-  background: rgba(15,23,42,.85); border: 1.5px solid var(--inspect-color, #00ff66); box-shadow: 0 1px 4px rgba(0,0,0,.6);
+  background: rgba(15,23,42,.85); border: 1.5px solid var(--inspect-color, #3ecf7e); box-shadow: 0 1px 4px rgba(0,0,0,.6);
 }
 /* Lados vivos: blanco brillante; los fijos, un gris más apagado, para distinguirlos */
 .dist-label-live { color: #fff; font-size: 12px; text-shadow: 0 1px 3px rgba(0,0,0,.95), 0 0 2px rgba(0,0,0,.8), 0 0 9px rgba(255,255,255,.45); }
@@ -1075,12 +1075,12 @@ body.ui-min.med2 #actionCol #colorRow { flex: 1 1 0; min-width: 0; margin: 0; he
 #poiCrosshair .ch-h, #poiCrosshair .ch-v { display: none; }
 #poiCrosshair .ch-ring {
   width: 64px; height: 64px; margin: -32px 0 0 -32px; box-sizing: border-box; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.10); border: 2px dashed rgba(255, 255, 255, 0.9);
+  background: rgba(245, 230, 200, 0.10); border: 2px dashed #f5e6c8;
   box-shadow: 0 0 0 2px var(--aim-c), 0 0 14px rgba(0, 0, 0, 0.4);
 }
 #poiCrosshair .ch-ring::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px;
-  border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #fff;
+  border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #f5e6c8;
 }
 
 /* v2-133: escala del mapa (arriba, entre el menú de ajustes y la brújula); solo referencia, en la unidad elegida en Ajustes */
@@ -1245,9 +1245,9 @@ body.ui-min #folderMenu { min-width: 236px; }
 /* v2-160: los fondos difuminados de los números de superficies y distancias son ovalados (como los números vivos): se ajustan al texto y ocupan menos */
 .dist-label, .inspect-seg-label, .inspect-angle-text {
   padding: 3px 9px; border-radius: 50%;
-  background: radial-gradient(closest-side at center, var(--label-center, var(--inspect-label-center, rgba(0,255,102,0.5))) 0%, var(--label-mid, var(--inspect-label-mid, rgba(0,255,102,0.2))) 58%, transparent 100%);
+  background: radial-gradient(closest-side at center, var(--label-center, var(--inspect-label-center, rgba(62,207,126,0.5))) 0%, var(--label-mid, var(--inspect-label-mid, rgba(62,207,126,0.2))) 58%, transparent 100%);
 }
-.inspect-seg-label, .inspect-angle-text { background: radial-gradient(closest-side at center, var(--inspect-label-center, rgba(0,255,102,0.5)) 0%, var(--inspect-label-mid, rgba(0,255,102,0.2)) 58%, transparent 100%); }
+.inspect-seg-label, .inspect-angle-text { background: radial-gradient(closest-side at center, var(--inspect-label-center, rgba(62,207,126,0.5)) 0%, var(--inspect-label-mid, rgba(62,207,126,0.2)) 58%, transparent 100%); }
 
 /* v2-303: selector de color de Editar anillo con flechitas (una sola fila) */
 #ringEditColors { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; gap: 8px; padding: 4px; box-sizing: border-box; flex: none;
@@ -2216,3 +2216,13 @@ body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #colorRow { margin
 #mainControls[data-poi-edit="1"] #panelTitle::before { content: 'Editar POI'; }
 body.ui-min.med2 #mainControls[data-poi-edit="1"] :is(#poiPlaceHeaderBtn, #histRow, #poiGpsLight, #undoBtn, #redoBtn, #clearBtn) { display: none !important; }
 body.ui-min.med2 #mainControls[data-poi-edit="1"] #actionCol #poiDoneBtn { flex: 0 0 150px !important; margin-left: 0 !important; }
+
+/* v2-336: ayuda del panel de POI (botón ? abajo a la derecha, texto dentro del panel, sin mensajes emergentes) */
+#editHelpBtn, #editHelp { display: none; }
+#mainControls[data-mode="poi"] #editHelpBtn { display: flex; top: auto; bottom: 8px; right: 8px; z-index: 8; }
+#editHelpBtn span { font: 900 18px/1 system-ui, -apple-system, sans-serif; color: #000; }
+#mainControls[data-mode="poi"][data-help="1"] #editHelp { display: block; position: absolute; inset: 0; z-index: 7; overflow-y: auto; box-sizing: border-box; padding: 14px 16px 44px; border-radius: 16px; background: #05080f; color: #f5e6c8; font-size: 14px; line-height: 1.35; }
+#editHelp > b:first-child { display: block; font-size: 16px; color: #fbbf24; margin-bottom: 6px; }
+#editHelp p { margin: 0 0 7px; }
+#editHelp u { text-decoration: none; font-weight: 800; color: #fbbf24; }
+#editHelp .eh-ok { display: block; margin-top: 6px; font-size: 12px; opacity: .6; }

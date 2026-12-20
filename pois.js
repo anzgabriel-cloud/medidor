@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-335';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-336';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -154,7 +154,7 @@ function confirmPoi() {
       id: Date.now().toString(),
       name,
       note,
-      color: safeColor(poiColor || themeColor, '#00ff66'),
+      color: safeColor(poiColor || themeColor, '#3ecf7e'),
       lat: pendingPoi.lat,
       lng: pendingPoi.lng,
       size: settings.poiSize,      // el tamaño elegido vale solo para los POI nuevos

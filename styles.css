@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-331"; }
+:root { --app-version: "2026.12.20-v2-332"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2162,3 +2162,27 @@ body.ui-min.med2 #mainControls[data-mode="poi"] #actionCol :is(#poiPlaceHeaderBt
 body.ui-min.med2 #mainControls[data-mode="poi"] #actionCol #histRow { order: 2; }
 body.ui-min.med2 #mainControls[data-mode="poi"] #actionCol #poiSizeRow { order: 3; }
 body.ui-min.med2 #mainControls[data-mode="poi"] #actionCol #colorRow { order: 4; }
+
+/* ===== v2-332: tamaños y color en el renglón de «POI» (sin botón ni marco, en ámbar); acciones del mismo tamaño, sin líneas ===== */
+#mainControls[data-mode="poi"] .em-row { display: flex; align-items: center; gap: 8px; }
+#mainControls[data-mode="poi"] .em-row .em-chk { flex: 1 1 auto; min-width: 0; }
+#editPoiTools { display: none; align-items: center; gap: 4px; margin-left: auto; flex: none; }
+#mainControls[data-mode="poi"] #editPoiTools { display: flex; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #poiSizeRow { display: flex !important; flex: none !important; gap: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #poiSizeRow button { flex: none; width: 34px !important; height: 36px !important; min-height: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: #fbbf24 !important; opacity: .42; padding: 0 !important; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #poiSizeRow button[aria-pressed="true"] { opacity: 1; background: none !important; border-bottom: 2px solid #fbbf24 !important; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #colorRow { flex: none !important; width: auto !important; height: 36px !important; margin: 0 0 0 10px !important; padding: 0 !important; border: 0 !important; }
+#mainControls[data-mode="poi"] #editPoiTools #colorBtn { width: 44px; height: 36px; background: none !important; border: 0 !important; border-radius: 0 !important; color: #fbbf24 !important; justify-content: flex-start; padding: 0; }
+#mainControls[data-mode="poi"] #editPoiTools #colorBtn svg { width: 28px; height: 28px; color: #fbbf24; }
+#mainControls[data-mode="poi"] #editPoiTools #colorBtn .cb-dot { right: 0; bottom: 4px; width: 12px; height: 12px; border: 2px solid #05080f; box-shadow: 0 0 0 1px #f5e6c8; }
+#mainControls[data-mode="poi"] #editPoiTools #colorBtn[aria-expanded="true"] { background: none !important; }
+/* cinco botones iguales: [ + guardar ]   [ deshacer rehacer borrar ] */
+body.ui-min.med2 #mainControls[data-mode="poi"] #actionCol { justify-content: flex-start !important; gap: 4px !important; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #histRow { display: contents !important; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #actionCol :is(#poiPlaceHeaderBtn, #poiDoneBtn, #undoBtn, #redoBtn, #clearBtn) { flex: 0 1 62px !important; width: auto !important; min-width: 0; height: 44px !important; min-height: 44px !important; margin: 0 !important; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #actionCol #undoBtn { margin-left: 22px !important; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #actionCol :is(#undoBtn, #redoBtn, #clearBtn) { order: 3 !important; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #actionCol #poiPlaceHeaderBtn { order: 1 !important; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #actionCol #poiDoneBtn { order: 2 !important; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #poiSizeRow button { opacity: .6; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #poiSizeRow button[aria-pressed="true"] { opacity: 1; }

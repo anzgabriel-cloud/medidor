@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.20-v2-331">
+  <meta name="app-version" content="2026.12.20-v2-332">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -264,7 +264,7 @@
           <div class="em-name"><input id="editNameInput" type="text" maxlength="120" placeholder="Nombre" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Nombre de la medición"><button type="button" id="editNameClr" aria-label="Borrar nombre" tabindex="-1">×</button><button type="button" id="editNoteBtn" class="em-notebtn" aria-label="Agregar una nota" aria-expanded="false" title="Nota (opcional)"><i data-lucide="notebook-pen" class="w-4 h-4"></i></button></div>
           <textarea id="editNoteInput" rows="1" maxlength="2000" placeholder="Nota (opcional)" autocomplete="off" aria-label="Nota de la medición"></textarea>
           <div id="editPoiOpts" class="em-poi" role="group" aria-label="Tipo de punto">
-            <label class="em-chk"><input id="editPoiPoi" type="checkbox" checked><svg class="em-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>POI</span></label>
+            <div class="em-row"><label class="em-chk"><input id="editPoiPoi" type="checkbox" checked><svg class="em-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>POI</span></label><div id="editPoiTools"></div></div>
             <label class="em-chk"><input id="editPoiPark" type="checkbox"><svg class="em-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.5 7.5h5.5M9.5 12h4.5M9.5 16.5h5.5M9.5 7.5v9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Estacionamiento</span></label>
             <label class="em-chk"><input id="editPoiHito" type="checkbox"><svg class="em-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5L21.5 20h-19z"/></svg><span>Hito de altura</span></label>
             <div id="editPoiHitoH" class="em-hh"><input id="editPoiRefH" type="text" inputmode="decimal" value="0" aria-label="Altura real en metros"><span>m s. n. m. (0 = nivel del mar)</span></div>
@@ -1047,6 +1047,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-332</b> · Ubicar POI: los tres tamaños y la paleta de color (con el punto del color elegido) van en el renglón de «POI», en ámbar y sin marco. Los cinco botones de acción tienen el mismo tamaño, sin líneas, con más espacio entre «nuevo/guardar» y «deshacer/rehacer/borrar».</p>
         <p><b>v2-331</b> · Panel de Ubicar POI rediseñado: fondo negro, texto y bordes crema, iconos ámbar (como la etiqueta de coordenadas). Tres casillas excluyentes (POI · Estacionamiento · Hito de altura) que escriben solas la descripción en el nombre. Botones de acción en un solo renglón, separados por líneas en grupos. Panal de colores con marcos más finos.</p>
         <p><b>v2-330</b> · Al medir, el botón solitario de la izquierda desaparece (la X cierra y vuelve a la columna) y el panel usa todo el ancho; el título lleva delante el icono del modo. El selector de color pasa a ser una paleta de pintor con el color actual: abre un panal de abejas con todos los colores.</p>
         <p><b>v2-329</b> · Ubicar POI: nombre, nota (plegada), «Estacionamiento» y «Hito de altura» (con su altura) se cargan en el panel y el botón [+] ubica el POI directo, sin cuadro aparte. Lo cargado vale para un POI y se vacía. Los POI siguen guardándose con el disquete. Editar un POI y el hito creado desde Ajustes mantienen su formulario.</p>

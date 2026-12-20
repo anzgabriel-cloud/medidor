@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-331';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-332';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -1054,6 +1054,16 @@ function syncTitleIcon(m) {
   const ic = src.cloneNode(true); ic.setAttribute('class', 'pt-ic'); ic.setAttribute('data-m', m); ic.removeAttribute('width'); ic.removeAttribute('height'); ic.setAttribute('aria-hidden', 'true');
   pt.insertBefore(ic, pt.firstChild);
 }
+/** v2-332: en Ubicar POI, los tamaños y el color van en el renglón de «POI»; en los demás modos vuelven a la fila de acciones */
+function syncPoiTools(m) {
+  const box = document.getElementById('editPoiTools'), size = document.getElementById('poiSizeRow'), col = document.getElementById('colorRow');
+  if (!box || !size || !col) return;
+  if (!size._ph) {
+    [size, col].forEach(n => { const ph = document.createElement('span'); ph.hidden = true; n.parentNode.insertBefore(ph, n); n._ph = ph; });
+  }
+  if (m === 'poi') { if (size.parentNode !== box) { box.appendChild(size); box.appendChild(col); } }
+  else if (size.parentNode === box) { [size, col].forEach(n => n._ph.parentNode.insertBefore(n, n._ph.nextSibling)); }
+}
 function updateModeTheme() {
   try { syncLineBusy(); } catch (e) {}
   try { if (document.documentElement.style.getPropertyValue('--theme-color').trim() !== themeColor) { document.documentElement.style.setProperty('--theme-color', themeColor); applyLabelTint(themeColor); } } catch (e) {}   // el color de los puntos siempre sigue al color elegido
@@ -1061,6 +1071,7 @@ function updateModeTheme() {
   const mc = document.getElementById('mainControls');
   mc?.setAttribute('data-mode', m);
   try { syncTitleIcon(m); } catch (e) {}
+  try { syncPoiTools(m); } catch (e) {}
   if (window._emLastMode !== m) { window._emLastMode = m; if (!editingId) { try { resetEditMeta(); } catch (e) {} } }   // v2-328: nombre y nota no pasan de un modo a otro
   syncEditTitle();
   mc?.setAttribute('data-rec', (trackMode && gpsWatchId !== null) ? '1' : '0');

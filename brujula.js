@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-336';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-337';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -660,7 +660,7 @@ function showPoiInfo(p) {
   document.getElementById('infoColorDot').style.background = color;
   document.getElementById('infoName').textContent = p.name || 'POI';
   document.getElementById('infoMeta').textContent = [typeof p.ref === 'number' ? 'Hito de altura · ' + fmtElev(p.ref) + ' (referencia)' : (p.park ? 'Estacionamiento' : 'Punto de interés'), createdOf(p, '')].filter(Boolean).join(' · ');
-  document.getElementById('infoNote')?.classList.add('hidden');
+  { const nb = document.getElementById('infoNote'); if (nb) { nb.textContent = p.note || ''; nb.classList.toggle('hidden', !p.note); } }   // v2-337: la nota del POI se ve en la consulta
   setInfoActions(p, null);
   let distHtml = '<div class="text-[11px] text-slate-500">Sin ubicación</div>';
   let brgHtml = '';

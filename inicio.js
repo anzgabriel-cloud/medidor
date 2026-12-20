@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-336';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-337';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -404,7 +404,14 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     if (hb) hb.onclick = (e) => { e.stopPropagation(); setHelp(mc.getAttribute('data-help') !== '1'); };
     if (hp) hp.onclick = () => setHelp(false);
     const ni = document.getElementById('editNameInput'), rh = document.getElementById('editPoiRefH');
-    const selAuto = (el, test) => { const go = () => { if (test()) { try { el.setSelectionRange(0, el.value.length); } catch (e) {} el.select(); } }; el.addEventListener('focus', () => setTimeout(go, 30)); el.addEventListener('pointerup', () => setTimeout(go, 0)); };
+    const selAuto = (el, test) => {   // iOS coloca el cursor después de tocar: se vuelve a seleccionar todo mientras no se haya escrito nada
+      let t0 = 0, fresh = false;
+      const go = () => { if (fresh && document.activeElement === el && test()) { try { el.setSelectionRange(0, el.value.length); } catch (e) {} } };
+      el.addEventListener('focus', () => { t0 = Date.now(); fresh = true; [0, 40, 120, 260].forEach(ms => setTimeout(go, ms)); });
+      el.addEventListener('input', () => { fresh = false; });
+      el.addEventListener('blur', () => { fresh = false; });
+      document.addEventListener('selectionchange', () => { if (fresh && document.activeElement === el && Date.now() - t0 < 700 && el.selectionStart === el.selectionEnd) go(); });
+    };
     if (ni) selAuto(ni, () => mc.getAttribute('data-mode') === 'poi' && (ni.value.trim() === poiAutoTxt || /^(POI|Hito de altitud) \d+$/.test(ni.value.trim()) || ni.value.trim() === 'Vehículo estacionado aquí'));
     if (rh) selAuto(rh, () => true);
     const bt = document.getElementById('bottomToolbar'), cr = document.getElementById('poiCrosshair');

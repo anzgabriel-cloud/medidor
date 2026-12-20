@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-337';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-338';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -1064,13 +1064,32 @@ function syncPoiTools(m) {
   if (m === 'poi') { if (size.parentNode !== box) { box.appendChild(size); box.appendChild(col); } }
   else if (size.parentNode === box) { [size, col].forEach(n => n._ph.parentNode.insertBefore(n, n._ph.nextSibling)); }
 }
+/** v2-338: texto de ayuda («?») propio de cada modo */
+const HELP_TXT = {
+  polygon: '<b>Medir superficie · ayuda</b><p>Poné el centro de la mira en cada esquina del terreno y tocá <b>+</b> para sumar el vértice. También podés arrastrar un vértice para corregirlo.</p><p>El área y el perímetro se actualizan al instante. El nombre y la nota son opcionales; el disquete guarda la medición.</p><p>Deshacer, rehacer y borrar actúan sobre los puntos de esta medición. El selector de color cambia el color del polígono.</p>',
+  line: '<b>Medir distancia · ayuda</b><p>Poné el centro de la mira en cada punto del recorrido y tocá <b>+</b>. La distancia se suma tramo a tramo.</p><p>El nombre y la nota son opcionales; el disquete guarda la medición.</p><p>Deshacer, rehacer y borrar actúan sobre los puntos de esta medición.</p>',
+  track: '<b>Recorrido · ayuda</b><p>Grabá un recorrido con el GPS mientras caminás o manejás, o tocá <b>+</b> para ubicar puntos a mano.</p><p><u>Ubicar punto cada</u>: cada cuántos metros se anota un punto al grabar.</p><p>Al guardar podés quitar los puntos de los tramos rectos para que pese menos.</p>',
+  free: '<b>Ruta libre · ayuda</b><p>Tocá <b>+</b> y dibujá la ruta con el dedo sobre el mapa. Elegí el tipo de línea con los tres botones.</p><p>El disquete guarda la ruta con su nombre y nota. Deshacer, rehacer y borrar actúan sobre los trazos de esta ruta.</p>',
+  ring: '<b>Anillo · ayuda</b><p>Escribí el radio, elegí la unidad (m o km) y tocá <b>+</b> para dejar caer el anillo en el centro de la mira.</p><p>Sirve para ver qué hay a esa distancia de un punto. El disquete lo guarda.</p>'
+};
+function syncHelp(m) {
+  const hp = document.getElementById('editHelp'); if (!hp) return;
+  if (!hp._poi) hp._poi = hp.innerHTML;
+  const want = (m === 'poi' ? hp._poi : HELP_TXT[m]); if (!want) return;
+  if (hp._m !== m) { hp.innerHTML = want + '<span class="eh-ok">Tocá para cerrar</span>'; hp._m = m; }
+}
+(function () {
+  const mc = document.getElementById('mainControls'); if (!mc) return;
+  let last = null;
+  const go = () => { const m = mc.getAttribute('data-mode'); if (m === last) return; last = m; mc.removeAttribute('data-help'); try { syncHelp(m); } catch (e) {} };
+  new MutationObserver(go).observe(mc, { attributes: true, attributeFilter: ['data-mode'] }); go();
+})();
 function updateModeTheme() {
   try { syncLineBusy(); } catch (e) {}
   try { if (document.documentElement.style.getPropertyValue('--theme-color').trim() !== themeColor) { document.documentElement.style.setProperty('--theme-color', themeColor); applyLabelTint(themeColor); } } catch (e) {}   // el color de los puntos siempre sigue al color elegido
   const m = (poiMode || poiEditId) ? 'poi' : (trackMode ? 'track' : mode);
   const mc = document.getElementById('mainControls');
   mc?.setAttribute('data-mode', m);
-  if (m !== 'poi') mc?.removeAttribute('data-help');
   if (poiEditId) mc?.setAttribute('data-poi-edit', '1'); else mc?.removeAttribute('data-poi-edit');
   try { syncTitleIcon(m); } catch (e) {}
   try { syncPoiTools(m); } catch (e) {}

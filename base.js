@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.20-v2-344';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.20-v2-345';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -94,6 +94,7 @@ let closePromptOpen = false;
 let closeMagnet = null;
 let gpsWatchId = null;
 let trackMode = false;
+let trackEditing = false;   // v2-345: se está editando un recorrido grabado ya guardado (panel propio, sin botones de grabar)
 let trackStarted = false;  // hubo grabación en este recorrido
 let trackEnded = false;    // se tocó Detener (ya no se puede reanudar)
 let lastGpsPoint = null;

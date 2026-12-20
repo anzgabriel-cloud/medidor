@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-344';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-345';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -1035,7 +1035,7 @@ function clearActiveMeasurement(opts = {}) {
 
   // Si se estaba editando una medición guardada y se cancela, restaurarla en el mapa
   const wasEditing = editingId;
-  editingId = null;
+  editingId = null; trackEditing = false;
   isLocked = false;
   if (!opts.keepDrawing) setDrawingActive(false);
   else updateDrawingUI();
@@ -1094,7 +1094,7 @@ function syncHelp(m) {
 function updateModeTheme() {
   try { syncLineBusy(); } catch (e) {}
   try { if (document.documentElement.style.getPropertyValue('--theme-color').trim() !== themeColor) { document.documentElement.style.setProperty('--theme-color', themeColor); applyLabelTint(themeColor); } } catch (e) {}   // el color de los puntos siempre sigue al color elegido
-  const m = (poiMode || poiEditId) ? 'poi' : (trackMode ? 'track' : mode);
+  const m = (poiMode || poiEditId) ? 'poi' : ((trackMode || trackEditing) ? 'track' : mode);
   const mc = document.getElementById('mainControls');
   mc?.setAttribute('data-mode', m);
   if (poiEditId) mc?.setAttribute('data-poi-edit', '1'); else mc?.removeAttribute('data-poi-edit');

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.20-v2-344';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.20-v2-345';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -12,6 +12,11 @@ function openSaveModal() {
   const existing = editingId ? saved.find(s => s.id === editingId) : null;
   if (existing && editMetaFor === editingId) {
     const en = document.getElementById('editNameInput'), eo = document.getElementById('editNoteInput');
+    if (isTrack || trackEditing || existing.track) {   // recorrido grabado en edición: «Resumir recorrido» es opcional
+      const cs0 = document.getElementById('editSimplify'), sr0 = document.getElementById('saveSimplifyRow'), sc0 = document.getElementById('saveSimplify');
+      if (sr0) sr0.style.display = points.length > 2 ? 'flex' : 'none';
+      if (sc0) sc0.checked = points.length > 2 && !!(cs0 && cs0.checked);
+    }
     return commitSave((en.value.trim() || existing.name || `Medición ${saved.length + 1}`), eo.value.trim());
   }
   // v2-327: medición NUEVA de superficie o distancia — nombre y nota se cargan en el panel y el disquete guarda directo (sin cuadro aparte)
@@ -21,7 +26,7 @@ function openSaveModal() {
       const sr = document.getElementById('saveSimplifyRow'), sc = document.getElementById('saveSimplify');
       const can = points.length > 2;
       if (sr) sr.style.display = can ? 'flex' : 'none';
-      if (sc) sc.checked = can && (!cs || cs.checked);
+      if (sc) sc.checked = can && !!(cs && cs.checked);
       return commitSave(en.value.trim() || `Recorrido ${saved.length + 1}`, eo.value.trim());
     }
   }
@@ -95,7 +100,7 @@ function commitSave(name, note) {
   let pts = points.map(p => ({ lat: p.lat, lng: p.lng }));
   const rawN = pts.length;
   const simpOn = document.getElementById('saveSimplifyRow') && document.getElementById('saveSimplifyRow').style.display !== 'none' && document.getElementById('saveSimplify').checked;
-  if (trackMode && !editingId && rawN > 2 && simpOn) pts = simplifyTrack(pts, simplifyEps());   // recorrido grabado: se descartan los puntos de los lados rectos
+  if ((trackMode || trackEditing) && rawN > 2 && simpOn) pts = simplifyTrack(pts, simplifyEps());   // recorrido grabado: se descartan los puntos de los lados rectos
   const dropped = rawN - pts.length;
   let item;
   const wasEdit = !!editingId;
@@ -433,7 +438,8 @@ function startEditSaved(item) {
   setDrawingActive(true);
   updateLockUI();
 
-  setMode(item.mode || 'polygon');
+  trackEditing = !!item.track;
+  setMode(item.mode || 'polygon');   // recorrido grabado: su propio panel de edición (data-mode="track")
   themeColor = item.color || '#3ecf7e';
   document.documentElement.style.setProperty('--theme-color', themeColor);
   applyLabelTint(themeColor);

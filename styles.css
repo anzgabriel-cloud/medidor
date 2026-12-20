@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-344"; }
+:root { --app-version: "2026.12.20-v2-345"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1924,7 +1924,7 @@ body .toast-actions:has(.toast-btn-ruta) .toast-ico { margin-right: 3px; }
 
 /* v2-303: nombre y nota dentro del panel al editar una medición (sin cuadro aparte al guardar) */
 #editMeta { display: none; margin: 2px 0 8px; }
-#mainControls[data-editing]:is([data-mode="polygon"], [data-mode="line"]) #editMeta { display: block; }
+#mainControls[data-editing]:is([data-mode="polygon"], [data-mode="line"], [data-mode="track"]) #editMeta { display: block; }
 #mainControls[data-editing] #panelTitle::after { display: none; }
 #editMeta .em-name { position: relative; margin-bottom: 6px; }
 #editMeta :is(#editNameInput, #editNoteInput) { display: block; width: 100%; box-sizing: border-box; background: #000; color: #fff; border: 1.5px solid #d97706; border-radius: 10px; padding: 7px 10px; font: 600 16px/1.25 inherit; font-family: inherit; outline: none; resize: none; -webkit-appearance: none; appearance: none; }
@@ -2013,11 +2013,11 @@ body.ui-min #searchResults { max-height: var(--sr-max, 224px) !important; }
 
 /* v2-315: panel de edición de superficie/distancia — cerrar sin guardar (círculo crema, X roja) y manija crema para achicar */
 #editPanelClose, #editGrab { display: none; }
-#mainControls[data-editing]:is([data-mode="polygon"], [data-mode="line"]) #editPanelClose { display: flex; top: 4px; right: 6px; }
-#mainControls[data-editing]:is([data-mode="polygon"], [data-mode="line"]) #editGrab { display: flex; height: 18px; margin: -4px 0 2px; }
+#mainControls[data-editing]:is([data-mode="polygon"], [data-mode="line"], [data-mode="track"]) #editPanelClose { display: flex; top: 4px; right: 6px; }
+#mainControls[data-editing]:is([data-mode="polygon"], [data-mode="line"], [data-mode="track"]) #editGrab { display: flex; height: 18px; margin: -4px 0 2px; }
 #editGrab span, #editGrab:active span { background: #f5e6c8; }
 #mainControls[data-editing][data-em-min="1"] #editMeta { display: none !important; }
-#mainControls[data-editing]:is([data-mode="polygon"], [data-mode="line"]) #panelTitle { padding-right: 40px; }
+#mainControls[data-editing]:is([data-mode="polygon"], [data-mode="line"], [data-mode="track"]) #panelTitle { padding-right: 40px; }
 .arm-knob { background: none; border: 0; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
 .arm-knob svg { display: block; }
 
@@ -2073,7 +2073,7 @@ body .toast-btn .toast-ico svg { stroke: currentColor; }
 #mainControls[data-em-min="1"]:is([data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editMeta { display: block !important; }
 .em-simp { display: none; align-items: center; gap: 8px; margin-top: 6px; color: #f5e6c8; font-size: 12px; font-weight: 600; line-height: 1.2; }
 .em-simp input { width: 20px; height: 20px; accent-color: #f59e0b; flex: none; }
-#mainControls[data-mode="track"]:not([data-editing]) #editSimpRow { display: flex; }
+#mainControls[data-mode="track"] #editSimpRow { display: flex; }
 #mainControls[data-mode="ring"] .em-notebtn { display: none; }
 #mainControls[data-mode="ring"] #editNameInput { padding-right: 34px; }
 
@@ -2287,3 +2287,14 @@ body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [da
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol #colorRow { flex: 0 0 36px !important; }
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol #colorRow { margin-left: 6px !important; }
 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #editHelpBtn { bottom: 16px; }
+
+/* v2-345: editar un recorrido grabado tiene su propio panel (título, sin botones de grabar) */
+#mainControls[data-editing][data-mode="track"] #panelTitle::before { content: 'Editar recorrido'; }
+#mainControls[data-editing][data-mode="track"] :is(#newBtn, #trackPauseBtn, #trackStopBtn, #trackStepRow) { display: none !important; }
+/* Anillo: radio y unidad con la paleta crema/ámbar */
+#mainControls[data-mode="ring"] #ringRow label { color: #f5e6c8; }
+#mainControls[data-mode="ring"] #ringRow #ringRadius { background: #000 !important; color: #f5e6c8 !important; border: 1px solid #f5e6c8 !important; border-radius: 8px; box-shadow: none !important; outline: none !important; }
+#mainControls[data-mode="ring"] #ringRow #ringRadius:focus { border-color: #fbbf24 !important; box-shadow: 0 0 0 1px #fbbf24 !important; }
+#mainControls[data-mode="ring"] #ringRow button.cmp-sw { border: 1px solid #f5e6c8 !important; background: #1e293b !important; color: #fbbf24 !important; }
+#mainControls[data-mode="ring"] #ringRow button.cmp-sw .cmp-sw-th { background: #fbbf24 !important; }
+#mainControls[data-mode="ring"] #ringRow button.cmp-sw[data-pos="0"] span:nth-of-type(1), #mainControls[data-mode="ring"] #ringRow button.cmp-sw[data-pos="1"] span:nth-of-type(2) { color: #05080f !important; font-weight: 800; }

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-344';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-345';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -668,6 +668,7 @@ function fillEditMeta() {
 /** Vacía nombre y nota del panel (al empezar o terminar una medición) */
 function resetEditMeta() {
   const ni = document.getElementById('editNameInput'), no = document.getElementById('editNoteInput');
+  { const sp = document.getElementById('editSimplify'); if (sp) sp.checked = false; }
   editMetaFor = null; if (ni) ni.value = ''; if (no) { no.value = ''; growEditNote(); } setNoteOpen(false);
   ['editPoiPark', 'editPoiHito'].forEach(id => { const c = document.getElementById(id); if (c) c.checked = false; }); const pc = document.getElementById('editPoiPoi'); if (pc) pc.checked = true; const rh = document.getElementById('editPoiRefH'); if (rh) rh.value = '0';
   try { poiPanelAutoName(true); } catch (e) {}

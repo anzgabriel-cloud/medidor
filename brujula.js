@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-343';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-344';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -579,6 +579,9 @@ function showMeasurementInfo(item) {
     bottomHtml = bearingHtml;
     if (item.track && item.spd) {   // velocidades del recorrido grabado
       const sc = (lab, v) => `<div class="flex-1 min-w-0"><div class="text-[10px] text-slate-400 uppercase">${lab}</div><div class="text-sm font-bold text-sky-400">${v == null ? '—' : fmtSpeed(v)}</div></div>`;
+      const sd = item.spd, d0 = sd.t0 ? new Date(sd.t0) : null;
+      const tx = (lab, v) => `<div class="flex-1 min-w-0"><div class="text-[10px] text-slate-400 uppercase">${lab}</div><div class="text-sm font-bold text-sky-400">${v}</div></div>`;
+      if (sd.secs || d0) bottomHtml += `<div class="w-full mt-1.5 pt-1.5 border-t border-slate-800 flex items-start gap-3">${tx('Tiempo grabado', sd.secs ? dimClock(sd.secs) : '—')}${tx('Inicio', d0 ? d0.toLocaleDateString('es-AR') + ' ' + d0.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—')}</div>`;
       bottomHtml += `<div class="w-full mt-1.5 pt-1.5 border-t border-slate-800 flex items-start gap-3">${sc('Vel. máx.', item.spd.max)}${sc('Vel. mín.', item.spd.min)}${sc('Vel. prom.', item.spd.avg)}</div>`;
     }
   }
@@ -1011,7 +1014,7 @@ function clearActiveMeasurement(opts = {}) {
   if (typeof deselectVertex === 'function') deselectVertex();
   clearDraft();
   stopGpsTracking();
-  gpsLive.recMs = 0; gpsLive.recStart = null; gpsLive.spdMax = null; gpsLive.spdMin = null; gpsLive.dist = 0;
+  gpsLive.recMs = 0; gpsLive.recStart = null; gpsLive.spdMax = null; gpsLive.spdMin = null; gpsLive.dist = 0; gpsLive.t0 = null;
   hideMeasurementInfo();
   markers.forEach(m => map.removeLayer(m));
   midMarkers.forEach(m => map.removeLayer(m));

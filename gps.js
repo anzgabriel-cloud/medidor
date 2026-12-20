@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.gps = '2026.12.20-v2-343';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.gps = '2026.12.20-v2-344';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [gps.js] GPS y arranque de la app. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== GPS ==========
 // Mantener la pantalla encendida mientras se graba: si el iPhone la apaga, Safari suspende el GPS y queda una brecha
@@ -37,7 +37,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // Estado en vivo del recorrido (se muestra en los números flotantes de la derecha)
 let gpsSoftWarned = false;   // el aviso de "señal débil" sale una vez por grabación
-const gpsLive = { msg: '', speed: null, heading: null, lastFix: null, recStart: null, recMs: 0, spdMax: null, spdMin: null, dist: 0 };   // spdMax/spdMin (m/s) y dist (m) acumulan lo grabado para la Consulta del recorrido
+const gpsLive = { msg: '', speed: null, heading: null, lastFix: null, recStart: null, recMs: 0, spdMax: null, spdMin: null, dist: 0, t0: null };   // spdMax/spdMin (m/s) y dist (m) acumulan lo grabado para la Consulta del recorrido
 
 function setGpsBtnState(active) {
   const gpsBtn = document.getElementById('modeTrackBtn');
@@ -160,7 +160,7 @@ function startGpsRecording() {
     return toast({ type: 'error', title: 'GPS no disponible', message: 'Tu navegador no soporta geolocalización.' });
   }
   gpsLive.msg = 'Buscando señal…'; gpsLive.speed = null; gpsLive.heading = null; gpsLive.lastFix = null;
-  gpsLive.recStart = Date.now();
+  gpsLive.recStart = Date.now(); if (!gpsLive.t0) gpsLive.t0 = gpsLive.recStart;
   gpsSoftWarned = false;
   trackStarted = true; trackEnded = false;
   // al reanudar, la distancia mínima se cuenta desde el último punto grabado (parado en el lugar no se suman puntos repetidos)

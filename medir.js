@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.20-v2-343';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.20-v2-344';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -45,7 +45,7 @@ function armPos(i) { const mp = map.latLngToContainerPoint(points[i == null ? dr
 /** v2-318: perillita cream pegada al aro, con una flechita circular: tirando de ella se gira la manija alrededor del punto */
 const KNOB_D = 42, KNOB_HIT = 19;   // px: distancia del centro de la manija a la perillita, y radio de toque
 function armArrowsIcon() {
-  return L.divIcon({ className: 'arm-knob', html: '<svg viewBox="0 0 30 30" width="30" height="30" fill="none" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#f5e6c8" stroke="#d97706" stroke-width="2"/><g transform="translate(0 2.6)" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><path d="M7.48 13.26 A8 8 0 0 1 22.52 13.26" stroke-width="2.6"/><path d="M25.43 11.89 L23.68 16.46 L19.41 14.07 Z" fill="#000" stroke-width="1"/><path d="M4.57 11.89 L6.32 16.46 L10.59 14.07 Z" fill="#000" stroke-width="1"/></g></svg>', iconSize: [30, 30], iconAnchor: [15, 15] });
+  return L.divIcon({ className: 'arm-knob', html: '<svg viewBox="0 0 30 30" width="30" height="30" fill="none" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#f5e6c8" stroke="#d97706" stroke-width="2"/><g stroke="#000" stroke-linecap="round" stroke-linejoin="round"><path d="M11.25 21.5 A7.5 7.5 0 1 1 18.75 21.5" stroke-width="2.4"/><path d="M20.6 24.1 L15.6 23.3 L17.4 18.6 Z" fill="#000" stroke-width="1"/><path d="M9.4 24.1 L14.4 23.3 L12.6 18.6 Z" fill="#000" stroke-width="1"/></g></svg>', iconSize: [30, 30], iconAnchor: [15, 15] });
 }
 function rotateArm(clientX, clientY) {
   if (dragIndex < 0 || !points[dragIndex]) return;
@@ -55,14 +55,24 @@ function rotateArm(clientX, clientY) {
   armAng = Math.atan2(x - v.x, y - v.y) + rotDelta;
   showArmHandle(dragIndex);
 }
+/** Cuerda punteada recortada: empieza al borde del botón del punto (≈23 px) y termina al borde del aro de la manija (ARM_R), sin entrar en ellos */
+function guideEnds(pt, hl) {
+  try {
+    const a = map.latLngToContainerPoint(pt), b = map.latLngToContainerPoint(hl), d = Math.hypot(b.x - a.x, b.y - a.y);
+    const t0 = 23, t1 = ARM_R - 3;
+    if (d <= t0 + t1 + 2) return [hl, hl];   // demasiado cerca: no se dibuja
+    const ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
+    return [map.containerPointToLatLng(L.point(a.x + ux * t0, a.y + uy * t0)), map.containerPointToLatLng(L.point(b.x - ux * t1, b.y - uy * t1))];
+  } catch (e) { return [pt, hl]; }
+}
 function showArmHandle(idx) {
   if (idx == null) idx = dragIndex;
   if (idx < 0 || !points[idx]) return;
   const h = armPos(idx), hl = map.containerPointToLatLng(L.point(h.x, h.y));
   if (!armRing) armRing = L.circleMarker(hl, { radius: 27, color: themeColor, weight: 2.5, opacity: 0.95, fillColor: themeColor, fillOpacity: 0.18, dashArray: '4,4', interactive: false, pane: 'armPane' }).addTo(map);
   else armRing.setLatLng(hl);
-  if (!guideLine) guideLine = L.polyline([points[idx], hl], { color: themeColor, weight: 1.5, opacity: 0.55, dashArray: '3,3', interactive: false, pane: 'armPane' }).addTo(map);
-  else guideLine.setLatLngs([points[idx], hl]);
+  if (!guideLine) guideLine = L.polyline(guideEnds(points[idx], hl), { color: themeColor, weight: 1.5, opacity: 0.55, dashArray: '3,3', interactive: false, pane: 'armPane' }).addTo(map);
+  else guideLine.setLatLngs(guideEnds(points[idx], hl));
   if (!touchDot) touchDot = L.marker(hl, { icon: touchIcon, interactive: false, pane: 'armPane' }).addTo(map);
   else touchDot.setLatLng(hl);
   if (!dragging || rotating) {
@@ -131,9 +141,9 @@ function updateDragVisuals(touchX, touchY, targetLatLng) {
   const tp = map.latLngToContainerPoint(targetLatLng);
   const ad = armDir(); const finger = map.containerPointToLatLng(L.point(tp.x + OFFSET * ad.dx, tp.y + OFFSET * ad.dy));
   if (!guideLine) {
-    guideLine = L.polyline([finger, targetLatLng], { color: themeColor, weight: 1.5, opacity: 0.45, dashArray: '3,3', interactive: false }).addTo(map);
+    guideLine = L.polyline(guideEnds(targetLatLng, finger), { color: themeColor, weight: 1.5, opacity: 0.45, dashArray: '3,3', interactive: false }).addTo(map);
   } else {
-    guideLine.setLatLngs([finger, targetLatLng]);
+    guideLine.setLatLngs(guideEnds(targetLatLng, finger));
     guideLine.setStyle({ color: themeColor });
   }
   if (!touchDot) touchDot = L.marker(finger, { icon: touchIcon, interactive: false, pane: 'armPane' }).addTo(map);
@@ -937,7 +947,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.20-v2-343';
+const APP_VERSION = '2026.12.20-v2-344';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;

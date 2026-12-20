@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.19-v2-330';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-331';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -389,8 +389,14 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     if (i) { i.value = ''; i.focus(); }
   };
   document.getElementById('editNoteInput').addEventListener('input', growEditNote);
-  { const pk = document.getElementById('editPoiPark'), hi = document.getElementById('editPoiHito');   // estacionamiento y hito no se combinan
-    if (pk && hi) { pk.onchange = () => { if (pk.checked) hi.checked = false; }; hi.onchange = () => { if (hi.checked) { pk.checked = false; const h = document.getElementById('editPoiRefH'); if (h) setTimeout(() => { h.focus(); h.select(); }, 30); } }; } }
+  {   // v2-331: tres casillas excluyentes (POI · Estacionamiento · Hito); al elegir una se escribe sola la descripción en el nombre
+    const ids = ['editPoiPoi', 'editPoiPark', 'editPoiHito'], boxes = ids.map(id => document.getElementById(id));
+    if (boxes.every(Boolean)) boxes.forEach((c, n) => { c.onchange = () => {
+      boxes.forEach((o, m) => { o.checked = (m === n) ? (c.checked || true) : false; });
+      poiPanelAutoName();
+      if (n === 2) { const h = document.getElementById('editPoiRefH'); if (h) setTimeout(() => { h.focus(); h.select(); }, 30); }
+    }; });
+  }
   document.getElementById('editNoteBtn').onclick = () => {
     const box = document.getElementById('editMeta'), no = document.getElementById('editNoteInput');
     const open = !box.classList.contains('note-open');
@@ -621,7 +627,8 @@ function fillEditMeta() {
 function resetEditMeta() {
   const ni = document.getElementById('editNameInput'), no = document.getElementById('editNoteInput');
   editMetaFor = null; if (ni) ni.value = ''; if (no) { no.value = ''; growEditNote(); } setNoteOpen(false);
-  ['editPoiPark', 'editPoiHito'].forEach(id => { const c = document.getElementById(id); if (c) c.checked = false; }); const rh = document.getElementById('editPoiRefH'); if (rh) rh.value = '0';
+  ['editPoiPark', 'editPoiHito'].forEach(id => { const c = document.getElementById(id); if (c) c.checked = false; }); const pc = document.getElementById('editPoiPoi'); if (pc) pc.checked = true; const rh = document.getElementById('editPoiRefH'); if (rh) rh.value = '0';
+  try { poiPanelAutoName(true); } catch (e) {}
 }
 /** v2-327: la nota (Obs) queda plegada: se abre con el botón del bloc de notas, o sola si ya tiene texto */
 function setNoteOpen(on) {
@@ -723,3 +730,14 @@ function updateClearBtnState() {
   };
   if (ok !== LEGAL_VER) setTimeout(() => modal.classList.remove('hidden'), 500);
 })();
+
+/** v2-331: texto automático del nombre según la casilla elegida en el panel de POI (no pisa lo que escribiste vos) */
+let poiAutoTxt = '';
+function poiPanelKind() { const g = (id) => document.getElementById(id); return g('editPoiHito') && g('editPoiHito').checked ? 'hito' : (g('editPoiPark') && g('editPoiPark').checked ? 'park' : 'poi'); }
+function poiAutoText(kind) { return kind === 'hito' ? 'Hito de altura: corrige al resto' : kind === 'park' ? 'Vehículo estacionado aquí' : 'POI ' + ((typeof pois !== 'undefined' ? pois.length : 0) + 1); }
+function poiPanelAutoName(force) {
+  const mc = document.getElementById('mainControls'), ni = document.getElementById('editNameInput');
+  if (!mc || !ni || mc.getAttribute('data-mode') !== 'poi') { poiAutoTxt = ''; return; }
+  const cur = ni.value.trim();
+  if (force || !cur || cur === poiAutoTxt || /^POI \d+$/.test(cur)) { poiAutoTxt = poiAutoText(poiPanelKind()); ni.value = poiAutoTxt; }
+}

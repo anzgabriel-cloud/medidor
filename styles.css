@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-333"; }
+:root { --app-version: "2026.12.20-v2-334"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2203,3 +2203,11 @@ body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #colorRow { margin
 #editMeta input, #editMeta textarea { caret-color: #fbbf24; outline: none; -webkit-tap-highlight-color: transparent; }
 #editMeta input::selection, #editMeta textarea::selection { background: #fbbf24; color: #05080f; }
 #mainControls[data-mode="poi"] #editMeta :is(input, textarea):focus { box-shadow: none; }
+
+/* ===== v2-334 ===== */
+body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #colorRow { margin-left: 26px !important; }
+#mainControls[data-mode="poi"] #poiGpsLight { font-size: 13px; gap: 8px; margin: 3px 2px 8px; }
+#mainControls[data-mode="poi"] #poiGpsDot { width: 14px; height: 14px; }
+#mainControls[data-mode="poi"] .em-chk > span:last-child { white-space: nowrap; }
+#mainControls[data-mode="poi"] .em-chk { font-size: 14px; gap: 10px; }
+#mainControls[data-mode="poi"] .em-chk > span:last-child { white-space: normal; line-height: 1.15; }

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-333';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-334';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -734,10 +734,10 @@ function updateClearBtnState() {
 /** v2-331: texto automático del nombre según la casilla elegida en el panel de POI (no pisa lo que escribiste vos) */
 let poiAutoTxt = '';
 function poiPanelKind() { const g = (id) => document.getElementById(id); return g('editPoiHito') && g('editPoiHito').checked ? 'hito' : (g('editPoiPark') && g('editPoiPark').checked ? 'park' : 'poi'); }
-function poiAutoText(kind) { return kind === 'hito' ? 'Hito de altura: corrige al resto' : kind === 'park' ? 'Vehículo estacionado aquí' : 'POI ' + ((typeof pois !== 'undefined' ? pois.length : 0) + 1); }
+function poiAutoText(kind) { return kind === 'hito' ? 'Hito de altitud ' + ((typeof pois !== 'undefined' ? pois.filter(q => typeof q.ref === 'number').length : 0) + 1) : kind === 'park' ? 'Vehículo estacionado aquí' : 'POI ' + ((typeof pois !== 'undefined' ? pois.length : 0) + 1); }
 function poiPanelAutoName(force) {
   const mc = document.getElementById('mainControls'), ni = document.getElementById('editNameInput');
   if (!mc || !ni || mc.getAttribute('data-mode') !== 'poi') { poiAutoTxt = ''; return; }
   const cur = ni.value.trim();
-  if (force || !cur || cur === poiAutoTxt || /^POI \d+$/.test(cur)) { poiAutoTxt = poiAutoText(poiPanelKind()); ni.value = poiAutoTxt; }
+  if (force || !cur || cur === poiAutoTxt || /^(POI|Hito de altitud) \d+$/.test(cur)) { poiAutoTxt = poiAutoText(poiPanelKind()); ni.value = poiAutoTxt; }
 }

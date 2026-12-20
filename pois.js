@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-333';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-334';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -685,7 +685,7 @@ function placePoiFromPanel(ll) {
   const g = (id) => document.getElementById(id);
   pendingPoi = ll; editingPoiId = null;
   g('poiNameInput').value = g('editNameInput').value.trim() || poiAutoText(poiPanelKind());
-  if (poiPanelKind() === 'poi' && /^POI \d+$/.test(g('poiNameInput').value)) g('poiNameInput').value = 'POI ' + (pois.length + 1);
+  if (/^(POI|Hito de altitud) \d+$/.test(g('poiNameInput').value)) g('poiNameInput').value = poiAutoText(poiPanelKind());   // numeración al día
   g('poiNoteInput').value = g('editNoteInput').value.trim();
   g('poiRefChk').checked = g('editPoiHito').checked; g('poiRefH').value = g('editPoiRefH').value;
   g('poiParkChk').checked = g('editPoiPark').checked;

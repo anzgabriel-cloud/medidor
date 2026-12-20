@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.20-v2-333">
+  <meta name="app-version" content="2026.12.20-v2-334">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -266,7 +266,7 @@
           <div id="editPoiOpts" class="em-poi" role="group" aria-label="Tipo de punto">
             <div class="em-row"><label class="em-chk"><input id="editPoiPoi" type="checkbox" checked><svg class="em-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>POI</span></label><div id="editPoiTools"></div></div>
             <label class="em-chk"><input id="editPoiPark" type="checkbox"><svg class="em-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.5 7.5h5.5M9.5 12h4.5M9.5 16.5h5.5M9.5 7.5v9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Estacionamiento</span></label>
-            <label class="em-chk"><input id="editPoiHito" type="checkbox"><svg class="em-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5L21.5 20h-19z"/></svg><span>Hito de altura</span></label>
+            <label class="em-chk"><input id="editPoiHito" type="checkbox"><svg class="em-sym" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5L21.5 20h-19z"/></svg><span>Hito de altitud, corrige sesgo constante</span></label>
             <div id="editPoiHitoH" class="em-hh"><input id="editPoiRefH" type="text" inputmode="decimal" value="0" aria-label="Altura real en metros"><span>m s. n. m. (0 = nivel del mar)</span></div>
           </div>
           <label id="editSimpRow" class="em-simp"><input id="editSimplify" type="checkbox" checked><span>Quitar puntos de los tramos rectos al guardar</span></label>
@@ -1047,6 +1047,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-334</b> · Ubicar POI: tamaños separados de la paleta; semáforo de GPS un poco más grande; la casilla dice «Hito de altitud, corrige sesgo constante» y el nombre predeterminado es «Hito de altitud 1, 2, 3…».</p>
         <p><b>v2-333</b> · Ubicar POI: los tres tamaños se apoyan sobre una misma línea ámbar; la paleta es toda ámbar y el punto del color elegido queda pegado a ella; el hito de altura también se guarda con el disquete (al deshacerlo se quita su calibración) y activa guardar y deshacer; casillas, campos y selección solo en crema y ámbar.</p>
         <p><b>v2-332</b> · Ubicar POI: los tres tamaños y la paleta de color (con el punto del color elegido) van en el renglón de «POI», en ámbar y sin marco. Los cinco botones de acción tienen el mismo tamaño, sin líneas, con más espacio entre «nuevo/guardar» y «deshacer/rehacer/borrar».</p>
         <p><b>v2-331</b> · Panel de Ubicar POI rediseñado: fondo negro, texto y bordes crema, iconos ámbar (como la etiqueta de coordenadas). Tres casillas excluyentes (POI · Estacionamiento · Hito de altura) que escriben solas la descripción en el nombre. Botones de acción en un solo renglón, separados por líneas en grupos. Panal de colores con marcos más finos.</p>

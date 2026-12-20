@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-341"; }
+:root { --app-version: "2026.12.20-v2-342"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2277,3 +2277,5 @@ body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [da
 /* v2-341: punto de color apenas cortando el borde del ícono (NE, las 12:10), también en POI; la paleta deja 3px a la derecha para que el punto quede alineado con los botones */
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol #colorRow { margin-right: 3px !important; }
 #mainControls[data-mode="poi"] #editPoiTools #colorBtn .cb-dot { left: 22px !important; right: auto !important; top: 5px !important; bottom: auto !important; width: 10px; height: 10px; border-width: 2px; }
+/* v2-342: la paleta mide igual (28px) en todos los paneles */
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #bottomToolbar #colorBtn svg { width: 28px !important; height: 28px !important; min-width: 28px; }

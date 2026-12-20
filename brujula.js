@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-341';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-342';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -577,6 +577,10 @@ function showMeasurementInfo(item) {
       </div>
       <div id="infoElev" class="flex-1 min-w-0 pl-3 border-l-2 border-slate-700 text-[11px] text-slate-300"></div>`;
     bottomHtml = bearingHtml;
+    if (item.track && item.spd) {   // velocidades del recorrido grabado
+      const sc = (lab, v) => `<div class="flex-1 min-w-0"><div class="text-[10px] text-slate-400 uppercase">${lab}</div><div class="text-sm font-bold text-sky-400">${v == null ? '—' : fmtSpeed(v)}</div></div>`;
+      bottomHtml += `<div class="w-full mt-1.5 pt-1.5 border-t border-slate-800 flex items-start gap-3">${sc('Vel. máx.', item.spd.max)}${sc('Vel. mín.', item.spd.min)}${sc('Vel. prom.', item.spd.avg)}</div>`;
+    }
   }
   // Una sola tarjeta: datos arriba y altitud abajo
   metrics.innerHTML = `<div class="col-span-2 bg-slate-950/80 rounded-xl px-2.5 py-2 border border-slate-800">
@@ -804,7 +808,7 @@ function addLockedLayer(item) {
     layers.push(hit);
     lineEntry = window.MedidorPick.add({ map, hit, d: window.MedidorPick.lineDist(latlngs), open: (e) => { L.DomEvent.stopPropagation(e); if (e.originalEvent) e.originalEvent.stopPropagation(); showMeasurementInfo(item); } });
   }
-  if (item.mode === 'line' && !item.track && latlngs.length >= 2) {   // «A» y «B» en los extremos de una distancia guardada
+  if (item.mode === 'line' && latlngs.length >= 2) {   // «A» y «B» en los extremos de una distancia o recorrido guardado
     const ab = (ll, t, f) => L.marker(ll, { icon: L.divIcon({ className: 'free-arrow', html: '<div class="free-ab" style="background:' + f + '">' + t + '</div>', iconSize: [21, 21], iconAnchor: [10.5, 10.5] }), interactive: false, keyboard: false, zIndexOffset: 400 }).addTo(map);
     layers.push(ab(latlngs[0], 'A', '#800020'), ab(latlngs[latlngs.length - 1], 'B', '#1e40af'));
   }
@@ -1007,7 +1011,7 @@ function clearActiveMeasurement(opts = {}) {
   if (typeof deselectVertex === 'function') deselectVertex();
   clearDraft();
   stopGpsTracking();
-  gpsLive.recMs = 0; gpsLive.recStart = null;
+  gpsLive.recMs = 0; gpsLive.recStart = null; gpsLive.spdMax = null; gpsLive.spdMin = null; gpsLive.dist = 0;
   hideMeasurementInfo();
   markers.forEach(m => map.removeLayer(m));
   midMarkers.forEach(m => map.removeLayer(m));

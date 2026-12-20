@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.20-v2-341';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.20-v2-342';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -108,7 +108,7 @@ function commitSave(name, note) {
     }
   }
   if (!item) {
-    item = { id: Date.now().toString(), name, note: note || '', mode: savedMode, ...(savedMode === 'line' && trackMode ? { track: true } : {}), color: safeColor(themeColor), date: new Date().toLocaleDateString('es-AR'), points: pts, visible: true };
+    item = { id: Date.now().toString(), name, note: note || '', mode: savedMode, ...(savedMode === 'line' && trackMode ? { track: true } : {}), ...(savedMode === 'line' && trackMode ? trackSpeedStats() : {}), color: safeColor(themeColor), date: new Date().toLocaleDateString('es-AR'), points: pts, visible: true };
     saved.push(item);
   }
   persist();
@@ -586,3 +586,11 @@ function checkBackupReminder() {
   });
 }
 
+
+/** Velocidades del recorrido grabado (m/s): máxima y mínima en movimiento (lecturas del GPS) y promedio = distancia recorrida / tiempo grabado */
+function trackSpeedStats() {
+  const secs = gpsLive.recMs / 1000;
+  if (gpsLive.spdMax === null || !(secs > 5) || !(gpsLive.dist > 0)) return {};
+  const r = (v) => Math.round(v * 100) / 100;
+  return { spd: { max: r(gpsLive.spdMax), min: gpsLive.spdMin === null ? null : r(gpsLive.spdMin), avg: r(gpsLive.dist / secs), secs: Math.round(secs) } };
+}

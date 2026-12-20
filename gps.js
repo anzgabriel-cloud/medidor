@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.gps = '2026.12.20-v2-341';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.gps = '2026.12.20-v2-342';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [gps.js] GPS y arranque de la app. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== GPS ==========
 // Mantener la pantalla encendida mientras se graba: si el iPhone la apaga, Safari suspende el GPS y queda una brecha
@@ -37,7 +37,7 @@ document.addEventListener('visibilitychange', () => {
 });
 // Estado en vivo del recorrido (se muestra en los números flotantes de la derecha)
 let gpsSoftWarned = false;   // el aviso de "señal débil" sale una vez por grabación
-const gpsLive = { msg: '', speed: null, heading: null, lastFix: null, recStart: null, recMs: 0 };
+const gpsLive = { msg: '', speed: null, heading: null, lastFix: null, recStart: null, recMs: 0, spdMax: null, spdMin: null, dist: 0 };   // spdMax/spdMin (m/s) y dist (m) acumulan lo grabado para la Consulta del recorrido
 
 function setGpsBtnState(active) {
   const gpsBtn = document.getElementById('modeTrackBtn');
@@ -189,9 +189,11 @@ function startGpsRecording() {
         sp = gpsLive.lastFix.ll.distanceTo(next) / ((nowT - gpsLive.lastFix.t) / 1000);
       }
       gpsLive.speed = sp;
+      if (sp !== null && isFinite(sp)) { if (gpsLive.spdMax === null || sp > gpsLive.spdMax) gpsLive.spdMax = sp; if (sp >= 0.5 && (gpsLive.spdMin === null || sp < gpsLive.spdMin)) gpsLive.spdMin = sp; }   // mínima: solo en movimiento
       gpsLive.heading = (typeof pos.coords.heading === 'number' && isFinite(pos.coords.heading) && sp !== null && sp > 0.5) ? pos.coords.heading : null;
       gpsLive.lastFix = { t: nowT, ll: next };
       if (!lastGpsPoint || lastGpsPoint.distanceTo(next) >= settings.gpsMinStep) {
+        if (lastGpsPoint) gpsLive.dist += lastGpsPoint.distanceTo(next);
         addPoint(next);
         lastGpsPoint = next;
         if (points.length === 1) map.setView(next, 18);

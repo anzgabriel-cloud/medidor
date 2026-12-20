@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.20-v2-342';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.20-v2-343';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -45,7 +45,7 @@ function armPos(i) { const mp = map.latLngToContainerPoint(points[i == null ? dr
 /** v2-318: perillita cream pegada al aro, con una flechita circular: tirando de ella se gira la manija alrededor del punto */
 const KNOB_D = 42, KNOB_HIT = 19;   // px: distancia del centro de la manija a la perillita, y radio de toque
 function armArrowsIcon() {
-  return L.divIcon({ className: 'arm-knob', html: '<svg viewBox="0 0 30 30" width="30" height="30" fill="none" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#f5e6c8" stroke="#d97706" stroke-width="2"/><path d="M20.75 10.18 A7.5 7.5 0 1 1 8.86 10.70" stroke="#000" stroke-width="2.8" stroke-linecap="round"/><path d="M11.84 6.44 L12.05 12.94 L5.66 8.46 Z" fill="#000" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>', iconSize: [30, 30], iconAnchor: [15, 15] });
+  return L.divIcon({ className: 'arm-knob', html: '<svg viewBox="0 0 30 30" width="30" height="30" fill="none" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#f5e6c8" stroke="#d97706" stroke-width="2"/><g transform="translate(0 2.6)" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><path d="M7.48 13.26 A8 8 0 0 1 22.52 13.26" stroke-width="2.6"/><path d="M25.43 11.89 L23.68 16.46 L19.41 14.07 Z" fill="#000" stroke-width="1"/><path d="M4.57 11.89 L6.32 16.46 L10.59 14.07 Z" fill="#000" stroke-width="1"/></g></svg>', iconSize: [30, 30], iconAnchor: [15, 15] });
 }
 function rotateArm(clientX, clientY) {
   if (dragIndex < 0 || !points[dragIndex]) return;
@@ -101,7 +101,7 @@ function hookHandleTouch() {
     if (onKnob) {   // perillita: GIRAR la manija alrededor del punto (el punto no se mueve)
       dragIndex = selectedVertex; dragging = true; rotating = true; fromHandle = false;
       rotDelta = armAng - Math.atan2(x - h.mx, y - h.my);
-      // arrastrando la perillita la manija sigue al dedo; un toque corto la gira un paso de 20°
+      // arrastrando la perillita la manija sigue al dedo (sin giros por toques)
       rotMoved = false; rotStart = { x, y };
       if (armRing) armRing.setStyle({ weight: 4.5, fillOpacity: 0.3 });
       map.dragging.disable(); map.touchZoom.disable(); map.doubleClickZoom.disable(); map.scrollWheelZoom.disable();
@@ -191,7 +191,6 @@ let closeSnapWas = false;
 function endDrag(ev) {
   if (!dragging) return;
   if (rotating) {   // terminó de girar la manija: se guarda el ángulo y todo queda como estaba
-    if (!rotMoved && points[dragIndex]) { armAng += 0.35; showArmHandle(dragIndex); }   // toque corto: un paso de 20°
     if (armRing) armRing.setStyle({ weight: 2.5, fillOpacity: 0.18 });
     rotating = false; dragging = false; dragIndex = -1; armRotT = Date.now();
     map.dragging.enable(); map.touchZoom.enable(); map.doubleClickZoom.enable(); map.scrollWheelZoom.enable();
@@ -938,7 +937,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.20-v2-342';
+const APP_VERSION = '2026.12.20-v2-343';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-342"; }
+:root { --app-version: "2026.12.20-v2-343"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2220,7 +2220,7 @@ body.ui-min.med2 #mainControls[data-poi-edit="1"] #actionCol #poiDoneBtn { flex:
 /* v2-336: ayuda del panel de POI (botón ? abajo a la derecha, texto dentro del panel, sin mensajes emergentes) */
 #editHelpBtn, #editHelp { display: none; }
 #mainControls[data-mode="poi"] #editHelpBtn { display: flex; top: auto; bottom: 8px; right: 8px; z-index: 8; }
-#editHelpBtn span { font: 900 18px/1 system-ui, -apple-system, sans-serif; color: #000; }
+#editHelpBtn span { font: 400 20px/1 system-ui, -apple-system, 'Helvetica Neue', sans-serif; color: #000; }
 #mainControls[data-mode="poi"][data-help="1"] #editHelp { display: block; position: absolute; inset: 0; z-index: 7; overflow-y: auto; box-sizing: border-box; padding: 14px 16px 44px; border-radius: 16px; background: #05080f; color: #f5e6c8; font-size: 14px; line-height: 1.35; }
 #editHelp > b:first-child { display: block; font-size: 16px; color: #fbbf24; margin-bottom: 6px; }
 #editHelp p { margin: 0 0 7px; }
@@ -2279,3 +2279,11 @@ body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [da
 #mainControls[data-mode="poi"] #editPoiTools #colorBtn .cb-dot { left: 22px !important; right: auto !important; top: 5px !important; bottom: auto !important; width: 10px; height: 10px; border-width: 2px; }
 /* v2-342: la paleta mide igual (28px) en todos los paneles */
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #bottomToolbar #colorBtn svg { width: 28px !important; height: 28px !important; min-width: 28px; }
+
+/* v2-343: «?» más fino; la paleta pegada a los botones y la ayuda en la misma fila (sin el hueco de abajo) */
+#editHelpBtn span { font-weight: 300 !important; font-size: 21px !important; -webkit-text-stroke: .2px #000; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="ring"]) #bottomToolbar { padding-bottom: 12px !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol #colorRow { margin: 0 0 0 12px !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol #colorRow { flex: 0 0 36px !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol #colorRow { margin-left: 6px !important; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #editHelpBtn { bottom: 16px; }

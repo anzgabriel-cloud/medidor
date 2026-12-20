@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.20-v2-332';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.20-v2-333';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -189,7 +189,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.20-v2-332';   // versió
   (function () {
     var pal = $('colorPalette'), row = $('colorRow'); if (!pal || !row) return;
     var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'colorBtn'; btn.setAttribute('aria-label', 'Elegir color'); btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
-    btn.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.83-.44-1.12-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/><circle cx="13.5" cy="6.5" r="1.5" fill="#ef4444" stroke="none"/><circle cx="17.5" cy="10.5" r="1.5" fill="#facc15" stroke="none"/><circle cx="8.5" cy="7.5" r="1.5" fill="#22c55e" stroke="none"/><circle cx="6.5" cy="12.5" r="1.5" fill="#3b82f6" stroke="none"/></svg><i class="cb-dot" aria-hidden="true"></i>';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.83-.44-1.12-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/><circle cx="13.5" cy="6.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.5" cy="10.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="8.5" cy="7.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="6.5" cy="12.5" r="1.5" fill="currentColor" stroke="none"/></svg><i class="cb-dot" aria-hidden="true"></i>';
     row.insertBefore(btn, row.firstChild);
     var pop = null;
     function active() { return pal.querySelector('.color-swatch.active'); }

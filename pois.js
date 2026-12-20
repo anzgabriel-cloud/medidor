@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-332';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-333';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -168,7 +168,7 @@ function confirmPoi() {
     fetchElevations([L.latLng(created.lat, created.lng)]).then(v => {
       if (v[0] !== null) { created.elev = v[0]; created.elevAt = elevStamp(created); persistPois(); renderPoiList(); }
     });
-    if (poiMode && !poiDirect && refVal === null) {   // provisional: queda en la sesión hasta el disquete (los hitos de altura se guardan al instante)
+    if (poiMode && !poiDirect && (refVal === null || poiFromPanel)) {   // provisional: queda en la sesión hasta el disquete (los hitos de altura se guardan al instante)
       poiSession.push(created.id);
       poiSessionRedo = [];
       updateUndoRedoUI();
@@ -245,7 +245,7 @@ function undoPoi() {
   if (!poiSession.length) return;
   const id = poiSession.pop();
   const idx = pois.findIndex(p => p.id === id);
-  if (idx >= 0) poiSessionRedo.push(pois.splice(idx, 1)[0]);
+  if (idx >= 0) { const rm = pois.splice(idx, 1)[0]; poiSessionRedo.push(rm); if (rm.id === settings.elevRefId) clearElevCalibration(); }   // un hito deshecho deja de calibrar las alturas
   persistPois();
   renderPois();
   updateUndoRedoUI();
@@ -257,6 +257,7 @@ function redoPoi() {
   const p = poiSessionRedo.pop();
   pois.push(p);
   poiSession.push(p.id);
+  if (typeof p.ref === 'number') applyHito(p);
   persistPois();
   renderPois();
   updateUndoRedoUI();
@@ -273,6 +274,7 @@ function commitPoiSession() {
   const done = document.getElementById('poiDoneBtn'); if (done) done.disabled = true;
   return n;
 }
+let poiFromPanel = false;   // v2-333: el POI viene del panel (todo POI de la sesión, hito incluido, se guarda con el disquete)
 let poiDirect = false;   // el alta viene de la búsqueda («Guardar POI» del pin): se guarda ahí mismo, sin pasar por el disquete
 function clearPoiSession() {
   if (!poiSession.length) return;
@@ -687,5 +689,6 @@ function placePoiFromPanel(ll) {
   g('poiNoteInput').value = g('editNoteInput').value.trim();
   g('poiRefChk').checked = g('editPoiHito').checked; g('poiRefH').value = g('editPoiRefH').value;
   g('poiParkChk').checked = g('editPoiPark').checked;
-  if (confirmPoi()) { try { resetEditMeta(); } catch (e) {} }   // lo cargado en el panel vale para un solo POI
+  poiFromPanel = true; let ok = false; try { ok = confirmPoi(); } finally { poiFromPanel = false; }
+  if (ok) { try { resetEditMeta(); } catch (e) {} }   // lo cargado en el panel vale para un solo POI
 }

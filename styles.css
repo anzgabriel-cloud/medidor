@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-332"; }
+:root { --app-version: "2026.12.20-v2-333"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2186,3 +2186,20 @@ body.ui-min.med2 #mainControls[data-mode="poi"] #actionCol #poiPlaceHeaderBtn { 
 body.ui-min.med2 #mainControls[data-mode="poi"] #actionCol #poiDoneBtn { order: 2 !important; }
 body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #poiSizeRow button { opacity: .6; }
 body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #poiSizeRow button[aria-pressed="true"] { opacity: 1; }
+
+/* ===== v2-333 ===== */
+/* tamaños de POI apoyados sobre una misma línea ámbar (el horizonte); el elegido se ve pleno, los otros tenues */
+body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #poiSizeRow { align-items: flex-end !important; border-bottom: 2px solid #fbbf24 !important; height: 38px; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #poiSizeRow button, body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #poiSizeRow button[aria-pressed="true"] { display: flex; align-items: flex-end; justify-content: center; border-bottom: 0 !important; height: 36px !important; padding: 0 0 1px !important; }
+/* paleta toda ámbar; el punto del color elegido, al lado y sin tocarla */
+#colorBtn svg * { stroke: currentColor; }
+#mainControls[data-mode="poi"] #editPoiTools #colorBtn { width: 40px; }
+#mainControls[data-mode="poi"] #editPoiTools #colorBtn .cb-dot { left: 29px; right: auto; bottom: 7px; }
+body.ui-min.med2 #mainControls[data-mode="poi"] #editPoiTools #colorRow { margin-left: 6px !important; }
+/* casillas, campos y selección: solo crema y ámbar (nada celeste) */
+#mainControls[data-mode="poi"] .em-chk, #mainControls[data-mode="poi"] .em-chk * { -webkit-tap-highlight-color: transparent; }
+#mainControls[data-mode="poi"] .em-chk input { outline: none; box-shadow: none; accent-color: #fbbf24; }
+#mainControls[data-mode="poi"] .em-chk input:focus-visible { box-shadow: 0 0 0 2px rgba(251,191,36,.55); }
+#editMeta input, #editMeta textarea { caret-color: #fbbf24; outline: none; -webkit-tap-highlight-color: transparent; }
+#editMeta input::selection, #editMeta textarea::selection { background: #fbbf24; color: #05080f; }
+#mainControls[data-mode="poi"] #editMeta :is(input, textarea):focus { box-shadow: none; }

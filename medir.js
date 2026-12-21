@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.20-v2-354';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.20-v2-355';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -947,7 +947,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.20-v2-354';
+const APP_VERSION = '2026.12.20-v2-355';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -1068,6 +1068,7 @@ function applyCompassScale() {
   if (cap) cap.style.borderWidth = stemW.toFixed(2) + 'px';
   const stem = document.getElementById('compassStem'); if (stem) stem.setAttribute('stroke-width', (stemW * 64 / px).toFixed(3));
   //   // mismo grosor que la línea vertical: flecha, línea y etiqueta se ven como una sola pieza   // el dibujo es 64×80: flecha arriba, línea abajo
+  const bdg = document.getElementById('cmpScaleBadge'); if (bdg) bdg.textContent = 'x' + compassScale;
   const sw = document.getElementById('swScale');
   if (sw) { sw.dataset.pos = compassScale === 2 ? '1' : '0'; sw.setAttribute('aria-checked', compassScale === 2 ? 'true' : 'false'); }
 }
@@ -1091,7 +1092,7 @@ function syncFixedCompass() {
   const show = true;
   el.classList.toggle('hidden', !show);
   const ring = document.getElementById('fixedCompassRing');
-  if (ring) ring.setAttribute('stroke', inspectItem ? safeColor(inspectItem.color) : '#94a3b8');
+  if (ring) ring.setAttribute('stroke', inspectItem ? safeColor(inspectItem.color) : '#f59e0b');
   if (show) { applyCompassScale(); positionFixedCompass(); }
   compassActive(show);
 }

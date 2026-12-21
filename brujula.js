@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-354';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-355';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -30,6 +30,7 @@ function syncLabelUI() {
 function syncNorthUI() {
   const swN = document.getElementById('swNorth');
   if (swN) { swN.dataset.pos = compassNorth === 'M' ? '1' : '0'; swN.setAttribute('aria-checked', compassNorth === 'M' ? 'true' : 'false'); }
+  try { renderCompass(); if (typeof navPoi !== 'undefined' && navPoi && typeof updateNavLabel === 'function') updateNavLabel(); } catch (e) {}
   document.querySelectorAll('.north-pick').forEach(b => b.setAttribute('aria-pressed', b.dataset.north === compassNorth ? 'true' : 'false'));
 }
 let compassSensor = { h: null, t: 0, acc: null };     // rumbo verdadero según el sensor
@@ -212,8 +213,9 @@ function renderCompass() {
   const rose = document.getElementById('compassRose');
   const cap = document.getElementById('compassCaption');
   if (!rose || !cap) return;
-  let txt;
+  const $c = (id) => document.getElementById(id);
   const p = pickHeading();
+  let key;
   if (p) {
     if (!compassSeeded) { compassShown = p.h; compassSeeded = true; }   // la primera vez, directo al rumbo (sin giro de arranque)
     const ll = userLL() || (map && map.getCenter ? map.getCenter() : { lat: -34.6, lng: -58.4 });
@@ -221,10 +223,35 @@ function renderCompass() {
     const target = compassNorth === 'M' ? mag : p.h;   // la rosa gira según el norte elegido
     compassShown = wrap360(compassShown + shortDiff(compassShown, target) * 0.3);   // suaviza el temblor
     rose.setAttribute('transform', `rotate(${(-compassShown).toFixed(1)} 32 32)`);
-    const rv = wrap360(p.h + 180), rm = wrap360(mag + 180);   // rumbo recíproco (opuesto)
-    txt = capGrid(`${brg0(p.h)}° V`, `${brg0(mag)}° M`, bearingCardinal(p.h) + (p.src === 'GPS' ? ' <span class="gps-live">GPS</span>' : ''), `${brg0(rv)}° V`, `${brg0(rm)}° M`, true);
-  } else txt = compassNeedsTap() ? 'Tocá la brújula' : 'Sin rumbo…';
-  if (txt !== compassLastTxt) { cap.innerHTML = txt; compassLastTxt = txt; }
+    // v2-355: una sola cifra (la del norte elegido, V o M) y debajo, más chica, la recíproca
+    const val = compassNorth === 'M' ? mag : p.h;
+    key = `${brg0(val)}|${bearingCardinal(p.h)}|${p.src}`;
+    if (key !== compassLastTxt) {
+      $c('ccBrg').textContent = `${brg0(val)}°`;
+      $c('ccCard').innerHTML = bearingCardinal(p.h) + (p.src === 'GPS' ? ' <span class="gps-live">GPS</span>' : '');
+      $c('ccRec').innerHTML = `<span class="cc-ar">↓</span> ${brg0(wrap360(val + 180))}°`;
+      compassLastTxt = key;
+    }
+    cap.classList.add('has-h'); cap.classList.remove('no-h');
+  } else {
+    key = compassNeedsTap() ? 'Tocá la brújula' : 'Sin rumbo…';
+    if (key !== compassLastTxt) { $c('ccMsg').textContent = key; compassLastTxt = key; }
+    cap.classList.remove('has-h'); cap.classList.add('no-h');
+  }
+  const nm = $c('ccNM'); if (nm) { const pos = compassNorth === 'M' ? '1' : '0'; if (nm.dataset.pos !== pos) { nm.dataset.pos = pos; nm.setAttribute('aria-checked', pos === '1' ? 'true' : 'false'); } }
+  // flecha del destino (color del POI) alrededor del aro: al alinearse con la flecha fija, esta toma el color del POI
+  try {
+    const g = $c('compassPoi'), fa = $c('compassFixedArrow');
+    if (g && fa) {
+      if (p && typeof navPoi !== 'undefined' && navPoi && typeof navBrg !== 'undefined' && navBrg !== null) {
+        const col = safeColor(navPoi.color, '#a855f7'), rel = shortDiff(p.h, navBrg), al = Math.abs(rel) <= 10;
+        g.style.display = al ? 'none' : '';
+        g.setAttribute('transform', `rotate(${rel.toFixed(1)} 32 44)`);
+        g.firstElementChild.setAttribute('fill', col);
+        fa.setAttribute('fill', al ? col : '#fbbf24');
+      } else { g.style.display = 'none'; fa.setAttribute('fill', '#fbbf24'); }
+    }
+  } catch (e) {}
   try { updateCompassSettle(); } catch (e) {}
   updateNavArrow();   // la flecha de rumbo está siempre (con GPS y rumbo disponibles), no solo al navegar
 }

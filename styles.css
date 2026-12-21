@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-354"; }
+:root { --app-version: "2026.12.20-v2-355"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2445,3 +2445,58 @@ body.ui-min.med2 .info-cnt-btn.on span { color: #f5e6c8 !important; }
 input, textarea, select { caret-color: #fbbf24; accent-color: #fbbf24; }
 ::selection { background: rgba(251,191,36,.45); color: inherit; }
 input::selection, textarea::selection { background: rgba(251,191,36,.5); color: #fff; }
+
+/* ===== v2-355: brújula con diseño nuevo ===== */
+#fixedCompass #cmpOpts { display: none !important; }
+#fixedCompass .fixed-compass-svg { overflow: visible; }
+#fixedCompass #compassStem, #fixedCompass .fixed-compass-svg > line { display: none; }
+#cmpWrap { position: relative; pointer-events: none; }
+#cmpWrap > #compassBtn { display: block; }
+#cmpScaleBadge { position: absolute; right: -9px; bottom: 6px; z-index: 2; pointer-events: auto; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 12px; border: 1.5px solid #f59e0b; background: #05080f; color: #f5e6c8; font: 800 11px/1 system-ui, sans-serif; touch-action: manipulation; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+#cmpScaleBadge::before { content: ''; position: absolute; inset: -8px; }
+#cmpScaleBadge:active { background: #334155; }
+#fixedCompass #cmpCard { align-self: flex-end; min-width: 132px; margin-top: 4px; border-radius: 12px; overflow: hidden; background: rgba(5,8,15,.94); border: 1px solid rgba(245,230,200,.35); box-shadow: 0 4px 14px rgba(0,0,0,.55); }
+#fixedCompass #cmpCard #compassCaption { display: block !important; text-align: left; margin: 0 !important; padding: 5px 7px 5px 8px; border: 0 !important; border-left: 4px solid #fbbf24 !important; border-radius: 0 !important; background: transparent !important; color: #fbbf24 !important; box-shadow: none; white-space: nowrap; }
+#compassCaption .cc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#compassCaption .cc-l { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+#compassCaption #ccBrg { font: 800 16px/1.1 system-ui, sans-serif; color: #fbbf24; font-variant-numeric: tabular-nums; }
+#compassCaption #ccCard { font: 800 13px/1.1 system-ui, sans-serif; color: #fbbf24; }
+#compassCaption #ccMsg { font: 800 12px/1.2 system-ui, sans-serif; color: #fbbf24; }
+#compassCaption.has-h #ccMsg, #compassCaption.no-h #ccBrg, #compassCaption.no-h #ccCard, #compassCaption.no-h #ccRec { display: none; }
+#compassCaption #ccRec, #navBox .nb-rec { font: 700 11px/1.2 system-ui, sans-serif; color: #fbbf24; font-variant-numeric: tabular-nums; margin-top: 1px; }
+#compassCaption .cc-ar, #navBox .cc-ar { font-weight: 900; }
+#compassCaption .cc-nm { position: relative; flex: none; display: grid; grid-template-columns: 1fr 1fr; align-items: center; width: 46px; height: 22px; padding: 0; border-radius: 11px; border: 1px solid #475569; background: rgba(30,41,59,.9); color: #f5e6c8; font: 800 11px/1 system-ui, sans-serif; pointer-events: auto; touch-action: manipulation; }
+#compassCaption .cc-nm::before { content: ''; position: absolute; inset: -8px -6px; }
+#compassCaption .cc-nm span { position: relative; z-index: 1; text-align: center; transition: color .18s; }
+#compassCaption .cc-nm .cc-th { position: absolute; z-index: 0; top: 2px; left: 2px; width: calc(50% - 2px); height: 16px; border-radius: 9px; background: #fbbf24; transition: transform .18s ease; }
+#compassCaption .cc-nm[data-pos="1"] .cc-th { transform: translateX(100%); }
+#compassCaption .cc-nm[data-pos="0"] span:nth-of-type(1), #compassCaption .cc-nm[data-pos="1"] span:nth-of-type(2) { color: #05080f; }
+#fixedCompass #cmpCard #navBox { position: relative; display: block; margin: 0 !important; padding: 5px 8px 5px 8px !important; border: 0 !important; border-top: 1px solid rgba(245,230,200,.22) !important; border-left: 4px solid var(--nb-c, #a855f7) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; align-self: stretch; }
+#fixedCompass #cmpCard #navBox.hidden { display: none !important; }
+#navBox .nav-body { display: flex; flex-direction: column; align-items: stretch; }
+#navBox .nb-r1 { display: flex; align-items: center; gap: 5px; }
+#navBox .nb-brg { font: 800 16px/1.1 system-ui, sans-serif; color: var(--nb-c, #a855f7); font-variant-numeric: tabular-nums; }
+#navBox .nb-card { font: 800 13px/1.1 system-ui, sans-serif; color: var(--nb-c, #a855f7); }
+#navBox .nb-dash { flex: 1; min-width: 10px; height: 0; border-top: 2px dashed var(--nb-c, #a855f7); opacity: .75; margin: 0 2px; }
+#navBox .nb-pin { flex: none; }
+#navBox .nb-rec { color: var(--nb-c, #a855f7); }
+#navBox .nav-dist { display: flex; align-items: baseline; gap: 10px; margin-top: 3px; padding-right: 34px; color: #f5e6c8 !important; font: 700 13px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+#navBox .nav-dist em { font: 600 12px/1.2 system-ui, sans-serif; color: #f5e6c8 !important; opacity: .85; margin: 0; }
+#navBox .nav-foot { display: none !important; }
+#navBox .nav-hang { position: absolute !important; right: 7px !important; bottom: 6px !important; top: auto !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
+#navBox .nav-hang .nav-stop { width: 26px; height: 26px; border-radius: 8px; border: 2px solid #f87171 !important; background: #05080f !important; }
+#navBox .nav-hang .nav-stop i { background: #f87171 !important; width: 10px; height: 10px; }
+#navBox .nav-dist { justify-content: flex-start !important; }
+
+/* ===== v2-355: botones de acción con un solo criterio en toda la app (caja #1e293b, borde crema, texto crema, iconos ámbar) ===== */
+body.ui-min.med2 :is(#setTipsReset, #setHitoGo, #setHitoNew, #setDeclAuto, #gpsStatusRefresh, #compCorrReset, #compDiagBtn, #exportFullBtn, #exportBtn, #exportDxfBtn, #exportPlanosBtn, #legalOk, #viewHintOk, #pasteSearchBtn, #infoCopyCoordsBtn, #poiPlaceHeaderBtn, #poiDoneBtn, #planoPick, #planoMove, #planoLock, #planoActSave, #planoUndo, #planoRedo, #planoSegMap),
+body.ui-min.med2 :is(#setReset, #setHitoDel, #tileClearSat, #tileClearOsm, #tileClearDem, #dataResetBtn, #dataWipeBtn, #vertexDelBtn, #planoActDel, #deletePoiBtn) { background: #1e293b !important; border: 1px solid #f5e6c8 !important; color: #f5e6c8 !important; }
+body.ui-min.med2 :is(#setReset, #setHitoDel, #tileClearSat, #tileClearOsm, #tileClearDem, #dataResetBtn, #dataWipeBtn, #vertexDelBtn, #planoActDel, #deletePoiBtn) { border-color: #f87171 !important; }
+body.ui-min.med2 :is(#setTipsReset, #setHitoGo, #setHitoNew, #setDeclAuto, #gpsStatusRefresh, #compCorrReset, #compDiagBtn, #exportFullBtn, #exportBtn, #exportDxfBtn, #exportPlanosBtn, #legalOk, #viewHintOk, #pasteSearchBtn, #infoCopyCoordsBtn, #poiPlaceHeaderBtn, #poiDoneBtn, #planoPick, #planoMove, #planoLock, #planoActSave, #planoUndo, #planoRedo, #planoSegMap) :is(svg, i),
+body.ui-min.med2 :is(.lbl-pick, .north-pick, .follow-pick, .corr-pick, .set-units, .set-decl-sign, .bk-fmt) :is(svg, i) { color: #fbbf24 !important; }
+body.ui-min.med2 :is(#setReset, #setHitoDel, #tileClearSat, #tileClearOsm, #tileClearDem, #dataResetBtn, #dataWipeBtn, #vertexDelBtn, #planoActDel, #deletePoiBtn) :is(svg, i) { color: #f87171 !important; }
+body.ui-min.med2 :is(.lbl-pick, .north-pick, .follow-pick, .corr-pick, .set-units, .set-decl-sign, .bk-fmt) { background: #1e293b !important; border: 1px solid #f5e6c8 !important; color: #f5e6c8 !important; }
+body.ui-min.med2 :is(.lbl-pick, .north-pick, .follow-pick, .corr-pick, .set-units, .bk-fmt)[aria-pressed="true"], body.ui-min.med2 .set-units.on, body.ui-min.med2 .set-decl-sign[aria-pressed="true"] { background: #334155 !important; border-color: #fbbf24 !important; color: #f5e6c8 !important; }
+body.ui-min.med2 :is(#planoSegMap, #planoSegImg)[aria-pressed="true"], body.ui-min.med2 :is(#planoSegMap, #planoSegImg).on { background: #334155 !important; border-color: #fbbf24 !important; }
+body.ui-min.med2 :is(#planoPick, #planoMove, #planoLock, #planoActSave, #planoUndo, #planoRedo, #planoSegMap, #planoActDel):disabled { opacity: .35; }
+body.ui-min.med2 #pasteSearchBtn, body.ui-min.med2 #viewMedirBtn, body.ui-min.med2 #viewVerBtn { color: #f5e6c8 !important; }

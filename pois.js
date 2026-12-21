@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-354';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-355';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -519,12 +519,14 @@ function updateNavLabel() {
   const to = L.latLng(navPoi.lat, navPoi.lng);
   const brg = trueBearing(from, to);
   const mag = magneticBearing(brg, magneticDeclination(from.lat, from.lng));
-  const html = capGrid(`${brg0(brg)}° V`, `${brg0(mag)}° M`, bearingCardinal(brg),
-    `${brg0(wrap360(brg + 180))}° V`, `${brg0(wrap360(mag + 180))}° M`, true) +
-    `<span class="nav-dist">${escapeHtml(fmtLenShort(from.distanceTo(to)))}<em>${escapeHtml(fmtSpeed(navSpeed()))}</em></span>` ;
+  const useM = (typeof compassNorth !== 'undefined' && compassNorth === 'M');
+  const val = useM ? mag : brg, col = safeColor(navPoi.color, '#38bdf8');
+  const html = `<div class="nb-r1"><b class="nb-brg">${brg0(val)}°</b><span class="nb-card">${bearingCardinal(brg)}</span><i class="nb-dash"></i><svg class="nb-pin" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="${col}" stroke="#05080f" stroke-width="1.2"/><circle cx="12" cy="10" r="2.6" fill="#05080f"/></svg></div>` +
+    `<div class="nb-rec"><span class="cc-ar">↓</span> ${brg0(wrap360(val + 180))}°</div>` +
+    `<span class="nav-dist">${escapeHtml(fmtLenShort(from.distanceTo(to)))}<em>${escapeHtml(fmtSpeed(navSpeed()))}</em></span>`;
   const body = box.querySelector('.nav-body');
   if (body.dataset.v !== html) { body.innerHTML = html; body.dataset.v = html; }
-  box.style.borderColor = safeColor(navPoi.color, '#38bdf8');
+  box.style.setProperty('--nb-c', safeColor(navPoi.color, '#38bdf8'));
   if (box.classList.contains('hidden')) box.classList.remove('hidden');
   navLabel = true; navBrg = brg; updateNavArrow();
 }

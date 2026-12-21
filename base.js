@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.20-v2-347';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.20-v2-348';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -192,6 +192,7 @@ function loadSettings() {
       if (CONTOUR_DENS[r.contour]) settings.contour = r.contour;
       if (r.exportDest === 'downloads' || r.exportDest === 'ask') settings.exportDest = r.exportDest;
       if (typeof r.snapAdj === 'boolean') settings.snapAdj = r.snapAdj;
+      ['showScale', 'showRecip', 'poiParkBox', 'poiHitoBox'].forEach(k => { if (typeof r[k] === 'boolean') settings[k] = r[k]; });
       if (r.planoModo === 'simple' || r.planoModo === 'clasico') settings.planoModo = r.planoModo;
       if ([0, 30, 60, 120, 300].includes(r.dimAfter)) settings.dimAfter = r.dimAfter;
       if (isFinite(+r.elevOffset) && Math.abs(+r.elevOffset) <= 300) settings.elevOffset = +r.elevOffset;

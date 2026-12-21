@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-352"; }
+:root { --app-version: "2026.12.20-v2-353"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2412,3 +2412,9 @@ html.no-poi-hito #mainControls:not([data-editing]) label.em-chk:has(#editPoiHito
 /* v2-352: la paleta/tamaños del renglón «POI» nunca se ven fuera del modo POI (evita el destello arriba a la derecha al cambiar de modo) */
 body.ui-min.med2 #mainControls:not([data-mode="poi"]) #editPoiTools { display: none !important; }
 #recLockBtn { width: 30px !important; height: 30px !important; top: 8px !important; right: 10px !important; }
+
+/* v2-353: texto de los botones de acciones = crema (iconos ámbar; borrar en rojo) */
+body.ui-min.med2 #xActions button, body.ui-min.med2 #xActions button span { color: #f5e6c8 !important; }
+body.ui-min.med2 #xActions button.text-red-400, body.ui-min.med2 #xActions button.text-red-400 span, body.ui-min.med2 #xActions button.text-red-400 :is(svg, i) { color: #f87171 !important; }
+body.ui-min.med2 :is(#confirmSaveBtn, #draftRestoreBtn, #confirmPoiBtn, #ringEditOk, #wipeCopy, #legalMore) { color: #f5e6c8 !important; }
+body.ui-min.med2 :is(#confirmSaveBtn, #draftRestoreBtn, #confirmPoiBtn, #ringEditOk, #wipeCopy, #legalMore) :is(svg, i) { color: #fbbf24 !important; }

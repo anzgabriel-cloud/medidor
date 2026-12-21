@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-352';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-353';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -414,6 +414,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     };
     if (ni) selAuto(ni, () => mc.getAttribute('data-mode') === 'poi' && (ni.value.trim() === poiAutoTxt || /^(POI|Hito de altitud) \d+$/.test(ni.value.trim()) || ni.value.trim() === 'Vehículo estacionado aquí'));
     if (rh) selAuto(rh, () => true);
+    ['ringRadius', 'ringEditRadius', 'poiRefH', 'setDecl'].forEach(id => { const e = document.getElementById(id); if (e) selAuto(e, () => true); });   // v2-353: al tocar, el valor queda seleccionado para reemplazarlo
     const bt = document.getElementById('bottomToolbar'), cr = document.getElementById('poiCrosshair');
     const fitAim = () => {
       if (!bt || !cr || !cr.offsetParent) return;

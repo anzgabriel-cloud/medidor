@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-345"; }
+:root { --app-version: "2026.12.20-v2-346"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2298,3 +2298,8 @@ body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [da
 #mainControls[data-mode="ring"] #ringRow button.cmp-sw { border: 1px solid #f5e6c8 !important; background: #1e293b !important; color: #fbbf24 !important; }
 #mainControls[data-mode="ring"] #ringRow button.cmp-sw .cmp-sw-th { background: #fbbf24 !important; }
 #mainControls[data-mode="ring"] #ringRow button.cmp-sw[data-pos="0"] span:nth-of-type(1), #mainControls[data-mode="ring"] #ringRow button.cmp-sw[data-pos="1"] span:nth-of-type(2) { color: #05080f !important; font-weight: 800; }
+
+/* v2-346: pantalla limpia */
+body.no-scale #mapScale { display: none !important; }
+body.no-poi-park #mainControls:not([data-editing]) label.em-chk:has(#editPoiPark) { display: none !important; }
+body.no-poi-hito #mainControls:not([data-editing]) label.em-chk:has(#editPoiHito), body.no-poi-hito #mainControls:not([data-editing]) #editPoiHitoH { display: none !important; }

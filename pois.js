@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-345';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-346';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -473,15 +473,16 @@ function standingOnPoi(p) {
 }
 /** Cuadro de navegación bajo la brújula: rumbos (V, M, cardinal), recíprocos, distancia y velocidad */
 function capGrid(v, m, third, rv, rm, onlyActive) {
+  const noR = settings.showRecip === false;
   const nv = compassNorth === 'V' ? ' on' : '', nm = compassNorth === 'M' ? ' on' : '';
   if (onlyActive) {   // solo el rumbo del interruptor V/M
     const A = compassNorth === 'M' ? [m, rm] : [v, rv];
-    return `<span class="cap-grid cap-one"><span class="cap-ar">↑</span><span class="cap-n on">${A[0]}</span><span class="cap-c">${third}</span>` +
-      `<span class="cap-ar">↓</span><span class="cap-n on">${A[1]}</span><span class="cap-c"></span></span>`;
+    return `<span class="cap-grid cap-one"><span class="cap-ar">↑</span><span class="cap-n on">${A[0]}</span><span class="cap-c">${third}</span>` + (noR ? '' :
+      `<span class="cap-ar">↓</span><span class="cap-n on">${A[1]}</span><span class="cap-c"></span>`) + '</span>';
   }
   // dos flechas contrapuestas: ↑ rumbo, ↓ rumbo recíproco
-  return `<span class="cap-grid"><span class="cap-ar">↑</span><span class="cap-n${nv}">${v}</span><span class="cap-n${nm}">${m}</span><span class="cap-c">${third}</span>` +
-    `<span class="cap-ar">↓</span><span class="cap-n${nv}">${rv}</span><span class="cap-n${nm}">${rm}</span><span class="cap-c"></span></span>`;
+  return `<span class="cap-grid"><span class="cap-ar">↑</span><span class="cap-n${nv}">${v}</span><span class="cap-n${nm}">${m}</span><span class="cap-c">${third}</span>` + (noR ? '' :
+    `<span class="cap-ar">↓</span><span class="cap-n${nv}">${rv}</span><span class="cap-n${nm}">${rm}</span><span class="cap-c"></span>`) + '</span>';
 }
 /** Flecha de rumbo alrededor del punto azul del GPS: apunta hacia donde mirás. Siempre es azul (como el punto GPS);
  *  al navegar a un POI, cuando se alinea con la cuerda toma el color de la cuerda (el del POI) */

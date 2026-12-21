@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-353"; }
+:root { --app-version: "2026.12.20-v2-354"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2413,8 +2413,35 @@ html.no-poi-hito #mainControls:not([data-editing]) label.em-chk:has(#editPoiHito
 body.ui-min.med2 #mainControls:not([data-mode="poi"]) #editPoiTools { display: none !important; }
 #recLockBtn { width: 30px !important; height: 30px !important; top: 8px !important; right: 10px !important; }
 
-/* v2-353: texto de los botones de acciones = crema (iconos ámbar; borrar en rojo) */
+/* v2-353/354: texto de los botones de acciones = crema siempre (iconos ámbar; el de borrar con icono rojo) */
 body.ui-min.med2 #xActions button, body.ui-min.med2 #xActions button span { color: #f5e6c8 !important; }
-body.ui-min.med2 #xActions button.text-red-400, body.ui-min.med2 #xActions button.text-red-400 span, body.ui-min.med2 #xActions button.text-red-400 :is(svg, i) { color: #f87171 !important; }
+body.ui-min.med2 #xActions button.text-red-400 :is(svg, i) { color: #f87171 !important; }
+body.ui-min.med2 #infoActions .poi-act-del, body.ui-min.med2 #infoActions .poi-act-del span, body.ui-min.med2 #infoActions.for-poi .poi-act-del, body.ui-min.med2 #infoActions.for-poi .poi-act-del span { color: #f5e6c8 !important; }
+body.ui-min.med2 #infoActions .poi-act-del :is(svg, i, .ri-svg) { color: #f87171 !important; }
+/* selección de texto (y manijas de iOS) en ámbar, como en los demás campos */
+body.ui-min.med2 input, body.ui-min.med2 textarea { caret-color: #fbbf24; accent-color: #fbbf24; }
+body.ui-min.med2 input::selection, body.ui-min.med2 textarea::selection { background: #fbbf24; color: #05080f; }
 body.ui-min.med2 :is(#confirmSaveBtn, #draftRestoreBtn, #confirmPoiBtn, #ringEditOk, #wipeCopy, #legalMore) { color: #f5e6c8 !important; }
 body.ui-min.med2 :is(#confirmSaveBtn, #draftRestoreBtn, #confirmPoiBtn, #ringEditOk, #wipeCopy, #legalMore) :is(svg, i) { color: #fbbf24 !important; }
+
+/* v2-354: criterio único de botones: texto crema, iconos ámbar (borrar: icono rojo, texto crema); selección de texto ámbar */
+body.ui-min.med2 #xInfo.xk-free #xActions:not(.hidden) { gap: 6px; }
+body.ui-min.med2 #xInfo.xk-free #xActions button { background: #1e293b !important; border: 1px solid #f5e6c8 !important; border-radius: 8px !important; color: #f5e6c8 !important; padding-left: 0; padding-right: 0; gap: 4px; }
+body.ui-min.med2 #xInfo.xk-free #xActions button + button { border-left-width: 1px !important; }
+body.ui-min.med2 #xInfo.xk-free #xActions button:active { background: #475569 !important; }
+body.ui-min.med2 #xInfo.xk-free #xActions button.on-act { background: #334155 !important; border-color: #fbbf24 !important; box-shadow: none; color: #f5e6c8 !important; }
+body.ui-min.med2 #xInfo.xk-free #xActions button.on-act :is(svg, i) { color: #fbbf24 !important; }
+body.ui-min.med2 #xActions button, body.ui-min.med2 #xActions button span, body.ui-min.med2 #xActions button.text-red-400, body.ui-min.med2 #xActions button.text-red-400 span, body.ui-min.med2 #xInfo.xk-free #xActions button.text-red-400 { color: #f5e6c8 !important; }
+body.ui-min.med2 #xActions button.text-red-400 :is(svg, i), body.ui-min.med2 #xInfo.xk-free #xActions button.text-red-400 :is(svg, i) { color: #f87171 !important; }
+body.ui-min.med2 #infoActions .poi-act-del, body.ui-min.med2 #infoActions .poi-act-del span, body.ui-min.med2 #infoActions.for-poi .poi-act-del, body.ui-min.med2 #infoActions.for-poi .poi-act-del span { color: #f5e6c8 !important; }
+body.ui-min.med2 #infoActions .poi-act-del :is(svg, i, .ri-svg) { color: #f87171 !important; }
+body.ui-min.med2 .info-cnt-btn, body.ui-min.med2 .info-cnt-btn span { color: #f5e6c8 !important; }
+body.ui-min.med2 .info-cnt-btn :is(svg, i) { color: #fbbf24 !important; }
+body.ui-min.med2 .info-cnt-btn.on { background: #334155 !important; border-color: #fbbf24 !important; box-shadow: none !important; }
+body.ui-min.med2 .info-cnt-btn.on :is(svg, i) { color: #fbbf24 !important; }
+body.ui-min.med2 .info-cnt-btn.on span { color: #f5e6c8 !important; }
+#wipeModal .wipe-btn.wipe-main, #wipeModal .wipe-btn.wipe-red { color: #f5e6c8 !important; }
+:root { caret-color: #fbbf24; }
+input, textarea, select { caret-color: #fbbf24; accent-color: #fbbf24; }
+::selection { background: rgba(251,191,36,.45); color: inherit; }
+input::selection, textarea::selection { background: rgba(251,191,36,.5); color: #fff; }

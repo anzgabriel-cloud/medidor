@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-351"; }
+:root { --app-version: "2026.12.20-v2-352"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2069,7 +2069,7 @@ body .toast-btn .toast-ico svg { stroke: currentColor; }
 #editMeta:has(#editNoteInput:not(:placeholder-shown)) .em-notebtn { box-shadow: 0 0 0 2px rgba(251,191,36,.55); }
 
 /* v2-328: nombre + nota plegada también en Recorrido (fuera de la grabación), Ruta libre y Anillo */
-#mainControls:is([data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #editMeta { display: block; }
+#mainControls:is([data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editMeta { display: block; }
 #mainControls[data-em-min="1"]:is([data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editMeta { display: block !important; }
 .em-simp { display: none; align-items: center; gap: 8px; margin-top: 6px; color: #f5e6c8; font-size: 12px; font-weight: 600; line-height: 1.2; }
 .em-simp input { width: 20px; height: 20px; accent-color: #f59e0b; flex: none; }
@@ -2094,8 +2094,8 @@ body .toast-btn .toast-ico svg { stroke: currentColor; }
 body.ui-min.med2 #panelTitle { display: flex !important; align-items: center; gap: 8px; width: auto; }
 #panelTitle .pt-ic { order: -1; width: 24px; height: 24px; flex: none; color: #f59e0b !important; stroke: #f59e0b; }
 #panelTitle .pt-ic * { stroke: #f59e0b; }
-body.med-focus:has(#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="poi"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"])) #stripBottom { display: none !important; }
-body.ui-min.med2.med-focus:has(#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="poi"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"])) #bottomToolbar { left: 12px; }
+body.med-focus:has(#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="poi"], [data-mode="free"], [data-mode="ring"], [data-mode="track"])) #stripBottom { display: none !important; }
+body.ui-min.med2.med-focus:has(#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="poi"], [data-mode="free"], [data-mode="ring"], [data-mode="track"])) #bottomToolbar { left: 12px; }
 
 /* v2-330: selector de color = paleta de pintor + panal de abejas */
 #colorRow > :not(#colorBtn) { display: none !important; }
@@ -2228,65 +2228,65 @@ body.ui-min.med2 #mainControls[data-poi-edit="1"] #actionCol #poiDoneBtn { flex:
 #editHelp .eh-ok { display: block; margin-top: 6px; font-size: 12px; opacity: .6; }
 
 /* ===== v2-338: el criterio del panel de POI (paleta crema/ámbar, título con icono, ayuda «?») llevado a Superficie, Distancia, Recorrido, Ruta libre y Anillo ===== */
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #bottomToolbar { background: #05080f !important; border: 1px solid #f5e6c8 !important; border-radius: 16px; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #panelTitle { color: #f5e6c8 !important; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #panelTitle .pt-ic, #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #panelTitle .pt-ic * { color: #fbbf24 !important; stroke: #fbbf24; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #editMeta :is(#editNameInput, #editNoteInput) { background: #000; color: #f5e6c8; border: 1px solid #f5e6c8; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #editMeta :is(#editNameInput, #editNoteInput):focus { border-color: #fbbf24; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #editMeta #editNameClr { color: #f5e6c8; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"][data-rec="0"]) .em-notebtn { background: #1e293b; border: 1px solid #f5e6c8; color: #fbbf24; border-radius: 8px; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"][data-rec="0"]) #editMeta.note-open .em-notebtn { background: #334155; border-color: #fbbf24; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #bottomToolbar { background: #05080f !important; border: 1px solid #f5e6c8 !important; border-radius: 16px; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #panelTitle { color: #f5e6c8 !important; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #panelTitle .pt-ic, #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #panelTitle .pt-ic * { color: #fbbf24 !important; stroke: #fbbf24; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editMeta :is(#editNameInput, #editNoteInput) { background: #000; color: #f5e6c8; border: 1px solid #f5e6c8; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editMeta :is(#editNameInput, #editNoteInput):focus { border-color: #fbbf24; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editMeta #editNameClr { color: #f5e6c8; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"]) .em-notebtn { background: #1e293b; border: 1px solid #f5e6c8; color: #fbbf24; border-radius: 8px; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"]) #editMeta.note-open .em-notebtn { background: #334155; border-color: #fbbf24; }
 /* botones de acción: mismo aspecto que en POI */
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#newBtn, #saveBtn, #trackPauseBtn, #trackStopBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringHist button, #freeHist button, #freeStyleRow button, #colorBtn) { background: #1e293b !important; border: 1px solid #f5e6c8 !important; border-radius: 8px !important; color: #fbbf24 !important; box-shadow: none !important; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#newBtn, #saveBtn, #trackPauseBtn, #trackStopBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringHist button, #freeHist button, #freeStyleRow button) :is(svg, i, span) { color: #fbbf24 !important; stroke: currentColor; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#clearBtn, #ringHist button:last-child, #freeHist button:last-child) :is(svg, i) { color: #f87171 !important; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#newBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringHist button, #freeHist button):disabled { opacity: .35; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) :is(#newBtn, #saveBtn, #trackPauseBtn, #trackStopBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringHist button, #freeHist button, #freeStyleRow button, #colorBtn) { background: #1e293b !important; border: 1px solid #f5e6c8 !important; border-radius: 8px !important; color: #fbbf24 !important; box-shadow: none !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) :is(#newBtn, #saveBtn, #trackPauseBtn, #trackStopBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringHist button, #freeHist button, #freeStyleRow button) :is(svg, i, span) { color: #fbbf24 !important; stroke: currentColor; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) :is(#clearBtn, #ringHist button:last-child, #freeHist button:last-child) :is(svg, i) { color: #f87171 !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) :is(#newBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringHist button, #freeHist button):disabled { opacity: .35; }
 body.ui-min.med2 #mainControls:is([data-mode="free"]) #freeStyleRow button[aria-pressed="true"] { background: #334155 !important; border-color: #fbbf24 !important; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #colorBtn[aria-expanded="true"] { background: #334155 !important; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #colorBtn .cb-dot { border-color: #f5e6c8; box-shadow: none; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#trackStepRow, #ringRow) label { color: #f5e6c8; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#trackStep, #ringRadius) { background: #000 !important; color: #f5e6c8 !important; border: 1px solid #f5e6c8 !important; border-radius: 8px; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #colorBtn[aria-expanded="true"] { background: #334155 !important; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #colorBtn .cb-dot { border-color: #f5e6c8; box-shadow: none; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) :is(#trackStepRow, #ringRow) label { color: #f5e6c8; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) :is(#trackStep, #ringRadius) { background: #000 !important; color: #f5e6c8 !important; border: 1px solid #f5e6c8 !important; border-radius: 8px; }
 /* ayuda «?» en todos los modos de edición */
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #editHelpBtn { display: flex; top: auto; bottom: 8px; right: 8px; z-index: 8; }
-#mainControls[data-help="1"]:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #editHelp { display: block; position: absolute; inset: 0; z-index: 7; overflow-y: auto; box-sizing: border-box; padding: 14px 16px 44px; border-radius: 16px; background: #05080f; color: #f5e6c8; font-size: 14px; line-height: 1.35; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editHelpBtn { display: flex; top: auto; bottom: 8px; right: 8px; z-index: 8; }
+#mainControls[data-help="1"]:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editHelp { display: block; position: absolute; inset: 0; z-index: 7; overflow-y: auto; box-sizing: border-box; padding: 14px 16px 44px; border-radius: 16px; background: #05080f; color: #f5e6c8; font-size: 14px; line-height: 1.35; }
 /* paleta de color arriba, junto a la X (en lugar de la fila de acciones) */
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #bottomToolbar #colorRow { position: absolute !important; top: 4px; right: 44px; width: 40px !important; height: 36px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; z-index: 6; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #bottomToolbar #colorBtn { width: 40px !important; height: 36px !important; background: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; justify-content: flex-start; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #bottomToolbar #colorBtn svg { width: 28px; height: 28px; color: #fbbf24; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #bottomToolbar #colorBtn .cb-dot { left: 26px; right: auto; bottom: 10px; width: 11px; height: 12px; border: 2px solid #05080f; box-shadow: 0 0 0 1px #f5e6c8; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"][data-rec="0"]) .em-simp, #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"][data-rec="0"]) .em-simp * { color: #f5e6c8; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"][data-rec="0"]) .em-simp input { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; flex: none; margin: 0; border: 1px solid #f5e6c8; border-radius: 6px; background: #000; display: inline-grid; place-content: center; outline: none; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"][data-rec="0"]) .em-simp input:checked { background: #fbbf24; border-color: #fbbf24; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"][data-rec="0"]) .em-simp input:checked::after { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid #05080f; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #bottomToolbar #colorRow { position: absolute !important; top: 4px; right: 44px; width: 40px !important; height: 36px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; z-index: 6; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #bottomToolbar #colorBtn { width: 40px !important; height: 36px !important; background: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; justify-content: flex-start; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #bottomToolbar #colorBtn svg { width: 28px; height: 28px; color: #fbbf24; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #bottomToolbar #colorBtn .cb-dot { left: 26px; right: auto; bottom: 10px; width: 11px; height: 12px; border: 2px solid #05080f; box-shadow: 0 0 0 1px #f5e6c8; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"]) .em-simp, #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"]) .em-simp * { color: #f5e6c8; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"]) .em-simp input { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; flex: none; margin: 0; border: 1px solid #f5e6c8; border-radius: 6px; background: #000; display: inline-grid; place-content: center; outline: none; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"]) .em-simp input:checked { background: #fbbf24; border-color: #fbbf24; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="track"]) .em-simp input:checked::after { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid #05080f; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 
 /* v2-338b: una sola fila (nuevo, guardar · deshacer, rehacer, borrar · paleta a la derecha); la paleta queda debajo del título */
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; justify-content: flex-start !important; gap: 4px !important; width: 100% !important; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="track"][data-rec="0"]) #actionCol #histRow, body.ui-min.med2 #mainControls[data-mode="free"] #actionCol #freeHist, body.ui-min.med2 #mainControls[data-mode="ring"] #actionCol #ringHist { display: contents !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol { display: flex !important; flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; justify-content: flex-start !important; gap: 4px !important; width: 100% !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="track"]) #actionCol #histRow, body.ui-min.med2 #mainControls[data-mode="free"] #actionCol #freeHist, body.ui-min.med2 #mainControls[data-mode="ring"] #actionCol #ringHist { display: contents !important; }
 body.ui-min.med2 #mainControls[data-mode="free"] #actionCol :is(#histRow, #ringHist), body.ui-min.med2 #mainControls[data-mode="ring"] #actionCol :is(#histRow, #freeHist), body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="track"]) #actionCol :is(#ringHist, #freeHist) { display: none !important; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol .brk { display: none !important; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol > * { order: 2; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol :is(#newBtn, #trackPauseBtn, #trackStopBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn) { order: 1; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol :is(#undoBtn, #ringUndoBtn, #freeUndoBtn) { margin-left: 16px !important; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol :is(#trackStepRow, #ringRow, #freeStyleRow) { order: 8; flex: 1 0 100%; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol #colorRow { order: 5; position: static !important; margin: 0 0 0 auto !important; width: 36px !important; height: 44px !important; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #bottomToolbar #colorBtn { width: 36px !important; height: 44px !important; justify-content: flex-end !important; align-items: center; position: relative; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #bottomToolbar #colorBtn .cb-dot { left: 29px !important; right: auto !important; top: 10px !important; bottom: auto !important; width: 10px; height: 10px; border-width: 2px !important; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol :is(#undoBtn, #redoBtn, #clearBtn, #ringUndoBtn, #ringRedoBtn, #ringClearBtn, #freeUndoBtn, #freeRedoBtn, #freeClearBtn) { order: 2; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol .brk { display: none !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol > * { order: 2; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol :is(#newBtn, #trackPauseBtn, #trackStopBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn) { order: 1; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol :is(#undoBtn, #ringUndoBtn, #freeUndoBtn) { margin-left: 16px !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol :is(#trackStepRow, #ringRow, #freeStyleRow) { order: 8; flex: 1 0 100%; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol #colorRow { order: 5; position: static !important; margin: 0 0 0 auto !important; width: 36px !important; height: 44px !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #bottomToolbar #colorBtn { width: 36px !important; height: 44px !important; justify-content: flex-end !important; align-items: center; position: relative; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #bottomToolbar #colorBtn .cb-dot { left: 29px !important; right: auto !important; top: 10px !important; bottom: auto !important; width: 10px; height: 10px; border-width: 2px !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol :is(#undoBtn, #redoBtn, #clearBtn, #ringUndoBtn, #ringRedoBtn, #ringClearBtn, #freeUndoBtn, #freeRedoBtn, #freeClearBtn) { order: 2; }
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="ring"]) #bottomToolbar { padding-bottom: 54px !important; }
 
 /* v2-341: punto de color apenas cortando el borde del ícono (NE, las 12:10), también en POI; la paleta deja 3px a la derecha para que el punto quede alineado con los botones */
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol #colorRow { margin-right: 3px !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol #colorRow { margin-right: 3px !important; }
 #mainControls[data-mode="poi"] #editPoiTools #colorBtn .cb-dot { left: 22px !important; right: auto !important; top: 5px !important; bottom: auto !important; width: 10px; height: 10px; border-width: 2px; }
 /* v2-342: la paleta mide igual (28px) en todos los paneles */
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #bottomToolbar #colorBtn svg { width: 28px !important; height: 28px !important; min-width: 28px; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #bottomToolbar #colorBtn svg { width: 28px !important; height: 28px !important; min-width: 28px; }
 
 /* v2-343: «?» más fino; la paleta pegada a los botones y la ayuda en la misma fila (sin el hueco de abajo) */
 #editHelpBtn span { font-weight: 300 !important; font-size: 21px !important; -webkit-text-stroke: .2px #000; }
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="ring"]) #bottomToolbar { padding-bottom: 12px !important; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol #colorRow { margin: 0 0 0 12px !important; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol #colorRow { flex: 0 0 36px !important; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #actionCol #colorRow { margin-left: 6px !important; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) #editHelpBtn { bottom: 16px; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol #colorRow { margin: 0 0 0 12px !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol #colorRow { flex: 0 0 36px !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol #colorRow { margin-left: 6px !important; }
+#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editHelpBtn { bottom: 16px; }
 
 /* v2-345: editar un recorrido grabado tiene su propio panel (título, sin botones de grabar) */
 #mainControls[data-editing][data-mode="track"] #panelTitle::before { content: 'Editar recorrido'; }
@@ -2339,13 +2339,13 @@ body.no-poi-hito #mainControls:not([data-editing]) label.em-chk:has(#editPoiHito
 #sunModal .sl-note { margin-top: 10px; font-size: 10.5px; line-height: 1.45; opacity: .65; }
 
 /* v2-347: el botón [+] vuelve a mostrar cuándo está activo y cuándo se lo toca (la piel nueva había anulado el aro blanco) */
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#newBtn, #ringNewBtn, #freeNewBtn)[aria-pressed="true"] { background: #334155 !important; border-color: #fbbf24 !important; box-shadow: 0 0 0 2.5px #fff, 0 0 12px rgba(255,255,255,.5) !important; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#newBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringUndoBtn, #ringRedoBtn, #ringClearBtn, #freeUndoBtn, #freeRedoBtn, #freeClearBtn, #colorBtn) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .08s ease, background-color .08s ease; }
-body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#newBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringUndoBtn, #ringRedoBtn, #ringClearBtn, #freeUndoBtn, #freeRedoBtn, #freeClearBtn, #colorBtn):not(:disabled):active { transform: scale(.92); background: #475569 !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) :is(#newBtn, #ringNewBtn, #freeNewBtn)[aria-pressed="true"] { background: #334155 !important; border-color: #fbbf24 !important; box-shadow: 0 0 0 2.5px #fff, 0 0 12px rgba(255,255,255,.5) !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) :is(#newBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringUndoBtn, #ringRedoBtn, #ringClearBtn, #freeUndoBtn, #freeRedoBtn, #freeClearBtn, #colorBtn) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .08s ease, background-color .08s ease; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) :is(#newBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringUndoBtn, #ringRedoBtn, #ringClearBtn, #freeUndoBtn, #freeRedoBtn, #freeClearBtn, #colorBtn):not(:disabled):active { transform: scale(.92); background: #475569 !important; }
 
 /* v2-350: Recorrido — «Ubicar punto cada…» sube a la fila de la paleta de colores, que queda a su derecha */
-body.ui-min.med2 #mainControls[data-mode="track"][data-rec="0"] #actionCol #trackStepRow { order: 5; flex: 0 0 auto; width: auto; }
-body.ui-min.med2 #mainControls[data-mode="track"][data-rec="0"] #actionCol #colorRow { order: 6; margin: 0 0 0 14px !important; }
+body.ui-min.med2 #mainControls[data-mode="track"] #actionCol #trackStepRow { order: 5; flex: 0 0 auto; width: auto; }
+body.ui-min.med2 #mainControls[data-mode="track"] #actionCol #colorRow { order: 6; margin: 0 0 0 14px !important; }
 
 /* v2-350: Consultas y diálogos de edición con el diseño base del panel POI (fondo #05080f, bordes crema 1px, entradas negras, botones #1e293b con ícono ámbar) */
 body.ui-min.med2 :is(#infoPanel, #xInfo) > div { background: #05080f !important; border: 1px solid #f5e6c8 !important; border-radius: 16px !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
@@ -2403,3 +2403,12 @@ body.ui-min.med2 #infoActions .poi-act { padding-left: 0; padding-right: 0; gap:
 #mapScale:not(.on), body.no-scale #mapScale, html.no-scale #mapScale { display: none !important; }
 html.no-poi-park #mainControls:not([data-editing]) label.em-chk:has(#editPoiPark) { display: none !important; }
 html.no-poi-hito #mainControls:not([data-editing]) label.em-chk:has(#editPoiHito), html.no-poi-hito #mainControls:not([data-editing]) #editPoiHitoH { display: none !important; }
+
+/* v2-352: el panel de Recorrido es uno solo (también grabando); el candado pasa a ser un botón chico en el encabezado, sin la huella grande */
+#recLockBtn { width: 38px !important; height: 38px !important; top: 6px !important; right: 8px !important; border: 1px solid #f5e6c8 !important; border-radius: 50% !important; background: #1e293b !important; }
+#recLockBtn .rl-fp { display: none !important; }
+#recLockBtn .rl-badge { position: static !important; width: 100% !important; height: 100% !important; margin: 0 !important; border: 0 !important; background: none !important; color: #fbbf24 !important; }
+#mainControls.rec-locked #recLockBtn { background: #334155 !important; border-color: #fbbf24 !important; }
+/* v2-352: la paleta/tamaños del renglón «POI» nunca se ven fuera del modo POI (evita el destello arriba a la derecha al cambiar de modo) */
+body.ui-min.med2 #mainControls:not([data-mode="poi"]) #editPoiTools { display: none !important; }
+#recLockBtn { width: 30px !important; height: 30px !important; top: 8px !important; right: 10px !important; }

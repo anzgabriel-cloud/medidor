@@ -96,6 +96,7 @@
     <button type="button" id="tpSettings" class="sb" aria-label="Ajustes"><i data-lucide="settings"></i></button>
     <button type="button" id="tpLayers" class="sb" aria-label="Cambiar capa del mapa"><i data-lucide="layers"></i></button>
     <button type="button" id="tpLocate" class="sb" aria-label="Centrar en mi ubicación"><i data-lucide="locate-fixed"></i></button>
+    <button type="button" id="tpSun" class="sb" aria-label="Sol y Luna: curva del sol y fases de la luna" title="Sol y Luna"><i data-lucide="sun-moon"></i></button>
   </nav>
   <nav id="stripBottom" class="strip" aria-label="Herramientas">
     <button type="button" id="tpSearch" class="sb" aria-label="Buscar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.4 14.4L21.5 21.5"/></svg></button>
@@ -1067,7 +1068,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
-        <p><b>v2-346</b> · Ajustes › «Pantalla limpia»: mostrar u ocultar la escala del mapa, los rumbos recíprocos (↓) y las casillas «Hito de altitud» y «Estacionado aquí» del POI nuevo.</p>
+        <p><b>v2-346</b> · Nuevo botón «Sol y Luna» (menú de arriba, debajo de Ubicación): curva del sol del día, salida, mediodía solar y puesta con su dirección, duración del día, crepúsculos, y fase de la luna con su salida, puesta y próximas fases; para cualquier fecha del año. Además, Ajustes › «Pantalla limpia»: mostrar u ocultar la escala del mapa, los rumbos recíprocos (↓) y las casillas «Hito de altitud» y «Estacionado aquí» del POI nuevo.</p>
         <p><b>v2-345</b> · Anillo: el radio y la unidad (m / km) con la paleta crema y ámbar. Editar un recorrido grabado abre su propio panel («Editar recorrido», sin botones de grabar). «Resumir recorrido» ahora arranca sin tildar: el recorrido se guarda completo, tal como se grabó, y se puede resumir después al editarlo.</p>
         <p><b>v2-344</b> · La flecha doble de la perillita ahora forma casi un círculo. La cuerda punteada de la manija se acorta: empieza al borde del botón del punto y termina al borde del aro. La Consulta de los recorridos grabados desde ahora suma el tiempo grabado y la fecha y hora de inicio.</p>
         <p><b>v2-343</b> · El «?» de ayuda es más fino. En los paneles de medición la paleta de color queda pegada a los botones y la ayuda sube a la misma fila. La perillita de la manija de puntos muestra una flecha curva con dos puntas (gira para ambos lados) y se quitó el giro por toques.</p>
@@ -1278,6 +1279,7 @@
   <script src="altitud.js"></script>
   <script src="gps.js"></script>
   <script src="tiras.js"></script>
+  <script src="solluna.js"></script>
   <script src="anillos.js"></script>
   <script src="rutas.js"></script>
   <script src="tarjetas.js"></script>

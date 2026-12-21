@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.20-v2-350">
+  <meta name="app-version" content="2026.12.20-v2-351">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -32,6 +32,7 @@
     html:not(.app-ready) body { visibility: hidden; animation: mvReveal 0s linear 3s forwards; }
     @keyframes mvReveal { to { visibility: visible; } }
   </style>
+  <script>try{var _s=JSON.parse(localStorage.getItem('medidor_settings')||'null')||{},_c=document.documentElement.classList;if(_s.showScale===false)_c.add('no-scale');if(_s.poiParkBox===false)_c.add('no-poi-park');if(_s.poiHitoBox===false)_c.add('no-poi-hito');}catch(e){}</script>
 </head>
 <body class="bg-slate-950 text-slate-100 ui-min med2">
 
@@ -1075,6 +1076,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-351</b> · Mostrar/Ocultar más firme: la escala del mapa ya no puede aparecer si está en «Ocultar» (se muestra solo cuando está activada y calculada) y las opciones se aplican desde el primer instante del arranque.</p>
         <p><b>v2-350</b> · Recorrido: «Ubicar punto cada…» sube y la paleta de colores queda a su derecha, en el mismo renglón. Consultas (POI, medición, anillo/ruta) y ventanas de edición (Editar anillo, Guardar, Borrador, Nuevo POI, Borrar todo, Ajustes) pasan al diseño de base del modo POI: fondo oscuro, bordes crema, botones azul-pizarra con iconos ámbar.</p>
         <p><b>v2-349</b> · Arranque sin «fantasmas»: la pantalla se muestra recién cuando los estilos y los íconos están listos, así no se ven un instante botones vacíos ni paneles del diseño anterior.</p>
         <p><b>v2-348</b> · Correcciones: el título del panel de Ruta a mano alzada y de Anillo mostraba el ícono de Superficie y ahora lleva el suyo; las opciones de «Pantalla limpia» (escala, recíprocos, Hito, Estacionado aquí) se perdían al cerrar la app y ahora se conservan.</p>

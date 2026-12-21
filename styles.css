@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-350"; }
+:root { --app-version: "2026.12.20-v2-351"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2398,3 +2398,8 @@ body.ui-min.med2 #infoActions .poi-act { padding-left: 0; padding-right: 0; gap:
 #saveSimplifyRow, #saveSimplifyRow * { color:#f5e6c8 !important; }
 #saveSimplifyRow input { accent-color:#fbbf24 !important; }
 #settingsModal .set-chips button { background:#1e293b !important; border:1px solid #f5e6c8 !important; color:#f5e6c8 !important; border-radius:8px !important; }
+
+/* v2-351: la escala solo se ve cuando está activada Y ya calculada (nunca por defecto) */
+#mapScale:not(.on), body.no-scale #mapScale, html.no-scale #mapScale { display: none !important; }
+html.no-poi-park #mainControls:not([data-editing]) label.em-chk:has(#editPoiPark) { display: none !important; }
+html.no-poi-hito #mainControls:not([data-editing]) label.em-chk:has(#editPoiHito), html.no-poi-hito #mainControls:not([data-editing]) #editPoiHitoH { display: none !important; }

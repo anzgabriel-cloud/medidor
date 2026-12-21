@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.20-v2-350';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.20-v2-351';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -288,11 +288,12 @@ function fmtCoord(lat, lng) {
 function updateMapScale() {
   const box = document.getElementById('mapScale'), txt = document.getElementById('mapScaleTxt'), bar = document.getElementById('mapScaleBar');
   if (!box || !txt || !bar || !map) return;
+  if (settings.showScale === false) { box.classList.remove('on'); return; }
   const MAXPX = 100, sz = map.getSize(), y = sz.y / 2;
   const m100 = map.distance(map.containerPointToLatLng([sz.x / 2 - MAXPX / 2, y]), map.containerPointToLatLng([sz.x / 2 + MAXPX / 2, y]));
   if (!(m100 > 0) || !isFinite(m100)) return;
   const nice = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f >= 5 ? 5 : f >= 2 ? 2 : 1) * p; };
-  const put = (n, unit, meters) => { bar.style.width = Math.round(MAXPX * meters / m100) + 'px'; txt.textContent = `${n} ${unit}`; };
+  const put = (n, unit, meters) => { box.classList.add('on'); bar.style.width = Math.round(MAXPX * meters / m100) + 'px'; txt.textContent = `${n} ${unit}`; };
   if (isImp()) {
     const ft = m100 * FT;
     if (ft >= 5280) { const mi = nice(m100 / MI); put(mi, 'mi', mi * MI); return; }
@@ -306,6 +307,8 @@ function updateMapScale() {
 function applySettings() {
   try {
     const b = document.body.classList;
+    const hb = document.documentElement.classList;
+    hb.toggle('no-scale', settings.showScale === false); hb.toggle('no-poi-park', settings.poiParkBox === false); hb.toggle('no-poi-hito', settings.poiHitoBox === false);
     b.toggle('no-scale', settings.showScale === false); b.toggle('no-poi-park', settings.poiParkBox === false); b.toggle('no-poi-hito', settings.poiHitoBox === false);
     if (typeof compassLastTxt !== 'undefined') { compassLastTxt = ''; try { renderCompass(); } catch (e) {} }
     try { updateNavLabel(); } catch (e) {}

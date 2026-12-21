@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.20-v2-348">
+  <meta name="app-version" content="2026.12.20-v2-349">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -25,6 +25,13 @@
 
   <!-- Estilos propios -->
   <link rel="stylesheet" href="styles.css">
+  <!-- v2-349: la pantalla se muestra recién cuando Tailwind y el arranque terminaron (evita ver un instante botones y paneles vacíos o del diseño anterior).
+       Si algo fallara, a los 3 s se muestra igual (respaldo solo con CSS). -->
+  <style>
+    html { background: #0b1120; }
+    html:not(.app-ready) body { visibility: hidden; animation: mvReveal 0s linear 3s forwards; }
+    @keyframes mvReveal { to { visibility: visible; } }
+  </style>
 </head>
 <body class="bg-slate-950 text-slate-100 ui-min med2">
 
@@ -1068,6 +1075,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-349</b> · Arranque sin «fantasmas»: la pantalla se muestra recién cuando los estilos y los íconos están listos, así no se ven un instante botones vacíos ni paneles del diseño anterior.</p>
         <p><b>v2-348</b> · Correcciones: el título del panel de Ruta a mano alzada y de Anillo mostraba el ícono de Superficie y ahora lleva el suyo; las opciones de «Pantalla limpia» (escala, recíprocos, Hito, Estacionado aquí) se perdían al cerrar la app y ahora se conservan.</p>
         <p><b>v2-347</b> · Ruta a mano alzada y demás modos: el botón [+] vuelve a mostrar con un aro blanco cuándo está activo y se hunde al tocarlo; al activar o pausar el dibujo aparece un aviso corto.</p>
         <p><b>v2-346</b> · Nuevo botón «Sol y Luna» (menú de arriba, debajo de Ubicación): curva del sol del día, salida, mediodía solar y puesta con su dirección, duración del día, crepúsculos, y fase de la luna con su salida, puesta y próximas fases; para cualquier fecha del año. Además, Ajustes › «Pantalla limpia»: mostrar u ocultar la escala del mapa, los rumbos recíprocos (↓) y las casillas «Hito de altitud» y «Estacionado aquí» del POI nuevo.</p>
@@ -1287,5 +1295,19 @@
   <script src="tarjetas.js"></script>
   <script src="planos.js"></script>
   <script src="informe.js"></script>
+  <div id="twProbe" class="hidden" aria-hidden="true"></div>
+  <script>
+    /* Muestra la app cuando Tailwind ya generó sus estilos (la sonda .hidden pasa a display:none) y el arranque terminó */
+    (function () {
+      var d = document.documentElement, t0 = Date.now(), done = false;
+      function go() { if (done) return; done = true; requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.add('app-ready'); }); }); }
+      function tick() {
+        var p = document.getElementById('twProbe'), ok = false;
+        try { ok = p && getComputedStyle(p).display === 'none'; } catch (e) { ok = true; }
+        if ((ok && document.readyState !== 'loading' && typeof map !== 'undefined' && map && map.getCenter) || Date.now() - t0 > 2500) go(); else requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+  </script>
 </body>
 </html>

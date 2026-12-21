@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.20-v2-346';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.20-v2-347';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -435,7 +435,12 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.20-v2-346';   // versió
   if (mc) new MutationObserver(function () { forceMode(); }).observe(mc, { attributes: true, attributeFilter: ['data-mode'] });
 
   // --- Acciones ---
-  $('freeNewBtn').onclick = function () { if (active) setDrawing(!drawing); };
+  $('freeNewBtn').onclick = function () {
+    if (!active) return;
+    setDrawing(!drawing);
+    if (typeof pulseButton === 'function') pulseButton('freeNewBtn');
+    if (typeof toast === 'function') toast(drawing ? { type: 'info', title: 'Dibujo activado', message: 'Un dedo dibuja; con dos dedos movés o hacés zoom. Tocá [+] de nuevo para pausar.', duration: 2600 } : { type: 'info', title: 'Dibujo en pausa', message: 'Ahora el mapa se mueve con un dedo.', duration: 1800 });
+  };
   $('freeUndoBtn').onclick = function () { if (!strokes.length) return; redo.push(strokes.pop()); drawDraft(); };
   $('freeRedoBtn').onclick = function () { if (!redo.length) return; strokes.push(redo.pop()); drawDraft(); };
   $('freeClearBtn').onclick = function () {

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-346';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-347';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -1088,7 +1088,7 @@ function syncHelp(m) {
 (function () {
   const mc = document.getElementById('mainControls'); if (!mc) return;
   let last = null;
-  const go = () => { const m = mc.getAttribute('data-mode'); if (m === last) return; last = m; mc.removeAttribute('data-help'); try { syncHelp(m); } catch (e) {} };
+  const go = () => { const m = mc.getAttribute('data-mode'); if (m === last) return; last = m; mc.removeAttribute('data-help'); try { syncHelp(m); } catch (e) {} try { syncTitleIcon(m); } catch (e) {} };
   new MutationObserver(go).observe(mc, { attributes: true, attributeFilter: ['data-mode'] }); go();
 })();
 function updateModeTheme() {

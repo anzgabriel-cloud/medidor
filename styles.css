@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-346"; }
+:root { --app-version: "2026.12.20-v2-347"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2337,3 +2337,8 @@ body.no-poi-hito #mainControls:not([data-editing]) label.em-chk:has(#editPoiHito
 #sunModal .sl-moon b { display: block; font-size: 15px; color: #f5e6c8; }
 #sunModal .sl-moon span { font-size: 11px; opacity: .8; }
 #sunModal .sl-note { margin-top: 10px; font-size: 10.5px; line-height: 1.45; opacity: .65; }
+
+/* v2-347: el botón [+] vuelve a mostrar cuándo está activo y cuándo se lo toca (la piel nueva había anulado el aro blanco) */
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#newBtn, #ringNewBtn, #freeNewBtn)[aria-pressed="true"] { background: #334155 !important; border-color: #fbbf24 !important; box-shadow: 0 0 0 2.5px #fff, 0 0 12px rgba(255,255,255,.5) !important; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#newBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringUndoBtn, #ringRedoBtn, #ringClearBtn, #freeUndoBtn, #freeRedoBtn, #freeClearBtn, #colorBtn) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .08s ease, background-color .08s ease; }
+body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#newBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringUndoBtn, #ringRedoBtn, #ringClearBtn, #freeUndoBtn, #freeRedoBtn, #freeClearBtn, #colorBtn):not(:disabled):active { transform: scale(.92); background: #475569 !important; }

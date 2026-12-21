@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-349';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.20-v2-350';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {

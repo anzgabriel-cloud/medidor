@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-349"; }
+:root { --app-version: "2026.12.20-v2-350"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2342,3 +2342,59 @@ body.no-poi-hito #mainControls:not([data-editing]) label.em-chk:has(#editPoiHito
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#newBtn, #ringNewBtn, #freeNewBtn)[aria-pressed="true"] { background: #334155 !important; border-color: #fbbf24 !important; box-shadow: 0 0 0 2.5px #fff, 0 0 12px rgba(255,255,255,.5) !important; }
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#newBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringUndoBtn, #ringRedoBtn, #ringClearBtn, #freeUndoBtn, #freeRedoBtn, #freeClearBtn, #colorBtn) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .08s ease, background-color .08s ease; }
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"][data-rec="0"]) :is(#newBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringUndoBtn, #ringRedoBtn, #ringClearBtn, #freeUndoBtn, #freeRedoBtn, #freeClearBtn, #colorBtn):not(:disabled):active { transform: scale(.92); background: #475569 !important; }
+
+/* v2-350: Recorrido — «Ubicar punto cada…» sube a la fila de la paleta de colores, que queda a su derecha */
+body.ui-min.med2 #mainControls[data-mode="track"][data-rec="0"] #actionCol #trackStepRow { order: 5; flex: 0 0 auto; width: auto; }
+body.ui-min.med2 #mainControls[data-mode="track"][data-rec="0"] #actionCol #colorRow { order: 6; margin: 0 0 0 14px !important; }
+
+/* v2-350: Consultas y diálogos de edición con el diseño base del panel POI (fondo #05080f, bordes crema 1px, entradas negras, botones #1e293b con ícono ámbar) */
+body.ui-min.med2 :is(#infoPanel, #xInfo) > div { background: #05080f !important; border: 1px solid #f5e6c8 !important; border-radius: 16px !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.ui-min.med2 :is(#infoPanel, #xInfo) > div > .h-1 { display: none !important; }
+body.ui-min.med2 :is(#infoMetrics, #xMetrics) > div { background: #000 !important; border: 1px solid #f5e6c8 !important; border-radius: 12px !important; }
+body.ui-min.med2 :is(#infoMetrics, #xMetrics) [class*="border-slate-700"], body.ui-min.med2 :is(#infoMetrics, #xMetrics) [class*="border-slate-800"] { border-color: rgba(245,230,200,.35) !important; }
+body.ui-min.med2 :is(#infoMeta, #xMeta) { color: rgba(245,230,200,.72) !important; }
+body.ui-min.med2 #infoActions { gap: 6px; }
+body.ui-min.med2 #infoActions .poi-act, body.ui-min.med2 #infoActions.for-poi .poi-act { background: #1e293b !important; border: 1px solid #f5e6c8 !important; border-radius: 8px !important; }
+body.ui-min.med2 #infoActions .poi-act + .poi-act { border-left: 1px solid #f5e6c8 !important; }
+body.ui-min.med2 #infoActions .poi-act:active { background: #475569 !important; }
+body.ui-min.med2 #infoActions .poi-act :is(svg, i, .ri-svg) { color: #fbbf24 !important; }
+body.ui-min.med2 #infoActions .poi-act span, body.ui-min.med2 #infoActions .poi-act { color: #f5e6c8 !important; }
+body.ui-min.med2 #infoActions .poi-act-del :is(svg, i, .ri-svg, span), body.ui-min.med2 #infoActions .poi-act-del { color: #f87171 !important; }
+body.ui-min.med2 #infoActions.for-poi .poi-act, body.ui-min.med2 #infoActions.for-poi .poi-act span { color: #f5e6c8 !important; }
+body.ui-min.med2 #infoActions.for-poi .poi-act-del, body.ui-min.med2 #infoActions.for-poi .poi-act-del span { color: #f87171 !important; }
+body.ui-min.med2 .info-tgrow { background: #000 !important; border: 1px solid #f5e6c8 !important; border-radius: 12px !important; }
+body.ui-min.med2 .info-tg + .info-tg { border-left: 1px solid rgba(245,230,200,.35) !important; }
+body.ui-min.med2 .info-cnt-btn { background: #1e293b !important; border: 1px solid #f5e6c8 !important; border-radius: 8px !important; }
+body.ui-min.med2 .info-cnt-btn.on { background: #f5e6c8 !important; }
+body.ui-min.med2 .info-cnt-btn.on :is(svg, i, span) { color: #d97706 !important; }
+body.ui-min.med2 :is(#infoMenuBtn, #xMenuBtn) { background: #1e293b !important; border: 1px solid #f5e6c8 !important; border-radius: 8px !important; color: #fbbf24 !important; }
+body.ui-min.med2 #xActions button { background: #1e293b !important; border: 1px solid #f5e6c8 !important; border-radius: 8px !important; }
+body.ui-min.med2 #xActions button:not(.text-red-400) :is(svg, i) { color: #fbbf24 !important; }
+body.ui-min.med2 #xActions button:active { background: #475569 !important; }
+body.ui-min.med2 :is(#infoMenu, #xMenu) { background: #05080f !important; border: 1px solid #f5e6c8 !important; border-radius: 12px !important; }
+
+/* Diálogos (guardar, borrador, editar anillo/ruta, POI, perfil, ajustes, avisos) */
+:is(#saveModal, #draftModal, #ringEditModal, #settingsModal, #profileModal, #poiModal, #wipeModal, #legalModal) > div { background: #05080f !important; border: 1px solid #f5e6c8 !important; border-radius: 16px !important; box-shadow: 0 8px 28px rgba(0,0,0,.55) !important; }
+:is(#saveModal, #draftModal, #ringEditModal, #settingsModal, #profileModal, #poiModal, #wipeModal, #legalModal) :is(input[type="text"], input[type="search"], input[type="number"], input:not([type]), textarea, select) { background-color: #000 !important; border: 1px solid #f5e6c8 !important; border-radius: 12px !important; color: #f5e6c8 !important; box-shadow: none !important; outline: none !important; }
+:is(#saveModal, #draftModal, #ringEditModal, #settingsModal, #profileModal, #poiModal, #wipeModal, #legalModal) :is(input, textarea, select):focus { border-color: #fbbf24 !important; box-shadow: none !important; outline: none !important; }
+:is(#saveModal, #draftModal, #ringEditModal, #poiModal, #wipeModal, #legalModal) label.text-slate-500, :is(#saveModal, #ringEditModal) label[class*="uppercase"] { color: rgba(245,230,200,.75) !important; }
+:is(#saveModal, #draftModal, #ringEditModal, #poiModal, #wipeModal, #legalModal) button.bg-emerald-600, :is(#saveModal, #draftModal, #ringEditModal, #poiModal, #wipeModal, #legalModal) button.bg-amber-500 { background: #1e293b !important; border: 1px solid #fbbf24 !important; color: #fbbf24 !important; border-radius: 8px !important; }
+:is(#saveModal, #draftModal, #ringEditModal, #poiModal, #wipeModal, #legalModal) button.text-slate-300.rounded-xl:not(.bg-slate-800) { background: #1e293b !important; border: 1px solid #f5e6c8 !important; color: #f5e6c8 !important; border-radius: 8px !important; }
+:is(#ringEditUnit, #ringUnit).cmp-sw { background: #1e293b !important; border: 1px solid #f5e6c8 !important; }
+:is(#ringEditUnit, #ringUnit).cmp-sw .cmp-sw-th { background: #fbbf24 !important; }
+:is(#ringEditUnit, #ringUnit).cmp-sw span { color: #f5e6c8 !important; }
+:is(#ringEditUnit, #ringUnit).cmp-sw[data-pos="0"] span:first-of-type, :is(#ringEditUnit, #ringUnit).cmp-sw[data-pos="1"] span:last-of-type { color: #05080f !important; }
+body.ui-min.med2 :is(#infoMetrics, #xMetrics) > div { border-color: #f5e6c8 !important; }
+body.ui-min.med2 #infoActions .poi-act { padding-left: 0; padding-right: 0; gap: 4px; }
+:is(#saveModal, #poiModal) :is(label, div)[class*="border-amber"] { background: #000 !important; border: 1px solid #f5e6c8 !important; border-radius: 12px !important; color: #f5e6c8 !important; }
+:is(#saveModal, #poiModal) :is(label, div)[class*="border-amber"] input[type="checkbox"] { accent-color: #fbbf24; }
+#saveStyleRow button { background: #1e293b !important; border: 1px solid #f5e6c8 !important; border-radius: 8px !important; }
+#saveStyleRow button[aria-pressed="true"] { background: #334155 !important; border-color: #fbbf24 !important; }
+#wipeModal .wipe-btn.wipe-main { background: #1e293b !important; border: 1px solid #fbbf24 !important; color: #fbbf24 !important; border-radius: 8px !important; }
+#wipeModal .wipe-btn.wipe-red { background: #1e293b !important; border: 1px solid #f87171 !important; color: #f87171 !important; border-radius: 8px !important; }
+#poiModal .hito-box { background:#000 !important; border:1px solid #f5e6c8 !important; border-radius:12px !important; }
+#poiModal .hito-box .text-amber-200, #poiModal .hito-box span { color:#f5e6c8 !important; }
+#poiModal .hito-box input[type="checkbox"] { accent-color:#fbbf24; }
+#saveSimplifyRow, #saveSimplifyRow * { color:#f5e6c8 !important; }
+#saveSimplifyRow input { accent-color:#fbbf24 !important; }
+#settingsModal .set-chips button { background:#1e293b !important; border:1px solid #f5e6c8 !important; color:#f5e6c8 !important; border-radius:8px !important; }

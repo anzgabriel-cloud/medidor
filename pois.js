@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-355';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-356';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -376,7 +376,7 @@ function renderPois() {
     if (p.visible === false) return;
     if (hiddenKinds.has(typeof p.ref === 'number' ? 'hito' : 'poi')) return;
     const marker = L.marker([p.lat, p.lng], { icon: poiIcon(p.color, p.size, typeof p.ref === 'number', !!p.park), zIndexOffset: 1200 }).addTo(map);
-    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: 'top', className: 'poi-label', offset: poiTipOffset(p.size, typeof p.ref === 'number' || !!p.park) });
+    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: 'top', className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: poiTipOffset(p.size, typeof p.ref === 'number' || !!p.park) });
     marker.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
       if (poiMode) return;
@@ -511,6 +511,16 @@ function updateNavArrow() {
   box.style.setProperty('--nav-c', navPoi ? safeColor(navPoi.color, '#38bdf8') : '#4285F4');
   box.classList.toggle('aligned', aligned);
 }
+/** v2-356: un color muy oscuro (negro, azul marino) no se lee sobre el fondo oscuro de la brújula: se aclara lo justo */
+function legibleOnDark(c) {
+  const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return c;
+  const n = parseInt(m[1], 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  if (lum >= 0.5) return c;
+  const t = Math.min(1, (0.62 - lum) / (1 - lum)), mix = (v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0');
+  return '#' + mix(r) + mix(g) + mix(b);
+}
+window.legibleOnDark = legibleOnDark;
 function updateNavLabel() {
   const box = document.getElementById('navBox');
   if (!box) return;
@@ -520,13 +530,13 @@ function updateNavLabel() {
   const brg = trueBearing(from, to);
   const mag = magneticBearing(brg, magneticDeclination(from.lat, from.lng));
   const useM = (typeof compassNorth !== 'undefined' && compassNorth === 'M');
-  const val = useM ? mag : brg, col = safeColor(navPoi.color, '#38bdf8');
-  const html = `<div class="nb-r1"><b class="nb-brg">${brg0(val)}°</b><span class="nb-card">${bearingCardinal(brg)}</span><i class="nb-dash"></i><svg class="nb-pin" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="${col}" stroke="#05080f" stroke-width="1.2"/><circle cx="12" cy="10" r="2.6" fill="#05080f"/></svg></div>` +
+  const val = useM ? mag : brg, col = legibleOnDark(safeColor(navPoi.color, '#38bdf8')), raw = safeColor(navPoi.color, '#38bdf8');
+  const html = `<div class="nb-r1"><b class="nb-brg">${brg0(val)}°</b><span class="nb-card">${bearingCardinal(brg)}</span><i class="nb-dash"></i><svg class="nb-pin" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="${raw}" stroke="${col === raw ? '#05080f' : '#f5e6c8'}" stroke-width="1.2"/><circle cx="12" cy="10" r="2.6" fill="#05080f"/></svg></div>` +
     `<div class="nb-rec"><span class="cc-ar">↓</span> ${brg0(wrap360(val + 180))}°</div>` +
     `<span class="nav-dist">${escapeHtml(fmtLenShort(from.distanceTo(to)))}<em>${escapeHtml(fmtSpeed(navSpeed()))}</em></span>`;
   const body = box.querySelector('.nav-body');
   if (body.dataset.v !== html) { body.innerHTML = html; body.dataset.v = html; }
-  box.style.setProperty('--nb-c', safeColor(navPoi.color, '#38bdf8'));
+  box.style.setProperty('--nb-c', legibleOnDark(safeColor(navPoi.color, '#38bdf8')));
   if (box.classList.contains('hidden')) box.classList.remove('hidden');
   navLabel = true; navBrg = brg; updateNavArrow();
 }
@@ -596,6 +606,7 @@ function syncNavButtons() {
 
 function stopNav() {
   navPoi = null;
+  try { renderPois(); } catch (e) {}   // la etiqueta del destino vuelve a su modo
   setTimeout(updateLiveBadge, 0);
   if (navLine) { map.removeLayer(navLine); navLine = null; }
   removeNavLabel();
@@ -605,6 +616,7 @@ function startNavToPoi(p) {
   if (!p) return;
   if (standingOnPoi(p)) { toast({ type: 'info', title: 'Ya estás aquí', message: `Estás en «${p.name}».`, duration: 2200 }); return; }
   navPoi = p;
+  try { renderPois(); } catch (e) {}   // el destino muestra su nombre aunque las etiquetas estén ocultas
   document.getElementById('poiDrawer').classList.add('hidden');
   if (!userLocMarker) {
     toast({ type: 'info', title: 'Buscando ubicación', message: 'Esperá la señal GPS para trazar la cuerda.', duration: 2000 });

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.20-v2-355"; }
+:root { --app-version: "2026.12.20-v2-356"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2500,3 +2500,17 @@ body.ui-min.med2 :is(.lbl-pick, .north-pick, .follow-pick, .corr-pick, .set-unit
 body.ui-min.med2 :is(#planoSegMap, #planoSegImg)[aria-pressed="true"], body.ui-min.med2 :is(#planoSegMap, #planoSegImg).on { background: #334155 !important; border-color: #fbbf24 !important; }
 body.ui-min.med2 :is(#planoPick, #planoMove, #planoLock, #planoActSave, #planoUndo, #planoRedo, #planoSegMap, #planoActDel):disabled { opacity: .35; }
 body.ui-min.med2 #pasteSearchBtn, body.ui-min.med2 #viewMedirBtn, body.ui-min.med2 #viewVerBtn { color: #f5e6c8 !important; }
+
+/* ===== v2-356 ===== */
+/* línea de puntos de la fila de navegación: más fina (rayitas cortas) */
+#navBox .nb-dash { border-top: 0 !important; height: 2px; opacity: .85; background: repeating-linear-gradient(90deg, var(--nb-c, #a855f7) 0 3px, transparent 3px 6px); }
+/* el POI de destino muestra siempre su nombre, aunque las etiquetas estén en «Translúcido» u «Ocultar» */
+body.lbl-off .poi-label.poi-label-nav { display: block !important; }
+body.lbl-ghost .poi-label.poi-label-nav { background: rgba(5,8,15,.92) !important; border: 1px solid #f5e6c8 !important; opacity: 1; text-shadow: none !important; }
+/* selectores de la Consulta: texto crema, icono ámbar; el activo = fondo pizarra + línea ámbar */
+body.ui-min.med2 .info-tg, body.ui-min.med2 .info-tg :is(span, svg, i), body.ui-min.med2 .info-tg.info-tg:is(.tg-segs, .tg-brg, .tg-ang, .tg-crd, .tg-pts, .tg-alt), body.ui-min.med2 :is(#infoTogglePoints, #infoToggleSegs, #infoToggleBearings, #infoToggleAngles, #infoToggleCoords, #infoToggleAlts).info-tg :is(span) { color: #f5e6c8 !important; }
+body.ui-min.med2 .info-tg :is(svg, i) { color: #fbbf24 !important; }
+body.ui-min.med2 .info-tg.info-tg:is(.tg-segs, .tg-brg, .tg-ang, .tg-crd, .tg-pts, .tg-alt) { background: #334155 !important; box-shadow: inset 0 -3px 0 #fbbf24; }
+body.ui-min.med2 .info-tg.info-tg:is(.tg-segs, .tg-brg, .tg-ang, .tg-crd, .tg-pts, .tg-alt) :is(svg, i) { color: #fbbf24 !important; }
+body.ui-min.med2 .info-tg.info-tg:is(.tg-segs, .tg-brg, .tg-ang, .tg-crd, .tg-pts, .tg-alt) span { color: #f5e6c8 !important; }
+body.ui-min.med2 .info-cnt-btn.info-cnt-btn.on { box-shadow: inset 0 -3px 0 #fbbf24 !important; }

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-355';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.20-v2-356';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -244,7 +244,7 @@ function renderCompass() {
     const g = $c('compassPoi'), fa = $c('compassFixedArrow');
     if (g && fa) {
       if (p && typeof navPoi !== 'undefined' && navPoi && typeof navBrg !== 'undefined' && navBrg !== null) {
-        const col = safeColor(navPoi.color, '#a855f7'), rel = shortDiff(p.h, navBrg), al = Math.abs(rel) <= 10;
+        const col = (window.legibleOnDark || ((c) => c))(safeColor(navPoi.color, '#a855f7')), rel = shortDiff(p.h, navBrg), al = Math.abs(rel) <= 10;
         g.style.display = al ? 'none' : '';
         g.setAttribute('transform', `rotate(${rel.toFixed(1)} 32 44)`);
         g.firstElementChild.setAttribute('fill', col);

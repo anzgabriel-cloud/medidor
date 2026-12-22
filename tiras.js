@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-367';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-368';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -303,7 +303,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-367';   // versió
   try { open = localStorage.getItem('medidor_meas_open') === '1'; } catch (e) {}
   function place() {   // la píldora va justo debajo del menú de arriba, sea cual sea su alto
     try { if (!top) return; var r = top.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--s2top', Math.round(r.bottom + 8) + 'px'); } catch (e) {}
-    try { var f = $('tpFolder'); if (f) { var fr = f.getBoundingClientRect(); if (fr.height) document.documentElement.style.setProperty('--fmtop', Math.round(fr.top) + 'px'); } } catch (e) {}
+    try { var f = strip || $('tpFolder'); if (f) { var fr = f.getBoundingClientRect(); if (fr.height) document.documentElement.style.setProperty('--fmtop', Math.round(fr.top) + 'px'); } } catch (e) {}
   }
   function apply() {
     strip.classList.toggle('mcol-closed', !open);

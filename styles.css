@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.22-v2-367"; }
+:root { --app-version: "2026.12.22-v2-368"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2617,3 +2617,7 @@ body.ui-min #folderMenu { top: var(--fmtop, 300px); bottom: auto; max-height: ca
 #stripBottom #modeScaleBtn.st-on, body.ui-min.med2 #stripBottom #modeScaleBtn[aria-pressed="true"] { background: rgba(217, 119, 6, .22) !important; border: 1px solid #d97706 !important; border-radius: 12px; color: #f5e6c8 !important; }
 :is(#saveModal.sheet, #ringEditModal) > div { background: #05080f !important; }
 #stQ { font: 600 12px/1.1 system-ui, sans-serif; color: #fbbf24; }
+
+/* v2-368: insignia x1/x1,5 translúcida; brújula grande corrida a la izquierda para que la flecha del POI no se salga */
+body #fixedCompass #cmpScaleBadge { background: rgba(5, 8, 15, .28) !important; border-color: rgba(245, 158, 11, .6) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body #fixedCompass:not(.cmp-s1) { margin-right: calc(var(--cmp-px, 66px) * .09); }

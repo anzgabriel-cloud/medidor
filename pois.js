@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.20-v2-356';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.22-v2-357';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -516,8 +516,8 @@ function legibleOnDark(c) {
   const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return c;
   const n = parseInt(m[1], 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
   const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  if (lum >= 0.5) return c;
-  const t = Math.min(1, (0.62 - lum) / (1 - lum)), mix = (v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0');
+  if (lum >= 0.12) return c;   // v2-357: solo negros y casi negros; el rojo, azul, etc. conservan su color
+  const t = Math.min(1, (0.55 - lum) / (1 - lum)), mix = (v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0');
   return '#' + mix(r) + mix(g) + mix(b);
 }
 window.legibleOnDark = legibleOnDark;

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.20-v2-356';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.22-v2-357';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -947,7 +947,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.20-v2-356';
+const APP_VERSION = '2026.12.22-v2-357';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -1063,6 +1063,7 @@ function applyCompassScale() {
   const px = Math.min(COMPASS_SIZE * compassScale, Math.floor(window.innerWidth * 0.5));
   const svg = document.getElementById('compassSvg');
   if (svg) { svg.setAttribute('width', px); svg.setAttribute('height', Math.round(px * 1.25)); }
+  const cmpEl = document.getElementById('fixedCompass'); if (cmpEl) cmpEl.style.setProperty('--cmp-px', px + 'px');
   const cap = document.getElementById('compassCaption');
   const stemW = 0.85 * px / 64 + 1;   // +1 px de espesor: la línea y el borde de la etiqueta se ven como una sola pieza
   if (cap) cap.style.borderWidth = stemW.toFixed(2) + 'px';
@@ -1082,7 +1083,7 @@ function positionFixedCompass() {
   if (!el || el.classList.contains('hidden')) return;
   // La brújula va arriba a la derecha
   el.style.top = 'max(12px, env(safe-area-inset-top, 12px))'; el.style.right = '12px';
-  document.documentElement.style.setProperty('--compass-w', Math.round(el.getBoundingClientRect().width + 24) + 'px');   // ancho que la tarjeta de medidas debe dejar libre
+  const cw = document.getElementById('cmpWrap'); document.documentElement.style.setProperty('--compass-w', Math.round((cw || el).getBoundingClientRect().width + 24) + 'px');   // ancho que la tarjeta de medidas debe dejar libre
 }
 // La brújula es permanente.
 // El aro toma el color de la medición consultada (gris si no hay ninguna).
@@ -1092,7 +1093,7 @@ function syncFixedCompass() {
   const show = true;
   el.classList.toggle('hidden', !show);
   const ring = document.getElementById('fixedCompassRing');
-  if (ring) ring.setAttribute('stroke', inspectItem ? safeColor(inspectItem.color) : '#f59e0b');
+  if (ring) ring.setAttribute('stroke', '#f59e0b');   // v2-357: el aro es siempre ámbar (no toma el color de la medición consultada)
   if (show) { applyCompassScale(); positionFixedCompass(); }
   compassActive(show);
 }

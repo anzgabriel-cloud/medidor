@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.22-v2-358';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.22-v2-359';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -189,7 +189,7 @@ function settingsSnapshot() {
   let kinds = []; try { const a = JSON.parse(g(HIDE_KEY) || '[]'); if (Array.isArray(a)) kinds = a.filter(x => typeof x === 'string').slice(0, 20); } catch (e) {}
   return {
     settings: st,
-    labels: labelMode, north: compassNorth, compassScale: compassScale === 2 ? 2 : 1,
+    labels: labelMode, north: compassNorth, compassScale: compassScale > 1 ? 1.5 : 1,
     decl: ds, hiddenKinds: kinds,
     routeApp: g('medidor_ruta_app') || null, routeStyle: g('medidor_ruta_estilo') || null, layer: currentTiles
   };
@@ -220,7 +220,7 @@ function applySettingsSnapshot(m) {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(out)); } catch (e) {}
   if (['on', 'ghost', 'off'].includes(m.labels)) set('medidor_etiquetas', m.labels);
   if (m.north === 'V' || m.north === 'M') set('medidor_norte', m.north);
-  if (m.compassScale === 1 || m.compassScale === 2) set(COMPASS_SCALE_KEY, m.compassScale);
+  if (m.compassScale === 1 || m.compassScale === 1.5 || m.compassScale === 2) set(COMPASS_SCALE_KEY, m.compassScale);
   if (m.decl === null) { try { localStorage.removeItem(DECL_KEY); } catch (e) {} }
   else if (typeof m.decl === 'number' && Math.abs(m.decl) <= 40) set(DECL_KEY, m.decl);
   if (Array.isArray(m.hiddenKinds)) set(HIDE_KEY, JSON.stringify(m.hiddenKinds.filter(x => typeof x === 'string').slice(0, 20)));

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.22-v2-358';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.22-v2-359';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -947,7 +947,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.22-v2-358';
+const APP_VERSION = '2026.12.22-v2-359';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -1058,23 +1058,27 @@ function angleArcGeometry(vPx, pPx, nPx, deg) {
 const COMPASS_SIZE = 66;   // píxeles del círculo en 1× (2× = el doble)
 const COMPASS_SCALE_KEY = 'medidor_compass_scale';
 let compassScale = 1;
-try { const v = parseInt(localStorage.getItem(COMPASS_SCALE_KEY), 10); if (v >= 2) compassScale = 2; } catch (e) {}   // solo 1× y 2× (un 3× guardado antes pasa a 2×)
+try { const v = parseFloat(localStorage.getItem(COMPASS_SCALE_KEY)); if (v > 1) compassScale = 1.5; } catch (e) {}   // v2-359: solo 1× y 1,5× (un 2× o 3× guardado antes pasa a 1,5×)
 function applyCompassScale() {
   const px = Math.min(COMPASS_SIZE * compassScale, Math.floor(window.innerWidth * 0.5));
   const svg = document.getElementById('compassSvg');
-  if (svg) { svg.setAttribute('width', px); svg.setAttribute('height', Math.round(px * 1.25)); }
+  if (svg) { // v2-359: el dibujo tiene margen (viewBox ampliado) para que la flecha exterior del POI no se corte; los márgenes negativos mantienen el tamaño de siempre
+    const u = px / 64;
+    svg.setAttribute('viewBox', '-12 -8 88 100'); svg.setAttribute('width', Math.round(88 * u)); svg.setAttribute('height', Math.round(100 * u));
+    svg.style.display = 'block'; svg.style.margin = (-8 * u).toFixed(1) + 'px ' + (-12 * u).toFixed(1) + 'px ' + (-12 * u).toFixed(1) + 'px ' + (-12 * u).toFixed(1) + 'px';
+  }
   const cmpEl = document.getElementById('fixedCompass'); if (cmpEl) cmpEl.style.setProperty('--cmp-px', px + 'px');
   const cap = document.getElementById('compassCaption');
   const stemW = 0.85 * px / 64 + 1;   // +1 px de espesor: la línea y el borde de la etiqueta se ven como una sola pieza
   if (cap) cap.style.borderWidth = stemW.toFixed(2) + 'px';
   const stem = document.getElementById('compassStem'); if (stem) stem.setAttribute('stroke-width', (stemW * 64 / px).toFixed(3));
   //   // mismo grosor que la línea vertical: flecha, línea y etiqueta se ven como una sola pieza   // el dibujo es 64×80: flecha arriba, línea abajo
-  const bdg = document.getElementById('cmpScaleBadge'); if (bdg) bdg.textContent = 'x' + compassScale;
+  const bdg = document.getElementById('cmpScaleBadge'); if (bdg) bdg.textContent = compassScale > 1 ? 'x1,5' : 'x1';
   const sw = document.getElementById('swScale');
-  if (sw) { sw.dataset.pos = compassScale === 2 ? '1' : '0'; sw.setAttribute('aria-checked', compassScale === 2 ? 'true' : 'false'); }
+  if (sw) { sw.dataset.pos = compassScale > 1 ? '1' : '0'; sw.setAttribute('aria-checked', compassScale > 1 ? 'true' : 'false'); }
 }
 function setCompassScale(n) {
-  compassScale = n === 2 ? 2 : 1;
+  compassScale = n > 1 ? 1.5 : 1;
   try { localStorage.setItem(COMPASS_SCALE_KEY, String(compassScale)); } catch (e) {}
   applyCompassScale(); positionFixedCompass();
 }

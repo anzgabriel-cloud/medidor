@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.22-v2-358';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.22-v2-359';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -138,9 +138,9 @@ function init() {
   ['poiSearch', 'savedSearch'].forEach(id => { const el = document.getElementById(id); if (el) { el.addEventListener('focus', () => setTimeout(fitKb, 350)); el.addEventListener('blur', () => setTimeout(fitKb, 350)); } });
   bindSearchClear('poiSearch', 'poiSearchClear', v => { poiFilter = v; }, () => renderPoiList());
   bindSearchClear('savedSearch', 'savedSearchClear', v => { savedFilter = v; }, () => renderSaved());
-  const swS = document.getElementById('swScale'); if (swS) swS.onclick = () => setCompassScale(compassScale === 2 ? 1 : 2);
+  const swS = document.getElementById('swScale'); if (swS) swS.onclick = () => setCompassScale(compassScale > 1 ? 1 : 2);
   const swN = document.getElementById('swNorth'); if (swN) swN.onclick = () => setCompassNorth(compassNorth === 'M' ? 'V' : 'M');
-  const bdgS = document.getElementById('cmpScaleBadge'); if (bdgS) bdgS.onclick = (e) => { e.stopPropagation(); setCompassScale(compassScale === 2 ? 1 : 2); };
+  const bdgS = document.getElementById('cmpScaleBadge'); if (bdgS) bdgS.onclick = (e) => { e.stopPropagation(); setCompassScale(compassScale > 1 ? 1 : 2); };
   const ccN = document.getElementById('ccNM'); if (ccN) ccN.onclick = (e) => { e.stopPropagation(); setCompassNorth(compassNorth === 'M' ? 'V' : 'M'); };
   // Con la app en segundo plano se suelta el sensor de movimiento
   document.addEventListener('visibilitychange', () => {

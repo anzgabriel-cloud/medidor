@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-364';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-365';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -302,6 +302,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-364';   // versió
   try { open = localStorage.getItem('medidor_meas_open') === '1'; } catch (e) {}
   function place() {   // la píldora va justo debajo del menú de arriba, sea cual sea su alto
     try { if (!top) return; var r = top.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--s2top', Math.round(r.bottom + 8) + 'px'); } catch (e) {}
+    try { var f = $('tpFolder'); if (f) { var fr = f.getBoundingClientRect(); if (fr.height) document.documentElement.style.setProperty('--fmtop', Math.round(fr.top) + 'px'); } } catch (e) {}
   }
   function apply() {
     strip.classList.toggle('mcol-closed', !open);
@@ -314,6 +315,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-364';   // versió
     e.stopPropagation();
     if (navigating()) return;   // navegando: las herramientas de medición están inactivas, no hay nada que desplegar
     open = !open;
+    if (open) { var fb = $('tpFolder'); if (fb && fb.getAttribute('aria-expanded') === 'true') fb.click(); }   // medir y listas no conviven
     try { localStorage.setItem('medidor_meas_open', open ? '1' : '0'); } catch (er) {}
     apply();
   });
@@ -327,6 +329,12 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-364';   // versió
     place();
   }
   setInterval(function () { if (!document.hidden) syncNav(); }, 200);
+  // Al abrir Carpeta (listas) la píldora se pliega y el botón de medición queda desactivado
+  var fbtn = $('tpFolder');
+  if (fbtn && window.MutationObserver) new MutationObserver(function () {
+    if (fbtn.getAttribute('aria-expanded') === 'true' && open) { open = false; apply(); }
+    place();
+  }).observe(fbtn, { attributes: true, attributeFilter: ['aria-expanded'] });
   window.addEventListener('resize', place);
   window.addEventListener('orientationchange', function () { setTimeout(place, 300); });
   if (window.ResizeObserver && top) new ResizeObserver(place).observe(top);

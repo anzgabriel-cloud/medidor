@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.22-v2-362">
+  <meta name="app-version" content="2026.12.22-v2-363">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -104,7 +104,7 @@
     <button type="button" id="tpSettings" class="sb" aria-label="Ajustes"><i data-lucide="settings"></i></button>
     <span class="ssep" aria-hidden="true"></span>
     <button type="button" id="tpLayers" class="sb" aria-label="Cambiar capa del mapa"><i data-lucide="layers"></i></button>
-    <button type="button" id="tpSun" class="sb" aria-label="Sol y Luna: curva del sol y fases de la luna" title="Sol y Luna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20.5h20"/><path d="M4.5 20.5C4.5 10 19.5 10 19.5 20.5" stroke-dasharray="2 2.7"/><circle cx="17" cy="6.3" r="2.9" fill="currentColor"/></svg></button>
+    <button type="button" id="tpSun" class="sb" aria-label="Sol y Luna: curva del sol y fases de la luna" title="Sol y Luna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20.5h20"/><path d="M4.5 20.5C4.5 10 19.5 10 19.5 20.5" stroke-dasharray="2 2.7"/><circle cx="17.4" cy="6.3" r="2.9" fill="currentColor"/><path d="M9.6 2.6A4.2 4.2 0 1 0 9.6 10 3.3 3.3 0 0 1 9.6 2.6z" fill="currentColor" stroke-width="1"/></svg></button>
     <button type="button" id="tpSearch" class="sb" aria-label="Buscar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.4 14.4L21.5 21.5"/></svg></button>
     <button type="button" id="tpLocate" class="sb" aria-label="Centrar en mi ubicación"><i data-lucide="locate-fixed"></i></button>
   </nav>
@@ -112,6 +112,7 @@
     <button type="button" id="tpFolder" class="sb" aria-label="Guardados" aria-expanded="false"><i data-lucide="folder"></i></button>
     <span class="ssep" aria-hidden="true"></span>
     <button type="button" id="tpMeasure" class="sb" aria-label="Herramientas de medición: desplegar" aria-expanded="false"><svg class="mm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 7 8.7 2.7a2.41 2.41 0 0 0-3.4 0L2.7 5.3a2.41 2.41 0 0 0 0 3.4L7 13"/><path d="m8 6 2-2"/><path d="m18 16 2-2"/><path d="m17 11 4.3 4.3c.94.94.94 2.46 0 3.4l-2.6 2.6c-.94.94-2.46.94-3.4 0L11 17"/><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg><svg class="mm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <span class="ssep ssep-meas" aria-hidden="true"></span>
     <button data-mb="1" id="modePoiBtn" class="w-full flex items-center gap-2 py-2 px-2 rounded-lg text-xs font-bold text-slate-300 bg-slate-800/70 border border-slate-600/50 min-h-[36px]" aria-label="Modo POI">
               <i data-lucide="map-pin" class="w-4 h-4 flex-shrink-0"></i> <span class="truncate">POI (Puntos de interés)</span>
             </button>
@@ -1088,6 +1089,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-363</b> · Ícono de astronomía con luna creciente y sol; Buscar y Sol y Luna quedan inactivos al navegar y al medir; el botón de herramientas de medición se desactiva al navegar y, desplegado, se distingue de los modos.</p>
         <p><b>v2-362</b> · Menú «píldora»: la carpeta queda siempre a la vista y un botón con regla y lápiz despliega las 7 herramientas de medición (todo en ámbar). Ícono de astronomía con parábola completa, horizonte que sobresale y astro lleno.</p>
         <p><b>v2-361</b> · Tarjetas de rumbo/navegación más chicas con la brújula en x1; ícono de astronomía simplificado (arco punteado y un astro lleno); lápiz más fino con la onda más grande; vuelve el ícono anterior de Planos.</p>
         <p><b>v2-360</b> · Menú de arriba: Ajustes, capas, Sol y Luna (icono nuevo), Buscar y ubicación, todo en crema. Menú de mediciones con iconos nuevos en ámbar. Las tarjetas de rumbo suben al nivel del menú y de la flecha ámbar.</p>

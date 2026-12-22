@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.22-v2-362"; }
+:root { --app-version: "2026.12.22-v2-363"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2575,3 +2575,11 @@ body.ui-min.med2 #stripBottom #tpMeasure, body.ui-min.med2 #stripBottom #tpMeasu
 /* desplegada, la píldora se compacta para entrar en pantallas bajas */
 body.ui-min.med2:not(.med-focus) #stripBottom:not(.mcol-closed) :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn) { width: 40px !important; height: 38px !important; min-height: 38px !important; align-self: center; }
 body.ui-min:not(.med-focus) #stripBottom { gap: 1px; }
+
+/* ===== v2-363 ===== */
+/* navegando: la píldora se pliega aunque estuviera desplegada */
+body:not(.med-focus) #stripBottom.mcol-nav [data-mb], #stripBottom.mcol-nav .ssep-meas { display: none !important; }
+/* desplegada, el botón de herramientas se distingue: fondo ámbar suave, borde ámbar y una línea debajo */
+#stripBottom:not(.mcol-closed):not(.mcol-nav) #tpMeasure { background: rgba(217, 119, 6, .22) !important; border: 1px solid #d97706 !important; border-radius: 12px; }
+#stripBottom.mcol-closed .ssep-meas, body.med-focus #stripBottom .ssep-meas { display: none !important; }
+#stripBottom .ssep-meas { margin: 4px 6px 3px; }

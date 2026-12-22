@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-362';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-363';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -116,7 +116,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-362';   // versió
     var searching = body.classList.contains('search-open');
     var menuOpen = !$('folderMenu').classList.contains('hidden');   // menú de listas abierto: igual que Buscar, deja las mediciones inactivas
     var listing = ['savedDrawer', 'poiDrawer', 'ringList', 'planoList', 'freeList'].some(function (id) { var e = $(id); return e && !e.classList.contains('hidden'); });
-    lockEl('tpSearch', lb || dl || nv || busy || listing); lockEl('tpFolder', lb || dl || nv || busy);   // Buscar y Listas se alternan libremente
+    lockEl('tpSearch', lb || dl || nv || busy || listing || medir); lockEl('tpSun', nv || busy || medir);   // Buscar y Sol y Luna: inactivos al navegar y al medir lockEl('tpFolder', lb || dl || nv || busy);   // Buscar y Listas se alternan libremente
     Object.keys(TOOLS).forEach(function (k) {
       var lock = nv || (busy && k !== cur) || searching || listing || menuOpen;   // navegando hacia un POI: los modos quedan inactivos
       if (ts && k === cur && !nv && !searching && !listing && !menuOpen) lock = false;            // el botón del recorrido en curso nunca se bloquea a sí mismo
@@ -309,12 +309,24 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-362';   // versió
     btn.setAttribute('aria-label', open ? 'Herramientas de medición: plegar' : 'Herramientas de medición: desplegar');
     place();
   }
+  function navigating() { return (typeof navPoi !== 'undefined' && !!navPoi); }
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
+    if (navigating()) return;   // navegando: las herramientas de medición están inactivas, no hay nada que desplegar
     open = !open;
     try { localStorage.setItem('medidor_meas_open', open ? '1' : '0'); } catch (er) {}
     apply();
   });
+  // Navegando hacia un POI: el botón queda inactivo y la píldora se pliega
+  var wasN = null;
+  function syncNav() {
+    var n = navigating();
+    if (n === wasN) return; wasN = n;
+    if (n) { btn.setAttribute('data-locked', '1'); btn.setAttribute('aria-disabled', 'true'); } else { btn.removeAttribute('data-locked'); btn.removeAttribute('aria-disabled'); }
+    strip.classList.toggle('mcol-nav', n);
+    place();
+  }
+  setInterval(function () { if (!document.hidden) syncNav(); }, 200);
   window.addEventListener('resize', place);
   window.addEventListener('orientationchange', function () { setTimeout(place, 300); });
   if (window.ResizeObserver && top) new ResizeObserver(place).observe(top);

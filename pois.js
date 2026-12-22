@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.22-v2-366';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.22-v2-367';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -633,6 +633,20 @@ function stopNav() {
   removeNavLabel();
 }
 
+// Al empezar a navegar: un zoom out (nunca zoom in) lo justo para ver toda la cuerda entre vos y el destino
+let navFitPending = false;
+function fitNavRoute() {
+  navFitPending = false;
+  if (!navPoi || !userLocMarker || !map) return;
+  try {
+    const b = L.latLngBounds([userLocMarker.getLatLng(), L.latLng(navPoi.lat, navPoi.lng)]);
+    const sz = map.getSize();
+    const opt = { paddingTopLeft: [84, 170], paddingBottomRight: [40, 210], maxZoom: map.getZoom(), animate: true, duration: 0.7 };
+    const fits = map.getBoundsZoom(b, false, L.point(84 + 40, 170 + 210)) >= map.getZoom();
+    if (!fits || !map.getBounds().contains(b)) map.fitBounds(b, opt);
+    navUserTouchT = Date.now();   // que el seguimiento no mueva el mapa justo después del ajuste
+  } catch (e) {}
+}
 function startNavToPoi(p) {
   if (!p) return;
   if (standingOnPoi(p)) { toast({ type: 'info', title: 'Ya estás aquí', message: `Estás en «${p.name}».`, duration: 2200 }); return; }
@@ -641,10 +655,11 @@ function startNavToPoi(p) {
   document.getElementById('poiDrawer').classList.add('hidden');
   if (!userLocMarker) {
     toast({ type: 'info', title: 'Buscando ubicación', message: 'Esperá la señal GPS para trazar la cuerda.', duration: 2000 });
+    navFitPending = true;
     startUserLocationWatch(true);
   } else {
+    navFitPending = true;
     updateNavLine();
-    navUserTouchT = 0; keepUserInView(true);
   }
   toast({ type: 'success', title: 'Navegando', message: `Hacia «${p.name}». Para cancelar tocá el botón rojo de la etiqueta.`, duration: 2600 });
 }
@@ -662,6 +677,7 @@ function updateNavLine() {
     navLine.setStyle({ color });
   }
   if (navTipDirCalc() !== navTipDirCur) renderPois();
+  if (navFitPending) fitNavRoute();
   updateLiveBadge();   // rumbo y distancia en vivo en los números flotantes
   updateNavLabel();
   if (dist < NAV_ARRIVE_M) {

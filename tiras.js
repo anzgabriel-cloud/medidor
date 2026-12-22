@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-366';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-367';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -116,7 +116,8 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-366';   // versió
     var searching = body.classList.contains('search-open');
     var menuOpen = !$('folderMenu').classList.contains('hidden');   // menú de listas abierto: igual que Buscar, deja las mediciones inactivas
     var listing = ['savedDrawer', 'poiDrawer', 'ringList', 'planoList', 'freeList'].some(function (id) { var e = $(id); return e && !e.classList.contains('hidden'); });
-    lockEl('tpSearch', lb || dl || nv || busy || listing || medir); lockEl('tpSun', nv || busy || medir);   // Buscar y Sol y Luna: inactivos al navegar y al medir lockEl('tpFolder', lb || dl || nv || busy);   // Buscar y Listas se alternan libremente
+    lockEl('tpSearch', lb || dl || nv || busy || listing || medir); lockEl('tpSun', nv || busy || medir);   // Buscar y Sol y Luna: inactivos al navegar y al medir
+    lockEl('tpFolder', lb || dl || nv || busy);   // Buscar y Listas se alternan libremente; al navegar, Carpeta también queda inactiva
     Object.keys(TOOLS).forEach(function (k) {
       var lock = nv || (busy && k !== cur) || searching || listing || menuOpen;   // navegando hacia un POI: los modos quedan inactivos
       if (ts && k === cur && !nv && !searching && !listing && !menuOpen) lock = false;            // el botón del recorrido en curso nunca se bloquea a sí mismo
@@ -381,6 +382,8 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-366';   // versió
     if (c.x + lx + w / 2 > maxX) lx = maxX - c.x - w / 2;
     lb.style.left = lx + 'px'; lb.style.top = ly + 'px';
   }
+  var lastN = null;
+  setInterval(function () { if (on && typeof compassNorth !== 'undefined' && compassNorth !== lastN) { lastN = compassNorth; update(); } }, 250);
   function setOn(v) {
     on = v; tool.hidden = !v;
     btn.setAttribute('aria-pressed', v ? 'true' : 'false'); btn.classList.toggle('st-on', v);

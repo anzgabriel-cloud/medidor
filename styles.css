@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.22-v2-363"; }
+:root { --app-version: "2026.12.22-v2-364"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2583,3 +2583,7 @@ body:not(.med-focus) #stripBottom.mcol-nav [data-mb], #stripBottom.mcol-nav .sse
 #stripBottom:not(.mcol-closed):not(.mcol-nav) #tpMeasure { background: rgba(217, 119, 6, .22) !important; border: 1px solid #d97706 !important; border-radius: 12px; }
 #stripBottom.mcol-closed .ssep-meas, body.med-focus #stripBottom .ssep-meas { display: none !important; }
 #stripBottom .ssep-meas { margin: 4px 6px 3px; }
+
+/* v2-364: Carpeta abierta = mismo resaltado ámbar que el botón de medición desplegado */
+body.ui-min.med2 #stripBottom #tpFolder:is(.on,[aria-pressed="true"],[aria-expanded="true"]),
+body.ui-min.med2 #stripBottom #tpFolder:is(.on,[aria-pressed="true"],[aria-expanded="true"]):is(:active,:focus,:hover) { background: rgba(217, 119, 6, .22) !important; border: 1px solid #d97706 !important; border-radius: 12px; color: #f59e0b !important; }

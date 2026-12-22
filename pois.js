@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.22-v2-363';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.22-v2-364';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -369,6 +369,27 @@ function refreshPoiSizeUI() {
   });
 }
 
+// Etiqueta del POI destino: del lado opuesto a la cuerda (línea hacia el usuario)
+let navTipDirCur = 'top';
+function navTipDirCalc() {
+  if (!navPoi || !userLocMarker) return 'top';
+  const u = userLocMarker.getLatLng();
+  const dx = u.lng - navPoi.lng, dy = u.lat - navPoi.lat;
+  const k = Math.cos(navPoi.lat * Math.PI / 180);
+  const ex = dx * k, ey = dy;
+  if (!ex && !ey) return 'top';
+  if (Math.abs(ey) >= Math.abs(ex)) return ey > 0 ? 'bottom' : 'top';
+  return ex > 0 ? 'left' : 'right';
+}
+function navTipDir(p) { return (navPoi && navPoi.id === p.id) ? (navTipDirCur = navTipDirCalc()) : 'top'; }
+function navTipOffset(p, off) {
+  if (!(navPoi && navPoi.id === p.id) || navTipDirCur === 'top') return off;
+  const o = (off && off.x !== undefined) ? off : (Array.isArray(off) ? { x: off[0], y: off[1] } : L.point(0, 0));
+  const h = Math.abs(o.y || 0);
+  if (navTipDirCur === 'bottom') return [0, 6];
+  return [navTipDirCur === 'left' ? -Math.round(h * .45 + 6) : Math.round(h * .45 + 6), -Math.round(h * .5)];
+}
+
 function renderPois() {
   poiLayers.forEach(l => map.removeLayer(l));
   poiLayers = [];
@@ -376,7 +397,7 @@ function renderPois() {
     if (p.visible === false) return;
     if (hiddenKinds.has(typeof p.ref === 'number' ? 'hito' : 'poi')) return;
     const marker = L.marker([p.lat, p.lng], { icon: poiIcon(p.color, p.size, typeof p.ref === 'number', !!p.park), zIndexOffset: 1200 }).addTo(map);
-    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: 'top', className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: poiTipOffset(p.size, typeof p.ref === 'number' || !!p.park) });
+    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: navTipDir(p), className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: navTipOffset(p, poiTipOffset(p.size, typeof p.ref === 'number' || !!p.park)) });
     marker.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
       if (poiMode) return;
@@ -640,6 +661,7 @@ function updateNavLine() {
     navLine.setLatLngs([from, to]);
     navLine.setStyle({ color });
   }
+  if (navTipDirCalc() !== navTipDirCur) renderPois();
   updateLiveBadge();   // rumbo y distancia en vivo en los números flotantes
   updateNavLabel();
   if (dist < NAV_ARRIVE_M) {

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.informe = '2026.12.22-v2-360';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.informe = '2026.12.22-v2-361';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [informe.js] Informe PDF de una superficie guardada: forma del polígono dibujada en vectores + cuadros de vértices
    (coordenadas, altitud, ángulo) y lados (longitud, rumbos). El PDF se arma acá mismo (sin librerías, funciona sin conexión;
    solo las altitudes necesitan conexión la primera vez). Tipografía estándar Helvetica, ya incluida en cualquier lector. */

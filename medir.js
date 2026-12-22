@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.22-v2-360';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.22-v2-361';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -947,7 +947,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.22-v2-360';
+const APP_VERSION = '2026.12.22-v2-361';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;
@@ -1067,7 +1067,7 @@ function applyCompassScale() {
     svg.setAttribute('viewBox', '-12 -8 88 100'); svg.setAttribute('width', Math.round(88 * u)); svg.setAttribute('height', Math.round(100 * u));
     svg.style.display = 'block'; svg.style.margin = (-8 * u).toFixed(1) + 'px ' + (-12 * u).toFixed(1) + 'px ' + (-12 * u).toFixed(1) + 'px ' + (-12 * u).toFixed(1) + 'px';
   }
-  const cmpEl = document.getElementById('fixedCompass'); if (cmpEl) cmpEl.style.setProperty('--cmp-px', px + 'px');
+  const cmpEl = document.getElementById('fixedCompass'); if (cmpEl) { cmpEl.style.setProperty('--cmp-px', px + 'px'); cmpEl.classList.toggle('cmp-s1', compassScale <= 1); }
   const cap = document.getElementById('compassCaption');
   const stemW = 0.85 * px / 64 + 1;   // +1 px de espesor: la línea y el borde de la etiqueta se ven como una sola pieza
   if (cap) cap.style.borderWidth = stemW.toFixed(2) + 'px';

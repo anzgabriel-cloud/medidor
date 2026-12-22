@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.22-v2-360">
+  <meta name="app-version" content="2026.12.22-v2-361">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -104,7 +104,7 @@
     <button type="button" id="tpSettings" class="sb" aria-label="Ajustes"><i data-lucide="settings"></i></button>
     <span class="ssep" aria-hidden="true"></span>
     <button type="button" id="tpLayers" class="sb" aria-label="Cambiar capa del mapa"><i data-lucide="layers"></i></button>
-    <button type="button" id="tpSun" class="sb" aria-label="Sol y Luna: curva del sol y fases de la luna" title="Sol y Luna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 21h19"/><path d="M4.5 21C4.5 14.5 8 10 13 9" stroke-dasharray="1.8 2.6"/><circle cx="17" cy="8" r="2.5"/><path d="M17 2.2v1.2M22.8 8h-1.2M21.1 3.9l-.85.85M12.9 3.9l.85.85M21.1 12.1l-.85-.85"/><path d="M17 12.6V19" stroke-dasharray="1.6 2.4"/></svg></button>
+    <button type="button" id="tpSun" class="sb" aria-label="Sol y Luna: curva del sol y fases de la luna" title="Sol y Luna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 21h19"/><path d="M3 21A9 9 0 0 1 17.2 13.6" stroke-dasharray="2 2.7"/><circle cx="17.2" cy="13.6" r="3.2" fill="currentColor"/></svg></button>
     <button type="button" id="tpSearch" class="sb" aria-label="Buscar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.4 14.4L21.5 21.5"/></svg></button>
     <button type="button" id="tpLocate" class="sb" aria-label="Centrar en mi ubicación"><i data-lucide="locate-fixed"></i></button>
   </nav>
@@ -122,13 +122,13 @@
               <i id="gpsBtnIcon" data-lucide="route" class="w-4 h-4"></i> Medir recorrido
             </button>
     <button data-mb="1" id="modeFreeBtn" type="button" class="w-full flex items-center gap-2 py-2 px-2 rounded-lg text-xs font-bold text-slate-300 bg-slate-800/70 border border-slate-600/50 min-h-[36px]" aria-label="Dibujar ruta o sendero a mano alzada" title="Dibujar ruta a mano alzada" aria-pressed="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4"><path d="M15.5 3.5l4.5 4.5L9 19l-5 1 1-5z"/><path d="M13.2 5.8l4.5 4.5"/><path d="M10 21.5c1.5-1.6 3-1.6 4.5 0s3 1.6 5.5 0"/></svg> Dibujar ruta
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4"><path d="M17.5 3.5L20.2 6.2 9.2 17.2 4.8 19 6.5 14.5z"/><path d="M9 21c1.5-2.2 3-2.2 4.5 0s3 2.2 4.5 0 3-2.2 4-1"/></svg> Dibujar ruta
             </button>
     <button data-mb="1" id="modeRingBtn" type="button" class="w-full flex items-center gap-2 py-2 px-2 rounded-lg text-xs font-bold text-slate-300 bg-slate-800/70 border border-slate-600/50 min-h-[36px]" aria-label="Crear anillo con radio" title="Crear anillo con radio" aria-pressed="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M13.6 12H22"/></svg> Crear anillo
             </button>
     <button data-mb="1" id="modePlanoBtn" type="button" class="w-full flex items-center gap-2 py-2 px-2 rounded-lg text-xs font-bold text-slate-300 bg-slate-800/70 border border-slate-600/50 min-h-[36px]" aria-label="Plano georreferenciado" title="Plano georreferenciado" aria-pressed="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4"><path d="M15 8.5h3.5A2.5 2.5 0 0 1 21 11v7.5a2.5 2.5 0 0 1-2.5 2.5H11a2.5 2.5 0 0 1-2.5-2.5V15"/><rect x="3" y="3" width="12" height="12" rx="2.5"/><circle cx="8" cy="7.2" r="1.3"/><path d="M3.4 13l3.6-3.6 3 3 1.6-1.6L14.6 14"/></svg> Plano
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4"><path d="M3 13.2L12 18.4l9-5.2"/><path d="M12 2.6L21 7.8 12 13 3 7.8z"/><circle cx="12" cy="2.6" r="1.5" fill="currentColor"/><circle cx="21" cy="7.8" r="1.5" fill="currentColor"/><circle cx="12" cy="13" r="1.5" fill="currentColor"/><circle cx="3" cy="7.8" r="1.5" fill="currentColor"/></svg> Plano
             </button>
     <span class="ssep" aria-hidden="true"></span>
     <button type="button" id="tpFolder" class="sb" aria-label="Guardados" aria-expanded="false"><i data-lucide="folder"></i></button>
@@ -1087,6 +1087,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-361</b> · Tarjetas de rumbo/navegación más chicas con la brújula en x1; ícono de astronomía simplificado (arco punteado y un astro lleno); lápiz más fino con la onda más grande; vuelve el ícono anterior de Planos.</p>
         <p><b>v2-360</b> · Menú de arriba: Ajustes, capas, Sol y Luna (icono nuevo), Buscar y ubicación, todo en crema. Menú de mediciones con iconos nuevos en ámbar. Las tarjetas de rumbo suben al nivel del menú y de la flecha ámbar.</p>
         <p><b>v2-359</b> · Brújula: la flecha exterior del POI ya no se corta en ningún borde; el tamaño grande pasa de x2 a x1,5.</p>
         <p><b>v2-358</b> · Más aire entre la brújula y las etiquetas (la flecha del POI ya no queda tapada); botón de detener navegación en rojo, con el cuadro central rojo sobre fondo crema.</p>

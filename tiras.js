@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-365';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-366';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -339,4 +339,79 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-365';   // versió
   window.addEventListener('orientationchange', function () { setTimeout(place, 300); });
   if (window.ResizeObserver && top) new ResizeObserver(place).observe(top);
   apply(); setTimeout(place, 600);
+})();
+
+/* v2-366: Escala giratoria (modo 8). Una regla de largo fijo en pantalla en el centro del mapa;
+   se la gira con la manija y se muestra cuántos metros reales mide según el zoom. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var btn = $('modeScaleBtn'), tool = $('scaleTool'), rot = $('stRot'), handle = $('stHandle');
+  if (!btn || !tool || !rot || !handle) return;
+  var on = false, ang = -20;   // grados, 0 = hacia la derecha, horario
+  function len() { return Math.round(Math.max(150, Math.min(240, window.innerWidth * 0.58))); }
+  function center() {
+    var m = document.getElementById('map'), r = m ? m.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r };
+  }
+  function brg() { return ((ang + 90) % 360 + 360) % 360; }
+  function update() {
+    if (!on || typeof map === 'undefined' || !map) return;
+    var L2 = len(), c = center(), rad = ang * Math.PI / 180;
+    tool.style.left = c.x + 'px'; tool.style.top = c.y + 'px';
+    rot.style.width = L2 + 'px'; rot.style.transform = 'translate(-50%,-50%) rotate(' + ang + 'deg)';
+    var mc = map.getSize ? map.getSize() : null; if (!mc) return;
+    var cx = mc.x / 2, cy = mc.y / 2, dx = Math.cos(rad) * L2 / 2, dy = Math.sin(rad) * L2 / 2;
+    var a = map.containerPointToLatLng(L.point(cx - dx, cy - dy)), b = map.containerPointToLatLng(L.point(cx + dx, cy + dy));
+    var d = map.distance(a, b);
+    var fl = function (x) { return typeof fmtLenShort === 'function' ? fmtLenShort(x) : Math.round(x) + ' m'; };
+    $('stDist').textContent = '≈ ' + fl(d);
+    var bv = brg(), nm = 'V';
+    try { if (typeof compassNorth !== 'undefined' && compassNorth === 'M' && typeof magneticDeclination === 'function') { var mc2 = map.getCenter(); bv = ((bv - magneticDeclination(mc2.lat, mc2.lng)) % 360 + 360) % 360; nm = 'M'; } } catch (er) {}
+    $('stBrg').textContent = 'Rumbo ' + Math.round(bv) + '° ' + nm;
+    $('stQ').textContent = 'cada ¼ ≈ ' + fl(d / 4);
+    // el rótulo va al costado de la regla (perpendicular), siempre legible y sin taparla
+    var lb = $('stLabel'), w = lb.offsetWidth, h = lb.offsetHeight;
+    var nx = Math.sin(rad), ny = -Math.cos(rad); if (ny > 0 || (Math.abs(ny) < 1e-6 && nx < 0)) { nx = -nx; ny = -ny; }
+    var off = 22 + Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2;
+    var lx = nx * off, ly = ny * off - h / 2;
+    var sb = $('stripBottom'), sr = sb ? sb.getBoundingClientRect() : null, minX = (sr && sr.right > 0 ? sr.right : 64) + 8;
+    var maxX = innerWidth - 8;
+    if (c.x + lx - w / 2 < minX) lx = minX - c.x + w / 2;
+    if (c.x + lx + w / 2 > maxX) lx = maxX - c.x - w / 2;
+    lb.style.left = lx + 'px'; lb.style.top = ly + 'px';
+  }
+  function setOn(v) {
+    on = v; tool.hidden = !v;
+    btn.setAttribute('aria-pressed', v ? 'true' : 'false'); btn.classList.toggle('st-on', v);
+    if (v) {
+      update();
+      if (typeof toast === 'function') toast({ type: 'info', title: 'Escala', message: 'Mové el mapa y girá la regla con la manija. La distancia depende del zoom.', duration: 2800 });
+    }
+  }
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if ($('viewMedirBtn') && $('viewMedirBtn').getAttribute('aria-pressed') === 'true') return;
+    setOn(!on);
+  });
+  // girar con la manija
+  var drag = false;
+  function pt(e) { var c = center(); return Math.atan2(e.clientY - c.y, e.clientX - c.x) * 180 / Math.PI; }
+  handle.addEventListener('pointerdown', function (e) { drag = true; try { handle.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); e.stopPropagation(); });
+  handle.addEventListener('pointermove', function (e) { if (!drag) return; ang = pt(e); update(); e.preventDefault(); });
+  function end() { drag = false; }
+  handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
+  handle.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+  var tries = 0;
+  (function hook() {
+    if (typeof map !== 'undefined' && map && map.on) { map.on('move zoom resize viewreset', update); return; }
+    if (tries++ < 80) setTimeout(hook, 250);
+  })();
+  window.addEventListener('resize', update);
+  // al entrar en medición o al navegar, la escala se apaga (la mira del centro la taparía)
+  setInterval(function () {
+    if (!on) return;
+    var medir = $('viewMedirBtn') && $('viewMedirBtn').getAttribute('aria-pressed') === 'true';
+    if (medir) setOn(false);
+  }, 300);
 })();

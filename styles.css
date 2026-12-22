@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.22-v2-365"; }
+:root { --app-version: "2026.12.22-v2-366"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -611,11 +611,11 @@ body.ui-min.med2 #modeCol {
   background: rgba(15, 23, 42, .85); border: 1.5px solid #d97706; border-radius: 14px;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
-body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn) {
+body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn) {
   width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important;
   gap: 0 !important; justify-content: center; font-size: 0 !important; border-radius: 10px !important;
 }
-body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn) svg {
+body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn) svg {
   width: 24px !important; height: 24px !important; flex: none;
 }
 
@@ -1053,7 +1053,7 @@ body.ui-min.med2 #bottomToolbar { left: 70px; max-width: none; }
 body.ui-min #toastContainer { bottom: calc(var(--strip-bottom, 12px) + 410px); }
 /* pantallas bajas (iPhone SE y similares): botones de 38 px para que entren las dos columnas */
 @media (max-height: 640px) {
-  .sb, body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn) { width: 38px !important; height: 38px !important; min-height: 38px !important; }
+  .sb, body.ui-min.med2 :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn) { width: 38px !important; height: 38px !important; min-height: 38px !important; }
   body.ui-min #toastContainer { bottom: calc(var(--strip-bottom, 12px) + 350px); }
 }
 
@@ -1469,9 +1469,9 @@ body .toast-btn-danger { background: #dc2626 !important; color: #fff !important;
 .touch-dot { width: 28px; height: 28px; background: none; border: 0; border-radius: 0; color: #fff; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 0 4px rgba(0,0,0,.6)); }
 
 /* v2-303: columna de herramientas de medición: iconos en ámbar; el modo activo (botón lleno ámbar) lleva el icono blanco */
-#stripBottom [data-mb]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn) svg { color: var(--ic-poi) !important; }
-#stripBottom [data-mb][data-active="1"]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn) svg { color: #fff !important; }
-#stripBottom [data-mb][data-active="1"]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn) { background: #d97706 !important; border-color: #fbbf24 !important; color: #fff !important; }
+#stripBottom [data-mb]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn) svg { color: var(--ic-poi) !important; }
+#stripBottom [data-mb][data-active="1"]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn) svg { color: #fff !important; }
+#stripBottom [data-mb][data-active="1"]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn) { background: #d97706 !important; border-color: #fbbf24 !important; color: #fff !important; }
 
 /* v2-303: botones de acción de los modos de medición: ámbar lleno con icono blanco (borrar/limpiar sigue en rojo) */
 :is(#newBtn, #saveBtn, #trackPauseBtn, #trackStopBtn, #poiDoneBtn, #poiPlaceHeaderBtn, #undoBtn, #redoBtn, #freeNewBtn, #freeSaveBtn, #freeUndoBtn, #freeRedoBtn, #ringNewBtn, #ringSaveBtn, #ringUndoBtn, #ringRedoBtn, #planoPick, #planoMove, #planoLock, #planoActSave, #planoUndo, #planoRedo) {
@@ -2573,7 +2573,7 @@ body.med-focus #stripBottom > :is(#tpMeasure, #tpFolder, .ssep):not([data-active
 body.ui-min.med2 #stripBottom #tpMeasure, body.ui-min.med2 #stripBottom #tpMeasure :is(svg, svg *) { color: #fbbf24 !important; }
 #stripBottom #tpMeasure[aria-expanded="true"], #stripBottom #tpMeasure[aria-expanded="true"]:is(:active, :focus, :hover) { background: transparent !important; border-color: transparent !important; }
 /* desplegada, la píldora se compacta para entrar en pantallas bajas */
-body.ui-min.med2:not(.med-focus) #stripBottom:not(.mcol-closed) :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn) { width: 40px !important; height: 38px !important; min-height: 38px !important; align-self: center; }
+body.ui-min.med2:not(.med-focus) #stripBottom:not(.mcol-closed) :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn) { width: 40px !important; height: 38px !important; min-height: 38px !important; align-self: center; }
 body.ui-min:not(.med-focus) #stripBottom { gap: 1px; }
 
 /* ===== v2-363 ===== */
@@ -2590,3 +2590,30 @@ body.ui-min.med2 #stripBottom #tpFolder:is(.on,[aria-pressed="true"],[aria-expan
 
 /* v2-364b: panel de listas sube al nivel del botón Carpeta */
 body.ui-min #folderMenu { top: var(--fmtop, 300px); bottom: auto; max-height: calc(100dvh - var(--fmtop, 300px) - 12px); overflow-y: auto; }
+
+/* v2-366: Editar ruta / Editar anillo como panel inferior (mismo criterio que los modos de medición) */
+:is(#saveModal.sheet, #ringEditModal) { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; align-items: flex-end !important; padding: 0 8px calc(8px + env(safe-area-inset-bottom, 0px)) !important; pointer-events: none; }
+:is(#saveModal.sheet, #ringEditModal) > div { pointer-events: auto; max-width: none !important; width: 100%; padding: 10px 14px 12px !important; border: 1.5px solid #d97706 !important; border-radius: 18px !important; background: rgba(5, 8, 15, .97) !important; box-shadow: 0 -2px 18px rgba(0,0,0,.45) !important; }
+:is(#saveModal.sheet, #ringEditModal) > div > h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 8px !important; }
+:is(#saveModal.sheet, #ringEditModal) .sh-ic { display: inline-flex; width: 24px; height: 24px; color: #f59e0b; }
+:is(#saveModal.sheet, #ringEditModal) .sh-ic svg { width: 24px; height: 24px; color: #f59e0b; stroke: #f59e0b; }
+#saveModal.sheet > div > p { display: none; }
+#saveModal.sheet #saveNoteInput { margin-bottom: 8px !important; }
+#saveModal.sheet #saveStyleRow, #saveModal.sheet #saveColorRow, #ringEditModal #ringEditPicker { margin-bottom: 8px !important; }
+
+/* v2-366: Escala giratoria */
+#scaleTool { position: fixed; left: 50%; top: 50%; width: 0; height: 0; z-index: 23; pointer-events: none; }
+#scaleTool[hidden] { display: none !important; }
+#stLabel { position: absolute; left: 0; top: -66px; transform: translateX(-50%); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1px; white-space: nowrap; text-shadow: 0 0 3px #05080f, 0 0 3px #05080f, 0 0 6px #05080f; }
+#stDist { font: 800 20px/1.1 system-ui, sans-serif; color: #fff; }
+#stBrg { font: 600 12px/1.1 system-ui, sans-serif; color: #f5e6c8; }
+#stRot { position: absolute; left: 0; top: 0; height: 14px; transform-origin: 50% 50%; }
+#stBar { display: flex; width: 100%; height: 14px; border: 2px solid #fbbf24; border-radius: 3px; overflow: hidden; box-sizing: border-box; box-shadow: 0 0 0 1px rgba(5,8,15,.75); }
+#stBar i { flex: 1; background: #05080f; }
+#stBar i:nth-child(even) { background: #f5e6c8; }
+#stHandle { position: absolute; right: -50px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; background: #0f172a; border: 2px solid #f59e0b; color: #f59e0b; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; padding: 0; }
+#stHandle svg { transform: none; }
+#stHandle::before { content: ''; position: absolute; right: 100%; top: 50%; width: 10px; border-top: 2px solid #f59e0b; }
+#stripBottom #modeScaleBtn.st-on, body.ui-min.med2 #stripBottom #modeScaleBtn[aria-pressed="true"] { background: rgba(217, 119, 6, .22) !important; border: 1px solid #d97706 !important; border-radius: 12px; color: #f5e6c8 !important; }
+:is(#saveModal.sheet, #ringEditModal) > div { background: #05080f !important; }
+#stQ { font: 600 12px/1.1 system-ui, sans-serif; color: #fbbf24; }

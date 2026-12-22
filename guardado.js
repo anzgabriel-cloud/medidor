@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.22-v2-365';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.22-v2-366';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -171,8 +171,8 @@ function loadSaved() {
 
 // Listas separadas por tipo: superficies, distancias y recorridos no se mezclan
 const SAVED_KINDS = {
-  polygon: { icon: 'pentagon', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-5 h-5"><path d="M6 6.5L19 5l3 12.5L3 19z"/><circle cx="6" cy="6.5" r="1.6" fill="currentColor"/><circle cx="19" cy="5" r="1.6" fill="currentColor"/><circle cx="22" cy="17.5" r="1.6" fill="currentColor"/><circle cx="3" cy="19" r="1.6" fill="currentColor"/></svg>', color: '#4ade80', title: 'Superficies', empty: 'Sin superficies guardadas', ph: 'Buscar superficie por nombre' },
-  line: { icon: 'ruler', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="4" r="2"/><path d="M5.8 17.2L10 8l7.2-3.2"/><circle cx="10" cy="8" r="1.6" fill="currentColor"/></svg>', color: '#38bdf8', title: 'Distancias', empty: 'Sin distancias guardadas', ph: 'Buscar distancia por nombre' },
+  polygon: { icon: 'pentagon', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-5 h-5"><path d="M5.5 6.5L18.5 5l2.5 12L3.5 19z" fill="currentColor" fill-opacity=".3"/><circle cx="5.5" cy="6.5" r="1.9" fill="currentColor"/><circle cx="18.5" cy="5" r="1.9" fill="currentColor"/><circle cx="21" cy="17" r="1.9" fill="currentColor"/><circle cx="3.5" cy="19" r="1.9" fill="currentColor"/></svg>', color: '#4ade80', title: 'Superficies', empty: 'Sin superficies guardadas', ph: 'Buscar superficie por nombre' },
+  line: { icon: 'ruler', svg: '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="19" r="2"/><circle cx="10" cy="9.5" r="2"/><circle cx="19" cy="5" r="2"/><path d="M5.9 17.2L9.1 11.4M11.9 8.6L17.1 5.8"/></svg>', color: '#38bdf8', title: 'Distancias', empty: 'Sin distancias guardadas', ph: 'Buscar distancia por nombre' },
   track: { icon: 'route', color: '#fb7185', title: 'Recorridos', empty: 'Sin recorridos guardados', ph: 'Buscar recorrido por nombre' }
 };
 let savedKind = 'polygon';

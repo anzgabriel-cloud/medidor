@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.22-v2-365';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.22-v2-366';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -582,11 +582,11 @@ const ICO = {
 const KIND_ICON = {
   poi: { c: '#fbbf24', h: '<i data-lucide="map-pin" class="w-5 h-5"></i>' },
   hito: { c: '#ffffff', h: `<svg ${SVG_ATTR}><path d="M12 4 L21 20 H3 Z"/></svg>` },
-  polygon: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><path d="M6 6.5L19 5l3 12.5L3 19z"/><circle cx="6" cy="6.5" r="1.6" fill="currentColor"/><circle cx="19" cy="5" r="1.6" fill="currentColor"/><circle cx="22" cy="17.5" r="1.6" fill="currentColor"/><circle cx="3" cy="19" r="1.6" fill="currentColor"/>` },
-  line: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="5" cy="19" r="2"/><circle cx="19" cy="4" r="2"/><path d="M5.8 17.2L10 8l7.2-3.2"/><circle cx="10" cy="8" r="1.6" fill="currentColor"/></svg>` },
+  polygon: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><path d="M5.5 6.5L18.5 5l2.5 12L3.5 19z" fill="currentColor" fill-opacity=".3"/><circle cx="5.5" cy="6.5" r="1.9" fill="currentColor"/><circle cx="18.5" cy="5" r="1.9" fill="currentColor"/><circle cx="21" cy="17" r="1.9" fill="currentColor"/><circle cx="3.5" cy="19" r="1.9" fill="currentColor"/>` },
+  line: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="5" cy="19" r="2"/><circle cx="10" cy="9.5" r="2"/><circle cx="19" cy="5" r="2"/><path d="M5.9 17.2L9.1 11.4M11.9 8.6L17.1 5.8"/></svg>` },
   track: { c: '#fbbf24', h: '<i data-lucide="route" class="w-5 h-5"></i>' },
-  free: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="5.5" cy="18.5" r="2.8"/><path d="M8.3 18.5H15a3.4 3.4 0 0 0 0-6.8H11"/><path d="M8.5 11.7H6a2.5 2.5 0 0 1-2.5-2.5V8a2.5 2.5 0 0 1 2.5-2.5H15" stroke-dasharray="0 3.6"/><path d="M16.8 2.8L21.5 5.5L16.8 8.2z"/></svg>` },
-  ring: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="10"/><path d="M12 12h9" stroke-dasharray="0.01 3"/></svg>` }
+  free: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><path d="M17.5 3.5L20.2 6.2 9.2 17.2 4.8 19 6.5 14.5z"/><path d="M9 21c1.5-2.2 3-2.2 4.5 0s3 2.2 4.5 0 3-2.2 4-1"/></svg>` },
+  ring: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M13.6 12H22"/></svg>` }
 };
 window.MVkind = KIND_ICON;
 const IB = 'flex-1 inline-flex items-center justify-center rounded-lg border ';

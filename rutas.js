@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.22-v2-365';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.22-v2-366';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -257,12 +257,15 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.22-v2-365';   // versió
       Array.prototype.forEach.call(srow.querySelectorAll('[data-save-style]'), function (b) { b.onclick = function () { sty = b.getAttribute('data-save-style'); paintSty(); }; });
       paintSty(); srow.style.display = '';
     }
-    var h3 = modal.querySelector('h3'); if (h3) h3.textContent = 'Editar ruta';
+    var h3 = modal.querySelector('h3'); if (h3) h3.innerHTML = '<span class="sh-ic">' + ((window.MVkind && window.MVkind.free) ? window.MVkind.free.h : '') + '</span>Editar ruta';
     var cb = $('confirmSaveBtn'); if (cb) cb.textContent = 'Guardar cambios';
     window.MedidorSaveHook = function (name, note) {
       rt.name = name || rt.name || ''; rt.note = note || ''; rt.color = col; rt.style = sty;
       persist(); renderSaved(); selectRoute(rt);
     };
+    modal.classList.add('sheet');   // v2-366: panel inferior, igual que los demás modos
+    var shObs = new MutationObserver(function () { if (modal.classList.contains('hidden')) { modal.classList.remove('sheet'); shObs.disconnect(); } });
+    shObs.observe(modal, { attributes: true, attributeFilter: ['class'] });
     modal.classList.remove('hidden');
   }
   var tries = 0;

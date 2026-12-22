@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.22-v2-357"; }
+:root { --app-version: "2026.12.22-v2-358"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2533,3 +2533,10 @@ body.ui-min.med2 #planoBar #planoBarDel :is(svg, i) { color: #f87171 !important;
 /* Etiquetas de rumbo / navegación a la izquierda de la brújula */
 body #fixedCompass { flex-direction: row !important; align-items: flex-start !important; justify-content: flex-end; gap: 6px; }
 body #fixedCompass #cmpCard { order: -1; align-self: flex-start !important; margin-top: calc(var(--cmp-px, 66px) * .15) !important; }
+
+/* ===== v2-358 ===== */
+/* Aire entre la brújula y las etiquetas: deja libre la flecha exterior del POI */
+body #fixedCompass { gap: calc(6px + var(--cmp-px, 66px) * .16) !important; }
+/* Botón de detener la navegación: rojo con cuadro central rojo sobre fondo crema */
+body #navBox .nav-hang .nav-stop { background: #f5e6c8 !important; border: 2px solid #ef4444 !important; border-radius: 8px; }
+body #navBox .nav-hang .nav-stop i { background: #ef4444 !important; }

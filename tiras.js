@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-361';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-362';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -290,4 +290,33 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.22-v2-361';   // versió
     new MutationObserver(keepCompass).observe(cmp, { attributes: true, attributeFilter: ['class'] });
     keepCompass();
   }
+})();
+
+// --- v2-362: menú «píldora». Carpeta siempre a la vista y un botón desplegable con las 7 herramientas de medición ---
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var strip = $('stripBottom'), top = $('stripTop'), btn = $('tpMeasure');
+  if (!strip || !btn) return;
+  var open = false;
+  try { open = localStorage.getItem('medidor_meas_open') === '1'; } catch (e) {}
+  function place() {   // la píldora va justo debajo del menú de arriba, sea cual sea su alto
+    try { if (!top) return; var r = top.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--s2top', Math.round(r.bottom + 8) + 'px'); } catch (e) {}
+  }
+  function apply() {
+    strip.classList.toggle('mcol-closed', !open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.setAttribute('aria-label', open ? 'Herramientas de medición: plegar' : 'Herramientas de medición: desplegar');
+    place();
+  }
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    open = !open;
+    try { localStorage.setItem('medidor_meas_open', open ? '1' : '0'); } catch (er) {}
+    apply();
+  });
+  window.addEventListener('resize', place);
+  window.addEventListener('orientationchange', function () { setTimeout(place, 300); });
+  if (window.ResizeObserver && top) new ResizeObserver(place).observe(top);
+  apply(); setTimeout(place, 600);
 })();

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.22-v2-361"; }
+:root { --app-version: "2026.12.22-v2-362"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2560,3 +2560,18 @@ body.ui-min.med2 #stripBottom #tpFolder::after, body.ui-min.med2 #stripBottom #t
 /* ===== v2-361 ===== */
 /* con la brújula en 1×, las tarjetas de rumbo y navegación se achican para guardar proporción */
 #fixedCompass.cmp-s1 #cmpCard { zoom: .84; }
+
+/* ===== v2-362: menú píldora (carpeta + herramientas de medición desplegables) ===== */
+body.ui-min:not(.med-focus) #stripBottom { top: var(--s2top, 270px) !important; bottom: auto !important; }
+body.ui-min.med-focus #stripBottom { top: auto !important; }
+body:not(.med-focus) #stripBottom.mcol-closed [data-mb] { display: none !important; }
+body.med-focus #stripBottom > :is(#tpMeasure, #tpFolder, .ssep):not([data-active]) { display: none !important; }
+#tpMeasure { width: 44px; height: auto; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 4px 0 2px; color: #fbbf24; }
+#tpMeasure .mm-ic { width: 24px; height: 24px; }
+#tpMeasure .mm-chev { width: 14px; height: 14px; margin-top: -1px; transition: transform .18s; }
+#tpMeasure[aria-expanded="true"] .mm-chev { transform: rotate(180deg); }
+body.ui-min.med2 #stripBottom #tpMeasure, body.ui-min.med2 #stripBottom #tpMeasure :is(svg, svg *) { color: #fbbf24 !important; }
+#stripBottom #tpMeasure[aria-expanded="true"], #stripBottom #tpMeasure[aria-expanded="true"]:is(:active, :focus, :hover) { background: transparent !important; border-color: transparent !important; }
+/* desplegada, la píldora se compacta para entrar en pantallas bajas */
+body.ui-min.med2:not(.med-focus) #stripBottom:not(.mcol-closed) :is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn) { width: 40px !important; height: 38px !important; min-height: 38px !important; align-self: center; }
+body.ui-min:not(.med-focus) #stripBottom { gap: 1px; }

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.22-v2-359"; }
+:root { --app-version: "2026.12.22-v2-360"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2540,3 +2540,19 @@ body #fixedCompass { gap: calc(6px + var(--cmp-px, 66px) * .2) !important; }
 /* Botón de detener la navegación: rojo con cuadro central rojo sobre fondo crema */
 body #navBox .nav-hang .nav-stop { background: #f5e6c8 !important; border: 2px solid #ef4444 !important; border-radius: 8px; }
 body #navBox .nav-hang .nav-stop i { background: #ef4444 !important; }
+
+/* ===== v2-360 ===== */
+/* tarjetas de rumbo/navegación: su borde superior al nivel del menú de Ajustes y de la punta de la flecha ámbar */
+body #fixedCompass #cmpCard { margin-top: 0 !important; }
+/* menú de arriba: separador suave, todo crema; Buscar y la brújula de Sol y Luna con el mismo trato */
+#stripTop .ssep { display: block; height: 1px; margin: 3px 6px; background: rgba(217, 119, 6, .55); flex: none; }
+body.ui-min #stripTop { gap: 2px; }
+body.ui-min #stripTop .sb, body.ui-min #stripTop .sb :is(svg, i) { color: #f5e6c8; }
+#stripTop #tpSearch:is(.on, [aria-pressed="true"]) { background: #f5e6c8 !important; border-color: #f5e6c8 !important; }
+#stripTop #tpSearch:is(.on, [aria-pressed="true"]) :is(svg, svg *) { color: #f59e0b !important; stroke: #f59e0b !important; opacity: 1 !important; }
+/* menú de mediciones: iconos ámbar (el modo activo conserva su resalte) */
+body.ui-min.med2 #stripBottom [data-mb]:not([data-active="1"]):not([aria-pressed="true"]) :is(svg, svg *) { color: #fbbf24 !important; }
+body.ui-min.med2 #stripBottom #tpFolder, body.ui-min.med2 #stripBottom #tpFolder :is(svg, i) { color: #fbbf24 !important; }
+
+/* carpeta con ojo en ámbar */
+body.ui-min.med2 #stripBottom #tpFolder::after, body.ui-min.med2 #stripBottom #tpFolder.has-hidden::after { content: ''; position: absolute; top: 4px; right: 4px; width: 15px; height: 15px; border-radius: 0; box-shadow: none !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center/contain no-repeat !important; filter: drop-shadow(0 0 2px rgba(15,23,42,.9)); }

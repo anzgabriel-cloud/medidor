@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.23-v2-376">
+  <meta name="app-version" content="2026.12.23-v2-377">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -111,7 +111,7 @@
   <nav id="stripBottom" class="strip mcol-closed" aria-label="Herramientas">
     <button type="button" id="tpFolder" class="sb" aria-label="Guardados" aria-expanded="false"><i data-lucide="folder"></i></button>
     <span class="ssep" aria-hidden="true"></span>
-    <button type="button" id="tpMeasure" class="sb" aria-label="Herramientas de medición: desplegar" aria-expanded="false"><svg class="mm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="2.2" width="9" height="19.6" rx=".8"/><path d="M2.6 6h3.4M2.6 9.6h2.2M2.6 13.2h3.4M2.6 16.8h2.2"/><circle cx="8.6" cy="6.3" r="1.3"/><path d="M15.2 5.8a2.6 2.6 0 0 1 5.2 0v12.8L17.8 22.2l-2.6-3.6z"/><path d="M15.2 8.4h5.2M18 8.4v8.4M15.2 18.6c.9-.7 1.8-1 2.6-1s1.7.3 2.6 1"/></svg><svg class="mm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button type="button" id="tpMeasure" class="sb" aria-label="Herramientas de medición: desplegar" aria-expanded="false"><svg class="mm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="2.2" width="9" height="19.6" rx=".8"/><path d="M2.6 6h3.4M2.6 9.6h2.2M2.6 13.2h3.4M2.6 16.8h2.2"/><path d="M15.2 5.8a2.6 2.6 0 0 1 5.2 0v12.8L17.8 22.2l-2.6-3.6z"/><path d="M15.2 8.4h5.2M15.2 18.6c.9-.7 1.8-1 2.6-1s1.7.3 2.6 1"/></svg><svg class="mm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <span class="ssep ssep-meas" aria-hidden="true"></span>
     <button data-mb="1" id="modePoiBtn" class="w-full flex items-center gap-2 py-2 px-2 rounded-lg text-xs font-bold text-slate-300 bg-slate-800/70 border border-slate-600/50 min-h-[36px]" aria-label="Modo POI">
               <i data-lucide="map-pin" class="w-4 h-4 flex-shrink-0"></i> <span class="truncate">POI (Puntos de interés)</span>
@@ -1096,6 +1096,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-377</b> · Icono regla y lápiz sin agujero ni línea central; la insignia x1 / x1,5 de la brújula ya no mete su borde dentro del aro.</p>
         <p><b>v2-376</b> · Nuevo icono de herramientas de medición (regla y lápiz); la cuerda de navegación ya no entra en la señal de Estacionamiento; escalímetro con distancia más chica, rumbo en ámbar y «cada ¼» en crema.</p>
         <p><b>v2-375</b> · Anillo de la pulsación larga más grueso al inicio y más sutil al achicarse; «Se cruza» en rojo en los datos vivos; la barra de escala del mapa pasa debajo de la brújula.</p>
         <p><b>v2-374</b> · Pulsación larga: anillo el doble de grande que se achica y, al terminar, aparece el menú. La línea de distancia ahora se quita con un tacho rojo unido al punto y permanece hasta tocarlo o activar otro botón.</p>

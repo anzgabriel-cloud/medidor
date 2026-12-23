@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.solluna = '2026.12.23-v2-376';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.solluna = '2026.12.23-v2-377';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [solluna.js] Sol y Luna: curva del sol en el día, salida/puesta, crepúsculos, fases y salida/puesta de la luna.
    Cálculo astronómico propio (fórmulas de baja precisión, error de ~1 minuto), sin conexión. Botón en la tira de arriba (tpSun). */
 (function () {

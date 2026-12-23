@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.23-v2-376"; }
+:root { --app-version: "2026.12.23-v2-377"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2666,3 +2666,8 @@ body.ui-min.med2 #planoPanel .pl-seg button[aria-pressed="true"] { background: #
 /* ===== v2-375: «Se cruza» en rojo; barra de escala del mapa debajo de la brújula ===== */
 #measureCard .mc-val.mc-warn, #freeNum .mc-val.mc-warn { color: #ff4d4d !important; text-shadow: 0 0 8px rgba(255,77,77,.35); }
 #mapScale { left: auto; }
+
+/* v2-377: el borde y el fondo de la insignia x1/x1,5 van en una capa recortada por el aro de la brújula; el texto no se recorta */
+body #fixedCompass #cmpScaleBadge { background: transparent !important; border-color: transparent !important; }
+body #fixedCompass #cmpScaleBadge::after { content: ''; position: absolute; inset: -1.5px; z-index: -1; border: 1.5px solid rgba(245, 158, 11, .6); border-radius: inherit; background: rgba(5, 8, 15, .28); clip-path: var(--bclip, none); -webkit-clip-path: var(--bclip, none); pointer-events: none; }
+body #fixedCompass #cmpScaleBadge:active::after { background: rgba(51, 65, 85, .6); }

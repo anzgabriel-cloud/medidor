@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.23-v2-375';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.23-v2-376';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -664,16 +664,36 @@ function startNavToPoi(p) {
   toast({ type: 'success', title: 'Navegando', message: `Hacia «${p.name}». Para cancelar tocá el botón rojo de la etiqueta.`, duration: 2600 });
 }
 
+
+/** v2-376: la cuerda termina en el borde de la señal de Estacionamiento (no entra en el círculo blanco) */
+function navLineEnd(from, to) {
+  try {
+    if (!navPoi || !navPoi.park || !map) return to;
+    const r = Math.round(30 * poiK(navPoi.size) / 2) + 2;
+    const a = map.latLngToContainerPoint(from), b = map.latLngToContainerPoint(to);
+    const d = a.distanceTo(b);
+    if (d <= r + 1) return from;
+    const k = (d - r) / d;
+    return map.containerPointToLatLng(L.point(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k));
+  } catch (e) { return to; }
+}
+function refreshNavLineEnd() {
+  if (!navLine || !navPoi || !navPoi.park || !userLocMarker) return;
+  navLine.setLatLngs([userLocMarker.getLatLng(), navLineEnd(userLocMarker.getLatLng(), L.latLng(navPoi.lat, navPoi.lng))]);
+}
+(function () { let t = 0; const h = () => { if (typeof map !== 'undefined' && map && map.on) map.on('zoom zoomend viewreset', refreshNavLineEnd); else if (t++ < 60) setTimeout(h, 250); }; h(); })();
+
 function updateNavLine() {
   if (!navPoi || !userLocMarker) return;
   const from = userLocMarker.getLatLng();
   const to = L.latLng(navPoi.lat, navPoi.lng);
   const dist = from.distanceTo(to);
   const color = safeColor(navPoi.color, '#38bdf8');
+  const lineTo = navLineEnd(from, to);
   if (!navLine) {
-    navLine = L.polyline([from, to], { color, weight: 3, dashArray: '8,6', interactive: false, pane: 'navPane' }).addTo(map);
+    navLine = L.polyline([from, lineTo], { color, weight: 3, dashArray: '8,6', interactive: false, pane: 'navPane' }).addTo(map);
   } else {
-    navLine.setLatLngs([from, to]);
+    navLine.setLatLngs([from, lineTo]);
     navLine.setStyle({ color });
   }
   if (navTipDirCalc() !== navTipDirCur) renderPois();

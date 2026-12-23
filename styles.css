@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.22-v2-368"; }
+:root { --app-version: "2026.12.23-v2-369"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2621,3 +2621,7 @@ body.ui-min #folderMenu { top: var(--fmtop, 300px); bottom: auto; max-height: ca
 /* v2-368: insignia x1/x1,5 translúcida; brújula grande corrida a la izquierda para que la flecha del POI no se salga */
 body #fixedCompass #cmpScaleBadge { background: rgba(5, 8, 15, .28) !important; border-color: rgba(245, 158, 11, .6) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 body #fixedCompass:not(.cmp-s1) { margin-right: calc(var(--cmp-px, 66px) * .09); }
+
+/* v2-369: parte desplegable de la píldora de medición con fondo apenas más suave y separador punteado */
+#stripBottom .ssep-meas { height: 0 !important; background: none !important; border-top: 2px dotted rgba(217, 119, 6, .85); }
+body:not(.med-focus) #stripBottom:not(.mcol-closed):not(.mcol-nav)::before { content: ''; position: absolute; left: 3px; right: 3px; top: var(--mmtop, 60px); bottom: 3px; border-radius: 0 0 12px 12px; background: #131d30; z-index: -1; pointer-events: none; }

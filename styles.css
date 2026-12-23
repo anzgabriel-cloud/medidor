@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.23-v2-374"; }
+:root { --app-version: "2026.12.23-v2-375"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2649,8 +2649,8 @@ body.ui-min.med2 #planoPanel .pl-seg button[aria-pressed="true"] { background: #
 #lpMenu button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; background: #1e293b; color: #f5e6c8; border: 1px solid #f5e6c8; border-radius: 10px; font: 700 14px/1.1 system-ui, sans-serif; white-space: nowrap; text-align: left; -webkit-tap-highlight-color: transparent; }
 #lpMenu button svg { color: #fbbf24; flex: none; }
 #lpMenu button:active { background: #334155; }
-#lpRing { position: fixed; z-index: 59; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%; border: 3px solid #fbbf24; box-shadow: 0 0 10px rgba(251,191,36,.5); pointer-events: none; animation: lpGrow linear forwards; }
-@keyframes lpGrow { from { transform: scale(1); opacity: .35; } to { transform: scale(.28); opacity: 1; } }
+#lpRing { box-sizing: border-box; position: fixed; z-index: 59; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%; border: 3px solid #fbbf24; box-shadow: 0 0 10px rgba(251,191,36,.5); pointer-events: none; animation: lpGrow linear forwards; }
+@keyframes lpGrow { from { transform: scale(1); border-width: 11px; opacity: 1; } to { transform: scale(.3); border-width: 2px; opacity: .4; } }
 #lpMenu { animation: lpPop .22s ease-out; }
 @keyframes lpPop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .lp-dist-wrap { background: none !important; border: 0 !important; }
@@ -2662,3 +2662,7 @@ body.ui-min.med2 #planoPanel .pl-seg button[aria-pressed="true"] { background: #
 .lp-trash-line { position: absolute; left: 0; top: -1px; height: 2px; transform-origin: 0 50%; background: rgba(248,113,113,.7); pointer-events: none; }
 .lp-trash { position: absolute; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(220,38,38,.55); border: 1.5px solid rgba(255,255,255,.7); color: #fff; padding: 0; -webkit-tap-highlight-color: transparent; }
 .lp-trash:active { background: rgba(220,38,38,.85); }
+
+/* ===== v2-375: «Se cruza» en rojo; barra de escala del mapa debajo de la brújula ===== */
+#measureCard .mc-val.mc-warn, #freeNum .mc-val.mc-warn { color: #ff4d4d !important; text-shadow: 0 0 8px rgba(255,77,77,.35); }
+#mapScale { left: auto; }

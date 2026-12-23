@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-371';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-372';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -118,6 +118,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-371';   // versió
     var listing = ['savedDrawer', 'poiDrawer', 'ringList', 'planoList', 'freeList'].some(function (id) { var e = $(id); return e && !e.classList.contains('hidden'); });
     lockEl('tpSearch', lb || dl || nv || busy || listing || medir); lockEl('tpSun', nv || busy || medir);   // Buscar y Sol y Luna: inactivos al navegar y al medir
     lockEl('tpFolder', lb || dl || nv || busy);   // Buscar y Listas se alternan libremente; al navegar, Carpeta también queda inactiva
+    lockEl('modeScaleBtn', (searching || listing || menuOpen) && !($('modeScaleBtn') && $('modeScaleBtn').classList.contains('st-on')));   // Escala: inactiva con Buscar o una lista abierta
     Object.keys(TOOLS).forEach(function (k) {
       var lock = nv || (busy && k !== cur) || searching || listing || menuOpen;   // navegando hacia un POI: los modos quedan inactivos
       if (ts && k === cur && !nv && !searching && !listing && !menuOpen) lock = false;            // el botón del recorrido en curso nunca se bloquea a sí mismo
@@ -128,6 +129,14 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-371';   // versió
     });
   }
   setInterval(function () { if (!document.hidden) syncLocks(); }, 150); syncLocks();
+  // v2-372: al entrar o salir de un modo, el estado de la columna se aplica en el mismo cuadro (antes esperaba hasta 150 ms y se veía un "doble pantallazo")
+  (function () {
+    if (!window.MutationObserver) return;
+    var mo = new MutationObserver(function () { try { syncLocks(); } catch (e) {} });
+    [['mainControls', ['data-mode']], ['viewMedirBtn', ['aria-pressed']], ['viewVerBtn', ['aria-pressed']]].forEach(function (x) {
+      var e = $(x[0]); if (e) mo.observe(e, { attributes: true, attributeFilter: x[1] });
+    });
+  })();
 
   // --- Guardados: menú con POI y Mediciones (abren las listas de siempre) ---
   // Panel de Anillos: botón cerrar (vuelve a Vista; con un anillo sin guardar avisa como el resto)
@@ -383,11 +392,18 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-371';   // versió
     if (c.x + lx + w / 2 > maxX) lx = maxX - c.x - w / 2;
     lb.style.left = lx + 'px'; lb.style.top = ly + 'px';
   }
-  var lastN = null;
+  var lastN = null, snapSave = null;
   setInterval(function () { if (on && typeof compassNorth !== 'undefined' && compassNorth !== lastN) { lastN = compassNorth; update(); } }, 250);
   function setOn(v) {
     on = v; tool.hidden = !v;
     btn.setAttribute('aria-pressed', v ? 'true' : 'false'); btn.classList.toggle('st-on', v);
+    // zoom libre mientras la regla está activa: sin el ajuste a niveles enteros que hace rebotar el mapa tras pellizcar
+    try {
+      if (typeof map !== 'undefined' && map && map.options) {
+        if (v) { if (snapSave === null) { snapSave = map.options.zoomSnap; map.options.zoomSnap = 0; } }
+        else if (snapSave !== null) { map.options.zoomSnap = snapSave; snapSave = null; }
+      }
+    } catch (er) {}
     if (v) {
       update();
       if (typeof toast === 'function') toast({ type: 'info', title: 'Escala', message: 'Mové el mapa y girá la regla con la manija. La distancia depende del zoom.', duration: 2800 });

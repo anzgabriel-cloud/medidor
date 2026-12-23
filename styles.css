@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.23-v2-372"; }
+:root { --app-version: "2026.12.23-v2-373"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2643,3 +2643,15 @@ body.plano-simple.ui-min #planoPanel .pl-head .pl-title span { color: #f5e6c8 !i
 #stripBottom .ssep:not(.ssep-meas) { display: none !important; }
 body.ui-min.med2 #planoPanel .pl-seg button { background: transparent !important; border: 1px solid transparent !important; color: #f5e6c8 !important; box-shadow: none !important; }
 body.ui-min.med2 #planoPanel .pl-seg button[aria-pressed="true"] { background: #334155 !important; border-color: #f5e6c8 !important; color: #fff !important; }
+
+/* ===== v2-373: pulsación larga en el mapa (menú, anillo de progreso, etiqueta de distancia) ===== */
+#lpMenu { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #05080f; border: 1px solid #f5e6c8; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+#lpMenu button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; background: #1e293b; color: #f5e6c8; border: 1px solid #f5e6c8; border-radius: 10px; font: 700 14px/1.1 system-ui, sans-serif; white-space: nowrap; text-align: left; -webkit-tap-highlight-color: transparent; }
+#lpMenu button svg { color: #fbbf24; flex: none; }
+#lpMenu button:active { background: #334155; }
+#lpRing { position: fixed; z-index: 59; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; border: 3px solid #fbbf24; box-shadow: 0 0 10px rgba(251,191,36,.5); pointer-events: none; animation: lpGrow linear forwards; }
+@keyframes lpGrow { from { transform: scale(1.5); opacity: .15; } to { transform: scale(.75); opacity: 1; } }
+.lp-dist-wrap { background: none !important; border: 0 !important; }
+.lp-dist { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; padding: 3px 9px; background: rgba(5,8,15,.85); border: 1px solid #f5e6c8; border-radius: 10px; white-space: nowrap; font: 700 12px/1.2 system-ui, sans-serif; color: #f5e6c8; }
+.lp-dist b { color: #fff; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { #lpRing { animation-duration: 1ms !important; } }

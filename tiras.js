@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-372';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-373';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -434,4 +434,138 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-372';   // versió
     var medir = $('viewMedirBtn') && $('viewMedirBtn').getAttribute('aria-pressed') === 'true';
     if (medir) setOn(false);
   }, 300);
+})();
+
+/* v2-373: gestos sobre el mapa en Vista.
+   · 1 toque en el punto azul de ubicación → abre «Ubicar POI» con la mira sobre tu posición.
+   · Pulsación larga (~2 s) en un punto → menú: «Poner POI aquí» o «Distancia desde mi ubicación». */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var HOLD = 1800, MOVE_TOL = 12;
+  var tries = 0;
+  function whenMap(cb) { if (typeof map !== 'undefined' && map && map.getContainer) cb(); else if (tries++ < 80) setTimeout(function () { whenMap(cb); }, 250); }
+
+  function poiLocked() { var b = $('modePoiBtn'); return !b || b.getAttribute('data-locked') === '1'; }
+  function gestureOk() {
+    return typeof appView !== 'undefined' && appView === 'ver' && !(typeof isLocked !== 'undefined' && isLocked) &&
+      !(typeof inspectItem !== 'undefined' && inspectItem) && !(typeof poiEditId !== 'undefined' && poiEditId) &&
+      !document.body.classList.contains('search-open');
+  }
+  // lleva la mira de Ubicar POI exactamente sobre un punto
+  function aimAt(ll) {
+    var n = 0;
+    (function step() {
+      try {
+        if (typeof poiAimLatLng !== 'function') return;
+        var a = map.latLngToContainerPoint(poiAimLatLng()), q = map.latLngToContainerPoint(ll), d = q.subtract(a);
+        if (Math.abs(d.x) + Math.abs(d.y) > 1) map.panBy(d, { animate: n === 0, duration: 0.4 });
+      } catch (e) {}
+      if (++n < 3) setTimeout(step, 450);
+    })();
+  }
+  function goPoi(ll) {
+    if (typeof poiMode !== 'undefined' && poiMode) { aimAt(ll); return; }
+    if (poiLocked()) { if (typeof toast === 'function') toast({ type: 'info', title: 'POI', message: 'Terminá o guardá la medición en curso primero.', duration: 2400 }); return; }
+    $('modePoiBtn').click();
+    setTimeout(function () { aimAt(ll); }, 350);
+  }
+
+  // ---- 1 toque en el punto azul ----
+  function dotTap(e) {
+    if (typeof userLocMarker === 'undefined' || !userLocMarker || !map) return;
+    var inPoi = typeof poiMode !== 'undefined' && poiMode;
+    if (!(gestureOk() || inPoi)) return;
+    var t = e.target; if (!t || !t.closest || !t.closest('#map') || t.closest('.leaflet-marker-icon:not(.user-loc-icon)')) return;
+    var r = map.getContainer().getBoundingClientRect(), p = map.latLngToContainerPoint(userLocMarker.getLatLng());
+    var dx = e.clientX - r.left - p.x, dy = e.clientY - r.top - p.y;
+    if (dx * dx + dy * dy > 30 * 30) return;
+    e.stopPropagation(); e.preventDefault();
+    closeMenu();
+    goPoi(userLocMarker.getLatLng());
+  }
+
+  // ---- pulsación larga ----
+  var guard = 0, menu = null, ring = null, tmr = null, ringTmr = null, sx = 0, sy = 0, down = false, openedAt = 0, dline = null, dmark = null, dlab = null, dtmr = null;
+  function clearDist() {
+    clearTimeout(dtmr);
+    [dline, dmark, dlab].forEach(function (l) { if (l && map) try { map.removeLayer(l); } catch (e) {} });
+    dline = dmark = dlab = null;
+  }
+  function closeMenu() { if (menu) { menu.remove(); menu = null; } }
+  function endRing() { clearTimeout(ringTmr); if (ring) { ring.remove(); ring = null; } }
+  function cancel() { down = false; clearTimeout(tmr); endRing(); }
+  function brgTrue(a, b) {
+    var r = Math.PI / 180, f1 = a.lat * r, f2 = b.lat * r, dl = (b.lng - a.lng) * r;
+    var y = Math.sin(dl) * Math.cos(f2), x = Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl);
+    return ((Math.atan2(y, x) / r) % 360 + 360) % 360;
+  }
+  function showDist(ll) {
+    clearDist(); closeMenu();
+    if (typeof userLocMarker === 'undefined' || !userLocMarker) {
+      if (typeof toast === 'function') toast({ type: 'warn', title: 'Sin ubicación', message: 'Todavía no hay señal de GPS. Tocá el botón de ubicación y esperá un momento.', duration: 3200 });
+      return;
+    }
+    var me = userLocMarker.getLatLng(), d = map.distance(me, ll), bv = brgTrue(me, ll), nm = 'V';
+    try { if (typeof compassNorth !== 'undefined' && compassNorth === 'M' && typeof magneticDeclination === 'function') { bv = ((bv - magneticDeclination(me.lat, me.lng)) % 360 + 360) % 360; nm = 'M'; } } catch (e) {}
+    var card = typeof bearingCardinal === 'function' ? ' ' + bearingCardinal(bv) : '';
+    var fl = typeof fmtLenShort === 'function' ? fmtLenShort(d) : Math.round(d) + ' m';
+    dline = L.polyline([me, ll], { color: '#fbbf24', weight: 3, dashArray: '2 8', lineCap: 'round', interactive: false }).addTo(map);
+    dmark = L.circleMarker(ll, { radius: 7, color: '#05080f', weight: 2, fillColor: '#fbbf24', fillOpacity: 1, interactive: false }).addTo(map);
+    var mid = L.latLng((me.lat + ll.lat) / 2, (me.lng + ll.lng) / 2);
+    dlab = L.marker(mid, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'lp-dist-wrap', html: '<div class="lp-dist"><b>≈ ' + fl + '</b><span>' + Math.round(bv) + '°' + card + ' ' + nm + '</span></div>', iconSize: [0, 0] }) }).addTo(map);
+    dtmr = setTimeout(clearDist, 30000);
+    try { map.fitBounds(L.latLngBounds([me, ll]), { paddingTopLeft: [80, 150], paddingBottomRight: [40, 120], maxZoom: map.getZoom(), animate: true }); } catch (e) {}
+  }
+  var ICON_POI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+  var ICON_DIST = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="M6.6 16.4 17.4 7.6" stroke-dasharray="2 3"/></svg>';
+  function openMenu(x, y, ll) {
+    closeMenu();
+    menu = document.createElement('div'); menu.id = 'lpMenu'; menu.setAttribute('role', 'menu');
+    menu.innerHTML = '<button type="button" id="lpPoi" role="menuitem">' + ICON_POI + '<span>Poner POI aquí</span></button>' +
+      '<button type="button" id="lpDist" role="menuitem">' + ICON_DIST + '<span>Distancia desde mi ubicación</span></button>';
+    document.body.appendChild(menu);
+    var w = menu.offsetWidth, h = menu.offsetHeight;
+    var left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)), top = y - h - 22; if (top < 70) top = y + 22;
+    menu.style.left = left + 'px'; menu.style.top = Math.max(8, Math.min(innerHeight - h - 8, top)) + 'px';
+    openedAt = Date.now(); guard = Infinity;   // el dedo sigue apoyado: el toque que suelta no debe cerrar el menú
+    $('lpPoi').onclick = function (e) { e.stopPropagation(); closeMenu(); goPoi(ll); };
+    $('lpDist').onclick = function (e) { e.stopPropagation(); showDist(ll); };
+    if (navigator.vibrate) try { navigator.vibrate(20); } catch (e2) {}
+  }
+  function start(e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.isPrimary === false) { cancel(); return; }
+    if (menu && menu.contains(e.target)) return;
+    if (menu && Date.now() > guard) closeMenu();
+    var t = e.target; if (!t || !t.closest || !t.closest('#map')) return;
+    if (t.closest('.leaflet-marker-icon:not(.user-loc-icon)') || t.closest('.leaflet-control')) return;
+    if (!gestureOk()) return;
+    cancel(); down = true; sx = e.clientX; sy = e.clientY;
+    var ll0 = map.mouseEventToLatLng(e);
+    ringTmr = setTimeout(function () {
+      if (!down) return;
+      ring = document.createElement('div'); ring.id = 'lpRing'; ring.style.left = sx + 'px'; ring.style.top = sy + 'px'; ring.style.animationDuration = (HOLD - 450) + 'ms';
+      document.body.appendChild(ring);
+    }, 450);
+    tmr = setTimeout(function () {
+      if (!down) return;
+      down = false; endRing();
+      try { clearDist(); } catch (e3) {}
+      openMenu(sx, sy, ll0);
+    }, HOLD);
+  }
+  function move(e) { if (down && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > MOVE_TOL) cancel(); }
+
+  whenMap(function () {
+    var c = map.getContainer();
+    c.addEventListener('click', dotTap, true);
+    c.addEventListener('pointerdown', start, true);
+    window.addEventListener('pointermove', move, true);
+    ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function () { if (menu && guard === Infinity) guard = Date.now() + 700; cancel(); }, true); });
+    c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    map.on('movestart zoomstart', function () { cancel(); });
+    map.on('click', function () { if (menu && Date.now() > guard) closeMenu(); if (dline && Date.now() > guard) clearDist(); });
+    document.addEventListener('pointerdown', function (e) { if (menu && !menu.contains(e.target) && Date.now() > guard && !e.target.closest('#map')) closeMenu(); }, true);
+  });
 })();

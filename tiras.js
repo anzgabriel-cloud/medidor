@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-373';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-374';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -481,16 +481,15 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-373';   // versió
     var dx = e.clientX - r.left - p.x, dy = e.clientY - r.top - p.y;
     if (dx * dx + dy * dy > 30 * 30) return;
     e.stopPropagation(); e.preventDefault();
-    closeMenu();
+    closeMenu(); clearDist();
     goPoi(userLocMarker.getLatLng());
   }
 
   // ---- pulsación larga ----
-  var guard = 0, menu = null, ring = null, tmr = null, ringTmr = null, sx = 0, sy = 0, down = false, openedAt = 0, dline = null, dmark = null, dlab = null, dtmr = null;
+  var guard = 0, menu = null, ring = null, tmr = null, ringTmr = null, sx = 0, sy = 0, down = false, openedAt = 0, dline = null, dmark = null, dlab = null, dtrash = null;
   function clearDist() {
-    clearTimeout(dtmr);
-    [dline, dmark, dlab].forEach(function (l) { if (l && map) try { map.removeLayer(l); } catch (e) {} });
-    dline = dmark = dlab = null;
+    [dline, dmark, dlab, dtrash].forEach(function (l) { if (l && map) try { map.removeLayer(l); } catch (e) {} });
+    dline = dmark = dlab = dtrash = null;
   }
   function closeMenu() { if (menu) { menu.remove(); menu = null; } }
   function endRing() { clearTimeout(ringTmr); if (ring) { ring.remove(); ring = null; } }
@@ -514,7 +513,12 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-373';   // versió
     dmark = L.circleMarker(ll, { radius: 7, color: '#05080f', weight: 2, fillColor: '#fbbf24', fillOpacity: 1, interactive: false }).addTo(map);
     var mid = L.latLng((me.lat + ll.lat) / 2, (me.lng + ll.lng) / 2);
     dlab = L.marker(mid, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'lp-dist-wrap', html: '<div class="lp-dist"><b>≈ ' + fl + '</b><span>' + Math.round(bv) + '°' + card + ' ' + nm + '</span></div>', iconSize: [0, 0] }) }).addTo(map);
-    dtmr = setTimeout(clearDist, 30000);
+    // tacho rojo semitransparente unido al punto elegido; la línea queda hasta tocarlo o hasta activar otro botón
+    var pp = map.latLngToContainerPoint(ll), sz = map.getSize();
+    var sx2 = pp.x > sz.x - 90 ? -1 : 1, sy2 = pp.y < 160 ? 1 : -1, TX = 38 * sx2, TY = 38 * sy2, len = Math.round(Math.hypot(TX, TY)), angd = Math.atan2(TY, TX) * 180 / Math.PI;
+    dtrash = L.marker(ll, { keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: 'lp-trash-wrap', iconSize: [0, 0],
+      html: '<i class="lp-trash-line" style="width:' + len + 'px;transform:rotate(' + angd + 'deg)"></i><button type="button" class="lp-trash" aria-label="Quitar la línea de distancia" style="left:' + (TX - 20) + 'px;top:' + (TY - 20) + 'px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>' }) }).addTo(map);
+    dtrash.on('click', function (ev) { if (ev.originalEvent) { L.DomEvent.stop(ev.originalEvent); } clearDist(); });
     try { map.fitBounds(L.latLngBounds([me, ll]), { paddingTopLeft: [80, 150], paddingBottomRight: [40, 120], maxZoom: map.getZoom(), animate: true }); } catch (e) {}
   }
   var ICON_POI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
@@ -545,13 +549,12 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-373';   // versió
     var ll0 = map.mouseEventToLatLng(e);
     ringTmr = setTimeout(function () {
       if (!down) return;
-      ring = document.createElement('div'); ring.id = 'lpRing'; ring.style.left = sx + 'px'; ring.style.top = sy + 'px'; ring.style.animationDuration = (HOLD - 450) + 'ms';
+      ring = document.createElement('div'); ring.id = 'lpRing'; ring.style.left = sx + 'px'; ring.style.top = sy + 'px'; ring.style.animationDuration = (HOLD - 200) + 'ms';
       document.body.appendChild(ring);
-    }, 450);
+    }, 200);
     tmr = setTimeout(function () {
       if (!down) return;
       down = false; endRing();
-      try { clearDist(); } catch (e3) {}
       openMenu(sx, sy, ll0);
     }, HOLD);
   }
@@ -564,8 +567,14 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-373';   // versió
     window.addEventListener('pointermove', move, true);
     ['pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function () { if (menu && guard === Infinity) guard = Date.now() + 700; cancel(); }, true); });
     c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    // la línea de distancia permanece hasta tocar su tacho o activar cualquier otro botón de la app
+    document.addEventListener('click', function (e) {
+      if (!dline) return;
+      var b = e.target && e.target.closest && e.target.closest('button');
+      if (b && !b.classList.contains('lp-trash') && !(b.closest && b.closest('#lpMenu') && b.id === 'lpDist')) clearDist();
+    }, true);
     map.on('movestart zoomstart', function () { cancel(); });
-    map.on('click', function () { if (menu && Date.now() > guard) closeMenu(); if (dline && Date.now() > guard) clearDist(); });
+    map.on('click', function () { if (menu && Date.now() > guard) closeMenu();  });
     document.addEventListener('pointerdown', function (e) { if (menu && !menu.contains(e.target) && Date.now() > guard && !e.target.closest('#map')) closeMenu(); }, true);
   });
 })();

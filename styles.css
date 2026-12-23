@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.23-v2-369"; }
+:root { --app-version: "2026.12.23-v2-370"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2624,4 +2624,17 @@ body #fixedCompass:not(.cmp-s1) { margin-right: calc(var(--cmp-px, 66px) * .09);
 
 /* v2-369: parte desplegable de la píldora de medición con fondo apenas más suave y separador punteado */
 #stripBottom .ssep-meas { height: 0 !important; background: none !important; border-top: 2px dotted rgba(217, 119, 6, .85); }
-body:not(.med-focus) #stripBottom:not(.mcol-closed):not(.mcol-nav)::before { content: ''; position: absolute; left: 3px; right: 3px; top: var(--mmtop, 60px); bottom: 3px; border-radius: 0 0 12px 12px; background: #131d30; z-index: -1; pointer-events: none; }
+body:not(.med-focus) #stripBottom:not(.mcol-closed):not(.mcol-nav)::before { content: ''; position: absolute; left: 3px; right: 3px; top: var(--mmtop, 60px); bottom: 3px; border-radius: 0 0 12px 12px; background: #202c45; z-index: -1; pointer-events: none; }
+
+/* v2-369b: Plano superpuesto con el criterio «moderno» de los otros modos (negro, borde crema, título con ícono, ancho completo, nombre debajo) */
+body.med-focus:has(#planoPanel:not(.pl-off)) #stripBottom { display: none !important; }
+body.plano-simple.ui-min #planoPanel { left: 12px !important; background: #05080f !important; border: 1px solid #f5e6c8 !important; border-radius: 16px; }
+body.plano-simple.ui-min #planoPanel .pl-head { flex-wrap: wrap !important; align-items: center; row-gap: 8px; }
+body.plano-simple.ui-min #planoPanel .pl-head .pl-title,
+body.plano-simple.ui-min #planoPanel:not(.pl-min) .pl-head:has(#planoNameRow:not(.pl-off)) .pl-title { display: flex !important; align-items: center; gap: 8px; flex: 1 1 calc(100% - 46px); min-width: 0; font-size: 15px; font-weight: 700; color: #f5e6c8 !important; white-space: nowrap; }
+body.plano-simple.ui-min #planoPanel .pl-title-ic { color: #fbbf24; flex: none; }
+body.plano-simple.ui-min #planoPanel .pl-head #planoNameRow { order: 3; flex: 1 1 100%; }
+body.plano-simple.ui-min #planoPanel #planoNameRow input { height: 44px; border-radius: 14px; border: 1px solid #f5e6c8 !important; background: #000 !important; color: #f5e6c8; font-size: 16px; padding-left: 14px; }
+body.plano-simple.ui-min #planoPanel #planoNameRow input::placeholder { color: rgba(245, 230, 200, .5); }
+body.plano-simple.ui-min #planoPanel #planoClose { top: 10px; right: 10px; }
+body.plano-simple.ui-min #planoPanel .pl-head .pl-title span { color: #f5e6c8 !important; font-size: 15px; font-weight: 700; text-transform: none; letter-spacing: 0; }

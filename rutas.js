@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.23-v2-369';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.23-v2-370';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -448,8 +448,13 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.23-v2-369';   // versió
   $('freeRedoBtn').onclick = function () { if (!redo.length) return; strokes.push(redo.pop()); drawDraft(); };
   $('freeClearBtn').onclick = function () {
     if (!strokes.length && !redo.length) return;
-    if (allPts().length > 20 && !window.confirm('¿Descartar toda la ruta sin guardar?')) return;
-    strokes = []; redo = []; drawDraft(); setDrawing(false);
+    var wipe = function () { strokes = []; redo = []; drawDraft(); setDrawing(false); };
+    if (allPts().length > 20) {
+      if (typeof window.confirmToast === 'function') window.confirmToast({ title: '¿Descartar la ruta?', message: 'Se pierde el trazo y no se guarda.', confirmLabel: 'Descartar', danger: true }).then(function (ok) { if (ok) wipe(); });
+      else if (window.confirm('¿Descartar toda la ruta sin guardar?')) wipe();
+      return;
+    }
+    wipe();
   };
   // Guardar: pide nombre y nota (mismo cuadro que las otras mediciones)
   $('freeSaveBtn').onclick = function () {

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.23-v2-370"; }
+:root { --app-version: "2026.12.23-v2-371"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2489,16 +2489,16 @@ input::selection, textarea::selection { background: rgba(251,191,36,.5); color: 
 #navBox .nav-dist { justify-content: flex-start !important; }
 
 /* ===== v2-355: botones de acción con un solo criterio en toda la app (caja #1e293b, borde crema, texto crema, iconos ámbar) ===== */
-body.ui-min.med2 :is(#setTipsReset, #setHitoGo, #setHitoNew, #setDeclAuto, #gpsStatusRefresh, #compCorrReset, #compDiagBtn, #exportFullBtn, #exportBtn, #exportDxfBtn, #exportPlanosBtn, #legalOk, #viewHintOk, #pasteSearchBtn, #infoCopyCoordsBtn, #poiPlaceHeaderBtn, #poiDoneBtn, #planoPick, #planoMove, #planoLock, #planoActSave, #planoUndo, #planoRedo, #planoSegMap),
+body.ui-min.med2 :is(#setTipsReset, #setHitoGo, #setHitoNew, #setDeclAuto, #gpsStatusRefresh, #compCorrReset, #compDiagBtn, #exportFullBtn, #exportBtn, #exportDxfBtn, #exportPlanosBtn, #legalOk, #viewHintOk, #pasteSearchBtn, #infoCopyCoordsBtn, #poiPlaceHeaderBtn, #poiDoneBtn, #planoPick, #planoMove, #planoLock, #planoActSave, #planoUndo, #planoRedo),
 body.ui-min.med2 :is(#setReset, #setHitoDel, #tileClearSat, #tileClearOsm, #tileClearDem, #dataResetBtn, #dataWipeBtn, #vertexDelBtn, #planoActDel, #deletePoiBtn) { background: #1e293b !important; border: 1px solid #f5e6c8 !important; color: #f5e6c8 !important; }
 body.ui-min.med2 :is(#setReset, #setHitoDel, #tileClearSat, #tileClearOsm, #tileClearDem, #dataResetBtn, #dataWipeBtn, #vertexDelBtn, #planoActDel, #deletePoiBtn) { border-color: #f87171 !important; }
-body.ui-min.med2 :is(#setTipsReset, #setHitoGo, #setHitoNew, #setDeclAuto, #gpsStatusRefresh, #compCorrReset, #compDiagBtn, #exportFullBtn, #exportBtn, #exportDxfBtn, #exportPlanosBtn, #legalOk, #viewHintOk, #pasteSearchBtn, #infoCopyCoordsBtn, #poiPlaceHeaderBtn, #poiDoneBtn, #planoPick, #planoMove, #planoLock, #planoActSave, #planoUndo, #planoRedo, #planoSegMap) :is(svg, i),
+body.ui-min.med2 :is(#setTipsReset, #setHitoGo, #setHitoNew, #setDeclAuto, #gpsStatusRefresh, #compCorrReset, #compDiagBtn, #exportFullBtn, #exportBtn, #exportDxfBtn, #exportPlanosBtn, #legalOk, #viewHintOk, #pasteSearchBtn, #infoCopyCoordsBtn, #poiPlaceHeaderBtn, #poiDoneBtn, #planoPick, #planoMove, #planoLock, #planoActSave, #planoUndo, #planoRedo) :is(svg, i),
 body.ui-min.med2 :is(.lbl-pick, .north-pick, .follow-pick, .corr-pick, .set-units, .set-decl-sign, .bk-fmt) :is(svg, i) { color: #fbbf24 !important; }
 body.ui-min.med2 :is(#setReset, #setHitoDel, #tileClearSat, #tileClearOsm, #tileClearDem, #dataResetBtn, #dataWipeBtn, #vertexDelBtn, #planoActDel, #deletePoiBtn) :is(svg, i) { color: #f87171 !important; }
 body.ui-min.med2 :is(.lbl-pick, .north-pick, .follow-pick, .corr-pick, .set-units, .set-decl-sign, .bk-fmt) { background: #1e293b !important; border: 1px solid #f5e6c8 !important; color: #f5e6c8 !important; }
 body.ui-min.med2 :is(.lbl-pick, .north-pick, .follow-pick, .corr-pick, .set-units, .bk-fmt)[aria-pressed="true"], body.ui-min.med2 .set-units.on, body.ui-min.med2 .set-decl-sign[aria-pressed="true"] { background: #334155 !important; border-color: #fbbf24 !important; color: #f5e6c8 !important; }
 body.ui-min.med2 :is(#planoSegMap, #planoSegImg)[aria-pressed="true"], body.ui-min.med2 :is(#planoSegMap, #planoSegImg).on { background: #334155 !important; border-color: #fbbf24 !important; }
-body.ui-min.med2 :is(#planoPick, #planoMove, #planoLock, #planoActSave, #planoUndo, #planoRedo, #planoSegMap, #planoActDel):disabled { opacity: .35; }
+body.ui-min.med2 :is(#planoPick, #planoMove, #planoLock, #planoActSave, #planoUndo, #planoRedo, #planoActDel):disabled { opacity: .35; }
 body.ui-min.med2 #pasteSearchBtn, body.ui-min.med2 #viewMedirBtn, body.ui-min.med2 #viewVerBtn { color: #f5e6c8 !important; }
 
 /* ===== v2-356 ===== */
@@ -2638,3 +2638,8 @@ body.plano-simple.ui-min #planoPanel #planoNameRow input { height: 44px; border-
 body.plano-simple.ui-min #planoPanel #planoNameRow input::placeholder { color: rgba(245, 230, 200, .5); }
 body.plano-simple.ui-min #planoPanel #planoClose { top: 10px; right: 10px; }
 body.plano-simple.ui-min #planoPanel .pl-head .pl-title span { color: #f5e6c8 !important; font-size: 15px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+
+/* ===== v2-371: Carpeta y herramientas sin línea divisoria; selector de Plano con un solo criterio ===== */
+#stripBottom .ssep:not(.ssep-meas) { display: none !important; }
+body.ui-min.med2 #planoPanel .pl-seg button { background: transparent !important; border: 1px solid transparent !important; color: #f5e6c8 !important; box-shadow: none !important; }
+body.ui-min.med2 #planoPanel .pl-seg button[aria-pressed="true"] { background: #334155 !important; border-color: #f5e6c8 !important; color: #fff !important; }

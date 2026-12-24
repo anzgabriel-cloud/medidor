@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.24-v2-380';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.24-v2-381';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -265,7 +265,9 @@ function redoPoi() {
   if (done) done.disabled = poiSession.length === 0;
 }
 /** Disquete (o salir del modo POI): los POI ubicados en la sesión pasan a quedar guardados */
+let poiKeepMeta = false;   // v2-381: el panel conserva el nombre personalizado hasta guardar con el disquete
 function commitPoiSession() {
+  if (poiKeepMeta) { poiKeepMeta = false; try { resetEditMeta(); } catch (e) {} }
   if (!poiSession.length && !poiSessionRedo.length) return 0;
   const n = poiSession.length;
   poiSession = []; poiSessionRedo = [];
@@ -386,6 +388,7 @@ function navTipOffset(p, off) {
   if (!(navPoi && navPoi.id === p.id) || navTipDirCur === 'top') return off;
   const o = (off && off.x !== undefined) ? off : (Array.isArray(off) ? { x: off[0], y: off[1] } : L.point(0, 0));
   const h = Math.abs(o.y || 0);
+  if (p.park) { const r = Math.round(15 * poiK(p.size)); return navTipDirCur === 'bottom' ? [0, r + 6] : [navTipDirCur === 'left' ? -(r + 8) : (r + 8), 0]; }   // v2-381: el cartel E es un círculo centrado: la etiqueta queda afuera
   if (navTipDirCur === 'bottom') return [0, 6];
   return [navTipDirCur === 'left' ? -Math.round(h * .45 + 6) : Math.round(h * .45 + 6), -Math.round(h * .5)];
 }
@@ -688,7 +691,7 @@ function updateNavLine() {
   const from = userLocMarker.getLatLng();
   const to = L.latLng(navPoi.lat, navPoi.lng);
   const dist = from.distanceTo(to);
-  const color = safeColor(navPoi.color, '#38bdf8');
+  const color = navPoi.park ? '#000000' : safeColor(navPoi.color, '#38bdf8');   // v2-381: la cuerda del estacionamiento es negra
   const lineTo = navLineEnd(from, to);
   if (!navLine) {
     navLine = L.polyline([from, lineTo], { color, weight: 3, dashArray: '8,6', interactive: false, pane: 'navPane' }).addTo(map);
@@ -757,13 +760,17 @@ function panelPoiHeightOk() {
 function placePoiFromPanel(ll) {
   const g = (id) => document.getElementById(id);
   pendingPoi = ll; editingPoiId = null;
+  const nm0 = g('editNameInput').value.trim();
   g('poiNameInput').value = g('editNameInput').value.trim() || poiAutoText(poiPanelKind());
   if (/^(POI|Hito de altitud) \d+$/.test(g('poiNameInput').value)) g('poiNameInput').value = poiAutoText(poiPanelKind());   // numeración al día
   g('poiNoteInput').value = g('editNoteInput').value.trim();
   g('poiRefChk').checked = g('editPoiHito').checked; g('poiRefH').value = g('editPoiRefH').value;
   g('poiParkChk').checked = g('editPoiPark').checked;
   poiFromPanel = true; let ok = false; try { ok = confirmPoi(); } finally { poiFromPanel = false; }
-  if (ok) { try { resetEditMeta(); } catch (e) {} }   // lo cargado en el panel vale para un solo POI
+  if (ok) {   // v2-381: un nombre escrito por vos se queda en el panel hasta el disquete; el automático sigue la numeración
+    const kept = nm0 && !/^(POI|Hito de altitud) \d+$/.test(nm0) && nm0 !== 'Vehículo estacionado aquí';
+    if (kept) poiKeepMeta = true; else { try { resetEditMeta(); } catch (e) {} }
+  }
 }
 
 

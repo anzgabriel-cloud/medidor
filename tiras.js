@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-378';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-379';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -592,27 +592,6 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-378';   // versió
     s.style.left = 'auto'; s.style.right = Math.max(6, Math.round(innerWidth - right)) + 'px'; s.style.top = Math.round(bottom + 10) + 'px';
   }
   setInterval(place, 400); window.addEventListener('resize', place); setTimeout(place, 800);
-})();
-
-/* v2-377: la insignia x1 / x1,5 conserva tamaño y posición, pero su borde no entra en la brújula: se recorta a lo largo del aro y parece parte de ella */
-(function () {
-  'use strict';
-  var last = '';
-  function clip() {
-    var b = document.getElementById('cmpScaleBadge'), r = document.getElementById('fixedCompassRing');
-    if (!b || !r) return;
-    var br = b.getBoundingClientRect(), rr = r.getBoundingClientRect();
-    if (!br.width || !rr.width) return;
-    var R = rr.width / 2 + rr.width * 0.04;   // hasta el borde exterior del aro
-    var cx = rr.left + rr.width / 2 - br.left, cy = rr.top + rr.height / 2 - br.top, w = br.width, h = br.height, m = 24;
-    var d = 'M' + (-m) + ' ' + (-m) + 'H' + (w + m) + 'V' + (h + m) + 'H' + (-m) + 'Z M' + (cx + R).toFixed(1) + ' ' + cy.toFixed(1) +
-      'A' + R.toFixed(1) + ' ' + R.toFixed(1) + ' 0 1 0 ' + (cx - R).toFixed(1) + ' ' + cy.toFixed(1) +
-      'A' + R.toFixed(1) + ' ' + R.toFixed(1) + ' 0 1 0 ' + (cx + R).toFixed(1) + ' ' + cy.toFixed(1) + 'Z';
-    if (d === last) return; last = d;
-    var v = 'path(evenodd, "' + d + '")';
-    b.style.setProperty('--bclip', v);
-  }
-  setInterval(clip, 500); window.addEventListener('resize', clip); setTimeout(clip, 900);
 })();
 
 /* v2-378: selector de color tipo paleta de pintor (panal de abejas) reutilizable en los paneles de edición */

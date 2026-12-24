@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.24-v2-378"; }
+:root { --app-version: "2026.12.24-v2-379"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2706,3 +2706,8 @@ body #fixedCompass #cmpScaleBadge:active::after { background: rgba(51, 65, 85, .
 #saveModal.sheet #saveStyleRow .pal-btn .cb-dot, #ringEditModal .pal-btn .cb-dot { left: 21px !important; right: auto !important; bottom: 5px !important; width: 12px !important; height: 12px !important; border: 2px solid #05080f !important; box-shadow: 0 0 0 1px #f5e6c8 !important; }
 #saveModal.sheet #saveStyleRow .pal-btn { opacity: 1 !important; filter: none !important; }
 #saveModal.sheet #saveStyleRow .pal-btn svg, #saveModal.sheet #saveStyleRow .pal-btn svg * { color: #fbbf24 !important; stroke: #fbbf24 !important; opacity: 1 !important; }
+
+/* v2-379: insignia x1 / x1,5 solo texto, sin borde ni fondo, fuera de la brújula */
+body #fixedCompass #cmpScaleBadge { background: transparent !important; border: 0 !important; box-shadow: none !important; min-width: 0; height: auto; padding: 2px 3px; border-radius: 0; left: 100%; top: 100%; transform: translate(-82%, -62%); color: #fbbf24; font: 800 13px/1 system-ui, sans-serif; text-shadow: 0 0 3px #05080f, 0 0 3px #05080f, 0 0 6px #05080f, 0 1px 2px #05080f; }
+body #fixedCompass #cmpScaleBadge::after { display: none !important; }
+body #fixedCompass #cmpScaleBadge:active { background: transparent !important; color: #f5e6c8; }

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.24-v2-390"; }
+:root { --app-version: "2026.12.24-v2-391"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2218,14 +2218,6 @@ body.ui-min.med2 #mainControls[data-poi-edit="1"] :is(#poiPlaceHeaderBtn, #histR
 body.ui-min.med2 #mainControls[data-poi-edit="1"] #actionCol #poiDoneBtn { flex: 0 0 62px !important; width: 62px !important; margin-left: 0 !important; }
 
 /* v2-336: ayuda del panel de POI (botón ? abajo a la derecha, texto dentro del panel, sin mensajes emergentes) */
-#editHelpBtn, #editHelp { display: none; }
-#mainControls[data-mode="poi"] #editHelpBtn { display: flex; top: auto; bottom: 8px; right: 8px; z-index: 8; }
-#editHelpBtn span { font: 400 20px/1 system-ui, -apple-system, 'Helvetica Neue', sans-serif; color: #000; }
-#mainControls[data-mode="poi"][data-help="1"] #editHelp { display: block; position: absolute; inset: 0; z-index: 7; overflow-y: auto; box-sizing: border-box; padding: 14px 16px 44px; border-radius: 16px; background: #05080f; color: #f5e6c8; font-size: 14px; line-height: 1.35; }
-#editHelp > b:first-child { display: block; font-size: 16px; color: #fbbf24; margin-bottom: 6px; }
-#editHelp p { margin: 0 0 7px; }
-#editHelp u { text-decoration: none; font-weight: 800; color: #fbbf24; }
-#editHelp .eh-ok { display: block; margin-top: 6px; font-size: 12px; opacity: .6; }
 
 /* ===== v2-338: el criterio del panel de POI (paleta crema/ámbar, título con icono, ayuda «?») llevado a Superficie, Distancia, Recorrido, Ruta libre y Anillo ===== */
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #bottomToolbar { background: #05080f !important; border: 1px solid #f5e6c8 !important; border-radius: 16px; }
@@ -2247,8 +2239,6 @@ body.ui-min.med2 #mainControls:is([data-mode="free"]) #freeStyleRow button[aria-
 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) :is(#trackStepRow, #ringRow) label { color: #f5e6c8; }
 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) :is(#trackStep, #ringRadius) { background: #000 !important; color: #f5e6c8 !important; border: 1px solid #f5e6c8 !important; border-radius: 8px; }
 /* ayuda «?» en todos los modos de edición */
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editHelpBtn { display: flex; top: auto; bottom: 8px; right: 8px; z-index: 8; }
-#mainControls[data-help="1"]:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editHelp { display: block; position: absolute; inset: 0; z-index: 7; overflow-y: auto; box-sizing: border-box; padding: 14px 16px 44px; border-radius: 16px; background: #05080f; color: #f5e6c8; font-size: 14px; line-height: 1.35; }
 /* paleta de color arriba, junto a la X (en lugar de la fila de acciones) */
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #bottomToolbar #colorRow { position: absolute !important; top: 4px; right: 44px; width: 40px !important; height: 36px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; z-index: 6; }
 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #bottomToolbar #colorBtn { width: 40px !important; height: 36px !important; background: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; justify-content: flex-start; }
@@ -2281,12 +2271,10 @@ body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [da
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #bottomToolbar #colorBtn svg { width: 28px !important; height: 28px !important; min-width: 28px; }
 
 /* v2-343: «?» más fino; la paleta pegada a los botones y la ayuda en la misma fila (sin el hueco de abajo) */
-#editHelpBtn span { font-weight: 300 !important; font-size: 21px !important; -webkit-text-stroke: .2px #000; }
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="ring"]) #bottomToolbar { padding-bottom: 12px !important; }
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol #colorRow { margin: 0 0 0 12px !important; }
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol #colorRow { flex: 0 0 36px !important; }
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #actionCol #colorRow { margin-left: 6px !important; }
-#mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) #editHelpBtn { bottom: 16px; }
 
 /* v2-345: editar un recorrido grabado tiene su propio panel (título, sin botones de grabar) */
 #mainControls[data-editing][data-mode="track"] #panelTitle::before { content: 'Editar recorrido'; }
@@ -2768,7 +2756,7 @@ body.ui-min.med2 #mainControls[data-mode="free"] #actionCol #colorRow { margin-l
 body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button { width: auto !important; min-width: 0; height: auto !important; min-height: 0; padding: 0 !important; display: flex !important; align-items: center; justify-content: center; background: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; color: #fbbf24 !important; opacity: .6; }
 body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button[aria-pressed="true"] { opacity: 1; background: none !important; border-bottom-color: #fbbf24 !important; }
 body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow svg { width: 28px !important; height: 7px !important; }
-body.ui-min.med2 #mainControls[data-mode="free"] #actionCol { margin-bottom: 50px; }
+body.ui-min.med2 #mainControls[data-mode="free"] #actionCol { margin-bottom: 0; }
 /* v2-388: igual en «Editar ruta»: tipo de línea sin contorno, apilado, subrayado el elegido */
 #saveModal.sheet #saveStyleRow > .flex { align-items: center; }
 #saveModal.sheet #saveStyleRow .sty-col { display: flex; flex-direction: column; gap: 1px; width: 44px; height: 44px; flex: none; }
@@ -2797,3 +2785,17 @@ body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button, #saveModa
 body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button[aria-pressed="true"], #saveModal.sheet #saveStyleRow .sty-col [data-save-style][aria-pressed="true"] { background: linear-gradient(#fbbf24, #fbbf24) no-repeat center bottom / 26px 3px !important; }
 body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow :is([data-free-style="dot"], [data-free-style="dashdot"])[aria-pressed="true"], #saveModal.sheet #saveStyleRow .sty-col :is([data-save-style="dot"], [data-save-style="dashdot"])[aria-pressed="true"] { background-size: 22px 3px !important; }
 body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow :is([data-free-style="dot"], [data-free-style="dashdot"]) svg, #saveModal.sheet #saveStyleRow .sty-col :is([data-save-style="dot"], [data-save-style="dashdot"]) svg { width: 22px !important; }
+
+/* v2-390b: tipo de línea en fila, los tres del mismo tamaño, repartidos entre el tacho y la paleta; el elegido va en crema con un fondo suave (sin subrayado, que parecía otro trazo) */
+body.ui-min.med2 #mainControls[data-mode="free"] #actionCol #freeStyleRow { display: flex !important; flex: 1 1 0 !important; min-width: 0; width: auto; height: 44px; margin: 0 4px 0 4px; gap: 2px; flex-direction: row; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button { flex: 1 1 0 !important; width: auto !important; min-width: 0; height: 44px !important; padding: 0 !important; grid-column: auto !important; grid-row: auto !important; display: flex !important; align-items: center; justify-content: center; border: 0 !important; border-radius: 8px !important; background: none !important; color: #fbbf24 !important; opacity: .5; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button[aria-pressed="true"] { opacity: 1; color: #f5e6c8 !important; background: rgba(245,230,200,.16) !important; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button svg { width: 100% !important; max-width: 30px; height: 8px !important; }
+#saveModal.sheet #saveStyleRow .sty-col { display: flex; flex-direction: row; gap: 2px; width: auto; height: 44px; }
+#saveModal.sheet #saveStyleRow .sty-col [data-save-style] { flex: none !important; width: 40px !important; height: 44px !important; grid-column: auto !important; grid-row: auto !important; border: 0 !important; border-radius: 8px !important; padding: 0 !important; background: none !important; color: #fbbf24 !important; opacity: .5 !important; }
+#saveModal.sheet #saveStyleRow .sty-col [data-save-style][aria-pressed="true"] { opacity: 1 !important; color: #f5e6c8 !important; background: rgba(245,230,200,.16) !important; }
+#saveModal.sheet #saveStyleRow .sty-col [data-save-style] svg { width: 28px !important; height: 8px !important; }
+body.ui-min.med2 #mainControls[data-mode="free"] #actionCol { flex-wrap: nowrap !important; }
+body.ui-min.med2 #mainControls[data-mode="free"] #actionCol :is(#freeNewBtn, #freeSaveBtn, #freeUndoBtn, #freeRedoBtn, #freeClearBtn) { min-width: 0 !important; flex: 0 1 44px !important; }
+body.ui-min.med2 #mainControls[data-mode="free"] #actionCol #freeHist { flex: 0 1 auto !important; min-width: 0; }
+body.ui-min.med2 #mainControls[data-mode="free"] #actionCol #freeStyleRow { min-width: 92px !important; }

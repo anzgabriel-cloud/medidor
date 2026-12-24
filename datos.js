@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.24-v2-389';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.24-v2-390';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -184,7 +184,7 @@ function extraText(ex) {
 function settingsSnapshot() {
   const g = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const st = {};
-  ['units', 'coords', 'gpsMaxAcc', 'gpsMinStep', 'satZoom', 'poiSize', 'contour', 'snapAdj', 'dimAfter', 'planoModo', 'showScale', 'showRecip', 'poiParkBox', 'poiHitoBox'].forEach(k => { st[k] = settings[k]; });
+  ['units', 'coords', 'gpsMaxAcc', 'gpsMinStep', 'satZoom', 'poiSize', 'contour', 'snapAdj', 'dimAfter', 'planoModo', 'showScale', 'showRecip', 'profSmooth', 'poiParkBox', 'poiHitoBox'].forEach(k => { st[k] = settings[k]; });
   const ds = getDeclOverride();
   let kinds = []; try { const a = JSON.parse(g(HIDE_KEY) || '[]'); if (Array.isArray(a)) kinds = a.filter(x => typeof x === 'string').slice(0, 20); } catch (e) {}
   return {

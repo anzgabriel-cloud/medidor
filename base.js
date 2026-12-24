@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.24-v2-389';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.24-v2-390';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -177,7 +177,7 @@ const SETTINGS_KEY = 'medidor_settings';
 const GPS_STEPS = [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];   // distancia mínima entre puntos al grabar (m)
 const SAT_ZOOMS = ['auto', '16', '17', '18'];
 const POI_SIZES = { s: 0.72, m: 1, l: 1.4 };   // chico / actual / grande
-const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', elevPending: '', contour: 'normal', exportDest: 'downloads', snapAdj: true, dimAfter: 60, planoModo: 'simple', showScale: true, showRecip: true, poiParkBox: true, poiHitoBox: true };
+const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', elevPending: '', contour: 'normal', exportDest: 'downloads', snapAdj: true, dimAfter: 60, planoModo: 'simple', showScale: true, showRecip: true, profSmooth: true, poiParkBox: true, poiHitoBox: true };
 let settings = { ...DEFAULT_SETTINGS };
 function loadSettings() {
   try {
@@ -192,7 +192,7 @@ function loadSettings() {
       if (CONTOUR_DENS[r.contour]) settings.contour = r.contour;
       if (r.exportDest === 'downloads' || r.exportDest === 'ask') settings.exportDest = r.exportDest;
       if (typeof r.snapAdj === 'boolean') settings.snapAdj = r.snapAdj;
-      ['showScale', 'showRecip', 'poiParkBox', 'poiHitoBox'].forEach(k => { if (typeof r[k] === 'boolean') settings[k] = r[k]; });
+      ['showScale', 'showRecip', 'profSmooth', 'poiParkBox', 'poiHitoBox'].forEach(k => { if (typeof r[k] === 'boolean') settings[k] = r[k]; });
       if (r.planoModo === 'simple' || r.planoModo === 'clasico') settings.planoModo = r.planoModo;
       if ([0, 30, 60, 120, 300].includes(r.dimAfter)) settings.dimAfter = r.dimAfter;
       if (isFinite(+r.elevOffset) && Math.abs(+r.elevOffset) <= 300) settings.elevOffset = +r.elevOffset;
@@ -362,7 +362,7 @@ function refreshSettingsUI() {
   const cd = document.getElementById('setContour'); if (cd) cd.value = settings.contour;
   const xd = document.getElementById('setExportDest'); if (xd) xd.value = settings.exportDest === 'ask' ? 'ask' : 'downloads';
   const sn = document.getElementById('setSnap'); if (sn) sn.value = settings.snapAdj === false ? 'off' : 'on';
-  [['setShowScale','showScale'],['setShowRecip','showRecip'],['setPoiPark','poiParkBox'],['setPoiHito','poiHitoBox']].forEach(([id,k]) => { const e = document.getElementById(id); if (e) e.value = settings[k] === false ? 'off' : 'on'; });
+  [['setShowScale','showScale'],['setShowRecip','showRecip'],['setProfSmooth','profSmooth'],['setPoiPark','poiParkBox'],['setPoiHito','poiHitoBox']].forEach(([id,k]) => { const e = document.getElementById(id); if (e) e.value = settings[k] === false ? 'off' : 'on'; });
   const dm = document.getElementById('setDim'); if (dm) dm.value = String(settings.dimAfter);
   const st = document.getElementById('setSatStatus'); if (st) st.textContent = satStatusText();
 }
@@ -460,7 +460,7 @@ function initSettingsUI() {
   document.getElementById('setGpsStep').onchange = (e) => { settings.gpsMinStep = +e.target.value; saveSettings(); syncTrackStep(); };
   document.getElementById('setDim').onchange = (e) => { settings.dimAfter = +e.target.value; saveSettings(); dimReset(); };
   document.getElementById('setExportDest').onchange = (e) => { settings.exportDest = e.target.value === 'ask' ? 'ask' : 'downloads'; saveSettings(); };
-  [['setShowScale','showScale'],['setShowRecip','showRecip'],['setPoiPark','poiParkBox'],['setPoiHito','poiHitoBox']].forEach(([id,k]) => { const e = document.getElementById(id); if (e) e.onchange = () => { settings[k] = e.value !== 'off'; saveSettings(); applySettings(); }; });
+  [['setShowScale','showScale'],['setShowRecip','showRecip'],['setProfSmooth','profSmooth'],['setPoiPark','poiParkBox'],['setPoiHito','poiHitoBox']].forEach(([id,k]) => { const e = document.getElementById(id); if (e) e.onchange = () => { settings[k] = e.value !== 'off'; saveSettings(); applySettings(); }; });
   document.getElementById('setSnap').onchange = (e) => { settings.snapAdj = e.target.value !== 'off'; saveSettings(); };
   document.getElementById('setContour').onchange = (e) => {
     if (CONTOUR_DENS[e.target.value]) settings.contour = e.target.value;

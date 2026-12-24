@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.altitud = '2026.12.24-v2-389';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.altitud = '2026.12.24-v2-390';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [altitud.js] Altitud s.n.m., perfil y curvas de nivel. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== ALTITUD (s.n.m.) y PERFIL ==========
 // Fuente: mosaicos de terreno de AWS (Terrarium, ≈30 m, interpolación bilineal); respaldos: Copernicus GLO-90 (90 m) vía Open-Meteo y Open Topo Data (SRTM).
@@ -406,6 +406,20 @@ function lineSamples(lls) {
   }
   return { samples: out, total };
 }
+/** Perfil suavizado: promedio móvil de ≈300 m (el modelo de terreno tiene celdas de ≈30 m y mide copas y techos, lo que mete picos falsos). Los extremos del trazado quedan con su valor exacto. */
+function profView(p) {
+  if (!p || !p.z || p.z.length < 5 || settings.profSmooth === false) return p;
+  const n = p.z.length, step = (p.total || p.d[n - 1] || 1) / (n - 1);
+  const half = Math.min(3, Math.round(150 / Math.max(step, 1)));
+  if (half < 1) return p;
+  const z = p.z.map((v, i) => {
+    if (i === 0 || i === n - 1) return v;
+    const h = Math.min(half, i, n - 1 - i); let s = 0;
+    for (let j = i - h; j <= i + h; j++) s += p.z[j];
+    return s / (2 * h + 1);
+  });
+  return Object.assign({}, p, { z, smoothed: true });
+}
 function profileStats(z) {
   // Subida/bajada sobre serie suavizada (media móvil de 3) para no inflar el ruido del modelo
   const zs = z.map((v, i) => { if (i === 0 || i === z.length - 1) return v; const w = z.slice(i - 1, i + 2); return (w[0] + w[1] + w[2]) / 3; });
@@ -462,7 +476,7 @@ function loadInfoElevForItem(item) {
   } else {
     getItemProfile(item).then(p => {
       if (!p) return setInfoElev(elevMsg(elevFail), item, retry);
-      const st = profileStats(p.z);
+      const st = profileStats(profView(p).z);
       setInfoElev(`<div class="text-[10px] text-slate-400 uppercase">Altitud s.n.m.</div>
         <div class="text-sm font-bold text-amber-300 whitespace-nowrap">${fmtElev(st.start).replace(/\s*(m|ft)$/, '')} → ${fmtElev(st.end)}</div>
         <div class="text-[11px] text-slate-500 whitespace-nowrap">+${fmtElev(st.up).replace(/\s*(m|ft)$/, '')} · −${fmtElev(st.down)}</div>`, item);
@@ -574,6 +588,7 @@ function profileKeyVertices(item, p) {
   return out.sort((a, b) => a.d - b.d);
 }
 function drawProfile(body, item, p) {
+  p = profView(p);
   const W = 340, H = 180, l = 40, r = 10, t = 12, b = 24;
   const zs = p.z.map(elevConv);
   let zmin = Math.min(...zs), zmax = Math.max(...zs);
@@ -609,7 +624,7 @@ function drawProfile(body, item, p) {
     <div class="flex flex-wrap gap-1.5 mt-1">${keys.map((k, n) => `<button type="button" class="prof-key" data-k="${n}"><span class="${k.hi ? 'text-rose-300' : 'text-sky-300'}">${k.hi ? '▲' : '▼'}</span> ${manyV ? '' : '<b>P' + (k.i + 1) + '</b> · '}<b>${escapeHtml(fmtElev(k.z))}</b> · ${escapeHtml(fmtAxisLen(k.d, total))}</button>`).join('')}</div>` : '';
   const stat = (cap, val, cls) => `<div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800 text-center"><div class="text-[9px] text-slate-400 uppercase">${cap}</div><div class="text-xs font-bold ${cls}">${val}</div></div>`;
   body.innerHTML = `
-    <div id="profReadout" class="text-[11px] text-slate-300 h-4 mb-1 font-mono">Deslizá el dedo sobre el gráfico</div>
+    <div id="profReadout" class="text-[11px] text-slate-300 h-4 mb-1 font-mono">Deslizá el dedo sobre el gráfico</div>${p.smoothed ? `<div class="text-[10px] text-slate-500 mb-1">Perfil suavizado (≈300 m). Se cambia en Ajustes.</div>` : ""}
     <svg id="profSvg" viewBox="0 0 ${W} ${H}" class="w-full rounded-lg bg-slate-950 border border-slate-800" style="touch-action:none">
       <defs><linearGradient id="profGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${color}" stop-opacity=".55"/><stop offset="100%" stop-color="${color}" stop-opacity=".05"/></linearGradient></defs>
       ${grid}${xTicks}

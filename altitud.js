@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.altitud = '2026.12.24-v2-388';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.altitud = '2026.12.24-v2-389';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [altitud.js] Altitud s.n.m., perfil y curvas de nivel. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== ALTITUD (s.n.m.) y PERFIL ==========
 // Fuente: mosaicos de terreno de AWS (Terrarium, ≈30 m, interpolación bilineal); respaldos: Copernicus GLO-90 (90 m) vía Open-Meteo y Open Topo Data (SRTM).
@@ -625,7 +625,7 @@ function drawProfile(body, item, p) {
       ${stat('Mínima', fmtElev(st.min), 'text-sky-300')}${stat('Máxima', fmtElev(st.max), 'text-rose-300')}
       ${stat('Subida', '+' + fmtElev(st.up), 'text-emerald-300')}${stat('Bajada', '−' + fmtElev(st.down), 'text-amber-300')}
     </div>
-    <p class="text-[10px] text-slate-500 mt-2 leading-snug">Datos: modelo digital de elevación Copernicus (celdas de 90 m) vía Open-Meteo; si no responde, SRTM (30 m) vía OpenTopoData. Es un modelo de superficie global, no un relevamiento: incluye techos y copas de árboles, no capta detalles menores a ~90 m (terrazas, desniveles chicos) y en espejos de agua o zonas urbanas puede desviarse varios metros. Tomalo como orientativo.</p>`;
+    <p class="text-[10px] text-slate-500 mt-2 leading-snug">Datos: modelo digital de elevación de mosaicos de terreno de AWS (Terrarium, celdas de ≈30 m); si no responde, Copernicus (90 m) vía Open-Meteo y, como último respaldo, SRTM (30 m) vía OpenTopoData. Es un modelo de superficie global, no un relevamiento: incluye techos y copas de árboles, no capta detalles menores a ~30 m (terrazas, desniveles chicos) y en espejos de agua o zonas urbanas puede desviarse varios metros. Tomalo como orientativo.</p>`;
   if (p.incomplete) body.insertAdjacentHTML('afterbegin', '<div class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/40 rounded-lg px-2 py-1.5 mb-2">Faltan datos de altura en parte del trazado (el servicio no respondió) y esos tramos están estimados en línea recta. Cerrá y volvé a abrir “Ver perfil” para reintentar.</div>');
   const svg = document.getElementById('profSvg');
   const cur = document.getElementById('profCur'), dot = document.getElementById('profDot'), ro = document.getElementById('profReadout');

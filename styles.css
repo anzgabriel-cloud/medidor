@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.24-v2-388"; }
+:root { --app-version: "2026.12.24-v2-389"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2763,9 +2763,9 @@ body.pop-open :is(.leaflet-interactive, .leaflet-marker-icon) { pointer-events: 
 .rb-blk[data-north="V"] [data-n="M"], .rb-blk[data-north="M"] [data-n="V"] { display: none; }
 
 /* v2-388: tipo de línea (rayas / puntos / raya y punto) con la jerarquía de los tamaños de POI: sin contorno, apilados entre el tacho y la paleta; el elegido va subrayado en ámbar */
-body.ui-min.med2 #mainControls[data-mode="free"] #actionCol #freeStyleRow { order: 4; flex: none !important; width: 44px; height: 44px; display: flex !important; flex-direction: column; gap: 1px; margin: 0 0 0 6px; padding: 0; }
+body.ui-min.med2 #mainControls[data-mode="free"] #actionCol #freeStyleRow { order: 4; flex: none !important; width: 52px; height: 44px; display: grid !important; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 0; margin: 0 0 0 2px; padding: 0; }
 body.ui-min.med2 #mainControls[data-mode="free"] #actionCol #colorRow { margin-left: auto !important; }
-body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button { flex: 1 1 0; width: 44px !important; height: auto !important; min-height: 0; padding: 0 !important; display: flex !important; align-items: center; justify-content: center; background: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; color: #fbbf24 !important; opacity: .6; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button { width: auto !important; min-width: 0; height: auto !important; min-height: 0; padding: 0 !important; display: flex !important; align-items: center; justify-content: center; background: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; color: #fbbf24 !important; opacity: .6; }
 body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button[aria-pressed="true"] { opacity: 1; background: none !important; border-bottom-color: #fbbf24 !important; }
 body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow svg { width: 28px !important; height: 7px !important; }
 body.ui-min.med2 #mainControls[data-mode="free"] #actionCol { margin-bottom: 50px; }
@@ -2776,3 +2776,24 @@ body.ui-min.med2 #mainControls[data-mode="free"] #actionCol { margin-bottom: 50p
 #saveModal.sheet #saveStyleRow .sty-col [data-save-style][aria-pressed="true"] { opacity: 1 !important; background: none !important; border-bottom-color: #fbbf24 !important; }
 #saveModal.sheet #saveStyleRow .sty-col svg { width: 28px !important; height: 7px !important; }
 .sty-col { display: inline-flex; gap: 8px; }
+
+/* v2-389: tipo de línea en pirámide: rayas arriba (centrado), puntos y raya-punto abajo */
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow [data-free-style="dash"] { grid-column: 1 / 3; grid-row: 1; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow [data-free-style="dot"] { grid-column: 1; grid-row: 2; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow [data-free-style="dashdot"] { grid-column: 2; grid-row: 2; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow [data-free-style="dash"] svg { width: 30px !important; height: 8px !important; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow :is([data-free-style="dot"], [data-free-style="dashdot"]) svg { width: 24px !important; height: 7px !important; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button { border-bottom-width: 3px !important; }
+#saveModal.sheet #saveStyleRow .sty-col { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 0; width: 56px; }
+#saveModal.sheet #saveStyleRow .sty-col [data-save-style] { width: auto !important; flex: none !important; border-bottom-width: 3px !important; }
+#saveModal.sheet #saveStyleRow .sty-col [data-save-style="dash"] { grid-column: 1 / 3; grid-row: 1; }
+#saveModal.sheet #saveStyleRow .sty-col [data-save-style="dot"] { grid-column: 1; grid-row: 2; }
+#saveModal.sheet #saveStyleRow .sty-col [data-save-style="dashdot"] { grid-column: 2; grid-row: 2; }
+#saveModal.sheet #saveStyleRow .sty-col [data-save-style="dash"] svg { width: 30px !important; height: 8px !important; }
+#saveModal.sheet #saveStyleRow .sty-col :is([data-save-style="dot"], [data-save-style="dashdot"]) svg { width: 24px !important; height: 7px !important; }
+
+/* subrayado corto, del ancho del dibujo, no de la celda */
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button, #saveModal.sheet #saveStyleRow .sty-col [data-save-style] { border-bottom: 0 !important; background: none !important; padding-bottom: 3px !important; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button[aria-pressed="true"], #saveModal.sheet #saveStyleRow .sty-col [data-save-style][aria-pressed="true"] { background: linear-gradient(#fbbf24, #fbbf24) no-repeat center bottom / 26px 3px !important; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow :is([data-free-style="dot"], [data-free-style="dashdot"])[aria-pressed="true"], #saveModal.sheet #saveStyleRow .sty-col :is([data-save-style="dot"], [data-save-style="dashdot"])[aria-pressed="true"] { background-size: 22px 3px !important; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow :is([data-free-style="dot"], [data-free-style="dashdot"]) svg, #saveModal.sheet #saveStyleRow .sty-col :is([data-save-style="dot"], [data-save-style="dashdot"]) svg { width: 22px !important; }

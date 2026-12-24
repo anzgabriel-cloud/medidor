@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.24-v2-385';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.24-v2-386';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -78,6 +78,12 @@ function init() {
         toast({ type: 'info', title: 'Medición en pausa', message: 'Tocá «Nueva medición» para empezar a agregar puntos.', duration: 2200 });
       }
       return;
+    }
+    // v2-386: un toque cerca de un punto (pero no justo encima) selecciona ese punto en vez de crear uno nuevo que cruce la figura
+    if (canSelectVertex() && points.length && gpsWatchId === null) {
+      const cp = map.latLngToContainerPoint(e.latlng); let bi = -1, bd = 1e9;
+      points.forEach((p, k) => { const q = map.latLngToContainerPoint(p), d = Math.hypot(q.x - cp.x, q.y - cp.y); if (d < bd) { bd = d; bi = k; } });
+      if (bi >= 0 && bd <= 34) { selectVertex(bi); return; }
     }
     const sp = snapToNeighbors(e.latlng);
     if (sp) flashSnapMagnet(sp);
@@ -611,10 +617,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     clearGotoMarker();
     searchInput.focus();   // queda listo para escribir (y muestra las búsquedas recientes)
   };
-  // Tocar fuera del buscador cierra la lista de resultados
-  document.addEventListener('pointerdown', (e) => {
-    if (!searchBox.classList.contains('hidden') && !searchInput.closest('.relative').contains(e.target)) searchBox.classList.add('hidden');
-  });
+  // v2-386: tocar fuera del buscador ya no cierra la lista (se cierra con su botón cerrar o con el botón Buscar)
   initCoordUI();
   initProfileUI();
 

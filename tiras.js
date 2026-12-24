@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-385';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-386';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -164,9 +164,21 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-385';   // versió
     new MutationObserver(sync).observe(a, { childList: true, characterData: true, subtree: true }); sync();
   }
   mirror('poiBadge', 'fmPoiN');
-  document.addEventListener('pointerdown', function (e) {
-    if (!$('folderMenu').classList.contains('hidden') && !e.target.closest('#folderMenu, #tpFolder')) closeFolder();
-  }, true);
+  // v2-386: el panel de listas y el buscador ya no se cierran con un toque en la pantalla (evita abrir tarjetas de consulta por error): solo con su botón cerrar o con el botón de la píldora
+  (function () {
+    var sr = $('searchResults'); if (!sr) return;
+    function ensureX() {
+      if (sr.classList.contains('hidden') || !sr.children.length) return;
+      var f = sr.firstElementChild; if (f && f.classList.contains('sr-xw')) return;
+      var w = document.createElement('div'); w.className = 'sr-xw';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'x-close'; b.setAttribute('aria-label', 'Cerrar buscador'); b.title = 'Cerrar';
+      b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+      b.onclick = function (e) { e.stopPropagation(); if (body.classList.contains('search-open')) $('tpSearch').click(); };
+      w.appendChild(b); sr.insertBefore(w, sr.firstChild);
+    }
+    new MutationObserver(ensureX).observe(sr, { childList: true, attributes: true, attributeFilter: ['class'] });
+    ensureX();
+  })();
 
   // --- Selector de colores: solo colores completos (sin el último cortado) y flechas si hay más para deslizar ---
   (function () {

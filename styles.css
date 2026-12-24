@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.24-v2-385"; }
+:root { --app-version: "2026.12.24-v2-386"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2738,3 +2738,16 @@ body.poi-park-sel #colorHoney { display: none !important; }
 /* Buscar activo: mismo diseño que los botones activos de la píldora de medición, con icono crema */
 #stripTop #tpSearch:is(.on, [aria-pressed="true"]) { background: rgba(217, 119, 6, .22) !important; border: 1px solid #d97706 !important; border-radius: 12px; }
 #stripTop #tpSearch:is(.on, [aria-pressed="true"]) :is(svg, svg *) { color: #f5e6c8 !important; stroke: #f5e6c8 !important; opacity: 1 !important; }
+
+/* v2-386 */
+#folderMenu #fmClose { width: 30px !important; height: 30px !important; min-width: 30px !important; min-height: 30px !important; max-width: 30px; max-height: 30px; box-sizing: border-box; flex: none; aspect-ratio: 1 / 1; border-radius: 50% !important; }
+#folderMenu .fm-sepline { height: 0; background: none; border-top: 2px dotted rgba(217, 119, 6, .6); margin: 4px 10px; }
+#searchResults .sr-xw { position: sticky; top: 0; height: 0; z-index: 5; }
+#searchResults .sr-xw .x-close { top: 6px; right: 8px; }
+#searchResults .sr-xw + * { padding-right: 48px; }
+#searchResults .sr-xw + .cat-chips .sh-head { padding-right: 48px; }
+/* con un panel abierto, los toques no activan mediciones ni marcadores que haya detrás */
+body.pop-open :is(.leaflet-interactive, .leaflet-marker-icon) { pointer-events: none !important; }
+/* zona de toque más grande para los puntos de una medición */
+.vertex-marker:not(.dragging):not(.recording):not(.locked):not(.selected)::before { content: ''; position: absolute; left: -12px; top: -12px; right: -12px; bottom: -12px; border-radius: 50%; }
+#searchResults .sr-xw .x-close { width: 30px !important; height: 30px !important; min-width: 30px; box-sizing: border-box; border-radius: 50% !important; padding: 0 !important; }

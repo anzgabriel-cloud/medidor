@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-384';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-385';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -152,6 +152,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-384';   // versió
     $('tpFolder').setAttribute('aria-expanded', open ? 'true' : 'false');
     updatePop();
   };
+  if ($('fmClose')) $('fmClose').onclick = function () { closeFolder(); };
   $('fmPoi').onclick = function () { closeFolder(); click('poiBtn'); };
   if ($('fmHito')) $('fmHito').onclick = function () { closeFolder(); if (typeof openPoiDrawer === 'function') openPoiDrawer('hito'); };
   ['polygon', 'line', 'track'].forEach(function (k) {

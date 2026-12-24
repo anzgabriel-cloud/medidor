@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.24-v2-384"; }
+:root { --app-version: "2026.12.24-v2-385"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2726,3 +2726,15 @@ body #fixedCompass #cmpScaleBadge:active { background: transparent !important; c
 
 /* v2-381: Estacionamiento no lleva color: sin paleta */
 body.poi-park-sel #colorHoney { display: none !important; }
+
+/* v2-385: panel de listas con título, icono carpeta con ojito y botón cerrar */
+#folderMenu .fm-head { display: flex; align-items: center; gap: 10px; padding: 6px 46px 8px 8px; margin-bottom: 3px; border-bottom: 1px solid rgba(217, 119, 6, .6); font-weight: 700; font-size: 15px; color: #f5e6c8; white-space: nowrap; }
+#folderMenu .fm-head .fm-ic { position: relative; flex: none; width: 26px; height: 24px; display: block; }
+#folderMenu .fm-head .fm-ic svg { width: 24px; height: 24px; color: #fbbf24; margin-top: 2px; }
+#folderMenu .fm-head .fm-ic::after { content: ''; position: absolute; top: -3px; right: -4px; width: 15px; height: 15px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 0 2px rgba(15,23,42,.9)); }
+#folderMenu .fm-head .fm-tt { flex: 1; color: #f5e6c8; }
+#folderMenu #fmClose { position: absolute; top: 6px; right: 8px; width: 30px !important; min-height: 0; height: 30px; padding: 0 !important; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #f5e6c8 !important; }
+#folderMenu #fmClose svg { width: 14px; height: 14px; stroke: #dc2626; stroke-width: 3; color: #dc2626; }
+/* Buscar activo: mismo diseño que los botones activos de la píldora de medición, con icono crema */
+#stripTop #tpSearch:is(.on, [aria-pressed="true"]) { background: rgba(217, 119, 6, .22) !important; border: 1px solid #d97706 !important; border-radius: 12px; }
+#stripTop #tpSearch:is(.on, [aria-pressed="true"]) :is(svg, svg *) { color: #f5e6c8 !important; stroke: #f5e6c8 !important; opacity: 1 !important; }

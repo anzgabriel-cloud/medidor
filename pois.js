@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.24-v2-381';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.24-v2-383';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -760,7 +760,7 @@ function panelPoiHeightOk() {
 function placePoiFromPanel(ll) {
   const g = (id) => document.getElementById(id);
   pendingPoi = ll; editingPoiId = null;
-  const nm0 = g('editNameInput').value.trim();
+  const nm0 = g('editNameInput').value.trim(), kind0 = poiPanelKind();
   g('poiNameInput').value = g('editNameInput').value.trim() || poiAutoText(poiPanelKind());
   if (/^(POI|Hito de altitud) \d+$/.test(g('poiNameInput').value)) g('poiNameInput').value = poiAutoText(poiPanelKind());   // numeración al día
   g('poiNoteInput').value = g('editNoteInput').value.trim();
@@ -768,7 +768,7 @@ function placePoiFromPanel(ll) {
   g('poiParkChk').checked = g('editPoiPark').checked;
   poiFromPanel = true; let ok = false; try { ok = confirmPoi(); } finally { poiFromPanel = false; }
   if (ok) {   // v2-381: un nombre escrito por vos se queda en el panel hasta el disquete; el automático sigue la numeración
-    const kept = nm0 && !/^(POI|Hito de altitud) \d+$/.test(nm0) && nm0 !== 'Vehículo estacionado aquí';
+    const kept = (nm0 && !/^(POI|Hito de altitud) \d+$/.test(nm0)) || kind0 === 'park';
     if (kept) poiKeepMeta = true; else { try { resetEditMeta(); } catch (e) {} }
   }
 }

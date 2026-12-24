@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.24-v2-381';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.24-v2-383';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -244,7 +244,7 @@ function init() {
       return;
     }
     stopGpsTracking();
-    clearActiveMeasurement({ keepDrawing: true });
+    withKeptMeta(() => clearActiveMeasurement({ keepDrawing: true }));   // v2-383: el nombre y la nota que escribiste antes del [+] se conservan hasta guardar
     setDrawingActive(true);
     pulseButton('newBtn');
     toast({ type: 'success', title: 'Nueva medición', message: 'Tocá el mapa para agregar puntos.', duration: 2200 });
@@ -667,6 +667,15 @@ function fillEditMeta() {
   editMetaFor = editingId; ni.value = it.name || ''; no.value = it.note || '';
   setNoteOpen(!!no.value);
   growEditNote();
+}
+/** v2-383: ejecuta fn (que limpia la medición) pero devuelve al panel el nombre y la nota que ya habías escrito */
+function withKeptMeta(fn) {
+  const ni = document.getElementById('editNameInput'), no = document.getElementById('editNoteInput');
+  const nm = ni ? ni.value : '', nt = no ? no.value : '';
+  try { fn(); } finally {
+    if (ni && nm) ni.value = nm;
+    if (no && nt) { no.value = nt; try { setNoteOpen(true); growEditNote(); } catch (e) {} }
+  }
 }
 /** Vacía nombre y nota del panel (al empezar o terminar una medición) */
 function resetEditMeta() {

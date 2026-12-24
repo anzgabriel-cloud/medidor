@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.gps = '2026.12.24-v2-381';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.gps = '2026.12.24-v2-383';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [gps.js] GPS y arranque de la app. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== GPS ==========
 // Mantener la pantalla encendida mientras se graba: si el iPhone la apaga, Safari suspende el GPS y queda una brecha
@@ -146,8 +146,7 @@ async function newTrack() {
     if (!ok) return;
   }
   pulseButton('newBtn');
-  clearActiveMeasurement({ keepDrawing: false });
-  enterTrackMode();
+  withKeptMeta(() => { clearActiveMeasurement({ keepDrawing: false }); enterTrackMode(); });
   startGpsRecording();
 }
 

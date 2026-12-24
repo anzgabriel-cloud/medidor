@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.24-v2-381"; }
+:root { --app-version: "2026.12.24-v2-383"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2713,4 +2713,4 @@ body #fixedCompass #cmpScaleBadge::after { display: none !important; }
 body #fixedCompass #cmpScaleBadge:active { background: transparent !important; color: #f5e6c8; }
 
 /* v2-381: Estacionamiento no lleva color: sin paleta */
-body.poi-park-sel #colorBtn, body.poi-park-sel #colorHoney { display: none !important; }
+body.poi-park-sel #colorHoney { display: none !important; }

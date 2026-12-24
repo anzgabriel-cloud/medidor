@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.24-v2-387"; }
+:root { --app-version: "2026.12.24-v2-388"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -977,7 +977,7 @@ select.cg-input:focus {
 
 
 /* Lista de guardados: el ojo (ver / no ver) queda más a la izquierda y separado del resto de la fila, con un divisor, para tocar bien cada cosa */
-#folderMenu .fm-eye { width: 46px; height: 44px; margin: 0 14px 0 10px; border-radius: 10px; border-left: 1px solid rgba(217, 119, 6, .45); border-top-left-radius: 0; border-bottom-left-radius: 0; padding-left: 4px; }
+#folderMenu .fm-eye { width: 46px; height: 44px; margin: 0 14px 0 10px; border-radius: 10px; border-left: 2px dotted rgba(217, 119, 6, .6); border-top-left-radius: 0; border-bottom-left-radius: 0; padding-left: 4px; }
 #folderMenu button { padding-right: 0; }
 
 /* Avisos (toasts) abajo del todo, para no tapar el mapa; más compactos */
@@ -1226,7 +1226,7 @@ body.med-focus #stripBottom, body.ui-min.med-focus #stripBottom { bottom: calc(v
 .pl-ic:disabled { opacity: .35; }
 .pl-sep { flex: none; width: 1px; height: 26px; background: rgba(236, 72, 153, .45); }
 
-#folderMenu .fm-ph { flex: none; width: 46px; height: 44px; margin: 0 14px 0 10px; border-left: 1px solid rgba(217, 119, 6, .45); }
+#folderMenu .fm-ph { flex: none; width: 46px; height: 44px; margin: 0 14px 0 10px; border-left: 2px dotted rgba(217, 119, 6, .6); }
 #folderMenu .fm-sepline { height: 1px; margin: 3px 8px; background: rgba(217, 119, 6, .6); }
 
 #planoActs { margin-bottom: 0; }
@@ -2752,3 +2752,27 @@ body.pop-open :is(.leaflet-interactive, .leaflet-marker-icon) { pointer-events: 
 .vertex-marker:not(.dragging):not(.recording):not(.locked):not(.selected)::before { content: ''; position: absolute; left: -12px; top: -12px; right: -12px; bottom: -12px; border-radius: 50%; }
 #searchResults .sr-xw .x-close { width: 30px !important; height: 30px !important; min-width: 30px; box-sizing: border-box; border-radius: 50% !important; padding: 0 !important; }
 .nav-arrow.aligned svg polygon { stroke: #000; stroke-width: 2.2; paint-order: stroke; }
+
+/* v2-388: bloque de rumbo de los paneles de consulta, igual que en las tarjetas de brújula y navegación */
+.rb-blk { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+.rb-blk .rb-row { display: inline-flex; align-items: baseline; gap: 6px; }
+.rb-blk .rb-n { font: 800 16px/1.1 system-ui, sans-serif; color: #fbbf24; font-variant-numeric: tabular-nums; }
+.rb-blk .rb-c { font: 800 13px/1.1 system-ui, sans-serif; color: #fbbf24; }
+.rb-blk .rb-rec { font: 700 11px/1.2 system-ui, sans-serif; color: #fbbf24; font-variant-numeric: tabular-nums; margin-top: 1px; }
+.rb-blk .cc-ar { font-weight: 900; color: #fbbf24; }
+.rb-blk[data-north="V"] [data-n="M"], .rb-blk[data-north="M"] [data-n="V"] { display: none; }
+
+/* v2-388: tipo de línea (rayas / puntos / raya y punto) con la jerarquía de los tamaños de POI: sin contorno, apilados entre el tacho y la paleta; el elegido va subrayado en ámbar */
+body.ui-min.med2 #mainControls[data-mode="free"] #actionCol #freeStyleRow { order: 4; flex: none !important; width: 44px; height: 44px; display: flex !important; flex-direction: column; gap: 1px; margin: 0 0 0 6px; padding: 0; }
+body.ui-min.med2 #mainControls[data-mode="free"] #actionCol #colorRow { margin-left: auto !important; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button { flex: 1 1 0; width: 44px !important; height: auto !important; min-height: 0; padding: 0 !important; display: flex !important; align-items: center; justify-content: center; background: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; color: #fbbf24 !important; opacity: .6; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow button[aria-pressed="true"] { opacity: 1; background: none !important; border-bottom-color: #fbbf24 !important; }
+body.ui-min.med2 #mainControls[data-mode="free"] #freeStyleRow svg { width: 28px !important; height: 7px !important; }
+body.ui-min.med2 #mainControls[data-mode="free"] #actionCol { margin-bottom: 50px; }
+/* v2-388: igual en «Editar ruta»: tipo de línea sin contorno, apilado, subrayado el elegido */
+#saveModal.sheet #saveStyleRow > .flex { align-items: center; }
+#saveModal.sheet #saveStyleRow .sty-col { display: flex; flex-direction: column; gap: 1px; width: 44px; height: 44px; flex: none; }
+#saveModal.sheet #saveStyleRow .sty-col [data-save-style] { flex: 1 1 0 !important; width: 44px !important; height: auto !important; min-height: 0; padding: 0 !important; background: none !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; color: #fbbf24 !important; opacity: .6 !important; display: flex; align-items: center; justify-content: center; }
+#saveModal.sheet #saveStyleRow .sty-col [data-save-style][aria-pressed="true"] { opacity: 1 !important; background: none !important; border-bottom-color: #fbbf24 !important; }
+#saveModal.sheet #saveStyleRow .sty-col svg { width: 28px !important; height: 7px !important; }
+.sty-col { display: inline-flex; gap: 8px; }

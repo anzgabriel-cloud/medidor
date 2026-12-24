@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.24-v2-387';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.24-v2-388';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -11,7 +11,7 @@ function setCompassNorth(n) {
   try { localStorage.setItem('medidor_norte', compassNorth); } catch (e) {}
   syncNorthUI(); compassLastTxt = ''; renderCompass(); try { updateNavLabel(); } catch (e) {}
   // paneles de consulta abiertos (POI, mediciones): resalta el rumbo elegido sin cerrarlos
-  document.querySelectorAll('.cap-grid:not(.cap-one) .cap-n').forEach(el => el.classList.toggle('on', el.textContent.trim().endsWith(' ' + compassNorth)));
+  document.querySelectorAll('.rb-blk').forEach(el => el.setAttribute('data-north', compassNorth));
   try { if (inspectItem) refreshInspectOverlays(); } catch (e) {}
 }
 // Etiquetas en el mapa: 'on' | 'ghost' (translúcido) | 'off'

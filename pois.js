@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.24-v2-387';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.24-v2-388';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -497,16 +497,12 @@ function standingOnPoi(p) {
 }
 /** Cuadro de navegación bajo la brújula: rumbos (V, M, cardinal), recíprocos, distancia y velocidad */
 function capGrid(v, m, third, rv, rm, onlyActive) {
+  // v2-388: mismo formato que las tarjetas de brújula y navegación: rumbo (V o M según el norte elegido) en ámbar sin flecha y el recíproco más chico con flechita hacia abajo
   const noR = settings.showRecip === false;
-  const nv = compassNorth === 'V' ? ' on' : '', nm = compassNorth === 'M' ? ' on' : '';
-  if (onlyActive) {   // solo el rumbo del interruptor V/M
-    const A = compassNorth === 'M' ? [m, rm] : [v, rv];
-    return `<span class="cap-grid cap-one"><span class="cap-ar">↑</span><span class="cap-n on">${A[0]}</span><span class="cap-c">${third}</span>` + (noR ? '' :
-      `<span class="cap-ar">↓</span><span class="cap-n on">${A[1]}</span><span class="cap-c"></span>`) + '</span>';
-  }
-  // dos flechas contrapuestas: ↑ rumbo, ↓ rumbo recíproco
-  return `<span class="cap-grid"><span class="cap-ar">↑</span><span class="cap-n${nv}">${v}</span><span class="cap-n${nm}">${m}</span><span class="cap-c">${third}</span>` + (noR ? '' :
-    `<span class="cap-ar">↓</span><span class="cap-n${nv}">${rv}</span><span class="cap-n${nm}">${rm}</span><span class="cap-c"></span>`) + '</span>';
+  const cut = (s) => String(s).replace(/\s[VM]$/, '');
+  return `<span class="rb-blk" data-north="${compassNorth === 'M' ? 'M' : 'V'}">` +
+    `<span class="rb-row"><b class="rb-n" data-n="V">${cut(v)}</b><b class="rb-n" data-n="M">${cut(m)}</b><span class="rb-c" data-n="V">${third}</span><span class="rb-c" data-n="M">${(typeof bearingCardinal === 'function' && isFinite(parseFloat(m))) ? bearingCardinal(parseFloat(m)) : third}</span></span>` +
+    (noR ? '' : `<span class="rb-rec"><span class="cc-ar">↓</span> <span data-n="V">${cut(rv)}</span><span data-n="M">${cut(rm)}</span></span>`) + `</span>`;
 }
 /** Flecha de rumbo alrededor del punto azul del GPS: apunta hacia donde mirás. Siempre es azul (como el punto GPS);
  *  al navegar a un POI, cuando se alinea con la cuerda toma el color de la cuerda (el del POI) */

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.23-v2-377';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.24-v2-378';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -230,27 +230,22 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.23-v2-377';   // versió
       box.appendChild(b);
     });
     paint(); row.style.display = '';
-    // flechitas para desplazar los colores (una sola fila), como en el resto de las tarjetas de edición; se deshace al cerrar el cuadro
-    (function () {
-      var PITCH = 32, old = { cls: box.className }, picker = document.createElement('div');
-      function arrow(id, label, d) { var b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'color-arrow off'; b.setAttribute('aria-label', label); b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; return b; }
-      var less = arrow('saveColorLess', 'Ver colores anteriores', 'M15 5l-7 7 7 7'), more = arrow('saveColorMore', 'Ver más colores', 'M9 5l7 7-7 7');
-      picker.id = 'saveEditPicker'; picker.className = 'flex items-center mt-1.5';
-      box.className = 'save-colors-scroll';
-      row.insertBefore(picker, box.nextSibling); picker.appendChild(less); picker.appendChild(box); picker.appendChild(more);
-      function arrows() { var max = box.scrollWidth - box.clientWidth; less.classList.toggle('off', max <= 2 || box.scrollLeft <= 2); more.classList.toggle('off', max <= 2 || box.scrollLeft >= max - 2); }
-      function fit() { var w = picker.clientWidth; if (!w) return; var n = Math.max(3, Math.min(COLORS.length, Math.floor((w - 44 - 8) / PITCH))); box.style.width = (n * PITCH + 8) + 'px'; arrows(); }
-      function page(d) { box.scrollBy({ left: d * Math.max(1, Math.round(box.clientWidth / PITCH) - 1) * PITCH, behavior: 'smooth' }); }
-      less.onclick = function () { page(-1); }; more.onclick = function () { page(1); };
-      box.onscroll = arrows;
-      var obs = new MutationObserver(function () {
-        if (!modal.classList.contains('hidden')) return;
-        obs.disconnect(); box.onscroll = null; box.className = old.cls; box.style.width = '';
-        if (picker.parentNode) { picker.parentNode.insertBefore(box, picker); picker.parentNode.removeChild(picker); }
-      });
-      obs.observe(modal, { attributes: true, attributeFilter: ['class'] });
-      requestAnimationFrame(function () { fit(); requestAnimationFrame(fit); });
-    })();
+    // v2-378: panel de edición como los demás: paleta de pintor junto a los tipos de línea, nombre con botón de nota plegable
+    row.style.display = 'none';
+    var srow0 = $('saveStyleRow'), pal = null, noteTgl = null;
+    if (srow0 && srow0.querySelector('.flex')) pal = window.MVpalBtn(box, srow0.querySelector('.flex'), true);
+    var wrapN = ni.parentNode;
+    noteTgl = document.createElement('button'); noteTgl.type = 'button'; noteTgl.id = 'saveNoteTgl'; noteTgl.setAttribute('aria-label', 'Nota'); noteTgl.setAttribute('aria-expanded', 'false');
+    noteTgl.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M21.4 5.6a2.1 2.1 0 0 0-3-3L10 11l-1 4 4-1z"/></svg>';
+    wrapN.appendChild(noteTgl);
+    function noteOpen(v) { modal.classList.toggle('er-note-open', v); noteTgl.setAttribute('aria-expanded', v ? 'true' : 'false'); }
+    noteTgl.onclick = function () { noteOpen(!modal.classList.contains('er-note-open')); if (modal.classList.contains('er-note-open')) { try { no.focus(); } catch (e) {} } };
+    noteOpen(!!(rt.note && String(rt.note).trim()));
+    var obsPal = new MutationObserver(function () {
+      if (!modal.classList.contains('hidden')) return;
+      obsPal.disconnect(); if (pal) pal.remove(); if (noteTgl.parentNode) noteTgl.remove(); modal.classList.remove('er-note-open'); row.style.display = 'none';
+    });
+    obsPal.observe(modal, { attributes: true, attributeFilter: ['class'] });
     var sty = normStyle(rt.style), srow = $('saveStyleRow');
     function paintSty() { if (srow) Array.prototype.forEach.call(srow.querySelectorAll('[data-save-style]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-save-style') === sty ? 'true' : 'false'); }); }
     if (srow) {
@@ -258,7 +253,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.23-v2-377';   // versió
       paintSty(); srow.style.display = '';
     }
     var h3 = modal.querySelector('h3'); if (h3) h3.innerHTML = '<span class="sh-ic">' + ((window.MVkind && window.MVkind.free) ? window.MVkind.free.h : '') + '</span>Editar ruta';
-    var cb = $('confirmSaveBtn'); if (cb) cb.textContent = 'Guardar cambios';
+    var cb = $('confirmSaveBtn'); if (cb) cb.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Guardar cambios';
     window.MedidorSaveHook = function (name, note) {
       rt.name = name || rt.name || ''; rt.note = note || ''; rt.color = col; rt.style = sty;
       persist(); renderSaved(); selectRoute(rt);

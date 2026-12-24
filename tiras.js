@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-377';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-378';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -614,3 +614,45 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.23-v2-377';   // versió
   }
   setInterval(clip, 500); window.addEventListener('resize', clip); setTimeout(clip, 900);
 })();
+
+/* v2-378: selector de color tipo paleta de pintor (panal de abejas) reutilizable en los paneles de edición */
+window.MVpalBtn = function (box, host, first) {
+  var old = host.querySelector('.pal-btn'); if (old) old.remove();
+  var src = document.getElementById('colorBtn'), btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'pal-btn'; btn.setAttribute('aria-label', 'Elegir color'); btn.setAttribute('aria-haspopup', 'true'); btn.setAttribute('aria-expanded', 'false');
+  btn.innerHTML = src ? src.innerHTML : '<i class="cb-dot"></i>';
+  if (first) host.insertBefore(btn, host.firstChild); else host.appendChild(btn);
+  var pop = null, obs = null;
+  function active() { return box.querySelector('.color-swatch.active'); }
+  function paintDot() { var a = active(), d = btn.querySelector('.cb-dot'); if (d) d.style.background = a ? a.getAttribute('data-color') : 'transparent'; }
+  function close() { if (pop) { pop.remove(); pop = null; } btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', outside, true); }
+  function outside(e) { if (pop && !pop.contains(e.target) && !btn.contains(e.target)) close(); }
+  function open() {
+    close();
+    pop = document.createElement('div'); pop.id = 'colorHoney'; pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', 'Colores');
+    var sw = Array.prototype.slice.call(box.querySelectorAll('.color-swatch')), rows = [4, 5, 4], k = 0;
+    rows.forEach(function (n) {
+      var r = document.createElement('div'); r.className = 'hx-row' + (n === 4 ? ' off' : '');
+      for (var i = 0; i < n && k < sw.length; i++, k++) {
+        (function (o) {
+          var hx = document.createElement('button'); hx.type = 'button'; hx.className = 'hx' + (o.classList.contains('active') ? ' active' : '');
+          hx.setAttribute('aria-label', o.getAttribute('aria-label') || 'Color'); hx.setAttribute('aria-pressed', o.classList.contains('active') ? 'true' : 'false');
+          var c = document.createElement('i'); c.style.background = o.getAttribute('data-color'); hx.appendChild(c);
+          hx.onclick = function () { o.click(); close(); paintDot(); };
+          r.appendChild(hx);
+        })(sw[k]);
+      }
+      pop.appendChild(r);
+    });
+    document.body.appendChild(pop);
+    var b = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    var left = Math.max(8, Math.min(window.innerWidth - pw - 8, b.right - pw)), top = b.top - ph - 8; if (top < 8) top = b.bottom + 8;
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+    btn.setAttribute('aria-expanded', 'true');
+    document.addEventListener('pointerdown', outside, true);
+  }
+  btn.onclick = function () { if (pop) close(); else open(); };
+  if (window.MutationObserver) { obs = new MutationObserver(paintDot); obs.observe(box, { attributes: true, subtree: true, attributeFilter: ['class'] }); }
+  paintDot();
+  return { btn: btn, remove: function () { close(); if (obs) obs.disconnect(); btn.remove(); } };
+};

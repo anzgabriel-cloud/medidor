@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.23-v2-377">
+  <meta name="app-version" content="2026.12.24-v2-378">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -111,7 +111,7 @@
   <nav id="stripBottom" class="strip mcol-closed" aria-label="Herramientas">
     <button type="button" id="tpFolder" class="sb" aria-label="Guardados" aria-expanded="false"><i data-lucide="folder"></i></button>
     <span class="ssep" aria-hidden="true"></span>
-    <button type="button" id="tpMeasure" class="sb" aria-label="Herramientas de medición: desplegar" aria-expanded="false"><svg class="mm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="2.2" width="9" height="19.6" rx=".8"/><path d="M2.6 6h3.4M2.6 9.6h2.2M2.6 13.2h3.4M2.6 16.8h2.2"/><path d="M15.2 5.8a2.6 2.6 0 0 1 5.2 0v12.8L17.8 22.2l-2.6-3.6z"/><path d="M15.2 8.4h5.2M15.2 18.6c.9-.7 1.8-1 2.6-1s1.7.3 2.6 1"/></svg><svg class="mm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button type="button" id="tpMeasure" class="sb" aria-label="Herramientas de medición: desplegar" aria-expanded="false"><svg class="mm-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="2.2" width="9" height="19.6" rx=".8"/><path d="M2.6 6h3.4M2.6 9.6h2.2M2.6 13.2h3.4M2.6 16.8h2.2"/><path d="M15.2 2a.8.8 0 0 1 .8-.8h3.6a.8.8 0 0 1 .8.8v16.6L17.8 22.2l-2.6-3.6z"/><path d="M15.2 7h5.2M15.2 18.6c.9-.7 1.8-1 2.6-1s1.7.3 2.6 1"/></svg><svg class="mm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
     <span class="ssep ssep-meas" aria-hidden="true"></span>
     <button data-mb="1" id="modePoiBtn" class="w-full flex items-center gap-2 py-2 px-2 rounded-lg text-xs font-bold text-slate-300 bg-slate-800/70 border border-slate-600/50 min-h-[36px]" aria-label="Modo POI">
               <i data-lucide="map-pin" class="w-4 h-4 flex-shrink-0"></i> <span class="truncate">POI (Puntos de interés)</span>
@@ -1096,6 +1096,7 @@
 
       <div class="set-docgrp">Novedades</div>
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-378</b> · Editar anillo y Editar ruta con el panel nuevo (paleta de pintor, nota plegable, guardar con disquete); lápiz del icono un poco más alto.</p>
         <p><b>v2-377</b> · Icono regla y lápiz sin agujero ni línea central; la insignia x1 / x1,5 de la brújula ya no mete su borde dentro del aro.</p>
         <p><b>v2-376</b> · Nuevo icono de herramientas de medición (regla y lápiz); la cuerda de navegación ya no entra en la señal de Estacionamiento; escalímetro con distancia más chica, rumbo en ámbar y «cada ¼» en crema.</p>
         <p><b>v2-375</b> · Anillo de la pulsación larga más grueso al inicio y más sutil al achicarse; «Se cruza» en rojo en los datos vivos; la barra de escala del mapa pasa debajo de la brújula.</p>
@@ -1241,7 +1242,7 @@
       <button type="button" id="ringEditX" class="x-close modal-x" aria-label="Cerrar sin guardar" title="Cerrar sin guardar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       <h3 class="font-bold text-base mb-3"><span class="sh-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity=".3"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M13.6 12H22"/></svg></span>Editar anillo</h3>
       <label class="text-[10px] uppercase tracking-wide text-slate-500" for="ringEditName">Nombre (opcional)</label>
-      <input id="ringEditName" type="text" maxlength="60" autocomplete="off" placeholder="Ej: Zona de pastoreo, límite 500 m…" class="w-full mt-1.5 mb-4 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm">
+      <input id="ringEditName" type="text" maxlength="60" autocomplete="off" placeholder="Nombre (opcional)" class="w-full mt-1.5 mb-4 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm">
       <label class="text-[10px] uppercase tracking-wide text-slate-500" for="ringEditRadius">Radio</label>
       <div class="flex items-center gap-2 mt-1.5 mb-4">
         <input id="ringEditRadius" type="text" inputmode="decimal" autocomplete="off" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm" aria-label="Radio del anillo">
@@ -1252,7 +1253,7 @@
       <div id="ringEditPicker" class="flex items-center mb-4 mt-1.5"><button type="button" id="ringColorLess" class="color-arrow off" aria-label="Ver colores anteriores"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div id="ringEditColors"></div><button type="button" id="ringColorMore" class="color-arrow" aria-label="Ver más colores"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
       <div class="flex justify-end gap-2">
         <button id="ringEditCancel" type="button" class="px-4 py-2 text-xs font-semibold text-slate-300 rounded-xl">Cancelar</button>
-        <button id="ringEditOk" type="button" class="px-4 py-2 text-xs font-bold bg-emerald-600 text-white rounded-xl">Guardar cambios</button>
+        <button id="ringEditOk" type="button" class="px-4 py-2 text-xs font-bold bg-emerald-600 text-white rounded-xl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Guardar cambios</button>
       </div>
     </div>
   </div>

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.23-v2-377';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-378';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -177,20 +177,9 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.23-v2-377';   // versi
       if (after) after(); else selectRing(a);
     };
     modal.classList.remove('hidden');
-    // flechitas para desplazar los colores (una sola fila)
+    // v2-378: paleta de pintor junto al radio, como en los demás paneles
     (function () {
-      var less = $('ringColorLess'), more = $('ringColorMore'), row = $('ringEditPicker'), PITCH = 32;
-      if (!less || !more || !row) return;
-      function arrows() { var max = box.scrollWidth - box.clientWidth; less.classList.toggle('off', max <= 2 || box.scrollLeft <= 2); more.classList.toggle('off', max <= 2 || box.scrollLeft >= max - 2); }
-      function fit() {
-        var w = row.clientWidth; if (!w) return;
-        var n = Math.max(3, Math.min(RCOLORS.length, Math.floor((w - 44 - 8) / PITCH)));
-        box.style.width = (n * PITCH + 8) + 'px'; arrows();
-      }
-      function page(d) { box.scrollBy({ left: d * Math.max(1, Math.round(box.clientWidth / PITCH) - 1) * PITCH, behavior: 'smooth' }); }
-      less.onclick = function () { page(-1); }; more.onclick = function () { page(1); };
-      box.onscroll = arrows;
-      box.scrollLeft = 0; fit(); requestAnimationFrame(fit);
+      var rowR = inp.parentNode; if (rowR && window.MVpalBtn) window.MVpalBtn(box, rowR, false);
     })();
     try { (nameIn || inp).focus(); } catch (e) {}
   }

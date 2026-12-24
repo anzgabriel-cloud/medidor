@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.23-v2-377"; }
+:root { --app-version: "2026.12.24-v2-378"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2671,3 +2671,38 @@ body.ui-min.med2 #planoPanel .pl-seg button[aria-pressed="true"] { background: #
 body #fixedCompass #cmpScaleBadge { background: transparent !important; border-color: transparent !important; }
 body #fixedCompass #cmpScaleBadge::after { content: ''; position: absolute; inset: -1.5px; z-index: -1; border: 1.5px solid rgba(245, 158, 11, .6); border-radius: inherit; background: rgba(5, 8, 15, .28); clip-path: var(--bclip, none); -webkit-clip-path: var(--bclip, none); pointer-events: none; }
 body #fixedCompass #cmpScaleBadge:active::after { background: rgba(51, 65, 85, .6); }
+
+/* v2-378: Editar anillo / Editar ruta con el diseño nuevo (sin rótulos, paleta de pintor, nota plegable, guardar con disquete) */
+:is(#saveModal.sheet, #ringEditModal) label:not(#saveSimplifyRow) { display: none !important; }
+:is(#saveModal.sheet, #ringEditModal) #ringEditPicker, #saveModal.sheet #saveColorRow { display: none !important; }
+:is(#saveModal.sheet, #ringEditModal) > div { padding: 10px 14px 12px !important; }
+:is(#saveModal.sheet, #ringEditModal) :is(#ringEditName, #ringEditRadius, #saveNameInput, #saveNoteInput) { background: #000 !important; border: 1.5px solid #f5e6c8 !important; border-radius: 12px !important; color: #f5e6c8 !important; font-size: 16px !important; min-height: 46px; box-sizing: border-box; padding: 8px 12px !important; margin: 0 0 10px !important; }
+:is(#saveModal.sheet, #ringEditModal) ::placeholder { color: rgba(245, 230, 200, .5); }
+#ringEditModal .flex.items-center.gap-2 { margin: 0 0 10px !important; gap: 8px !important; }
+#ringEditModal #ringEditRadius { margin: 0 !important; }
+#ringEditModal #ringEditErr { margin: -4px 0 8px !important; }
+#saveModal.sheet > div > p, #saveModal.sheet #saveColorRow { display: none !important; }
+#saveModal.sheet #saveNoteInput { display: none !important; }
+#saveModal.sheet.er-note-open #saveNoteInput { display: block !important; min-height: 74px; }
+#saveModal.sheet > div > .relative { display: flex; align-items: center; gap: 8px; margin: 0 0 10px !important; position: relative; }
+#saveModal.sheet #saveNameInput { flex: 1; min-width: 0; margin: 0 !important; padding-right: 36px !important; }
+#saveModal.sheet #saveNameClear { position: absolute !important; right: 62px !important; top: 50% !important; transform: translateY(-50%); color: #f5e6c8 !important; }
+#saveNoteTgl { flex: none; width: 46px; height: 46px; border-radius: 12px; background: #1e293b; border: 1px solid #f5e6c8; color: #fbbf24; display: flex; align-items: center; justify-content: center; padding: 0; }
+#saveModal.er-note-open #saveNoteTgl { background: #334155; }
+#saveModal.sheet #saveStyleRow { display: block; margin: 0 0 10px !important; }
+#saveModal.sheet #saveStyleRow > .flex { justify-content: space-between !important; align-items: center; margin: 0 !important; }
+#saveModal.sheet #saveStyleRow [data-save-style] { width: 64px; height: 42px; border-radius: 10px; background: #1e293b; border: 1px solid #f5e6c8; color: #fbbf24; display: flex; align-items: center; justify-content: center; padding: 0; }
+#saveModal.sheet #saveStyleRow [data-save-style][aria-pressed="true"] { background: #334155; border-color: #f5e6c8; color: #fff; }
+.pal-btn { position: relative; flex: none; width: 44px; height: 38px; display: flex; align-items: center; justify-content: flex-start; background: none !important; border: 0 !important; color: #fbbf24 !important; padding: 0; }
+.pal-btn svg { width: 28px; height: 28px; color: #fbbf24; }
+.pal-btn svg * { stroke: currentColor; }
+.pal-btn .cb-dot { position: absolute; left: 21px; bottom: 5px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #05080f; box-shadow: 0 0 0 1px #f5e6c8; }
+#saveModal.sheet #cancelSaveBtn, #ringEditModal #ringEditCancel { display: none !important; }
+#saveModal.sheet > div > .flex.justify-end, #ringEditModal > div > .flex.justify-end { margin: 0 !important; }
+:is(#saveModal.sheet #confirmSaveBtn, #ringEditOk) { display: inline-flex !important; align-items: center; gap: 8px; height: 44px; padding: 0 16px !important; background: #1e293b !important; border: 1px solid #f5e6c8 !important; border-radius: 12px !important; color: #f5e6c8 !important; font-size: 14px !important; font-weight: 700; }
+:is(#saveModal.sheet #confirmSaveBtn, #ringEditOk) svg { color: #fbbf24; }
+#saveModal.sheet #saveStyleRow .pal-btn, #ringEditModal .pal-btn { width: 44px !important; height: 38px !important; background: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; display: flex !important; align-items: center; justify-content: flex-start !important; color: #fbbf24 !important; }
+#saveModal.sheet #saveStyleRow .pal-btn svg, #ringEditModal .pal-btn svg { width: 28px !important; height: 28px !important; }
+#saveModal.sheet #saveStyleRow .pal-btn .cb-dot, #ringEditModal .pal-btn .cb-dot { left: 21px !important; right: auto !important; bottom: 5px !important; width: 12px !important; height: 12px !important; border: 2px solid #05080f !important; box-shadow: 0 0 0 1px #f5e6c8 !important; }
+#saveModal.sheet #saveStyleRow .pal-btn { opacity: 1 !important; filter: none !important; }
+#saveModal.sheet #saveStyleRow .pal-btn svg, #saveModal.sheet #saveStyleRow .pal-btn svg * { color: #fbbf24 !important; stroke: #fbbf24 !important; opacity: 1 !important; }

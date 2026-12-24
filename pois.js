@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.24-v2-379';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.24-v2-380';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -585,7 +585,7 @@ const KIND_ICON = {
   polygon: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><path d="M5.5 6.5L18.5 5l2.5 12L3.5 19z" fill="currentColor" fill-opacity=".3"/><circle cx="5.5" cy="6.5" r="1.9" fill="currentColor"/><circle cx="18.5" cy="5" r="1.9" fill="currentColor"/><circle cx="21" cy="17" r="1.9" fill="currentColor"/><circle cx="3.5" cy="19" r="1.9" fill="currentColor"/>` },
   line: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="5" cy="19" r="2"/><circle cx="10" cy="9.5" r="2"/><circle cx="19" cy="5" r="2"/><path d="M5.9 17.2L9.1 11.4M11.9 8.6L17.1 5.8"/></svg>` },
   track: { c: '#fbbf24', h: '<i data-lucide="route" class="w-5 h-5"></i>' },
-  free: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><path d="M17.5 3.5L20.2 6.2 9.2 17.2 4.8 19 6.5 14.5z"/><path d="M9 21c1.5-2.2 3-2.2 4.5 0s3 2.2 4.5 0 3-2.2 4-1"/></svg>` },
+  free: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><g transform="translate(20.5 2.4) rotate(45)"><path d="M-2.6 .8a.8.8 0 0 1 .8-.8h3.6a.8.8 0 0 1 .8.8v17L0 22l-2.6-4.2z"/><path d="M-2.6 3.8H0M-2.6 17.8c.9-.7 1.8-1 2.6-1s1.7.3 2.6 1"/></g><path d="M3 21.2c1.5-2.2 3-2.2 4.5 0s3 2.2 4.5 0 3-2.2 4.5 0 3 2.2 4.5 0"/></svg>` },
   ring: { c: '#fbbf24', h: `<svg ${SVG_ATTR}><circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity=".3"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M13.6 12H22"/></svg>` }
 };
 window.MVkind = KIND_ICON;

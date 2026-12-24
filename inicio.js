@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.24-v2-386';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.24-v2-387';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -799,3 +799,22 @@ function poiPanelAutoName(force) {
   const cur = ni.value.trim();
   if (force || !cur || cur === poiAutoTxt || /^(POI|Hito de altitud) \d+$/.test(cur)) { poiAutoTxt = poiAutoText(poiPanelKind()); ni.value = poiAutoTxt; }
 }
+
+
+/* v2-387: el campo de nombre muestra, como sugerencia, el nombre que recibirá la medición al guardarla (como en POI) */
+function syncNamePlaceholder() {
+  try {
+    const ni = document.getElementById('editNameInput'), mc = document.getElementById('mainControls');
+    if (!ni || !mc) return;
+    const m = mc.getAttribute('data-mode');
+    let ph = 'Nombre';
+    if (!editingId && !poiEditId) {
+      if (m === 'polygon' || m === 'line') ph = 'Medición ' + (saved.length + 1);
+      else if (m === 'track') ph = 'Recorrido ' + (saved.length + 1);
+      else if (m === 'free' && window.MedidorRutas && window.MedidorRutas.count) ph = 'Ruta ' + (window.MedidorRutas.count() + 1);
+      else if (m === 'ring' && window.MedidorAnillos && window.MedidorAnillos.defaultName) ph = window.MedidorAnillos.defaultName();
+    }
+    if (ni.placeholder !== ph) ni.placeholder = ph;
+  } catch (e) {}
+}
+setInterval(syncNamePlaceholder, 500);

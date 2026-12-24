@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.24-v2-386';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.24-v2-387';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -281,6 +281,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.24-v2-386';   // versió
   var sig = function (x) { var p = x.pts; return p.length + ':' + p[0][0] + ',' + p[0][1] + ':' + p[p.length - 1][0] + ',' + p[p.length - 1][1]; };
   window.MedidorRutas = {
     refresh: function () { renderSaved(); },
+    count: function () { return saved.length; },
     hiddenN: function () { return saved.filter(function (r) { return r.hidden; }).length; },
     busy: function () { return !!(active && (strokes.length || drawing)); },
     list: function () { return saved.map(function (r) { return { pts: r.pts, name: r.name || '', note: r.note || '', style: normStyle(r.style), color: r.color, date: r.date || new Date(r.ts || Date.now()).toLocaleDateString('es-AR'), dist: r.dist || 0, hidden: !!r.hidden, created: r.ts }; }); },

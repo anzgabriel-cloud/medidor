@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-386';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-387';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -326,7 +326,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-386';   // versió
   try { open = localStorage.getItem('medidor_meas_open') === '1'; } catch (e) {}
   function place() {   // la píldora va justo debajo del menú de arriba, sea cual sea su alto
     try { if (!top) return; var r = top.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--s2top', Math.round(r.bottom + 8) + 'px'); } catch (e) {}
-    try { var sp = strip.querySelector('.ssep-meas'); if (sp && sp.offsetHeight >= 0) strip.style.setProperty('--mmtop', (sp.offsetTop + 1) + 'px'); } catch (e) {}
+    try { var sp = strip.querySelector('.ssep-meas'); if (sp && sp.offsetParent !== null) strip.style.setProperty('--mmtop', (sp.offsetTop + 1) + 'px'); } catch (e) {}   // v2-387: con un modo activo el separador está oculto (offsetTop 0): no se actualiza
     try { var f = strip || $('tpFolder'); if (f) { var fr = f.getBoundingClientRect(); if (fr.height) document.documentElement.style.setProperty('--fmtop', Math.round(fr.top) + 'px'); } } catch (e) {}
   }
   function apply() {
@@ -360,6 +360,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-386';   // versió
     if (fbtn.getAttribute('aria-expanded') === 'true' && open) { open = false; apply(); }
     place();
   }).observe(fbtn, { attributes: true, attributeFilter: ['aria-expanded'] });
+  if (window.MutationObserver) new MutationObserver(function () { place(); setTimeout(place, 60); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });   // v2-387: al salir de un modo (med-focus) se recalcula dónde empieza la parte clara
   window.addEventListener('resize', place);
   window.addEventListener('orientationchange', function () { setTimeout(place, 300); });
   if (window.ResizeObserver && top) new ResizeObserver(place).observe(top);

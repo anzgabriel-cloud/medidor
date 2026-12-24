@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.24-v2-386"; }
+:root { --app-version: "2026.12.24-v2-387"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2751,3 +2751,4 @@ body.pop-open :is(.leaflet-interactive, .leaflet-marker-icon) { pointer-events: 
 /* zona de toque más grande para los puntos de una medición */
 .vertex-marker:not(.dragging):not(.recording):not(.locked):not(.selected)::before { content: ''; position: absolute; left: -12px; top: -12px; right: -12px; bottom: -12px; border-radius: 50%; }
 #searchResults .sr-xw .x-close { width: 30px !important; height: 30px !important; min-width: 30px; box-sizing: border-box; border-radius: 50% !important; padding: 0 !important; }
+.nav-arrow.aligned svg polygon { stroke: #000; stroke-width: 2.2; paint-order: stroke; }

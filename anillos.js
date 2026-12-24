@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-383';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-384';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -146,6 +146,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-383';   // versi
   function editRing(a, after) {
     var nameIn = $('ringEditName'), modal = $('ringEditModal'), inp = $('ringEditRadius'), ub = $('ringEditUnit'), box = $('ringEditColors'), err = $('ringEditErr');
     if (!modal || !inp || !ub || !box) return;
+    try { window.MedidorConsulta.close(); } catch (e) {}   // v2-384: sin la tarjeta del anillo detrás del panel
     var col = safeColor(a.color), big = a.u ? a.u === 'big' : a.r >= M_BIG();
     function setSw() {
       ub.setAttribute('data-pos', big ? '1' : '0'); ub.setAttribute('aria-checked', big ? 'true' : 'false');
@@ -179,7 +180,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-383';   // versi
     modal.classList.remove('hidden');
     // v2-378: paleta de pintor junto al radio, como en los demás paneles
     (function () {
-      var rowR = inp.parentNode; if (rowR && window.MVpalBtn) window.MVpalBtn(box, rowR, false);
+      var rowR = $('ringEditOk').parentNode; if (rowR && window.MVpalBtn) window.MVpalBtn(box, rowR, false);
     })();
     try { (nameIn || inp).focus(); } catch (e) {}
   }

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.24-v2-383';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.24-v2-384';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -220,6 +220,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.24-v2-383';   // versió
   function editRoute(rt) {
     var modal = $('saveModal'), ni = $('saveNameInput'), row = $('saveColorRow'), box = $('saveColorSwatches');
     if (!modal || !ni || !row || !box) return;
+    try { window.MedidorConsulta.close(); } catch (e) {}   // v2-384: sin la tarjeta de la ruta detrás del panel
     var col = safeColor(rt.color);
     ni.value = rt.name || ''; var no = $('saveNoteInput'); if (no) no.value = rt.note || '';
     box.innerHTML = '';
@@ -233,17 +234,19 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.24-v2-383';   // versió
     // v2-378: panel de edición como los demás: paleta de pintor junto a los tipos de línea, nombre con botón de nota plegable
     row.style.display = 'none';
     var srow0 = $('saveStyleRow'), pal = null, noteTgl = null;
-    if (srow0 && srow0.querySelector('.flex')) pal = window.MVpalBtn(box, srow0.querySelector('.flex'), true);
+    if (srow0 && srow0.querySelector('.flex')) pal = window.MVpalBtn(box, srow0.querySelector('.flex'), false);
+    var cbtn = $('confirmSaveBtn'), cHome = cbtn ? cbtn.parentNode : null, cNext = cbtn ? cbtn.nextSibling : null;
+    if (cbtn && srow0 && srow0.querySelector('.flex')) { var fx = srow0.querySelector('.flex'); fx.insertBefore(cbtn, fx.firstChild); }
     var wrapN = ni.parentNode;
     noteTgl = document.createElement('button'); noteTgl.type = 'button'; noteTgl.id = 'saveNoteTgl'; noteTgl.setAttribute('aria-label', 'Nota'); noteTgl.setAttribute('aria-expanded', 'false');
-    noteTgl.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M21.4 5.6a2.1 2.1 0 0 0-3-3L10 11l-1 4 4-1z"/></svg>';
+    noteTgl.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M21.4 5.6a2.1 2.1 0 0 0-3-3L10 11l-1 4 4-1z"/></svg>';
     wrapN.appendChild(noteTgl);
     function noteOpen(v) { modal.classList.toggle('er-note-open', v); noteTgl.setAttribute('aria-expanded', v ? 'true' : 'false'); }
     noteTgl.onclick = function () { noteOpen(!modal.classList.contains('er-note-open')); if (modal.classList.contains('er-note-open')) { try { no.focus(); } catch (e) {} } };
     noteOpen(!!(rt.note && String(rt.note).trim()));
     var obsPal = new MutationObserver(function () {
       if (!modal.classList.contains('hidden')) return;
-      obsPal.disconnect(); if (pal) pal.remove(); if (noteTgl.parentNode) noteTgl.remove(); modal.classList.remove('er-note-open'); row.style.display = 'none';
+      obsPal.disconnect(); if (cbtn && cHome) { cHome.insertBefore(cbtn, (cNext && cNext.parentNode === cHome) ? cNext : null); cbtn.innerHTML = 'Guardar'; cbtn.removeAttribute('aria-label'); } if (pal) pal.remove(); if (noteTgl.parentNode) noteTgl.remove(); modal.classList.remove('er-note-open'); row.style.display = 'none';
     });
     obsPal.observe(modal, { attributes: true, attributeFilter: ['class'] });
     var sty = normStyle(rt.style), srow = $('saveStyleRow');
@@ -253,7 +256,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.24-v2-383';   // versió
       paintSty(); srow.style.display = '';
     }
     var h3 = modal.querySelector('h3'); if (h3) h3.innerHTML = '<span class="sh-ic">' + ((window.MVkind && window.MVkind.free) ? window.MVkind.free.h : '') + '</span>Editar ruta';
-    var cb = $('confirmSaveBtn'); if (cb) cb.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>Guardar cambios';
+    var cb = $('confirmSaveBtn'); if (cb) { cb.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>'; cb.setAttribute('aria-label', 'Guardar cambios'); }
     window.MedidorSaveHook = function (name, note) {
       rt.name = name || rt.name || ''; rt.note = note || ''; rt.color = col; rt.style = sty;
       persist(); renderSaved(); selectRoute(rt);

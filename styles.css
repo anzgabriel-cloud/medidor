@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-405"; }
+:root { --app-version: "2026.12.25-v2-406"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2905,3 +2905,6 @@ body.poi-lbl-zoom.poi-lbl-none .poi-label:not(.poi-label-nav), body.poi-lbl-zoom
 
 /* v2-402: los «A» y «B» de extremos siguen el mismo sistema de etiquetas: «Ocultar» los quita */
 body.lbl-off .free-arrow { display: none !important; }
+
+/* v2-406: «Borrar TODO» se abre desde Ajustes: debe quedar por encima */
+#wipeModal { z-index: 70; }

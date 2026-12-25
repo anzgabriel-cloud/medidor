@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-405';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-406';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -582,6 +582,7 @@ async function resetAllData() {
 function wipeOpen() {
   const ex = extraData(), pl = window.MedidorPlanos ? window.MedidorPlanos.count() : 0;
   document.getElementById('wipeCount').innerHTML = `Hoy hay: <b>${saved.length}</b> medición(es), <b>${pois.length}</b> POI, <b>${ex.rings.length}</b> anillo(s), <b>${ex.routes.length}</b> ruta(s) y <b>${pl}</b> plano(s).`;
+  try { document.querySelectorAll('#toastContainer .toast').forEach(t => dismissToast(t)); } catch (e) {}   // que ningún aviso tape los botones
   wipeView(1);
   document.getElementById('wipeModal').classList.remove('hidden');
 }

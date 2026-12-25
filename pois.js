@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.24-v2-394';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-396';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -639,7 +639,6 @@ function fitNavRoute() {
   if (!navPoi || !userLocMarker || !map) return;
   try {
     const b = L.latLngBounds([userLocMarker.getLatLng(), L.latLng(navPoi.lat, navPoi.lng)]);
-    const sz = map.getSize();
     const opt = { paddingTopLeft: [84, 170], paddingBottomRight: [40, 210], maxZoom: map.getZoom(), animate: true, duration: 0.7 };
     const fits = map.getBoundsZoom(b, false, L.point(84 + 40, 170 + 210)) >= map.getZoom();
     if (!fits || !map.getBounds().contains(b)) map.fitBounds(b, opt);

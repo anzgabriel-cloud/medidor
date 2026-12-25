@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-394';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-396';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -241,10 +241,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-394';   // versió
         }
         pop.appendChild(r);
       });
-      document.body.appendChild(pop);
-      var b = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
-      var left = Math.max(8, Math.min(window.innerWidth - pw - 8, b.right - pw)), top = b.top - ph - 8; if (top < 8) top = b.bottom + 8;
-      pop.style.left = left + 'px'; pop.style.top = top + 'px';
+      window.MVplaceHoney(pop, btn);
       btn.setAttribute('aria-expanded', 'true');
       document.addEventListener('pointerdown', outside, true);
     }
@@ -505,7 +502,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-394';   // versió
   }
 
   // ---- pulsación larga ----
-  var guard = 0, menu = null, ring = null, tmr = null, ringTmr = null, sx = 0, sy = 0, down = false, openedAt = 0, dline = null, dmark = null, dlab = null, dtrash = null, dcase = null;
+  var guard = 0, menu = null, ring = null, tmr = null, ringTmr = null, sx = 0, sy = 0, down = false, dline = null, dmark = null, dlab = null, dtrash = null, dcase = null;
   function clearDist() {
     [dcase, dline, dmark, dlab, dtrash].forEach(function (l) { if (l && map) try { map.removeLayer(l); } catch (e) {} });
     dcase = dline = dmark = dlab = dtrash = null;
@@ -554,7 +551,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-394';   // versió
     var w = menu.offsetWidth, h = menu.offsetHeight;
     var left = Math.max(8, Math.min(innerWidth - w - 8, x - w / 2)), top = y - h - 22; if (top < 70) top = y + 22;
     menu.style.left = left + 'px'; menu.style.top = Math.max(8, Math.min(innerHeight - h - 8, top)) + 'px';
-    openedAt = Date.now(); guard = Infinity;   // el dedo sigue apoyado: el toque que suelta no debe cerrar el menú
+    guard = Infinity;   // el dedo sigue apoyado: el toque que suelta no debe cerrar el menú
     $('lpPoi').onclick = function (e) { e.stopPropagation(); closeMenu(); goPoi(ll); };
     $('lpDist').onclick = function (e) { e.stopPropagation(); showDist(ll); };
     if (navigator.vibrate) try { navigator.vibrate(20); } catch (e2) {}
@@ -616,6 +613,17 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-394';   // versió
   setInterval(place, 400); window.addEventListener('resize', place); setTimeout(place, 800);
 })();
 
+/* v2-395: coloca el selector de colores (panal) pegado a su botón y dentro del mismo panel (posición relativa a él), así no se «escapa» si el visor de iOS se desplazó */
+window.MVplaceHoney = function (pop, btn) {
+  var host = btn.offsetParent || document.body;
+  pop.style.position = 'absolute'; pop.style.left = '0px'; pop.style.top = '0px'; pop.style.visibility = 'hidden';
+  host.appendChild(pop);
+  var b = btn.getBoundingClientRect(), hr = host.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+  var wantL = Math.max(8, Math.min(window.innerWidth - pw - 8, b.right - pw)), wantT = b.top - ph - 8; if (wantT < 8) wantT = b.bottom + 8;
+  pop.style.left = ((wantL - hr.left) - host.clientLeft + host.scrollLeft) + 'px';
+  pop.style.top = ((wantT - hr.top) - host.clientTop + host.scrollTop) + 'px';
+  pop.style.visibility = '';
+};
 /* v2-378: selector de color tipo paleta de pintor (panal de abejas) reutilizable en los paneles de edición */
 window.MVpalBtn = function (box, host, first) {
   var old = host.querySelector('.pal-btn'); if (old) old.remove();
@@ -645,14 +653,7 @@ window.MVpalBtn = function (box, host, first) {
       }
       pop.appendChild(r);
     });
-    // v2-392: el selector se ancla dentro del mismo panel que el botón (posición relativa a él), así no se «escapa» aunque el visor de iOS se haya desplazado
-    var host2 = btn.offsetParent || document.body;
-    pop.style.position = 'absolute'; pop.style.left = '0px'; pop.style.top = '0px'; pop.style.visibility = 'hidden';
-    host2.appendChild(pop);
-    var b = btn.getBoundingClientRect(), hr = host2.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
-    var wantL = Math.max(8, Math.min(window.innerWidth - pw - 8, b.right - pw)), wantT = b.top - ph - 8; if (wantT < 8) wantT = b.bottom + 8;
-    var offL = (b.left - hr.left) + (wantL - b.left), offT = (b.top - hr.top) + (wantT - b.top);
-    pop.style.left = (offL - host2.clientLeft + host2.scrollLeft) + 'px'; pop.style.top = (offT - host2.clientTop + host2.scrollTop) + 'px'; pop.style.visibility = '';
+    window.MVplaceHoney(pop, btn);
     btn.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', outside, true);
   }

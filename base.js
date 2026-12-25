@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.24-v2-394';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-396';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -29,7 +29,6 @@ function labelTextColor(color) {
   return labelLuminance(color).lum < 0.22 ? '#ffffff' : (color || '#3ecf7e');
 }
 function applyLabelTint(color, inspect = false) {
-  const { r, g, b, lum } = labelLuminance(color);
   // Texto siempre blanco sobre un halo negro neutro (se lee con cualquier color de elemento o de mapa)
   const center = 'rgba(0,0,0,0.7)';
   const mid = 'rgba(0,0,0,0.35)';

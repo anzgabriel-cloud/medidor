@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-394';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-396';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -25,7 +25,6 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-394';   // versi�
   var planos = load();
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(planos)); } catch (e) { if (typeof toast === 'function') toast({ type: 'error', title: 'No se pudo guardar', message: 'El almacenamiento del navegador está lleno o bloqueado.' }); } }
   function getMap() { try { return (typeof map !== 'undefined' && map && map.getContainer) ? map : null; } catch (e) { return null; } }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function say(o) { if (typeof toast === 'function') toast(o); }
 
   // ---------- Imágenes (IndexedDB) ----------
@@ -284,7 +283,6 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-394';   // versi�
   // Tres asas a su alrededor: ✥ mueve el plano, ↔ cambia la escala y ⟲ lo gira; al tocar ↔ o ⟲ el plano queda «clavado» en la mira.
   // Para trabajar otro sector se mueve el mapa hasta que ese sector quede bajo la mira.
   var planoMode = false, ed = null, pendingEdit = null, drag = null;
-  var $p = function (s) { return $('planoPanel').querySelector(s); };
 
   function projC(c) { return M.project(c); }
   function unprojC(p) { return M.unproject(p); }
@@ -565,7 +563,6 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-394';   // versi�
     // Con «Mapa imagen» activo, la imagen se acomoda con los dedos: uno arrastra; dos arrastran, escalan y giran (pellizco).
     var IMG_GAIN = 0.5;   // etapa 1: la imagen recorre ~50 % de lo que se mueve el dedo (el pellizco escala y gira igual)
     var pts = {}, base = null, start = null;
-    function cnt() { return Object.keys(pts).length; }
     function rebase() {
       if (!ed || !ed.fl) { base = null; return; }
       base = Object.assign({}, ed.fl);
@@ -643,7 +640,6 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-394';   // versi�
   function updateHintN() {
     var h = $('planoHintN'); if (!h || !ed) return;
     trayCount();
-    var k = ed.nails.length, tail = k ? ' ' + k + (k === 1 ? ' clavo puesto' : ' clavos puestos') + ' (tocalo para quitarlo).' : '';
     h.textContent = simMode === 'map'
       ? 'Mapa y plano se mueven juntos: centrá, acercá, alejá.'
       : simMode === 'img'
@@ -656,7 +652,6 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-394';   // versi�
     if (gestEl) gestEl.style.display = (simImg && curStep === 4 && ed) ? '' : 'none';
     gP = {}; gS = null; updateHintN();
   }
-  function setSimImg(v) { setSimMode(v ? (simFine ? 'fine' : 'img') : 'map'); }
   function trayCount() { var n = $('plTrayN'); if (n) n.textContent = ed ? String(ed.nails.length) : '0'; }
   function simShow(on) {
     var m = getMap(); if (!m) return;

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.solluna = '2026.12.24-v2-394';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.solluna = '2026.12.25-v2-396';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [solluna.js] Sol y Luna: curva del sol en el día, salida/puesta, crepúsculos, fases y salida/puesta de la luna.
    Cálculo astronómico propio (fórmulas de baja precisión, error de ~1 minuto), sin conexión. Botón en la tira de arriba (tpSun). */
 (function () {
@@ -180,7 +180,7 @@ window.MV = window.MV || {}; window.MV.solluna = '2026.12.24-v2-394';   // versi
   var cur = null;
   function render() {
     build();
-    var pl = place(), y = st.date.getFullYear();
+    var pl = place();
     var t0 = new Date(st.date.getFullYear(), st.date.getMonth(), st.date.getDate()).getTime();
     $('slDate').value = dateInput(st.date);
     [].forEach.call($('slSrc').children, function (b) { b.classList.toggle('on', b.dataset.s === st.src); if (b.dataset.s === 'gps') b.disabled = !pl.gps; });

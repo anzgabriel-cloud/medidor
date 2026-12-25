@@ -19,7 +19,7 @@ const LIB_HOSTS = ['cdn.tailwindcss.com'];
 const isTileHost = (h) => TILE_HOSTS.some(t => h === t || h.endsWith('.' + t));
 
 // Se guarda TODO al instalar (primera visita), así la app abre sin conexión desde el principio.
-const CORE_FILES = ['./', 'index.html', 'styles.css', 'app.js', 'tiras.js', 'anillos.js', 'rutas.js', 'tarjetas.js', 'planos.js', 'backup.js', 'wmm.js', 'manifest.webmanifest',
+const CORE_FILES = ['./', 'index.html', 'styles.css', 'app.js', 'base.js', 'inicio.js', 'medir.js', 'brujula.js', 'mapa.js', 'buscar.js', 'pois.js', 'guardado.js', 'datos.js', 'altitud.js', 'gps.js', 'tiras.js', 'solluna.js', 'anillos.js', 'rutas.js', 'tarjetas.js', 'planos.js', 'informe.js', 'backup.js', 'wmm.js', 'manifest.webmanifest',
   'leaflet.css', 'leaflet.js', 'turf.min.js', 'lucide.min.js', 'tailwind-3.4.16.js',
   'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 const CORE_LIBS = [

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.24-v2-394';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-396';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -642,8 +642,8 @@ function parseCoordText(raw) {
   return { lat, lng };
 }
 
-let searchMode = 'place';   // (el formulario de coordenadas ya no existe: se escribe o pega todo en el campo de búsqueda)
-function setSearchMode() { searchMode = 'place'; updateSearchLock(); }
+// (el formulario de coordenadas ya no existe: se escribe o pega todo en el campo de búsqueda)
+function setSearchMode() { updateSearchLock(); }
 /** Mientras el cursor está en el campo de búsqueda no se puede cambiar de modo */
 function updateSearchLock() {
   const lock = document.activeElement === document.getElementById('searchInput');

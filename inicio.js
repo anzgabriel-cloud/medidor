@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-411';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-412';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -321,7 +321,8 @@ function init() {
   document.getElementById('locateBtn').onclick = locateMe;
   document.getElementById('savedBtn').onclick = () => openSaved();
   document.getElementById('poiBtn').onclick = openPoiDrawer;
-  document.querySelectorAll('input[name="poiKind"]').forEach(r => r.addEventListener('change', () => refreshGotoPreview()));
+  document.querySelectorAll('input[name="poiKind"]').forEach(r => r.addEventListener('change', () => refreshGotoPreview('kind')));
+  { const ni0 = document.getElementById('editNameInput'); if (ni0) ni0.addEventListener('input', () => refreshGotoPreview('name')); }
   document.getElementById('poiPlaceHeaderBtn').onclick = () => {
     if (!poiMode || !map) return;
     if (!panelPoiHeightOk()) return;
@@ -358,17 +359,11 @@ function init() {
   };
   document.getElementById('poiDoneBtn').onclick = () => {
     if (poiEditId) { savePoiEdit(); return; }
-    let quickSave = false;
-    if (poiQuick && poiMode && !poiSession.length) {
-      quickSave = true;   // viene de la búsqueda: se ubica en la mira con los datos del panel y se guarda enseguida
-      poiQuick = false;
-      if (!panelPoiHeightOk()) { poiQuick = true; return; }
-      placePoiFromPanel(poiAimLatLng());
-    }
+    const quickLeave = poiQuick && poiSession.length === 1;   // viene de la búsqueda: al guardar se vuelve a Vista
     if (!poiMode || !poiSession.length) return;
     // Disquete: guarda todos los POI ubicados en la sesión (1 o varios) y libera las demás herramientas
     const n = commitPoiSession();
-    if (quickSave) { setMode(mode); toast({ type: 'success', title: 'POI guardado', duration: 2000 }); return; }   // v2-411: viene de la búsqueda → un solo POI, el panel se cierra solo
+    if (quickLeave) { poiQuick = false; toast({ type: 'success', title: 'POI guardado', duration: 2000 }); const vb = document.getElementById('viewVerBtn'); if (vb && appView === 'medir') vb.click(); return; }
     toast({ type: 'success', title: n === 1 ? 'POI guardado' : n + ' POI guardados', message: 'Podés ubicar otros o elegir otra herramienta.', duration: 2000 });
   };
   map.on('move', updatePoiCenterCoords);

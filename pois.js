@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-411';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-412';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -60,16 +60,24 @@ function setPoiAim(on) {
 
 let poiEditSize = 'm';
 /** Ubica un POI en un punto dado (búsqueda: «Guardar POI» / «Crear POI aquí»): abre el panel «Ubicar POI» con la mira en ese punto y el nombre ya escrito; se coloca con [+] y se guarda con el disquete */
-/** v2-411: el pin del lugar buscado muestra enseguida el color, tamaño y tipo elegidos en el panel «Ubicar POI» */
-function refreshGotoPreview() {
-  if (!poiQuick || !poiMode || !gotoMarker) return;
+/** v2-412: POI que viene de la búsqueda — se ubica solo en el lugar (provisional, como con [+]) y lo que cambies en el panel (nombre, color, tamaño, tipo) se aplica en vivo. Deshacer/rehacer/borrar y el disquete funcionan como siempre */
+function refreshGotoPreview(what) {
+  if (!poiQuick || !poiMode || poiSession.length !== 1) return;
+  const p = pois.find(x => x.id === poiSession[0]); if (!p) return;
   try {
-    const k = poiPanelKind(), size = (k === 'hito' || k === 'park') ? 'm' : (POI_SIZES[settings.poiSize] ? settings.poiSize : 'm');
-    gotoMarker.setIcon(poiIcon(poiColor, size, k === 'hito', k === 'park'));
-    const tt = gotoMarker.getTooltip();
-    if (tt) { tt.options.offset = poiTipOffset(size); gotoMarker.closeTooltip(); gotoMarker.openTooltip(); }
+    const g = (id) => document.getElementById(id), k = poiPanelKind();
+    if (what === 'kind') {   // otro tipo = otro POI: se rehace en el mismo punto (el hito pide altura: se ubica con [+])
+      pois = pois.filter(x => x.id !== p.id); poiSession = []; poiSessionRedo = []; poiQuick = false;
+      renderPois(); updateUndoRedoUI();
+      if (k !== 'hito' && poiQuickLL) { placePoiFromPanel(poiQuickLL); poiQuick = true; }
+      return;
+    }
+    if (what === 'name') { const v = g('editNameInput').value.trim(); if (v) p.name = v; }
+    else if (!p.ref && !p.park) { p.color = safeColor(poiColor, p.color); p.size = POI_SIZES[settings.poiSize] ? settings.poiSize : p.size; }
+    renderPois();
   } catch (e) {}
 }
+let poiQuickLL = null;
 let poiQuick = false;   // POI que viene de la búsqueda: el disquete lo ubica en la mira y lo guarda en un solo paso (sin tocar [+])
 function placePoiHere(ll, name) {
   if (navPoi) return toast({ type: 'info', title: 'Estás navegando', message: 'Detené la navegación antes de ubicar un POI.', duration: 3000 });
@@ -80,12 +88,15 @@ function placePoiHere(ll, name) {
   if (!poiMode) document.getElementById('modePoiBtn').click();
   if (!poiMode) return;
   map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
-  setTimeout(() => { try { const a = poiAimLatLng(); map.panBy(map.latLngToContainerPoint(ll).subtract(map.latLngToContainerPoint(a)), { animate: false }); } catch (e) {} }, 150);   // la mira (no el centro de la pantalla) queda justo sobre el punto
   const ni = document.getElementById('editNameInput');
   if (ni && name) { ni.value = name; poiKeepMeta = true; }
-  poiQuick = true;
-  refreshGotoPreview();
-  const done = document.getElementById('poiDoneBtn'); if (done) done.disabled = false;
+  poiQuick = false; poiQuickLL = ll;
+  setTimeout(() => {   // la mira queda justo sobre el punto y el POI se ubica solo (provisional hasta el disquete)
+    if (!poiMode) return;
+    try { const a = poiAimLatLng(); map.panBy(map.latLngToContainerPoint(ll).subtract(map.latLngToContainerPoint(a)), { animate: false }); } catch (e) {}
+    placePoiFromPanel(ll);
+    poiQuick = poiSession.length === 1;
+  }, 160);
 }
 
 /** Alta o edición de un POI con los datos del panel «Ubicar POI»: v = { name, note, hito, hVal, park } */

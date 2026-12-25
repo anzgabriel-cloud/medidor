@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-413';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-414';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -154,6 +154,7 @@ const CAT_SEARCH = [
   { id: 'ferre', label: 'Ferretería', one: 'Ferretería', tags: ['shop=hardware|doityourself|trade'], kw: ['ferreteria', 'ferreterias', 'corralon'] },
   { id: 'banco', label: 'Bancos / Cajeros', one: 'Banco / cajero', tags: ['amenity=bank|atm'], kw: ['banco', 'bancos', 'cajero', 'cajeros', 'atm'] },
   { id: 'taller', label: 'Taller / Gomería', one: 'Taller', tags: ['shop=car_repair|tyres|motorcycle|motorcycle_repair', 'craft=mechanic'], kw: ['taller', 'gomeria', 'mecanico', 'neumaticos', 'mecanica'] },
+  { id: 'park', label: 'Estacionamientos', one: 'Estacionamiento', tags: ['amenity=parking|motorcycle_parking'], kw: ['estacionamiento', 'estacionamientos', 'playa de estacionamiento', 'cochera', 'cocheras', 'parking', 'garage'] },
   { id: 'seg', label: 'Policía / Bomberos', one: 'Policía / Bomberos', tags: ['amenity=police|fire_station'], kw: ['policia', 'comisaria', 'bomberos', 'bombero', 'cuartel de bomberos', 'destacamento'] },
   { id: 'vet', label: 'Veterinarias', one: 'Veterinaria', tags: ['amenity=veterinary'], kw: ['veterinaria', 'veterinarias', 'veterinario', 'veterinarios'] },
   { id: 'escr', label: 'Escribanías', one: 'Escribanía', tags: ['office=notary'], kw: ['escribania', 'escribanias', 'escribano', 'escribanos', 'notaria'] },
@@ -185,7 +186,7 @@ function catChips() {
 }
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 // Términos que entiende Nominatim (respaldo cuando Overpass no responde)
-const CAT_NOM = { farm: ['pharmacy'], fuel: ['fuel', 'gas station'], salud: ['hospital', 'clinic'], aloj: ['hotel', 'hostel', 'guest house', 'camp site'], comida: ['restaurant', 'cafe'], super: ['supermarket', 'convenience'], ferre: ['hardware'], banco: ['bank', 'atm'], taller: ['car repair', 'tyres'], seg: ['police', 'fire station'], vet: ['veterinary'], escr: ['notary'], muni: ['town hall'] };
+const CAT_NOM = { park: ['parking'], farm: ['pharmacy'], fuel: ['fuel', 'gas station'], salud: ['hospital', 'clinic'], aloj: ['hotel', 'hostel', 'guest house', 'camp site'], comida: ['restaurant', 'cafe'], super: ['supermarket', 'convenience'], ferre: ['hardware'], banco: ['bank', 'atm'], taller: ['car repair', 'tyres'], seg: ['police', 'fire station'], vet: ['veterinary'], escr: ['notary'], muni: ['town hall'] };
 async function fetchJsonTo(url, opts, ms) {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms);
   try {
@@ -236,6 +237,7 @@ async function searchCategory(cat) {
   const rows = (data.elements || []).map(e => {
     const lat = e.lat != null ? e.lat : (e.center && e.center.lat), lon = e.lon != null ? e.lon : (e.center && e.center.lon), tg = e.tags || {};
     if (lat == null || lon == null) return null;
+    if (cat.id === 'park' && (tg.access === 'private' || tg.access === 'no')) return null;   // estacionamientos privados: no sirven
     const name = tg.name || tg.brand || tg.operator || '';
     const addr = [tg['addr:street'], tg['addr:housenumber']].filter(Boolean).join(' ');
     return { lat, lon, name: name || cat.one, named: !!name, addr, d: ctr.distanceTo(L.latLng(lat, lon)) };

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-401"; }
+:root { --app-version: "2026.12.25-v2-402"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2895,9 +2895,12 @@ body .toast.toast-act.toast-hasx .toast-actions { margin-right: -36px; }   /* la
 #settingsModal .set-acc-b > .set-sub.first { margin-top: 8px; }
 
 /* v2-399: nombres de POI según el zoom (el del destino de navegación siempre se ve) */
-body.poi-lbl-zoom .poi-label:not(.poi-label-nav), body.poi-lbl-zoom .item-name-tag { opacity: var(--poiLblOp, 1) !important; transition: opacity .15s; }
-body.poi-lbl-zoom.poi-lbl-none .poi-label:not(.poi-label-nav), body.poi-lbl-zoom.poi-lbl-none .item-name-tag { visibility: hidden; }
+body.poi-lbl-zoom .poi-label:not(.poi-label-nav), body.poi-lbl-zoom .item-name-tag, body.poi-lbl-zoom .free-arrow { opacity: var(--poiLblOp, 1) !important; transition: opacity .15s; }
+body.poi-lbl-zoom.poi-lbl-none .poi-label:not(.poi-label-nav), body.poi-lbl-zoom.poi-lbl-none .item-name-tag, body.poi-lbl-zoom.poi-lbl-none .free-arrow { visibility: hidden; }
 /* declinación bajo el selector V/M de la brújula */
 #compassCaption .cc-row2 { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 #compassCaption #ccDecl { flex: none; margin-left: auto; font: 700 10px/1.2 system-ui, sans-serif; color: #fbbf24; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; }
 #compassCaption.no-h #ccDecl { display: none; }
+
+/* v2-402: los «A» y «B» de extremos siguen el mismo sistema de etiquetas: «Ocultar» los quita */
+body.lbl-off .free-arrow { display: none !important; }

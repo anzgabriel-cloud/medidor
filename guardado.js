@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.25-v2-407';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.25-v2-408';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -468,12 +468,7 @@ function focusSaved(item) {
 }
 
 async function deleteSavedItem(item) {
-  const ok = await confirmToast({
-    title: '¿Eliminar medición?',
-    message: `"${item.name}" se va a borrar. Esta acción no se puede deshacer.`,
-    confirmLabel: 'Eliminar',
-    danger: true
-  });
+  const ok = await confirmDelete('«' + (item.name || 'esta medición') + '»');
   if (!ok) return;
   removeLockedLayer(item.id);
   if (navPoi && navPoi.id === 'm:' + item.id) stopNav();

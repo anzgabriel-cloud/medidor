@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-407';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-408';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -201,7 +201,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-407';   // versió
         } },
         { key: 'edit', icon: 'pencil', label: 'Editar', cls: 'text-amber-300', run: function () { editRoute(rt); } },
         { key: 'del', icon: 'trash-2', label: 'Borrar', cls: 'text-red-400', run: function () {
-          confirmToast({ title: '¿Borrar ' + (rt.name ? '“' + rt.name + '”' : 'esta ruta de ≈ ' + fmtKm(total)) + '?', message: 'No se puede deshacer.', confirmLabel: 'Borrar', danger: true }).then(function (ok) {
+          confirmDelete(rt.name ? '«' + rt.name + '»' : 'esta ruta de ≈ ' + fmtKm(total)).then(function (ok) {
             if (!ok) return;
             saved = saved.filter(function (x) { return x.id !== rt.id; }); persist(); renderSaved(); window.MedidorConsulta.close();
           });
@@ -538,10 +538,10 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-407';   // versió
         closeList();
       });
       var del = mk((U.DEL_CLS || (U.IB + 'text-red-500')), 'Borrar', '<i data-lucide="trash-2" class="w-5 h-5"></i>', function () {
-        var msg = 'Borrar esta ruta de ' + fmtKm(r.dist || 0) + '?';
+        var msg = r.name && r.name.trim() ? '«' + r.name.trim() + '»' : 'esta ruta de ≈ ' + fmtKm(r.dist || 0);
         var run = function () { saved = saved.filter(function (x) { return x.id !== r.id; }); persist(); renderSaved(); renderList(); };
-        if (typeof window.confirmToast === 'function') window.confirmToast({ title: 'Borrar', message: msg, confirmLabel: 'Borrar', danger: true }).then(function (ok) { if (ok) run(); });
-        else if (window.confirm(msg)) run();
+        if (typeof window.confirmDelete === 'function') window.confirmDelete(msg).then(function (ok) { if (ok) run(); });
+        else if (window.confirm('Borrar ' + msg + '?')) run();
       });
       box.appendChild(card);
     });

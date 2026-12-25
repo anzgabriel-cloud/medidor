@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-407';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-408';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -892,7 +892,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-407';   // versi�
   var barId = null;
   function askRemove(p) {   // borrar un plano guardado (desde la lista y desde la barra de consulta), con confirmación
     var run = function () { planos = planos.filter(function (x) { return x.id !== p.id; }); persist(); delImg(p.id); forgetUrl(p.id); if (barId === p.id) closeBar(); renderSaved(); renderList(); };
-    if (typeof window.confirmToast === 'function') window.confirmToast({ title: 'Borrar', message: '¿Borrar el plano «' + (p.name || 'Plano') + '»?', confirmLabel: 'Borrar', danger: true }).then(function (ok) { if (ok) run(); });
+    if (typeof window.confirmDelete === 'function') window.confirmDelete('el plano «' + (p.name || 'Plano') + '»').then(function (ok) { if (ok) run(); });
     else if (window.confirm('¿Borrar el plano?')) run();
   }
   function closeBar() { var n0 = $('planoBarName'); if (n0 && n0.tagName === 'INPUT') n0.blur(); barId = null; var b = $('planoBar'); if (b) b.classList.add('pl-off'); }

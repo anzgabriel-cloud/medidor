@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-407';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-408';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -708,12 +708,7 @@ function updateNavLine() {
 }
 
 async function confirmDeletePoi(p) {
-  const ok = await confirmToast({
-    title: '¿Eliminar POI?',
-    message: `"${p.name}" se va a borrar. Esta acción no se puede deshacer.`,
-    confirmLabel: 'Eliminar',
-    danger: true
-  });
+  const ok = await confirmDelete('«' + (p.name || 'este POI') + '»');
   if (ok) deletePoi(p.id);
 }
 function toggleNavPoi(p) {

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-407';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-408';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -131,7 +131,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-407';   // versi
         canC ? { key: 'wide', icon: 'mountain', label: 'Curvas de nivel', cls: 'text-slate-200', on: function () { return cOn; }, run: toggleC } : null,
         { key: 'edit', icon: 'pencil', label: 'Editar', cls: 'text-amber-300', run: function () { editRing(a); } },
         { key: 'del', icon: 'trash-2', label: 'Borrar', cls: 'text-red-400', run: function () {
-          confirmToast({ title: (a.name && a.name.trim() ? '¿Borrar «' + a.name.trim() + '»?' : '¿Borrar el anillo de ' + fmt(r, a.u) + '?'), message: 'No se puede deshacer.', confirmLabel: 'Borrar', danger: true }).then(function (ok) {
+          confirmDelete(a.name && a.name.trim() ? '«' + a.name.trim() + '»' : 'el anillo de ' + fmt(r, a.u)).then(function (ok) {
             if (!ok) return;
             rings = rings.filter(function (x) { return x.id !== a.id; }); persist(); renderSaved(); window.MedidorConsulta.close();
           });
@@ -382,10 +382,10 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-407';   // versi
       });
       mk(U.EDIT_CLS || (U.IB + 'text-slate-200'), 'Editar', U.ICO.edit || '<i data-lucide="pencil" class="w-5 h-5"></i>', function () { editRing(r, function () { renderList(); }); });
       var del = mk((U.DEL_CLS || (U.IB + 'text-red-500')), 'Borrar', '<i data-lucide="trash-2" class="w-5 h-5"></i>', function () {
-        var msg = r.name && r.name.trim() ? 'Borrar «' + r.name.trim() + '»?' : 'Borrar el anillo de ' + fmt(r.r, r.u) + '?';
+        var msg = r.name && r.name.trim() ? '«' + r.name.trim() + '»' : 'el anillo de ' + fmt(r.r, r.u);
         var run = function () { rings = rings.filter(function (x) { return x.id !== r.id; }); persist(); renderSaved(); renderList(); };
-        if (typeof window.confirmToast === 'function') window.confirmToast({ title: 'Borrar', message: msg, confirmLabel: 'Borrar', danger: true }).then(function (ok) { if (ok) run(); });
-        else if (window.confirm(msg)) run();
+        if (typeof window.confirmDelete === 'function') window.confirmDelete(msg).then(function (ok) { if (ok) run(); });
+        else if (window.confirm('Borrar ' + msg + '?')) run();
       });
       box.appendChild(card);
     });

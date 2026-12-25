@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-407';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-408';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -792,14 +792,20 @@ function dismissToast(el) {
   el.classList.add('leaving');
   setTimeout(() => el.remove(), 200);
 }
-function confirmToast({ title, message = '', confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', danger = false }) {
+/** Confirmación única para BORRAR algo (mediciones, POI, rutas, anillos, planos): mismo título, texto y botón con tacho en toda la app */
+function confirmDelete(what) {
+  return confirmToast({ title: 'Confirmar borrar', message: 'Se va a borrar ' + what + '. No se puede deshacer.', confirmLabel: 'Borrar', confirmIcon: 'trash-2', danger: true });
+}
+window.confirmDelete = confirmDelete;
+
+function confirmToast({ title, message = '', confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', danger = false, confirmIcon = '' }) {
   return new Promise(resolve => {
     let resolved = false;
     const done = (v) => { if (!resolved) { resolved = true; resolve(v); } };
     const el = toast({ type: danger ? 'warning' : 'info', title, message, duration: 0,
       actions: [
         { label: cancelLabel, style: 'secondary', onClick: () => done(false) },
-        { label: confirmLabel, style: danger ? 'danger' : 'primary', onClick: () => done(true) }
+        { label: confirmLabel, style: danger ? 'danger' : 'primary', icon: confirmIcon || undefined, onClick: () => done(true) }
       ]
     });
     if (el) {

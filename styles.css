@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-407"; }
+:root { --app-version: "2026.12.25-v2-408"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2908,3 +2908,6 @@ body.lbl-off .free-arrow { display: none !important; }
 
 /* v2-406: «Borrar TODO» se abre desde Ajustes: debe quedar por encima */
 #wipeModal { z-index: 70; }
+
+/* v2-408: en el botón de borrar de los avisos, el tacho es rojo como en el botón «Borrar» de las consultas */
+body .toast.toast-act .toast-btn.toast-btn-danger .toast-ico, body .toast.toast-act .toast-btn.toast-btn-danger svg { color: #f87171 !important; stroke: #f87171 !important; }

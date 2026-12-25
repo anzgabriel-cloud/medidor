@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-410';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-411';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -114,7 +114,7 @@ function init() {
     document.addEventListener('click', askOnce, true);
   }
   document.querySelectorAll('#poiSizeRow [data-poi-size]').forEach(b => b.onclick = () => {
-    settings.poiSize = b.dataset.poiSize; saveSettings(); refreshPoiSizeUI();   // solo afecta a los POI que crees después
+    settings.poiSize = b.dataset.poiSize; saveSettings(); refreshPoiSizeUI(); refreshGotoPreview();   // solo afecta a los POI que crees después
   });
   refreshPoiSizeUI();
   // Buscadores de las listas: con una × para vaciar el campo (aparece solo si hay texto)
@@ -321,6 +321,7 @@ function init() {
   document.getElementById('locateBtn').onclick = locateMe;
   document.getElementById('savedBtn').onclick = () => openSaved();
   document.getElementById('poiBtn').onclick = openPoiDrawer;
+  document.querySelectorAll('input[name="poiKind"]').forEach(r => r.addEventListener('change', () => refreshGotoPreview()));
   document.getElementById('poiPlaceHeaderBtn').onclick = () => {
     if (!poiMode || !map) return;
     if (!panelPoiHeightOk()) return;
@@ -357,7 +358,9 @@ function init() {
   };
   document.getElementById('poiDoneBtn').onclick = () => {
     if (poiEditId) { savePoiEdit(); return; }
-    if (poiQuick && poiMode && !poiSession.length) {   // viene de la búsqueda: se ubica en la mira con los datos del panel y se guarda enseguida
+    let quickSave = false;
+    if (poiQuick && poiMode && !poiSession.length) {
+      quickSave = true;   // viene de la búsqueda: se ubica en la mira con los datos del panel y se guarda enseguida
       poiQuick = false;
       if (!panelPoiHeightOk()) { poiQuick = true; return; }
       placePoiFromPanel(poiAimLatLng());
@@ -365,6 +368,7 @@ function init() {
     if (!poiMode || !poiSession.length) return;
     // Disquete: guarda todos los POI ubicados en la sesión (1 o varios) y libera las demás herramientas
     const n = commitPoiSession();
+    if (quickSave) { setMode(mode); toast({ type: 'success', title: 'POI guardado', duration: 2000 }); return; }   // v2-411: viene de la búsqueda → un solo POI, el panel se cierra solo
     toast({ type: 'success', title: n === 1 ? 'POI guardado' : n + ' POI guardados', message: 'Podés ubicar otros o elegir otra herramienta.', duration: 2000 });
   };
   map.on('move', updatePoiCenterCoords);
@@ -534,6 +538,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
         themeColor = btn.dataset.color;
         document.documentElement.style.setProperty('--theme-color', themeColor);   // los puntos de la próxima medición salen del color elegido
         applyLabelTint(themeColor);
+        refreshGotoPreview();
       } else {
         themeColor = btn.dataset.color;
         poiColor = btn.dataset.color;

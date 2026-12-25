@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-410';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-411';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -60,6 +60,16 @@ function setPoiAim(on) {
 
 let poiEditSize = 'm';
 /** Ubica un POI en un punto dado (búsqueda: «Guardar POI» / «Crear POI aquí»): abre el panel «Ubicar POI» con la mira en ese punto y el nombre ya escrito; se coloca con [+] y se guarda con el disquete */
+/** v2-411: el pin del lugar buscado muestra enseguida el color, tamaño y tipo elegidos en el panel «Ubicar POI» */
+function refreshGotoPreview() {
+  if (!poiQuick || !poiMode || !gotoMarker) return;
+  try {
+    const k = poiPanelKind(), size = (k === 'hito' || k === 'park') ? 'm' : (POI_SIZES[settings.poiSize] ? settings.poiSize : 'm');
+    gotoMarker.setIcon(poiIcon(poiColor, size, k === 'hito', k === 'park'));
+    const tt = gotoMarker.getTooltip();
+    if (tt) { tt.options.offset = poiTipOffset(size); gotoMarker.closeTooltip(); gotoMarker.openTooltip(); }
+  } catch (e) {}
+}
 let poiQuick = false;   // POI que viene de la búsqueda: el disquete lo ubica en la mira y lo guarda en un solo paso (sin tocar [+])
 function placePoiHere(ll, name) {
   if (navPoi) return toast({ type: 'info', title: 'Estás navegando', message: 'Detené la navegación antes de ubicar un POI.', duration: 3000 });
@@ -74,6 +84,7 @@ function placePoiHere(ll, name) {
   const ni = document.getElementById('editNameInput');
   if (ni && name) { ni.value = name; poiKeepMeta = true; }
   poiQuick = true;
+  refreshGotoPreview();
   const done = document.getElementById('poiDoneBtn'); if (done) done.disabled = false;
 }
 
@@ -113,7 +124,7 @@ function confirmPoi(v) {
     if (parkOn) { created.park = true; created.size = 'm'; }
     pois.push(created);
     hitoTarget = created;
-    if (gotoMarker) { const g = gotoMarker.getLatLng(); if (Math.abs(g.lat - created.lat) < 1e-9 && Math.abs(g.lng - created.lng) < 1e-9) clearGotoMarker(); }   // el POI ya marca ese punto
+    if (gotoMarker) { const g = gotoMarker.getLatLng(); if (map.distance(g, L.latLng(created.lat, created.lng)) < 15) clearGotoMarker(); }   // v2-411: por distancia (la mira se ajusta a píxeles, nunca coincide al decimal)   // el POI ya marca ese punto
     fetchElevations([L.latLng(created.lat, created.lng)]).then(v => {
       if (v[0] !== null) { created.elev = v[0]; created.elevAt = elevStamp(created); persistPois(); renderPoiList(); }
     });

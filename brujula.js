@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-399';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-400';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -225,11 +225,13 @@ function renderCompass() {
     rose.setAttribute('transform', `rotate(${(-compassShown).toFixed(1)} 32 32)`);
     // v2-355: una sola cifra (la del norte elegido, V o M) y debajo, más chica, la recíproca
     const val = compassNorth === 'M' ? mag : p.h;
-    key = `${brg0(val)}|${bearingCardinal(p.h)}|${p.src}`;
+    const decl = magneticDeclination(ll.lat, ll.lng), declTxt = `Decl. ${decl >= 0 ? '+' : '−'}${Math.abs(decl).toFixed(1)}°`;
+    key = `${brg0(val)}|${bearingCardinal(p.h)}|${p.src}|${declTxt}`;
     if (key !== compassLastTxt) {
       $c('ccBrg').textContent = `${brg0(val)}°`;
       $c('ccCard').innerHTML = bearingCardinal(p.h) + (p.src === 'GPS' ? ' <span class="gps-live">GPS</span>' : '');
       $c('ccRec').innerHTML = `<span class="cc-ar">↓</span> ${brg0(wrap360(val + 180))}°`;
+      $c('ccDecl').textContent = declTxt;
       compassLastTxt = key;
     }
     cap.classList.add('has-h'); cap.classList.remove('no-h');

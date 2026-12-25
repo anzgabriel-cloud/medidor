@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-399"; }
+:root { --app-version: "2026.12.25-v2-400"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2739,6 +2739,7 @@ body.pop-open :is(.leaflet-interactive, .leaflet-marker-icon) { pointer-events: 
 .vertex-marker:not(.dragging):not(.recording):not(.locked):not(.selected)::before { content: ''; position: absolute; left: -12px; top: -12px; right: -12px; bottom: -12px; border-radius: 50%; }
 #searchResults .sr-xw .x-close { width: 30px !important; height: 30px !important; min-width: 30px; box-sizing: border-box; border-radius: 50% !important; padding: 0 !important; }
 .nav-arrow.aligned svg polygon { stroke: #000; stroke-width: 2.2; paint-order: stroke; }
+.nav-arrow.aligned.dark svg polygon { stroke: #fff; }
 
 /* v2-388: bloque de rumbo de los paneles de consulta, igual que en las tarjetas de brújula y navegación */
 .rb-blk { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
@@ -2892,3 +2893,11 @@ body .toast.toast-act.toast-hasx .toast-actions { margin-right: -36px; }   /* la
 #settingsModal .sa-t em { font-style: normal; font-size: 11px; line-height: 1.3; color: rgba(245,230,200,.65); }
 #settingsModal .set-acc-b { padding: 4px 12px 12px; }
 #settingsModal .set-acc-b > .set-sub.first { margin-top: 8px; }
+
+/* v2-399: nombres de POI según el zoom (el del destino de navegación siempre se ve) */
+body.poi-lbl-zoom .poi-label:not(.poi-label-nav) { opacity: var(--poiLblOp, 1) !important; transition: opacity .15s; }
+body.poi-lbl-zoom.poi-lbl-none .poi-label:not(.poi-label-nav) { visibility: hidden; }
+/* declinación bajo el selector V/M de la brújula */
+#compassCaption .cc-row2 { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+#compassCaption #ccDecl { flex: none; margin-left: auto; font: 700 10px/1.2 system-ui, sans-serif; color: #fbbf24; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; }
+#compassCaption.no-h #ccDecl { display: none; }

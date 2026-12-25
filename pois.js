@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-399';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-400';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -529,7 +529,9 @@ function updateNavArrow() {
     toast({ type: 'warning', title: 'Brújula imprecisa', message: 'Calibrala moviendo el teléfono dibujando un 8 en el aire, lejos de metales e imanes.', duration: 6000 });
   }
   const aligned = !!navPoi && navBrg !== null && Math.abs(shortDiff(p.h, navBrg)) <= 10;
-  box.style.setProperty('--nav-c', navPoi ? safeColor(navPoi.color, '#38bdf8') : '#4285F4');
+  { const nc = navPoi ? safeColor(navPoi.color, '#38bdf8') : '#4285F4'; box.style.setProperty('--nav-c', nc);
+    const m = /^#([0-9a-f]{6})$/i.exec(nc), lum = m ? (0.299 * parseInt(m[1].slice(0, 2), 16) + 0.587 * parseInt(m[1].slice(2, 4), 16) + 0.114 * parseInt(m[1].slice(4), 16)) / 255 : 0.5;
+    box.classList.toggle('dark', lum < 0.4); }
   box.classList.toggle('aligned', aligned);
 }
 /** v2-356: un color muy oscuro (negro, azul marino) no se lee sobre el fondo oscuro de la brújula: se aclara lo justo */

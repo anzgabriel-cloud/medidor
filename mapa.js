@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-409';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-410';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -160,7 +160,7 @@ function enterPoiMode() {
 
 function exitPoiMode(openList) {
   commitPoiSession();   // al salir del modo POI lo ubicado queda guardado
-  poiMode = false;
+  poiMode = false; poiQuick = false;
   setPoiAim(false);
   const nb = document.getElementById('newBtn');
   if (nb) nb.disabled = false;

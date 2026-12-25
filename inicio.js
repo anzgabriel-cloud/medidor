@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-409';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-410';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -324,6 +324,7 @@ function init() {
   document.getElementById('poiPlaceHeaderBtn').onclick = () => {
     if (!poiMode || !map) return;
     if (!panelPoiHeightOk()) return;
+    poiQuick = false;
     pulseButton('poiPlaceHeaderBtn');
     const ll = poiAimLatLng();
     const el = document.getElementById('poiCrosshair');
@@ -356,6 +357,11 @@ function init() {
   };
   document.getElementById('poiDoneBtn').onclick = () => {
     if (poiEditId) { savePoiEdit(); return; }
+    if (poiQuick && poiMode && !poiSession.length) {   // viene de la búsqueda: se ubica en la mira con los datos del panel y se guarda enseguida
+      poiQuick = false;
+      if (!panelPoiHeightOk()) { poiQuick = true; return; }
+      placePoiFromPanel(poiAimLatLng());
+    }
     if (!poiMode || !poiSession.length) return;
     // Disquete: guarda todos los POI ubicados en la sesión (1 o varios) y libera las demás herramientas
     const n = commitPoiSession();

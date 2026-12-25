@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-409';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-410';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -60,6 +60,7 @@ function setPoiAim(on) {
 
 let poiEditSize = 'm';
 /** Ubica un POI en un punto dado (búsqueda: «Guardar POI» / «Crear POI aquí»): abre el panel «Ubicar POI» con la mira en ese punto y el nombre ya escrito; se coloca con [+] y se guarda con el disquete */
+let poiQuick = false;   // POI que viene de la búsqueda: el disquete lo ubica en la mira y lo guarda en un solo paso (sin tocar [+])
 function placePoiHere(ll, name) {
   if (navPoi) return toast({ type: 'info', title: 'Estás navegando', message: 'Detené la navegación antes de ubicar un POI.', duration: 3000 });
   if (!poiMode && hasPendingWork()) return toast({ type: 'info', title: 'Medición en curso', message: 'Guardala o cancelala antes de ubicar un POI.', duration: 3000 });
@@ -72,6 +73,8 @@ function placePoiHere(ll, name) {
   setTimeout(() => { try { const a = poiAimLatLng(); map.panBy(map.latLngToContainerPoint(ll).subtract(map.latLngToContainerPoint(a)), { animate: false }); } catch (e) {} }, 150);   // la mira (no el centro de la pantalla) queda justo sobre el punto
   const ni = document.getElementById('editNameInput');
   if (ni && name) { ni.value = name; poiKeepMeta = true; }
+  poiQuick = true;
+  const done = document.getElementById('poiDoneBtn'); if (done) done.disabled = false;
 }
 
 /** Alta o edición de un POI con los datos del panel «Ubicar POI»: v = { name, note, hito, hVal, park } */

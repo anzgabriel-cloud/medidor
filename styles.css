@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.24-v2-392"; }
+:root { --app-version: "2026.12.24-v2-393"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2817,3 +2817,15 @@ body.plano-simple.ui-min #planoPanel #planoNameRow input { height: 36px !importa
 body.plano-simple.ui-min #planoPanel.pl-note-open .pl-head:has(#planoNameRow:not(.pl-off)) #planoNoteIn { display: block; order: 4; flex: 1 1 100%; box-sizing: border-box; height: 64px; resize: none; background: #000; border: 1px solid #f5e6c8; border-radius: 10px; color: #f5e6c8; font: 600 16px/1.25 inherit; font-family: inherit; padding: 8px 10px; }
 body.plano-simple.ui-min #planoPanel #planoNoteIn::placeholder { color: rgba(245,230,200,.5); font-weight: 400; }
 body.plano-simple.ui-min #planoPanel .pl-head:has(#planoNameRow:not(.pl-off)) { padding-right: 0 !important; }
+
+/* v2-393 */
+.pl-clr { background: none !important; width: 24px; height: 24px; font-size: 18px; font-weight: 700; line-height: 1; right: 8px; }
+input:focus, textarea:focus, select:focus { outline: none; }
+#planoPanel :is(#planoNameIn, #planoNoteIn):focus { outline: none !important; box-shadow: none !important; border-color: #fbbf24 !important; }
+#measSearchPanel { display: none; position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 4px; height: 46px; box-sizing: border-box; align-items: center; gap: 10px; padding: 0 14px; background: rgba(15, 23, 42, .97); border: 1.5px solid #d97706; border-radius: 14px; color: #f5e6c8; font-size: 14px; font-weight: 700; font-family: inherit; text-align: left; z-index: 30; -webkit-tap-highlight-color: transparent; }
+body.ui-min.search-open #measSearchPanel { display: flex; }
+#measSearchPanel:active { background: rgba(245, 158, 11, .18); }
+#measSearchPanel svg { color: #fbbf24; flex: none; }
+#measSearchPanel .msp-t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#measSearchPanel .msp-ch { color: #f5e6c8; opacity: .7; }
+body.ui-min.search-open #searchResults { bottom: calc(100% + 54px); max-height: var(--sr-max, 224px) !important; }

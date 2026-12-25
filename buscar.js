@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.24-v2-392';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.24-v2-393';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -40,7 +40,7 @@ function goSearchHist(h) {
 }
 function showSearchHist() {
   sizeSearchPanel();
-  const box = document.getElementById('searchResults');
+  const box = document.getElementById('searchResults'); box.dataset.view = '';
   const a = loadSearchHist();
   box.innerHTML = '';
   box.appendChild(catChips());
@@ -81,7 +81,7 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', size
 
 async function doSearch(q) {
   sizeSearchPanel();
-  const box = document.getElementById('searchResults');
+  const box = document.getElementById('searchResults'); box.dataset.view = '';
   const info = (html) => { box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">${html}</div>`; box.classList.remove('hidden'); };
   const pc = parseSearchCoords(q);
   if (pc) { showCoordResult(pc); return; }
@@ -196,7 +196,7 @@ async function fetchJsonTo(url, opts, ms) {
 }
 async function searchCategory(cat) {
   sizeSearchPanel();
-  const box = document.getElementById('searchResults');
+  const box = document.getElementById('searchResults'); box.dataset.view = 'cat';   // v2-393: la X de esta lista vuelve a los rubros
   const info = (html) => { box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">${html}</div>`; box.classList.remove('hidden'); };
   if (navigator.onLine === false) return info('Sin conexión: esta búsqueda necesita internet.');
   if (map.getZoom() < 11) return info('Acercá el mapa (zoom) a la zona donde querés buscar: la búsqueda se hace dentro de lo que ves.');

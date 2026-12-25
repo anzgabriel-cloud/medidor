@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-392';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-393';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -193,7 +193,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-392';   // versi
   var sig = function (x) { return x.lat.toFixed(6) + ',' + x.lng.toFixed(6) + ',' + Math.round(x.r); };
   window.MedidorAnillos = {
     refresh: function () { renderSaved(); },
-    defaultName: function () { try { return (draft && draft.r > 0) ? 'Anillo ' + fmt(draft.r, unit) : 'Anillo'; } catch (e) { return 'Anillo'; } },
+    defaultName: function () { try { return 'Anillo ' + (rings.length + 1); } catch (e) { return 'Anillo'; } },   // v2-393: «Anillo N» como en las demás mediciones
     hiddenN: function () { return rings.filter(function (a) { return a.hidden; }).length; },
     busy: function () { return !!(ringMode && draft); },
     list: function () { return rings.map(function (a) { return { lat: a.lat, lng: a.lng, r: a.r, color: a.color, ang: a.ang, name: a.name, note: a.note || '', hidden: !!a.hidden, created: a.ts }; }); },
@@ -331,7 +331,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-392';   // versi
     if (!draft || !(draft.r > 0)) return;
     var nr = { id: 'r' + Date.now().toString(36) + Math.random().toString(16).slice(2, 5), lat: draft.lat, lng: draft.lng, r: draft.r, color: draft.color, ang: draft.ang, u: unit, hidden: false, ts: Date.now() };
     var en = $('editNameInput'), nm = en ? en.value.trim().slice(0, 60) : '';   // v2-328: nombre del panel (el anillo no lleva nota)
-    if (nm) nr.name = nm;
+    nr.name = nm || ('Anillo ' + (rings.length + 1));
     var eno = $('editNoteInput'), nt = eno ? eno.value.trim().slice(0, 2000) : ''; if (nt) nr.note = nt;   // v2-392: el anillo también lleva nota
     try { resetEditMeta(); } catch (e) {}
     rings.push(nr); sessionIds.push(nr.id); redoStack = [];

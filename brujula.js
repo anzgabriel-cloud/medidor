@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.24-v2-393';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.24-v2-394';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -319,9 +319,12 @@ function refreshInspectOverlays() {
         const decl = magneticDeclination((a.lat + b.lat) / 2, (a.lng + b.lng) / 2);
         const mag = magneticBearing(brg, decl);
         const shown = compassNorth === 'M' ? mag : brg;    // el norte elegido en Ajustes
-        html = `<span style="font-size:${(fontPx * 1.1).toFixed(1)}px;line-height:1.2;color:#fbbf24;font-weight:800">${brg0(shown)}° ${compassNorth === 'M' ? 'M' : 'V'}</span>`;
+        const nl = compassNorth === 'M' ? 'M' : 'V';
+        // v2-394: con bastante zoom se suma el recíproco (flecha abajo, texto más chico) sin saturar la vista de lejos
+        const recip = z >= 17 ? `<span style="display:block;font-size:${(fontPx * 0.8).toFixed(1)}px;line-height:1.1;font-weight:700;opacity:.9">↓ ${brg0(wrap360(shown + 180))}° ${nl}</span>` : '';
+        html = `<span style="display:block;text-align:center;font-size:${(fontPx * 1.1).toFixed(1)}px;line-height:1.2;color:#fbbf24;font-weight:800">${brg0(shown)}° ${nl}${recip}</span>`;
         iconW = Math.round(fontPx * 4.6);
-        iconH = Math.round(fontPx * 1.7);
+        iconH = Math.round(fontPx * (recip ? 2.9 : 1.7));
       } else if (stats.isPoly) {
         // superficie: el lado indica entre qué puntos está (P1–P2)
         html = `<span style="font-size:${fontPx}px;line-height:1.15;display:block;text-align:center">${formatDist(stats.segs[i])}<br><span style="font-size:${Math.max(7, fontPx * 0.8)}px;opacity:.85">P${i + 1}–P${((i + 1) % n) + 1}</span></span>`;

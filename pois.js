@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-408';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-409';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -59,88 +59,33 @@ function setPoiAim(on) {
 }
 
 let poiEditSize = 'm';
-function paintEditSize() { document.querySelectorAll('#poiEditSizeRow [data-edit-size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.editSize === poiEditSize ? 'true' : 'false')); }
-document.querySelectorAll('#poiEditSizeRow [data-edit-size]').forEach(b => b.addEventListener('click', () => { poiEditSize = b.dataset.editSize; paintEditSize(); }));
-function openPoiModal(latlng, existing) {
-  pendingPoi = latlng;
-  editingPoiId = existing ? existing.id : null;
-  const input = document.getElementById('poiNameInput');
-  const note = document.getElementById('poiNoteInput');
-  const title = document.getElementById('poiModalTitle');
-  const hint = document.getElementById('poiModalHint');
-  const coordsBox = document.getElementById('poiCoordsBox');
-  const coordsText = document.getElementById('poiCoordsText');
-  const delBtn = document.getElementById('deletePoiBtn');
-  const confirmBtn = document.getElementById('confirmPoiBtn');
-  const refChk = document.getElementById('poiRefChk'), refH = document.getElementById('poiRefH');
-  if (refChk && refH) { const has = !!existing && typeof existing.ref === 'number'; refChk.checked = has; refH.value = has ? String(existing.ref) : '0'; document.getElementById('poiRefBox').classList.toggle('hidden', !has); }
-  const parkChk = document.getElementById('poiParkChk'); if (parkChk) parkChk.checked = !!existing && !!existing.park;
-  if (existing) {
-    if (title) title.textContent = 'Editar POI';
-    if (hint) { hint.textContent = 'Cambiá el nombre, el color o la nota.'; hint.classList.remove('hidden'); }
-    if (input) input.value = existing.name || '';
-    if (note) note.value = existing.note || '';
-    poiColor = existing.color || poiColor;
-    document.querySelectorAll('.poi-color').forEach(b => { const on = b.dataset.color === poiColor; b.style.borderColor = on ? '#fff' : 'rgba(255,255,255,.4)'; b.classList.toggle('active', on); });
-    document.getElementById('poiColorLabel')?.classList.remove('hidden');
-    document.getElementById('poiColorPicker')?.classList.remove('hidden');
-    document.getElementById('poiColorPicker')?.classList.add('flex');
-    setTimeout(() => { const sel = [...document.querySelectorAll('.poi-color')].find(b => b.dataset.color === poiColor), pl = document.getElementById('poiPalette'); if (sel && pl && sel.offsetLeft + sel.offsetWidth > pl.scrollLeft + pl.clientWidth) pl.scrollLeft = Math.max(0, sel.offsetLeft - 4); }, 60);
-    poiEditSize = POI_SIZES[existing.size] ? existing.size : 'm'; paintEditSize();
-    document.getElementById('poiSizeLabel')?.classList.remove('hidden');
-    const sr = document.getElementById('poiEditSizeRow'); if (sr) { sr.classList.remove('hidden'); sr.classList.add('flex'); }
-    if (delBtn) delBtn.classList.add('hidden');   // borrar se hace desde la consulta
-    if (confirmBtn) confirmBtn.textContent = 'Guardar cambios';
-  } else {
-    if (title) title.textContent = 'Nuevo POI';
-    if (hint) { hint.textContent = ''; hint.classList.add('hidden'); }   // POI nuevo: solo nombre y nota
-    if (input) input.value = `POI ${pois.length + 1}`;
-    if (note) note.value = '';
-    document.getElementById('poiColorLabel')?.classList.add('hidden');
-    document.getElementById('poiColorPicker')?.classList.add('hidden');
-    document.getElementById('poiColorPicker')?.classList.remove('flex');
-    document.getElementById('poiSizeLabel')?.classList.add('hidden');
-    const sr2 = document.getElementById('poiEditSizeRow'); if (sr2) { sr2.classList.add('hidden'); sr2.classList.remove('flex'); }
-    if (delBtn) delBtn.classList.add('hidden');
-    if (confirmBtn) confirmBtn.textContent = (poiMode && !poiDirect) ? 'Colocar POI' : 'Guardar POI';   // en la sesión de POI se guarda con el disquete
-  }
-  const hf = hitoFlow && !existing; hitoFlow = false;
-  document.getElementById('poiModal').classList.toggle('hito-flow', hf);
-  if (hf) {
-    if (title) title.textContent = 'Nuevo hito de altura';
-    if (hint) { hint.textContent = 'Escribí la altura real de este punto, en metros sobre el nivel del mar.'; hint.classList.remove('hidden'); }
-    if (input) input.value = 'Hito de altura';
-    if (refChk) refChk.checked = true;
-    document.getElementById('poiRefBox').classList.remove('hidden');
-    if (confirmBtn) confirmBtn.textContent = 'Guardar hito';
-  }
-  if (title) {   // título: ícono de POI (ámbar) + texto crema + aclaración entre paréntesis
-    const t = title.textContent.replace(/\s*\(Marca o Pin\)$/, '');
-    const ic = hf ? '<svg viewBox="0 0 28 28" width="20" height="20" aria-hidden="true"><path d="M14 3L26 24H2z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>'
-      : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
-    title.innerHTML = '<span class="pm-ic">' + ic + '</span><span>' + escapeHtml(t) + '</span>' + (hf ? '' : '<span class="pm-sub">(Marca o Pin)</span>');
-  }
-  if (coordsBox) coordsBox.classList.add('hidden');   // sin coordenadas al crear/editar (se ven al consultar)
-  if (coordsBox && coordsText && latlng) {
-    coordsText.textContent = fmtCoord(latlng.lat, latlng.lng);
-    coordsText.dataset.dec = `${latlng.lat.toFixed(6)}, ${latlng.lng.toFixed(6)}`;
-  }
-  document.getElementById('poiModal').classList.remove('hidden');
-  setPoiAim(false);
-  setTimeout(() => input && input.focus(), 50);
+/** Ubica un POI en un punto dado (búsqueda: «Guardar POI» / «Crear POI aquí»): abre el panel «Ubicar POI» con la mira en ese punto y el nombre ya escrito; se coloca con [+] y se guarda con el disquete */
+function placePoiHere(ll, name) {
+  if (navPoi) return toast({ type: 'info', title: 'Estás navegando', message: 'Detené la navegación antes de ubicar un POI.', duration: 3000 });
+  if (!poiMode && hasPendingWork()) return toast({ type: 'info', title: 'Medición en curso', message: 'Guardala o cancelala antes de ubicar un POI.', duration: 3000 });
+  try { hideMeasurementInfo(); } catch (e) {}
+  const vb = document.getElementById('viewMedirBtn');
+  if (vb && vb.getAttribute('aria-pressed') !== 'true') vb.click();
+  if (!poiMode) document.getElementById('modePoiBtn').click();
+  if (!poiMode) return;
+  map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
+  setTimeout(() => { try { const a = poiAimLatLng(); map.panBy(map.latLngToContainerPoint(ll).subtract(map.latLngToContainerPoint(a)), { animate: false }); } catch (e) {} }, 150);   // la mira (no el centro de la pantalla) queda justo sobre el punto
+  const ni = document.getElementById('editNameInput');
+  if (ni && name) { ni.value = name; poiKeepMeta = true; }
 }
 
-function confirmPoi() {
+/** Alta o edición de un POI con los datos del panel «Ubicar POI»: v = { name, note, hito, hVal, park } */
+function confirmPoi(v) {
   if (!pendingPoi && !editingPoiId) return false;
-  const name = (document.getElementById('poiNameInput').value || '').trim() || `POI ${pois.length + 1}`;
-  const note = (document.getElementById('poiNoteInput').value || '').trim();
+  const name = (v.name || '').trim() || `POI ${pois.length + 1}`;
+  const note = (v.note || '').trim();
   let refVal = null, hitoTarget = null;
-  if (document.getElementById('poiRefChk').checked) {
-    const h = parseFloat(String(document.getElementById('poiRefH').value).replace(',', '.').replace('−', '-'));
+  if (v.hito) {
+    const h = parseFloat(String(v.hVal).replace(',', '.').replace('−', '-'));
     if (!isFinite(h) || Math.abs(h) >= 9000) { toast({ type: 'info', title: 'Falta la altura real', message: 'Escribí la altura real de este hito en metros (0 si está al nivel del mar).', duration: 3200 }); return false; }
     refVal = h;
   }
-  const parkOn = !!(document.getElementById('poiParkChk') && document.getElementById('poiParkChk').checked) && refVal === null;
+  const parkOn = !!v.park && refVal === null;
   if (editingPoiId) {
     const idx = pois.findIndex(p => p.id === editingPoiId);
     if (idx >= 0) {
@@ -169,7 +114,7 @@ function confirmPoi() {
     fetchElevations([L.latLng(created.lat, created.lng)]).then(v => {
       if (v[0] !== null) { created.elev = v[0]; created.elevAt = elevStamp(created); persistPois(); renderPoiList(); }
     });
-    if (poiMode && !poiDirect && (refVal === null || poiFromPanel)) {   // provisional: queda en la sesión hasta el disquete (los hitos de altura se guardan al instante)
+    if (poiMode && (refVal === null || poiFromPanel)) {   // provisional: queda en la sesión hasta el disquete (los hitos de altura se guardan al instante)
       poiSession.push(created.id);
       poiSessionRedo = [];
       updateUndoRedoUI();
@@ -178,10 +123,8 @@ function confirmPoi() {
     }
   }
   const wasProv = poiSession.indexOf(hitoTarget && hitoTarget.id) >= 0;
-  poiDirect = false;
   pendingPoi = null;
   editingPoiId = null;
-  document.getElementById('poiModal').classList.add('hidden');
   persistPois();
   renderPois();
   if (poiMode) setPoiAim(true);
@@ -278,7 +221,6 @@ function commitPoiSession() {
   return n;
 }
 let poiFromPanel = false;   // v2-333: el POI viene del panel (todo POI de la sesión, hito incluido, se guarda con el disquete)
-let poiDirect = false;   // el alta viene de la búsqueda («Guardar POI» del pin): se guarda ahí mismo, sin pasar por el disquete
 function clearPoiSession() {
   if (!poiSession.length) return;
   const ids = new Set(poiSession);
@@ -754,12 +696,10 @@ function placePoiFromPanel(ll) {
   const g = (id) => document.getElementById(id);
   pendingPoi = ll; editingPoiId = null;
   const nm0 = g('editNameInput').value.trim(), kind0 = poiPanelKind();
-  g('poiNameInput').value = g('editNameInput').value.trim() || poiAutoText(poiPanelKind());
-  if (/^(POI|Hito de altitud) \d+$/.test(g('poiNameInput').value)) g('poiNameInput').value = poiAutoText(poiPanelKind());   // numeración al día
-  g('poiNoteInput').value = g('editNoteInput').value.trim();
-  g('poiRefChk').checked = g('editPoiHito').checked; g('poiRefH').value = g('editPoiRefH').value;
-  g('poiParkChk').checked = g('editPoiPark').checked;
-  poiFromPanel = true; let ok = false; try { ok = confirmPoi(); } finally { poiFromPanel = false; }
+  let nm = nm0 || poiAutoText(kind0);
+  if (/^(POI|Hito de altitud) \d+$/.test(nm)) nm = poiAutoText(kind0);   // numeración al día
+  const pv = { name: nm, note: g('editNoteInput').value.trim(), hito: g('editPoiHito').checked, hVal: g('editPoiRefH').value, park: g('editPoiPark').checked };
+  poiFromPanel = true; let ok = false; try { ok = confirmPoi(pv); } finally { poiFromPanel = false; }
   if (ok) {   // v2-381: un nombre escrito por vos se queda en el panel hasta el disquete; el automático sigue la numeración
     const kept = (nm0 && !/^(POI|Hito de altitud) \d+$/.test(nm0)) || kind0 === 'park';
     if (kept) poiKeepMeta = true; else { try { resetEditMeta(); } catch (e) {} }
@@ -817,10 +757,7 @@ function savePoiEdit() {
   if (!panelPoiHeightOk()) return;
   const g = (id) => document.getElementById(id);
   pendingPoi = null; editingPoiId = p.id;
-  g('poiNameInput').value = g('editNameInput').value.trim() || poiAutoText(poiPanelKind());
-  g('poiNoteInput').value = g('editNoteInput').value.trim();
-  g('poiRefChk').checked = g('editPoiHito').checked; g('poiRefH').value = g('editPoiRefH').value;
-  g('poiParkChk').checked = g('editPoiPark').checked;
+  const pv = { name: g('editNameInput').value.trim() || poiAutoText(poiPanelKind()), note: g('editNoteInput').value.trim(), hito: g('editPoiHito').checked, hVal: g('editPoiRefH').value, park: g('editPoiPark').checked };
   poiColor = themeColor; poiEditSize = POI_SIZES[settings.poiSize] ? settings.poiSize : 'm';
-  if (confirmPoi()) endPoiEdit();
+  if (confirmPoi(pv)) endPoiEdit();
 }

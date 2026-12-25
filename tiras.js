@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-408';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-409';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -249,33 +249,6 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-408';   // versió
     if (window.MutationObserver) new MutationObserver(paintDot).observe(pal, { attributes: true, subtree: true, attributeFilter: ['class', 'disabled'] });
     paintDot();
   })();
-
-  // --- Editar POI: mismo selector con flechitas ---
-  (function () {
-    var pal = $('poiPalette'), row = $('poiColorPicker'), less = $('poiColorLess'), more = $('poiColorMore');
-    if (!pal || !row || !less || !more) return;
-    var PITCH = 32;
-    function arrows() {
-      var max = pal.scrollWidth - pal.clientWidth;
-      less.classList.toggle('off', max <= 2 || pal.scrollLeft <= 2);
-      more.classList.toggle('off', max <= 2 || pal.scrollLeft >= max - 2);
-    }
-    function fit() {
-      var w = row.clientWidth; if (!w) return;
-      var total = pal.querySelectorAll('.poi-color').length;
-      var n = Math.max(3, Math.min(total, Math.floor((w - 44 - 8) / PITCH)));
-      pal.style.width = (n * PITCH + 8) + 'px';
-      arrows();
-    }
-    function page(dir) { pal.scrollBy({ left: dir * Math.max(1, Math.round(pal.clientWidth / PITCH) - 1) * PITCH, behavior: 'smooth' }); }
-    less.onclick = function () { page(-1); };
-    more.onclick = function () { page(1); };
-    pal.addEventListener('scroll', arrows, { passive: true });
-    if (window.ResizeObserver) new ResizeObserver(fit).observe(row);
-    window.addEventListener('resize', fit);
-    fit();
-  })();
-
 
   // --- Botón de modo solitario (columna oculta): se alinea en altura con el botón [+] del panel ---
   (function () {

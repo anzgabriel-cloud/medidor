@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-408';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-409';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -316,14 +316,14 @@ function init() {
     };
   }
   { const wx = document.getElementById('wipeX'); if (wx) wx.onclick = () => { const v2 = document.getElementById('wipeV2'); const b = document.getElementById(v2 && !v2.classList.contains('hidden') ? 'wipeCancel2' : 'wipeCancel1'); if (b) b.click(); }; }
-  [['poiModalX', 'cancelPoiBtn'], ['ringEditX', 'ringEditCancel'], ['saveModalX', 'cancelSaveBtn']].forEach(([x, b]) => { const xe = document.getElementById(x), be = document.getElementById(b); if (xe && be) xe.onclick = () => be.click(); });
+  [['ringEditX', 'ringEditCancel'], ['saveModalX', 'cancelSaveBtn']].forEach(([x, b]) => { const xe = document.getElementById(x), be = document.getElementById(b); if (xe && be) xe.onclick = () => be.click(); });
   document.getElementById('layerBtn').onclick = cycleLayer;
   document.getElementById('locateBtn').onclick = locateMe;
   document.getElementById('savedBtn').onclick = () => openSaved();
   document.getElementById('poiBtn').onclick = openPoiDrawer;
   document.getElementById('poiPlaceHeaderBtn').onclick = () => {
     if (!poiMode || !map) return;
-    if (!hitoFlow && !panelPoiHeightOk()) return;
+    if (!panelPoiHeightOk()) return;
     pulseButton('poiPlaceHeaderBtn');
     const ll = poiAimLatLng();
     const el = document.getElementById('poiCrosshair');
@@ -331,7 +331,7 @@ function init() {
     if (r && r.width) {
       const pin = document.createElement('div');
       pin.className = 'poi-drop';
-      const dropKind = hitoFlow ? 'hito' : poiPanelKind();   // v2-335: cae lo que se está ubicando (pin, cartel E o triángulo)
+      const dropKind = poiPanelKind();   // v2-335: cae lo que se está ubicando (pin, cartel E o triángulo)
       const pk = poiK((dropKind === 'hito' || dropKind === 'park') ? 'm' : settings.poiSize);   // v2-398: hito y estacionamiento caen siempre en tamaño medio; el POI clásico, con el tamaño elegido
       const pw = Math.round(22 * pk), ph = Math.round(34 * pk);
       pin.style.left = (r.left + r.width / 2 - pw / 2) + 'px';
@@ -352,9 +352,7 @@ function init() {
       document.body.appendChild(pin);
       setTimeout(() => pin.remove(), 1500);
     }
-    poiDirect = false;
-    const hf0 = hitoFlow;   // el hito de altura creado desde Ajustes sigue con su formulario corto
-    setTimeout(() => { if (hf0) openPoiModal(ll); else placePoiFromPanel(ll); }, 880);
+    setTimeout(() => placePoiFromPanel(ll), 880);
   };
   document.getElementById('poiDoneBtn').onclick = () => {
     if (poiEditId) { savePoiEdit(); return; }
@@ -370,40 +368,12 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
   document.getElementById('poiDrawer').onclick = (e) => { if (e.target.id === 'poiDrawer') { document.getElementById('poiDrawer').classList.add('hidden'); } };
   const poiPanel = document.getElementById('poiDrawerPanel');
   if (poiPanel) poiPanel.onclick = (e) => e.stopPropagation();
-  document.getElementById('cancelPoiBtn').onclick = () => {
-    if (pendingPoi && gotoMarker && !editingPoiId) { const g = gotoMarker.getLatLng(); if (Math.abs(g.lat - pendingPoi.lat) < 1e-9 && Math.abs(g.lng - pendingPoi.lng) < 1e-9) clearGotoMarker(); }   // cancelar el alta también quita la marca de búsqueda
-    poiDirect = false;
-    pendingPoi = null;
-    editingPoiId = null;
-    document.getElementById('poiModal').classList.add('hidden');
-    if (poiMode) setPoiAim(true);
-  };
-  document.querySelectorAll('.poi-color').forEach(btn => {
-    btn.onclick = () => {
-      poiColor = btn.dataset.color;
-      document.querySelectorAll('.poi-color').forEach(b => { b.style.borderColor = b === btn ? '#fff' : 'rgba(255,255,255,.4)'; b.classList.toggle('active', b === btn); });
-    };
-  });
-  document.getElementById('confirmPoiBtn').onclick = confirmPoi;
-  document.getElementById('deletePoiBtn').onclick = () => {
-    if (!editingPoiId) return;
-    const id = editingPoiId;
-    editingPoiId = null;
-    pendingPoi = null;
-    document.getElementById('poiModal').classList.add('hidden');
-    deletePoi(id);
-  };
   document.getElementById('closeSavedBtn').onclick = (e) => { e.preventDefault(); e.stopPropagation(); document.getElementById('savedDrawer').classList.add('hidden'); if (window.reopenFolder) window.reopenFolder(); };
   document.getElementById('savedDrawer').onclick = (e) => { if (e.target.id === 'savedDrawer') { document.getElementById('savedDrawer').classList.add('hidden'); } };
   const savedPanel = document.getElementById('savedDrawerPanel');
   if (savedPanel) savedPanel.onclick = (e) => e.stopPropagation();
   document.getElementById('cancelSaveBtn').onclick = () => { window.MedidorSaveHook = null; hideSaveColorRow(); document.getElementById('saveModal').classList.add('hidden'); };
   document.getElementById('confirmSaveBtn').onclick = confirmSave;
-  document.getElementById('poiNameClear').onclick = (e) => {
-    e.preventDefault(); e.stopPropagation();
-    const i = document.getElementById('poiNameInput');
-    if (i) { i.value = ''; i.focus(); }
-  };
   document.getElementById('editNoteInput').addEventListener('input', growEditNote);
 
   {   // v2-336: ayuda del panel; textos automáticos ya seleccionados para editarlos de una; mira que sube si el panel crece
@@ -422,7 +392,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     };
     if (ni) selAuto(ni, () => mc.getAttribute('data-mode') === 'poi' && (ni.value.trim() === poiAutoTxt || /^(POI|Hito de altitud) \d+$/.test(ni.value.trim()) || ni.value.trim() === 'Vehículo estacionado aquí'));
     if (rh) selAuto(rh, () => true);
-    ['ringRadius', 'ringEditRadius', 'poiRefH', 'setDecl'].forEach(id => { const e = document.getElementById(id); if (e) selAuto(e, () => true); });   // v2-353: al tocar, el valor queda seleccionado para reemplazarlo
+    ['ringRadius', 'ringEditRadius', 'setDecl'].forEach(id => { const e = document.getElementById(id); if (e) selAuto(e, () => true); });   // v2-353: al tocar, el valor queda seleccionado para reemplazarlo
     const bt = document.getElementById('bottomToolbar'), cr = document.getElementById('poiCrosshair');
     const fitAim = () => {
       if (!bt || !cr || !cr.offsetParent) return;

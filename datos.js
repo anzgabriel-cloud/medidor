@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-408';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-409';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -7,7 +7,7 @@ let dimEl = null, dimLast = Date.now(), dimTaps = [], dimMoveT = 0;
 function dimBlockers() {
   // No se oscurece con un panel o aviso que espera una respuesta
   const open = (id) => { const e = document.getElementById(id); return !!(e && !e.classList.contains('hidden')); };
-  return open('settingsModal') || open('poiModal') || !!document.querySelector('#toastContainer button, body > #toastContainer button');
+  return open('settingsModal') || !!document.querySelector('#toastContainer button, body > #toastContainer button');
 }
 function dimClock(s) { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); }
 function dimRender() {

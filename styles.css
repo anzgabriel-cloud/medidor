@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-408"; }
+:root { --app-version: "2026.12.25-v2-409"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -766,9 +766,8 @@ body.ui-min #toastContainer {
 #infoActions .poi-act.off { opacity: .4; }
 
 /* v2-26: colores oscuros (negro) visibles: contorno blanco en selectores y en el pin de la Consulta */
-button.poi-color { border-color: rgba(255,255,255,.4); }
 #infoTypeIcon { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
-.color-swatch[data-color="#111827"], button.poi-color[data-color="#0f172a"] { border-color: rgba(255,255,255,.85); }
+.color-swatch[data-color="#111827"] { border-color: rgba(255,255,255,.85); }
 .color-swatch[data-color="#111827"].active { border-color: #fff; }
 
 /* v2-27: Consulta de mediciones: acciones a la vista y fila de "mostrar" compacta */
@@ -859,8 +858,6 @@ body:has(#infoPanel:not(.hidden)) .strip, body:has(#xInfo:not(.hidden)) .strip {
 /* Herramientas bloqueadas: mientras hay una medición en curso se desactivan de verdad (no responden y se ven apagadas) */
 [data-locked="1"] { opacity: .35 !important; pointer-events: none !important; filter: grayscale(.4); }
 #navBox .nav-hang .nav-stop { width: 26px; height: 26px; }
-#poiEditSizeRow button { width: 52px; height: 40px; border-radius: 10px; display: grid; place-items: center; border: 1px solid #334155; background: rgba(30,41,59,.7); opacity: .6; color: #fbbf24; }
-#poiEditSizeRow button[aria-pressed="true"] { opacity: 1; border-color: #f59e0b; box-shadow: 0 0 0 1.5px #f59e0b inset; background: rgba(245,158,11,.15); }
 
 /* Destello único de selección (todos los elementos) */
 .poi-flash { pointer-events: none; }
@@ -992,7 +989,6 @@ body.ui-min #toastContainer {
 
 .hito-box { border:1px solid rgba(245,158,11,.75); background:rgba(245,158,11,.10); border-radius:12px; padding:12px; }
 .hito-box .hito-sub { display:block; font-size:11px; font-weight:400; color:#cbd5e1; margin-top:2px; }
-#poiModal.hito-flow .hito-check, #poiModal.hito-flow #poiNoteInput, #poiModal.hito-flow #poiNoteLabel { display:none; }
 
 /* Buscador: botón Pegar claro (ícono + texto) y lista de búsquedas recientes */
 #searchRow #pasteSearchBtn { display:inline-flex; align-items:center; gap:5px; flex:none; margin-left:6px; padding:5px 10px; border:1px solid rgba(245,158,11,.65); border-radius:999px; background-color:rgba(245,158,11,.14); color:#fbbf24; font-size:12px; font-weight:700; line-height:1; }
@@ -1191,9 +1187,9 @@ body.med-focus #stripBottom > :not([data-active]) { display: none !important; }
 #planoMira.pm-active .pm-g:not(:active) { opacity: .6; }
 
 /* v2-146: pines de tamaño de POI nítidos (sin sombra ni brillo difusos; contorno de 1 px fijo) */
-#poiSizeRow svg, #poiEditSizeRow svg { filter: none !important; shape-rendering: geometricPrecision; }
-#poiSizeRow .pin-body, #poiEditSizeRow .pin-body { stroke: rgba(0,0,0,.7); stroke-width: 1.25px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-#poiSizeRow .pin-dot, #poiEditSizeRow .pin-dot { fill: #fff; opacity: 1 !important; stroke: rgba(0,0,0,.35); stroke-width: .75px; vector-effect: non-scaling-stroke; }
+#poiSizeRow svg { filter: none !important; shape-rendering: geometricPrecision; }
+#poiSizeRow .pin-body { stroke: rgba(0,0,0,.7); stroke-width: 1.25px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+#poiSizeRow .pin-dot { fill: #fff; opacity: 1 !important; stroke: rgba(0,0,0,.35); stroke-width: .75px; vector-effect: non-scaling-stroke; }
 #poiSizeRow button[aria-pressed="false"] { color: #64748b; }
 body.ui-min.med2 #poiSizeRow [data-poi-size="s"] svg { width: 11px !important; height: 17px !important; }
 body.ui-min.med2 #poiSizeRow [data-poi-size="m"] svg { width: 15px !important; height: 23px !important; }
@@ -1211,10 +1207,7 @@ body.ui-min.med2 #poiSizeRow [data-poi-size="l"] svg { width: 22px !important; h
 .x-min .p-3 { padding-top: 0; padding-bottom: 8px; }
 
 /* v2-149: selector de color de Editar POI con flechitas (igual que en los modos de medición) */
-#poiPalette { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; gap: 8px; padding: 4px; box-sizing: border-box; flex: none;
   scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; scroll-snap-type: x mandatory; scroll-padding-left: 4px; }
-#poiPalette::-webkit-scrollbar { display: none; }
-#poiPalette .poi-color { flex: none; scroll-snap-align: start; }
 
 /* v2-149: botón de modo solitario alineado con el [+] (tiras.js calcula --lift) */
 body.med-focus #stripBottom, body.ui-min.med-focus #stripBottom { bottom: calc(var(--strip-bottom, 12px) + var(--lift, 0px)); }
@@ -1401,7 +1394,6 @@ body .toast-btn-danger { background: #dc2626 !important; color: #fff !important;
 
 /* v2-303: Ver perfil de Distancia amarillo (icono y texto) como en rutas; tamaño de POI y tipo de línea a la derecha en las tarjetas de edición; colores de editar ruta con flechitas */
 #infoActions .poi-act-profile { color: #fff; }
-#poiEditSizeRow { justify-content: flex-end; }
 .save-colors-scroll { display: flex; flex-wrap: nowrap; align-items: center; overflow-x: auto; gap: 8px; padding: 4px; box-sizing: border-box; flex: none; scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x; scroll-snap-type: x mandatory; scroll-padding-left: 4px; }
 .save-colors-scroll::-webkit-scrollbar { display: none; }
 .save-colors-scroll .color-swatch { flex: none; scroll-snap-align: start; }
@@ -1450,7 +1442,7 @@ body .toast-btn-danger { background: #dc2626 !important; color: #fff !important;
 #colorRow svg.lucide-palette { color: var(--ic-angle); }
 
 /* botones con icono de Ajustes, POI, búsqueda y listas: texto blanco (los iconos conservan su color) */
-#settingsModal button:has(> svg), #settingsModal button:has(> i), #poiModal button:has(> svg), #poiModal button:has(> i),
+#settingsModal button:has(> svg), #settingsModal button:has(> i) button:has(> svg) button:has(> i),
 #pasteSearchBtn, #cgPaste, #poiBtn, #savedBtn { color: #fff; }
 
 /* columna de modos (sin modo activo): cada icono con su color */
@@ -1753,7 +1745,6 @@ button.vis-on, button.vis-on svg, :is(#infoMenu, #xMenu, #xActions, #infoActions
 #tpFolder[aria-expanded="true"]::after, #tpFolder.has-hidden[aria-expanded="true"]::after { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f59e0b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center/contain no-repeat !important; filter: none; box-shadow: none !important; }
 
 /* v2-303: halo de color elegido en Editar POI; buscador con texto crema y botón Pegar sobre el fondo del panel */
-button.poi-color.active { transform: scale(1.25); box-shadow: 0 0 8px rgba(255,255,255,.75); border-color: #fff !important; }
 #searchRow #searchInput::placeholder, #searchRow:focus-within #searchInput::placeholder { color: #f5e6c8 !important; opacity: .95 !important; }
 #searchRow #pasteSearchBtn, #searchRow:focus-within #pasteSearchBtn { background-color: #0f172a !important; }
 #searchRow #pasteSearchBtn:active { background-color: #1e293b !important; }
@@ -1786,20 +1777,6 @@ body .toast-btn.toast-btn-route { background: #0f172a !important; color: #f5e6c8
 body .toast-btn.toast-btn-route.last { background: #f59e0b !important; color: #0f172a !important; }
 
 /* v2-303: ventana «Nuevo/Editar POI» con el criterio de colores: textos de sistema crema, datos blancos, bordes ámbar, fondos negros */
-#poiModal > div { background: #0f172a !important; border: 1.5px solid #d97706 !important; box-shadow: 0 8px 28px rgba(0,0,0,.55); }
-#poiModalTitle { display: flex; align-items: center; gap: 8px; color: #f5e6c8; }
-#poiModalTitle .pm-ic { color: #f59e0b; display: inline-flex; flex: none; }
-#poiModalTitle .pm-sub { font-weight: 500; font-size: 13px; color: #f5e6c8; }
-#poiModal label, #poiModal #poiModalHint, #poiModal .hito-sub { color: #f5e6c8 !important; }
-#poiModal input[type="text"] { background: #020617 !important; border: 1.5px solid #b45309 !important; color: #fff; }
-#poiModal input[type="text"]:focus { border-color: #f59e0b !important; }
-#poiModal input[type="text"]::placeholder { color: #f5e6c8; opacity: .6; }
-#poiModal .hito-box { background: #020617; border: 1.5px solid #f59e0b; }
-#poiModal :is(#poiRefChk, #poiParkChk) { appearance: none; -webkit-appearance: none; width: 28px; height: 28px; border-radius: 8px; background: #020617; border: 2px solid #f5e6c8; display: grid; place-content: center; }
-#poiModal :is(#poiRefChk, #poiParkChk):checked { background: #f59e0b; border-color: #f59e0b; }
-#poiModal :is(#poiRefChk, #poiParkChk):checked::after { content: ''; width: 7px; height: 14px; border: solid #0f172a; border-width: 0 3px 3px 0; transform: rotate(45deg) translate(-1px, -1px); }
-#poiModal #cancelPoiBtn { color: #f5e6c8; border: 1.5px solid #f5e6c8; }
-#poiModal #deletePoiBtn { color: #f87171; border-color: #f87171; }
 
 /* v2-303: avisos más chicos: los comunes se ajustan al texto (no ocupan todo el ancho) y con menos relleno; los instructivos y los de botones siguen anchos */
 body .toast { padding: 7px 11px; font-size: 12px; gap: 8px; border-radius: 11px; }
@@ -1908,8 +1885,6 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 /* v2-303 · POI «Estacionamiento» (señal de la E roja) */
 .park-e { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 4px; border-radius: 5px; background: #fff; border: 2px solid #dc2626; color: #dc2626; font: 900 14px/1 Arial, Helvetica, sans-serif; vertical-align: -5px; }
-#poiModal.hito-flow .park-box { display: none; }
-#poiModal .park-box { background: #020617; border: 1.5px solid #f59e0b; }
 
 /* v2-303 · señal circular (aro rojo, E negra) */
 .park-e { border-radius: 50% !important; background: #fff !important; border: 3px solid #d33a32 !important; color: #000 !important; width: 24px !important; height: 24px !important; font-size: 13px !important; }
@@ -2023,9 +1998,9 @@ body.ui-min #searchResults { max-height: var(--sr-max, 224px) !important; }
 .arm-knob svg { display: block; }
 
 /* v2-316: en los cuadros de diálogo «Cancelar» se reemplaza por el botón redondo crema con X roja */
-:is(#poiModal, #ringEditModal, #saveModal) > div { position: relative; }
-:is(#poiModal, #ringEditModal, #saveModal) :is(#cancelPoiBtn, #ringEditCancel, #cancelSaveBtn) { display: none !important; }
-:is(#poiModal, #ringEditModal, #saveModal) > div > h3 { padding-right: 36px; }
+:is(#ringEditModal, #saveModal) > div { position: relative; }
+:is(#ringEditModal, #saveModal) :is(#cancelPoiBtn, #ringEditCancel, #cancelSaveBtn) { display: none !important; }
+:is(#ringEditModal, #saveModal) > div > h3 { padding-right: 36px; }
 .modal-x { top: 12px !important; right: 12px !important; }
 
 /* v2-319: «Cancelar» de los avisos = botón redondo crema con X roja y borde oscuro (el aviso es crema); perillita de giro más grande */
@@ -2362,27 +2337,24 @@ body.ui-min.med2 #xActions button:active { background: #475569 !important; }
 body.ui-min.med2 :is(#infoMenu, #xMenu) { background: #05080f !important; border: 1px solid #f5e6c8 !important; border-radius: 12px !important; }
 
 /* Diálogos (guardar, borrador, editar anillo/ruta, POI, perfil, ajustes, avisos) */
-:is(#saveModal, #draftModal, #ringEditModal, #settingsModal, #profileModal, #poiModal, #wipeModal, #legalModal) > div { background: #05080f !important; border: 1px solid #f5e6c8 !important; border-radius: 16px !important; box-shadow: 0 8px 28px rgba(0,0,0,.55) !important; }
-:is(#saveModal, #draftModal, #ringEditModal, #settingsModal, #profileModal, #poiModal, #wipeModal, #legalModal) :is(input[type="text"], input[type="search"], input[type="number"], input:not([type]), textarea, select) { background-color: #000 !important; border: 1px solid #f5e6c8 !important; border-radius: 12px !important; color: #f5e6c8 !important; box-shadow: none !important; outline: none !important; }
-:is(#saveModal, #draftModal, #ringEditModal, #settingsModal, #profileModal, #poiModal, #wipeModal, #legalModal) :is(input, textarea, select):focus { border-color: #fbbf24 !important; box-shadow: none !important; outline: none !important; }
-:is(#saveModal, #draftModal, #ringEditModal, #poiModal, #wipeModal, #legalModal) label.text-slate-500, :is(#saveModal, #ringEditModal) label[class*="uppercase"] { color: rgba(245,230,200,.75) !important; }
-:is(#saveModal, #draftModal, #ringEditModal, #poiModal, #wipeModal, #legalModal) button.bg-emerald-600, :is(#saveModal, #draftModal, #ringEditModal, #poiModal, #wipeModal, #legalModal) button.bg-amber-500 { background: #1e293b !important; border: 1px solid #fbbf24 !important; color: #fbbf24 !important; border-radius: 8px !important; }
-:is(#saveModal, #draftModal, #ringEditModal, #poiModal, #wipeModal, #legalModal) button.text-slate-300.rounded-xl:not(.bg-slate-800) { background: #1e293b !important; border: 1px solid #f5e6c8 !important; color: #f5e6c8 !important; border-radius: 8px !important; }
+:is(#saveModal, #draftModal, #ringEditModal, #settingsModal, #profileModal, #wipeModal, #legalModal) > div { background: #05080f !important; border: 1px solid #f5e6c8 !important; border-radius: 16px !important; box-shadow: 0 8px 28px rgba(0,0,0,.55) !important; }
+:is(#saveModal, #draftModal, #ringEditModal, #settingsModal, #profileModal, #wipeModal, #legalModal) :is(input[type="text"], input[type="search"], input[type="number"], input:not([type]), textarea, select) { background-color: #000 !important; border: 1px solid #f5e6c8 !important; border-radius: 12px !important; color: #f5e6c8 !important; box-shadow: none !important; outline: none !important; }
+:is(#saveModal, #draftModal, #ringEditModal, #settingsModal, #profileModal, #wipeModal, #legalModal) :is(input, textarea, select):focus { border-color: #fbbf24 !important; box-shadow: none !important; outline: none !important; }
+:is(#saveModal, #draftModal, #ringEditModal, #wipeModal, #legalModal) label.text-slate-500, :is(#saveModal, #ringEditModal) label[class*="uppercase"] { color: rgba(245,230,200,.75) !important; }
+:is(#saveModal, #draftModal, #ringEditModal, #wipeModal, #legalModal) button.bg-emerald-600, :is(#saveModal, #draftModal, #ringEditModal, #wipeModal, #legalModal) button.bg-amber-500 { background: #1e293b !important; border: 1px solid #fbbf24 !important; color: #fbbf24 !important; border-radius: 8px !important; }
+:is(#saveModal, #draftModal, #ringEditModal, #wipeModal, #legalModal) button.text-slate-300.rounded-xl:not(.bg-slate-800) { background: #1e293b !important; border: 1px solid #f5e6c8 !important; color: #f5e6c8 !important; border-radius: 8px !important; }
 :is(#ringEditUnit, #ringUnit).cmp-sw { background: #1e293b !important; border: 1px solid #f5e6c8 !important; }
 :is(#ringEditUnit, #ringUnit).cmp-sw .cmp-sw-th { background: #fbbf24 !important; }
 :is(#ringEditUnit, #ringUnit).cmp-sw span { color: #f5e6c8 !important; }
 :is(#ringEditUnit, #ringUnit).cmp-sw[data-pos="0"] span:first-of-type, :is(#ringEditUnit, #ringUnit).cmp-sw[data-pos="1"] span:last-of-type { color: #05080f !important; }
 body.ui-min.med2 :is(#infoMetrics, #xMetrics) > div { border-color: #f5e6c8 !important; }
 body.ui-min.med2 #infoActions .poi-act { padding-left: 0; padding-right: 0; gap: 4px; }
-:is(#saveModal, #poiModal) :is(label, div)[class*="border-amber"] { background: #000 !important; border: 1px solid #f5e6c8 !important; border-radius: 12px !important; color: #f5e6c8 !important; }
-:is(#saveModal, #poiModal) :is(label, div)[class*="border-amber"] input[type="checkbox"] { accent-color: #fbbf24; }
+:is(#saveModal) :is(label, div)[class*="border-amber"] { background: #000 !important; border: 1px solid #f5e6c8 !important; border-radius: 12px !important; color: #f5e6c8 !important; }
+:is(#saveModal) :is(label, div)[class*="border-amber"] input[type="checkbox"] { accent-color: #fbbf24; }
 #saveStyleRow button { background: #1e293b !important; border: 1px solid #f5e6c8 !important; border-radius: 8px !important; }
 #saveStyleRow button[aria-pressed="true"] { background: #334155 !important; border-color: #fbbf24 !important; }
 #wipeModal .wipe-btn.wipe-main { background: #1e293b !important; border: 1px solid #fbbf24 !important; color: #fbbf24 !important; border-radius: 8px !important; }
 #wipeModal .wipe-btn.wipe-red { background: #1e293b !important; border: 1px solid #f87171 !important; color: #f87171 !important; border-radius: 8px !important; }
-#poiModal .hito-box { background:#000 !important; border:1px solid #f5e6c8 !important; border-radius:12px !important; }
-#poiModal .hito-box .text-amber-200, #poiModal .hito-box span { color:#f5e6c8 !important; }
-#poiModal .hito-box input[type="checkbox"] { accent-color:#fbbf24; }
 #saveSimplifyRow, #saveSimplifyRow * { color:#f5e6c8 !important; }
 #saveSimplifyRow input { accent-color:#fbbf24 !important; }
 #settingsModal .set-chips button { background:#1e293b !important; border:1px solid #f5e6c8 !important; color:#f5e6c8 !important; border-radius:8px !important; }
@@ -2911,3 +2883,6 @@ body.lbl-off .free-arrow { display: none !important; }
 
 /* v2-408: en el botón de borrar de los avisos, el tacho es rojo como en el botón «Borrar» de las consultas */
 body .toast.toast-act .toast-btn.toast-btn-danger .toast-ico, body .toast.toast-act .toast-btn.toast-btn-danger svg { color: #f87171 !important; stroke: #f87171 !important; }
+
+/* v2-409: e-mail de contacto en Acerca de */
+#settingsModal .set-mail { color: #fbbf24; text-decoration: underline; font-weight: 600; font-size: 12px; }

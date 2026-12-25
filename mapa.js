@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-408';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-409';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -160,7 +160,7 @@ function enterPoiMode() {
 
 function exitPoiMode(openList) {
   commitPoiSession();   // al salir del modo POI lo ubicado queda guardado
-  poiMode = false; hitoFlow = false;
+  poiMode = false;
   setPoiAim(false);
   const nb = document.getElementById('newBtn');
   if (nb) nb.disabled = false;
@@ -587,8 +587,7 @@ function askGotoPoi(auto) {
       { label: 'Ruta', svg: ROUTE_ICON, cls: 'toast-btn-ruta toast-btn-route toast-btn-sky', style: 'secondary', onClick: () => openRouteApp(ll.lat, ll.lng, name || 'Punto marcado') },
       { label: 'Navegar', icon: 'navigation', cls: 'toast-btn-ruta toast-btn-route toast-btn-sky', style: 'secondary', onClick: () => startNavToPoi({ id: 'goto:tmp', name: name || 'Punto marcado', lat: ll.lat, lng: ll.lng, color: POI_DEFAULT_COLOR }) },
       { label: 'Guardar POI', icon: 'map-pin', cls: 'toast-btn-ruta toast-btn-route last', style: 'primary', onClick: () => {
-        poiDirect = true; openPoiModal(ll);
-        if (name) { const inp = document.getElementById('poiNameInput'); if (inp) { inp.value = name; inp.select(); } }   // nombre del lugar buscado
+        placePoiHere(ll, name);   // panel «Ubicar POI» con la mira en el punto y el nombre del lugar buscado
       } }
     ]
   });
@@ -691,7 +690,7 @@ function showCoordResult(r) {
   tx.textContent = `${dmsStr(lat, 'N', 'S')}  ${dmsStr(lng, 'E', 'O')}\n${lat.toFixed(6)}, ${lng.toFixed(6)}`;
   const row = document.createElement('div'); row.className = 'flex gap-2';
   const mk = (label, primary, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold ' + (primary ? 'bg-amber-500 text-slate-950' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'); b.onclick = fn; return b; };
-  row.appendChild(mk('Crear POI aquí', false, () => { box.classList.add('hidden'); document.getElementById('searchInput').blur(); map.flyTo([lat, lng], 17, { duration: 1.1 }); openPoiModal(L.latLng(lat, lng)); }));
+  row.appendChild(mk('Crear POI aquí', false, () => { box.classList.add('hidden'); document.getElementById('searchInput').blur(); placePoiHere(L.latLng(lat, lng), ''); }));
   row.appendChild(mk('Ir al punto', true, () => {
     box.classList.add('hidden'); document.getElementById('searchInput').blur();
     addSearchHist({ kind: 'coords', label: fmtCoord(lat, lng), q: '', lat, lng });

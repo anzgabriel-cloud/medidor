@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-408';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-409';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -113,7 +113,6 @@ function noteGpsError(err) { gpsStatus.err = (err && err.code) || 9; gpsStatus.e
 let pois = [];
 let poiLayers = [];
 let poiMode = false;
-let hitoFlow = false;   // se está creando un hito de altura desde Ajustes (formulario corto)
 let pendingPoi = null;
 let editingPoiId = null;
 let poiColor = '#f59e0b';
@@ -464,7 +463,7 @@ function initSettingsUI() {
     if (typeof hideMeasurementInfo === 'function') hideMeasurementInfo();
     if (document.getElementById('viewMedirBtn').getAttribute('aria-pressed') !== 'true') document.getElementById('viewMedirBtn').click();
     if (!poiMode) document.getElementById('modePoiBtn').click();
-    hitoFlow = true;
+    { const hr = document.getElementById('editPoiHito'); if (hr) { hr.checked = true; hr.dispatchEvent(new Event('change', { bubbles: true })); } }   // el panel «Ubicar POI» queda en «Hito de altitud»
     toast({ type: 'info', title: 'Hito de altura', message: 'Poné la mira justo en el punto de altura conocida y tocá [+] para ubicarlo.', duration: 7000 });
   };
   document.getElementById('setHitoGo').onclick = () => { const h = pois.find(q => q.id === settings.elevRefId); if (h) { closeSettings(); map.flyTo([h.lat, h.lng], Math.max(map.getZoom(), 17), { duration: 0.8 }); } };

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-412';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-413';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -79,6 +79,11 @@ function refreshGotoPreview(what) {
 }
 let poiQuickLL = null;
 let poiQuick = false;   // POI que viene de la búsqueda: el disquete lo ubica en la mira y lo guarda en un solo paso (sin tocar [+])
+/** v2-413: desde la búsqueda solo tiene sentido el POI normal: «Estacionado aquí» y «Hito de altitud» se ocultan */
+function setPoiQuickRows(on) {
+  ['editPoiPark', 'editPoiHito'].forEach(id => { const el = document.getElementById(id), lb = el && el.closest('label'); if (lb) lb.style.display = on ? 'none' : ''; });
+  const hh = document.getElementById('editPoiHitoH'); if (hh) hh.style.display = on ? 'none' : '';
+}
 function placePoiHere(ll, name) {
   if (navPoi) return toast({ type: 'info', title: 'Estás navegando', message: 'Detené la navegación antes de ubicar un POI.', duration: 3000 });
   if (!poiMode && hasPendingWork()) return toast({ type: 'info', title: 'Medición en curso', message: 'Guardala o cancelala antes de ubicar un POI.', duration: 3000 });
@@ -90,6 +95,8 @@ function placePoiHere(ll, name) {
   map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
   const ni = document.getElementById('editNameInput');
   if (ni && name) { ni.value = name; poiKeepMeta = true; }
+  { const pk = document.getElementById('editPoiPark'), hk = document.getElementById('editPoiHito'); if (pk) pk.checked = false; if (hk) hk.checked = false; }
+  setPoiQuickRows(true);
   poiQuick = false; poiQuickLL = ll;
   setTimeout(() => {   // la mira queda justo sobre el punto y el POI se ubica solo (provisional hasta el disquete)
     if (!poiMode) return;

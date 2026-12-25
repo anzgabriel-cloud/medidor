@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-391';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-392';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -501,10 +501,10 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-391';   // versió
   }
 
   // ---- pulsación larga ----
-  var guard = 0, menu = null, ring = null, tmr = null, ringTmr = null, sx = 0, sy = 0, down = false, openedAt = 0, dline = null, dmark = null, dlab = null, dtrash = null;
+  var guard = 0, menu = null, ring = null, tmr = null, ringTmr = null, sx = 0, sy = 0, down = false, openedAt = 0, dline = null, dmark = null, dlab = null, dtrash = null, dcase = null;
   function clearDist() {
-    [dline, dmark, dlab, dtrash].forEach(function (l) { if (l && map) try { map.removeLayer(l); } catch (e) {} });
-    dline = dmark = dlab = dtrash = null;
+    [dcase, dline, dmark, dlab, dtrash].forEach(function (l) { if (l && map) try { map.removeLayer(l); } catch (e) {} });
+    dcase = dline = dmark = dlab = dtrash = null;
   }
   function closeMenu() { if (menu) { menu.remove(); menu = null; } }
   function endRing() { clearTimeout(ringTmr); if (ring) { ring.remove(); ring = null; } }
@@ -524,14 +524,17 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.24-v2-391';   // versió
     try { if (typeof compassNorth !== 'undefined' && compassNorth === 'M' && typeof magneticDeclination === 'function') { bv = ((bv - magneticDeclination(me.lat, me.lng)) % 360 + 360) % 360; nm = 'M'; } } catch (e) {}
     var card = typeof bearingCardinal === 'function' ? ' ' + bearingCardinal(bv) : '';
     var fl = typeof fmtLenShort === 'function' ? fmtLenShort(d) : Math.round(d) + ' m';
-    dline = L.polyline([me, ll], { color: '#fbbf24', weight: 3, dashArray: '2 8', lineCap: 'round', interactive: false }).addTo(map);
-    dmark = L.circleMarker(ll, { radius: 7, color: '#05080f', weight: 2, fillColor: '#fbbf24', fillOpacity: 1, interactive: false }).addTo(map);
+    // v2-392: línea negra continua con un fino borde blanco, en un plano propio por encima de todo
+    if (!map.getPane('distPane')) { var dp = map.createPane('distPane'); dp.style.zIndex = 690; dp.style.pointerEvents = 'none'; var dt = map.createPane('distTop'); dt.style.zIndex = 695; dt.style.pointerEvents = 'none'; }
+    dcase = L.polyline([me, ll], { color: '#fff', weight: 6.5, opacity: .85, lineCap: 'round', interactive: false, pane: 'distPane' }).addTo(map);
+    dline = L.polyline([me, ll], { color: '#000', weight: 3, opacity: 1, lineCap: 'round', interactive: false, pane: 'distPane' }).addTo(map);
+    dmark = L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2.5, fillColor: '#000', fillOpacity: 1, interactive: false, pane: 'distPane' }).addTo(map);
     var mid = L.latLng((me.lat + ll.lat) / 2, (me.lng + ll.lng) / 2);
-    dlab = L.marker(mid, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'lp-dist-wrap', html: '<div class="lp-dist"><b>≈ ' + fl + '</b><span>' + Math.round(bv) + '°' + card + ' ' + nm + '</span></div>', iconSize: [0, 0] }) }).addTo(map);
+    dlab = L.marker(mid, { interactive: false, keyboard: false, pane: 'distTop', icon: L.divIcon({ className: 'lp-dist-wrap', html: '<div class="lp-dist"><b>≈ ' + fl + '</b><span>' + Math.round(bv) + '°' + card + ' ' + nm + '</span></div>', iconSize: [0, 0] }) }).addTo(map);
     // tacho rojo semitransparente unido al punto elegido; la línea queda hasta tocarlo o hasta activar otro botón
     var pp = map.latLngToContainerPoint(ll), sz = map.getSize();
     var sx2 = pp.x > sz.x - 90 ? -1 : 1, sy2 = pp.y < 160 ? 1 : -1, TX = 38 * sx2, TY = 38 * sy2, len = Math.round(Math.hypot(TX, TY)), angd = Math.atan2(TY, TX) * 180 / Math.PI;
-    dtrash = L.marker(ll, { keyboard: false, zIndexOffset: 2000, icon: L.divIcon({ className: 'lp-trash-wrap', iconSize: [0, 0],
+    dtrash = L.marker(ll, { keyboard: false, zIndexOffset: 2000, pane: 'distTop', icon: L.divIcon({ className: 'lp-trash-wrap', iconSize: [0, 0],
       html: '<i class="lp-trash-line" style="width:' + len + 'px;transform:rotate(' + angd + 'deg)"></i><button type="button" class="lp-trash" aria-label="Quitar la línea de distancia" style="left:' + (TX - 20) + 'px;top:' + (TY - 20) + 'px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>' }) }).addTo(map);
     dtrash.on('click', function (ev) { if (ev.originalEvent) { L.DomEvent.stop(ev.originalEvent); } clearDist(); });
     try { map.fitBounds(L.latLngBounds([me, ll]), { paddingTopLeft: [80, 150], paddingBottomRight: [40, 120], maxZoom: map.getZoom(), animate: true }); } catch (e) {}
@@ -638,10 +641,14 @@ window.MVpalBtn = function (box, host, first) {
       }
       pop.appendChild(r);
     });
-    document.body.appendChild(pop);
-    var b = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
-    var left = Math.max(8, Math.min(window.innerWidth - pw - 8, b.right - pw)), top = b.top - ph - 8; if (top < 8) top = b.bottom + 8;
-    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+    // v2-392: el selector se ancla dentro del mismo panel que el botón (posición relativa a él), así no se «escapa» aunque el visor de iOS se haya desplazado
+    var host2 = btn.offsetParent || document.body;
+    pop.style.position = 'absolute'; pop.style.left = '0px'; pop.style.top = '0px'; pop.style.visibility = 'hidden';
+    host2.appendChild(pop);
+    var b = btn.getBoundingClientRect(), hr = host2.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    var wantL = Math.max(8, Math.min(window.innerWidth - pw - 8, b.right - pw)), wantT = b.top - ph - 8; if (wantT < 8) wantT = b.bottom + 8;
+    var offL = (b.left - hr.left) + (wantL - b.left), offT = (b.top - hr.top) + (wantT - b.top);
+    pop.style.left = (offL - host2.clientLeft + host2.scrollLeft) + 'px'; pop.style.top = (offT - host2.clientTop + host2.scrollTop) + 'px'; pop.style.visibility = '';
     btn.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', outside, true);
   }

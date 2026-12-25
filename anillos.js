@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-391';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-392';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -111,7 +111,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-391';   // versi
     var d = a.ts && typeof createdTs === 'function' ? createdTs(a.ts) : (a.ts ? new Date(a.ts).toLocaleDateString('es-AR') : '');
     clearHl();
     if (window.flashGeo) window.flashGeo(L.circle([a.lat, a.lng], { radius: r, fill: false, color: '#fff', weight: 10, opacity: 1, interactive: false, className: 'sel-flash' }));
-    var spec, cOn = false, base = 'Centro de radio: ' + fmtCoord(a.lat, a.lng);
+    var spec, cOn = false, base = (a.note && String(a.note).trim() ? 'Nota: ' + String(a.note).trim() + '\n' : '') + 'Centro de radio: ' + fmtCoord(a.lat, a.lng);
     var canC = typeof window.ringContourEligible === 'function' && window.ringContourEligible(a);
     function toggleC() {
       cOn = !cOn;
@@ -155,6 +155,11 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-391';   // versi
     function fmtV(m) { return String(Math.round(m / (big ? M_BIG() : M_SMALL()) * 1000) / 1000).replace('.', ','); }
     function curMeters() { var v = parseFloat(String(inp.value).replace(',', '.')); return isFinite(v) ? v * (big ? M_BIG() : M_SMALL()) : NaN; }
     if (nameIn) nameIn.value = a.name || '';
+    var noteIn = $('ringEditNote'), noteTgl = $('ringEditNoteTgl');
+    if (noteIn) noteIn.value = a.note || '';
+    function noteOpen(v) { modal.classList.toggle('er-note-open', v); if (noteTgl) noteTgl.setAttribute('aria-expanded', v ? 'true' : 'false'); }
+    if (noteTgl) noteTgl.onclick = function () { noteOpen(!modal.classList.contains('er-note-open')); if (modal.classList.contains('er-note-open') && noteIn) { try { noteIn.focus(); } catch (e) {} } };
+    noteOpen(!!(a.note && String(a.note).trim()));
     inp.value = fmtV(a.r); setSw(); err.classList.add('hidden');
     ub.onclick = function () {   // conserva el número escrito y cambia la unidad (igual que en Nuevo anillo)
       big = !big; setSw();
@@ -174,6 +179,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-391';   // versi
       if (!(meters > 0) || meters > 2000000) { err.classList.remove('hidden'); return; }
       a.r = meters; a.color = col; a.u = big ? 'big' : 'small';
       var nm = nameIn ? nameIn.value.trim().slice(0, 60) : ''; if (nm) a.name = nm; else delete a.name;
+      var nt2 = noteIn ? noteIn.value.trim().slice(0, 2000) : ''; if (nt2) a.note = nt2; else delete a.note;
       persist(); renderSaved(); close();
       if (after) after(); else selectRing(a);
     };
@@ -190,12 +196,13 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-391';   // versi
     defaultName: function () { try { return (draft && draft.r > 0) ? 'Anillo ' + fmt(draft.r, unit) : 'Anillo'; } catch (e) { return 'Anillo'; } },
     hiddenN: function () { return rings.filter(function (a) { return a.hidden; }).length; },
     busy: function () { return !!(ringMode && draft); },
-    list: function () { return rings.map(function (a) { return { lat: a.lat, lng: a.lng, r: a.r, color: a.color, ang: a.ang, name: a.name, hidden: !!a.hidden, created: a.ts }; }); },
+    list: function () { return rings.map(function (a) { return { lat: a.lat, lng: a.lng, r: a.r, color: a.color, ang: a.ang, name: a.name, note: a.note || '', hidden: !!a.hidden, created: a.ts }; }); },
     add: function (items) {
       var n = 0, d = 0, have = {}; rings.forEach(function (a) { have[sig(a)] = 1; });
       items.forEach(function (it) {
         var x = { id: 'r' + Date.now().toString(36) + Math.random().toString(16).slice(2, 6), lat: it.lat, lng: it.lng, r: it.r, color: safeColor(it.color), ang: it.ang != null ? it.ang : pickAng(it.lat, it.lng), hidden: !!it.hidden, ts: (it.created > 1e12 && it.created <= Date.now()) ? it.created : Date.now() };
         if (it.name) x.name = String(it.name).slice(0, 60);
+        if (it.note) x.note = String(it.note).slice(0, 2000);
         if (have[sig(x)]) { d++; return; }
         have[sig(x)] = 1; rings.push(x); n++;
       });
@@ -325,6 +332,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.24-v2-391';   // versi
     var nr = { id: 'r' + Date.now().toString(36) + Math.random().toString(16).slice(2, 5), lat: draft.lat, lng: draft.lng, r: draft.r, color: draft.color, ang: draft.ang, u: unit, hidden: false, ts: Date.now() };
     var en = $('editNameInput'), nm = en ? en.value.trim().slice(0, 60) : '';   // v2-328: nombre del panel (el anillo no lleva nota)
     if (nm) nr.name = nm;
+    var eno = $('editNoteInput'), nt = eno ? eno.value.trim().slice(0, 2000) : ''; if (nt) nr.note = nt;   // v2-392: el anillo también lleva nota
     try { resetEditMeta(); } catch (e) {}
     rings.push(nr); sessionIds.push(nr.id); redoStack = [];
     persist(); renderSaved();

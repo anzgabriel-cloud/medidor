@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-391';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-392';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -512,11 +512,14 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-391';   // versi�
     if (k === 'k') placePins();
   }
 
+  function setNoteOpen(v) { var pp = $('planoPanel'), b = $('planoNoteBtn'); if (pp) pp.classList.toggle('pl-note-open', !!v); if (b) b.setAttribute('aria-expanded', v ? 'true' : 'false'); }
+  (function () { var b = $('planoNoteBtn'); if (b) b.onclick = function () { var pp = $('planoPanel'); setNoteOpen(!pp.classList.contains('pl-note-open')); if (pp.classList.contains('pl-note-open')) { try { $('planoNoteIn').focus(); } catch (e) {} } }; })();
   function setStep(n) {
     curStep = n;
     ['planoStep0', 'planoStep1', null, 'planoStepS', 'planoStepN'].forEach(function (id, i) { var e = id && $(id); if (e) e.classList.toggle('pl-off', i !== n); });
     var nr = $('planoNameRow'); if (nr) nr.classList.toggle('pl-off', !ed || n === 0);
-    if (ed && !ed._nameSet) { ed._nameSet = true; $('planoNameIn').value = ed.name || ''; }
+    if (ed && !ed._nameSet) { ed._nameSet = true; $('planoNameIn').value = ed.name || ''; var ni0 = $('planoNoteIn'); if (ni0) { ni0.value = ed.note || ''; setNoteOpen(!!(ed.note && String(ed.note).trim())); } }
+    var pi = $('planoNameIn'); if (pi) pi.placeholder = 'Plano ' + (planos.length + 1);
     showMira(n === 1 && !!ed);
     document.body.classList.toggle('plano-simple', isSimple());
     simShow(n === 4 && !!ed);
@@ -801,7 +804,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-391';   // versi�
     }
     var p = { id: o.id || 'p' + Date.now().toString(36) + Math.random().toString(16).slice(2, 5), w: o.w, h: o.h, c: corners.map(function (c) { return [c.lat, c.lng]; }), op: o.op == null ? 0.6 : o.op };
     if (o.g) p.g = o.g;
-    ed = { id: p.id, isNew: !o.id, name: o.name || '', blob: o.blob || null, corners: corners, op: p.op, p: p, dirty: false, nails: [], warped: !!o.g };
+    ed = { id: p.id, isNew: !o.id, name: o.name || '', note: o.note || '', blob: o.blob || null, corners: corners, op: p.op, p: p, dirty: false, nails: [], warped: !!o.g };
     ed.grid = gridFromMeta(p);
     if (ed.id && !ed.isNew) renderSaved();   // el guardado se oculta mientras se ajusta
     undoS = []; redoS = [];
@@ -873,7 +876,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-391';   // versi�
     if (pendingEdit) {
       var id = pendingEdit; pendingEdit = null;
       var p = planos.filter(function (x) { return x.id === id; })[0];
-      if (p) imgUrl(p.id).then(function (u) { if (!planoMode) return; startEdit({ id: p.id, name: p.name, w: p.w, h: p.h, c: p.c, g: p.g, op: p.op, url: u }); fitIfOut(p); }).catch(function () { say({ type: 'error', title: 'Plano', message: 'No se encontró la imagen de este plano.' }); });
+      if (p) imgUrl(p.id).then(function (u) { if (!planoMode) return; startEdit({ id: p.id, name: p.name, note: p.note, w: p.w, h: p.h, c: p.c, g: p.g, op: p.op, url: u }); fitIfOut(p); }).catch(function () { say({ type: 'error', title: 'Plano', message: 'No se encontró la imagen de este plano.' }); });
     }
   }
   function exit() {
@@ -914,7 +917,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-391';   // versi�
     if (planoMode && ed) { say({ type: 'info', title: 'Plano en ajuste', message: 'Guardá o descartá el plano actual primero.', duration: 2500 }); return; }
     closeList(); closeBar();
     pendingEdit = id;
-    if (planoMode) { var p = byId(id); pendingEdit = null; imgUrl(id).then(function (u) { startEdit({ id: p.id, name: p.name, w: p.w, h: p.h, c: p.c, g: p.g, op: p.op, url: u }); fitIfOut(p); }); return; }
+    if (planoMode) { var p = byId(id); pendingEdit = null; imgUrl(id).then(function (u) { startEdit({ id: p.id, name: p.name, note: p.note, w: p.w, h: p.h, c: p.c, g: p.g, op: p.op, url: u }); fitIfOut(p); }); return; }
     $('modePlanoBtn').click();
   }
 
@@ -950,6 +953,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-391';   // versi�
       card.innerHTML = '<div class="flex items-center gap-2"><img data-th alt="" class="pl-th"><div class="flex-1 min-w-0"><div class="font-bold text-xs truncate" data-nm></div><div class="text-[10px] text-slate-500" data-sm></div></div></div><div class="flex items-center gap-1.5 mt-2" data-btns></div>';
       card.querySelector('[data-nm]').textContent = p.name || 'Plano';
       card.querySelector('[data-sm]').textContent = (p.ts ? (typeof createdTs === 'function' ? createdTs(p.ts) : new Date(p.ts).toLocaleDateString('es-AR')) : '') + ' · transparencia ' + Math.round((p.op == null ? .6 : p.op) * 100) + '%' + (dd[p.id] ? ' · ' + P.label(dd[p.id]) : '');
+      if (p.note && String(p.note).trim()) { var nn = document.createElement('div'); nn.className = 'text-[11px] text-slate-300 mt-1 whitespace-pre-wrap'; nn.textContent = p.note; card.querySelector('.flex-1').appendChild(nn); }
       var th = card.querySelector('[data-th]'); imgUrl(p.id).then(function (u) { th.src = u; }).catch(function () { th.style.visibility = 'hidden'; });
       var btns = card.querySelector('[data-btns]'), hid = !!p.hidden;
       function mk(cls, label, html, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.style.cssText = U.IB_STYLE || 'height:40px'; b.title = label; b.setAttribute('aria-label', label); if (label === 'Mostrar' || label === 'Ocultar') b.setAttribute('data-vis', '1'); b.innerHTML = html; b.onclick = fn; btns.appendChild(b); return b; }
@@ -1115,8 +1119,9 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.24-v2-391';   // versi�
       var id = ed.id, isNew = ed.isNew;
       var meta = byId(id);
       var gg = ed.warped ? ed.grid.map(function (q) { var c = M.unproject(q); return [Math.round(c.lat * 1e8) / 1e8, Math.round(c.lng * 1e8) / 1e8]; }) : null;
-      if (meta) { meta.name = name; meta.c = cs; meta.op = ed.op; if (gg) meta.g = gg; else delete meta.g; }
-      else { meta = { id: id, name: name, w: ed.p.w, h: ed.p.h, c: cs, op: ed.op, hidden: false, ts: Date.now() }; if (gg) meta.g = gg; planos.push(meta); }
+      var noteV = ($('planoNoteIn') ? $('planoNoteIn').value.trim().slice(0, 2000) : '');
+      if (meta) { meta.name = name; if (noteV) meta.note = noteV; else delete meta.note; meta.c = cs; meta.op = ed.op; if (gg) meta.g = gg; else delete meta.g; }
+      else { meta = { id: id, name: name, note: noteV || undefined, w: ed.p.w, h: ed.p.h, c: cs, op: ed.op, hidden: false, ts: Date.now() }; if (gg) meta.g = gg; planos.push(meta); }
       persist(); endEdit(false);
       var vb = $('viewVerBtn'); if (planoMode && vb) vb.click();   // sale a Ver (el handler cierra el modo) y se abre la barra de transparencia
       setTimeout(function () { renderSaved(); openBar(meta); }, 250);

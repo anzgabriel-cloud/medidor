@@ -1,45 +1,34 @@
 # Medidor de Terrenos — Versión reorganizada
 
-Estructura de archivos:
+Estructura de archivos (los `.js` se cargan desde `index.html` en este orden; comparten el mismo ámbito global):
 
-- **index.html** — Estructura HTML limpia. Solo markup y enlaces a CSS/JS.
-- **styles.css** — Todos los estilos (antes embebidos). Agrupados con los comentarios originales.
-- **app.js** — Lógica principal: mediciones (superficie, distancia, recorrido GPS), POI, listas, búsqueda, perfil de elevación, ajustes (~5000 líneas).
-- **tiras.js** — Barras de íconos (Ajustes/Capas/GPS, Buscar/Medir/Carpeta, herramientas de medición) y la lógica de bloqueo de botones.
-- **rutas.js** — Rutas/senderos a mano alzada (borrador, estilo de línea, consulta, perfil).
-- **anillos.js** — Anillos con radio (crear, editar, consulta).
-- **tarjetas.js** — Tarjeta de Consulta compartida (acciones agrupadas a la izquierda; `right:true` queda a la derecha).
-- **tailwind-3.4.16.js** — Tailwind local (si falta, se usa el de internet).
+- **index.html** — Estructura HTML: paneles, ajustes, ayuda y «Novedades». Solo markup y enlaces a CSS/JS.
+- **styles.css** — Todos los estilos.
+- **backup.js** — Exportación e importación de copias de seguridad en GeoJSON, KML y GPX (sin dependencias de la app).
 - **wmm.js** — Modelo magnético WMM2025 (declinación sin conexión, coeficientes oficiales de NOAA).
-- **backup.js** — Exportación e importación de copias de seguridad en GeoJSON, KML y GPX (escritores y lectores, sin dependencias de la app).
-- **sw.js** — Service worker: guarda la app completa desde la primera visita y permite usarla sin conexión.
+- **base.js** — Estado, ajustes, unidades y coordenadas, borrador automático, íconos y avisos.
+- **inicio.js** — Arranque, modos de medición, bloqueo de la interfaz, nombres por defecto.
+- **medir.js** — Arrastre de puntos, etiquetas en vivo, rumbos, historial, dibujo y tarjeta de medidas.
+- **brujula.js** — Brújula, navegación, consulta de mediciones (Puntos, Lados, Rumbos, Ángulos, Coord.), diagnóstico de brújula.
+- **mapa.js** — Mapa, capas, ubicación y buscador (campo y paneles).
+- **buscar.js** — Búsqueda de lugares, coordenadas y rubros, historial de búsquedas.
+- **pois.js** — Puntos de interés, hitos de altitud y navegación hacia un POI.
+- **guardado.js** — Listas, guardado y carga de mediciones.
+- **datos.js** — Exportar / importar copias, borrar todo.
+- **altitud.js** — Altitud (modelo de terreno), perfil, suavizado y curvas de nivel.
+- **gps.js** — GPS y recorridos.
+- **tiras.js** — Barras de íconos (Ajustes/Capas/GPS, Buscar/Medir/Carpeta, herramientas), toque largo, selector de colores.
+- **solluna.js** — Sol y Luna.
+- **anillos.js** — Anillos con radio (crear, editar, consulta).
+- **rutas.js** — Rutas/senderos a mano alzada.
+- **tarjetas.js** — Tarjeta de Consulta compartida.
+- **planos.js** — Planos superpuestos (georreferenciar una imagen sobre el mapa).
+- **informe.js** — Resumen en PDF de una superficie.
+- **app.js** — Archivo vacío (solo un comentario) que el service worker todavía lista.
+- **tailwind-3.4.16.js**, **leaflet.js/css**, **turf.min.js**, **lucide.min.js** — Librerías locales.
+- **sw.js** — Service worker: guarda la app y permite usarla sin conexión.
 - **manifest.webmanifest** e **icon-*.png** — Hacen que la app se pueda instalar (pantalla completa en el iPhone).
-
-## Secciones principales en `app.js`
-
-El código mantiene los comentarios de sección originales para facilitar la navegación:
-
-- STATE
-- HELPERS
-- AJUSTES / UNIDADES / COORDENADAS
-- BORRADOR AUTOMÁTICO
-- ICONS / TOASTS
-- INIT
-- LOCK UI
-- DRAG
-- LIVE LABELS
-- BEARING / DECLINATION
-- HISTORY
-- POINTS / DRAW
-- SAVED LAYERS
-- VISTA: Ver / Medir
-- MODE
-- LAYERS / LOCATION / SEARCH
-- IR A COORDENADAS
-- BÚSQUEDA DE LUGARES
-- POIs
-- SAVE / LOAD
-- GPS
+- **prueba-altitud.html**, **cargar.js** — Material de desarrollo, la app no los usa (`cargar.js` apunta a un `app.js` que ya no tiene código).
 
 ## Versión (para no mezclar archivos)
 
@@ -47,11 +36,11 @@ La versión está escrita en varios lugares y deben coincidir; si no, la app avi
 
 - `index.html` → `<meta name="app-version" content="…">`
 - `styles.css` → `:root { --app-version: "…"; }`
-- `app.js` → `const APP_VERSION = '…';`
+- `base.js` → `const APP_VERSION = '…';`
 - `backup.js` → `const BACKUP_VERSION = '…';`
-- `tiras.js`, `rutas.js`, `anillos.js`, `tarjetas.js` → primera línea `window.MV.<nombre> = '…';`
+- el resto de los `.js` de la app → primera línea `window.MV.<nombre> = '…';`
 
-Al publicar cambios de versión, subir siempre `index.html`, `styles.css`, `app.js`, `backup.js`, `tiras.js`, `rutas.js`, `anillos.js` y `tarjetas.js` juntos (y `wmm.js` si cambió; la app avisa si falta) (y `sw.js` / `manifest` / íconos solo si cambiaron).
+Al publicar cambios de versión, subir siempre todos los archivos de la app juntos (todo el contenido de la carpeta `app`). `sw.js` y `manifest.webmanifest` solo se suben si cambian. Si se agrega un `.js` nuevo a la app, hay que sumarlo también a `CORE_FILES` en `sw.js` (sin cambiar `VERSION`).
 
 ## Instalar en el iPhone (pantalla completa)
 
@@ -67,28 +56,16 @@ Safari → Compartir → **Añadir a pantalla de inicio**. La app instalada guar
 
 ## Notas
 
-- Código muerto eliminado (flecha de colapsar, panel de datos oculto, funciones sin uso).
-- Se eliminó la indentación artificial que tenía el JS por estar dentro del `<script>`.
-- El comportamiento es idéntico al original.
-- Próximos pasos recomendados (si querés seguir):
-  - Modularizar `app.js` en archivos más pequeños (estado, mapa, mediciones, pois, gps…).
-  - Extraer constantes y helpers puros.
-  - Añadir tests básicos para las funciones de cálculo (área, rumbo, conversiones UTM/GK).
-
-El código original no fue modificado en lógica, solo reorganizado para ser más mantenible.
+- El código está repartido por tema (ver la lista de arriba); cada archivo empieza con un comentario que dice qué contiene.
+- Hay texto de ayuda guardado en `brujula.js` (`HELP_TXT`) que hoy no se muestra: queda como material para la nueva ayuda.
 
 ## Tests (solo desarrollo)
 
-Verifican los cálculos puros (ángulos, rumbos, declinación, UTM y Gauss-Krüger, parseo de coordenadas).
-No hace falta subir la carpeta `tests/` a GitHub Pages.
-
-```
-node --test tests/calculos.test.js tests/altitud.test.js tests/cercania.test.js
-```
+La carpeta `tests/` mencionada en versiones anteriores ya no está en el repositorio.
 
 ## Altitud (s.n.m.) y perfil
 
-- Se pide a [Open-Meteo](https://open-meteo.com/en/docs/elevation-api) (Copernicus DEM GLO-90, 90 m); si falla, a Open Topo Data (SRTM).
+- Fuente principal: mosaicos de terreno de AWS (Terrarium, ≈30 m, interpolación bilineal). Respaldos: [Open-Meteo](https://open-meteo.com/en/docs/elevation-api) (Copernicus DEM GLO-90, 90 m) y, en último lugar, Open Topo Data (SRTM).
 - Hace falta conexión la primera vez; después queda guardada en el navegador (caché por punto y dentro de cada medición).
 - Es un modelo de superficie: precisión de varios metros y, bajo monte, incluye la copa de los árboles.
 - Superficies: media por malla interior (pesa por área) + mínimo, máximo y desnivel. Distancias y recorridos: perfil con subida y bajada acumuladas.

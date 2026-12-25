@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-397';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-398';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -331,22 +331,22 @@ function init() {
     if (r && r.width) {
       const pin = document.createElement('div');
       pin.className = 'poi-drop';
-      const pk = poiK(settings.poiSize);   // cae con el tamaño elegido
+      const dropKind = hitoFlow ? 'hito' : poiPanelKind();   // v2-335: cae lo que se está ubicando (pin, cartel E o triángulo)
+      const pk = poiK((dropKind === 'hito' || dropKind === 'park') ? 'm' : settings.poiSize);   // v2-398: hito y estacionamiento caen siempre en tamaño medio; el POI clásico, con el tamaño elegido
       const pw = Math.round(22 * pk), ph = Math.round(34 * pk);
       pin.style.left = (r.left + r.width / 2 - pw / 2) + 'px';
       pin.style.top = (r.top + r.height / 2 - ph) + 'px';
       const _fc = safeColor(poiColor, '#f59e0b'), _light = labelLuminance(_fc).lum >= 0.72, _edge = _light ? '#111827' : '#fff', _dot = _light ? '#000' : '#fff';   // colores claros: borde oscuro y punto negro (igual que el POI ya colocado)
-      const dropKind = hitoFlow ? 'hito' : poiPanelKind();   // v2-335: cae lo que se está ubicando (pin, cartel E o triángulo)
       if (dropKind === 'park') {
         const cw = Math.round(30 * pk);
         pin.style.left = (r.left + r.width / 2 - cw / 2) + 'px';
         pin.style.top = (r.top + r.height / 2 - cw / 2) + 'px';
         pin.innerHTML = `<svg viewBox="0 0 30 30" width="${cw}" height="${cw}"><circle cx="15" cy="15" r="13.4" fill="#fff" stroke="#d33a32" stroke-width="3.6"/><path d="M10.6 7.8h9.6v2.9h-6.3v2.9h5.6v2.9h-5.6v3h6.5v2.9h-9.8z" fill="#000"/></svg>`;
       } else if (dropKind === 'hito') {   // hito de altura: cae el triángulo, con el punto central sobre la coordenada
-        const tw = Math.round(28 * pk), fill = safeColor(poiColor, '#f59e0b');
+        const tw = Math.round(28 * pk), fill = '#ffffff';   // v2-398: el hito cae siempre blanco con borde negro
         pin.style.left = (r.left + r.width / 2 - tw / 2) + 'px';
         pin.style.top = (r.top + r.height / 2 - Math.round(tw * 0.61)) + 'px';
-        pin.innerHTML = `<svg viewBox="0 0 28 28" width="${tw}" height="${tw}"><path d="M14 2.6 L26 24.6 L2 24.6 Z" fill="${fill}" stroke="${_edge}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+        pin.innerHTML = `<svg viewBox="0 0 28 28" width="${tw}" height="${tw}"><path d="M14 2.6 L26 24.6 L2 24.6 Z" fill="${fill}" stroke="#000000" stroke-width="2" stroke-linejoin="round"/></svg>`;
       } else
         pin.innerHTML = `<svg viewBox="0 0 22 34" width="${pw}" height="${ph}"><path d="M11 33.2 C11 33.2 1.4 20.2 1.4 12.4 C1.4 6.4 5.6 1.6 11 1.6 C16.4 1.6 20.6 6.4 20.6 12.4 C20.6 20.2 11 33.2 11 33.2 Z" fill="${safeColor(poiColor, '#f59e0b')}" stroke="${_edge}" stroke-width="${_light ? 2 : 1.6}" stroke-linejoin="round"/><circle cx="11" cy="12.2" r="${_light ? 3.5 : 3.2}" fill="${_dot}"/></svg>`;
       document.body.appendChild(pin);

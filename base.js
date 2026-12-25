@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-397';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-398';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -648,7 +648,7 @@ const kinkIcon = L.divIcon({ className: 'kink-marker', iconSize: [22, 22], iconA
 
 // ========== TOASTS ==========
 // Avisos informativos / consejos: se les puede tildar «No volver a mostrar». Los de advertencia, error, confirmación y peligro no (siempre salen).
-const TIP_RE = /^(Modo POI|Modo recorrido|Medición en pausa|Grabación en pausa|Recorrido detenido|Nueva medición|Hito de altura|Centrando mapa|Edición activa|Brújula (lista|asentándose|imprecisa)|Navegando|Un punto cada|Grabando: un punto cada|Queda como recorrido|Pegá manualmente|Buscando ubicación|Medición recuperada)/;
+const TIP_RE = /^(Escala|Modo POI|Modo recorrido|Medición en pausa|Grabación en pausa|Recorrido detenido|Nueva medición|Hito de altura|Centrando mapa|Edición activa|Brújula (lista|asentándose|imprecisa)|Navegando|Un punto cada|Grabando: un punto cada|Queda como recorrido|Pegá manualmente|Buscando ubicación|Medición recuperada)/;
 const TIPS_KEY = 'medidor_avisos_off';
 let tipsOff = null;
 function loadTipsOff() { if (tipsOff) return tipsOff; try { tipsOff = new Set(JSON.parse(localStorage.getItem(TIPS_KEY)) || []); } catch (e) { tipsOff = new Set(); } return tipsOff; }
@@ -686,15 +686,16 @@ document.addEventListener('pointerup', e => { lastTapXY = { x: e.clientX, y: e.c
 function toastAnchor(at) {
   try {
     if (at && typeof at.lat === 'number' && map) { const p = map.latLngToContainerPoint([at.lat, at.lng]), r = map.getContainer().getBoundingClientRect(); if (p.x >= 0 && p.y >= 0 && p.x <= r.width && p.y <= r.height) return { x: r.left + p.x, y: r.top + p.y - 24 }; }
-    if (lastTapXY && Date.now() - lastTapXY.t < 1500) return { x: lastTapXY.x, y: lastTapXY.y };
+    if (lastTapXY && Date.now() - lastTapXY.t < 2500) return { x: lastTapXY.x, y: lastTapXY.y };
   } catch (e) {}
-  return null;
+  // v2-398: sin toque reciente (aviso del GPS, de un temporizador…): sobre el centro del mapa, donde está la mirada, y no abajo del todo
+  return { x: window.innerWidth / 2, y: Math.round(window.innerHeight * 0.42), center: true };
 }
 function toast(opts) {
   const atRef = opts && opts.at;
   let { type = 'info', title = '', message = '', duration = 3500, actions = [], autoClose = false } = briefToast(Object.assign({}, opts));
   const container = document.getElementById('toastContainer');
-  const canHide = !actions.length && TIP_RE.test(String(title));
+  const canHide = !actions.length && !!message && TIP_RE.test(String(title));   // v2-398: la casilla «No volver a mostrar» es solo de los avisos instructivos (con texto); una confirmación de una línea no la lleva
   const tk = canHide ? tipKey(title) : '';
   if (canHide && loadTipsOff().has(tk)) return document.createElement('div');   // ya pidió no verlo más
   if (!actions.length) {
@@ -754,12 +755,13 @@ function toast(opts) {
   if (el._xBtn) { el.classList.add('toast-hasx'); el.appendChild(el._xBtn); }
   container.appendChild(el);
   lucide.createIcons();
-  if (!actions.length && !canHide && !message && duration > 0) {   // aviso de una línea: se acerca al lugar del hecho
+  if (!actions.length && !canHide && duration > 0 && String(message).length <= 90) {   // v2-398 (los textos largos van abajo, ancho completo): todo aviso breve (con o sin texto debajo del título) sale junto al lugar del hecho, con el mismo formato
     const an = toastAnchor(atRef);
     if (an) {
-      el.classList.add('toast-at');
-      const w = el.offsetWidth, h = el.offsetHeight, vw = window.innerWidth;
-      let y = an.y - h - 22; if (y < 70) y = an.y + 30;
+      el.classList.add('toast-at'); if (message) el.classList.add('toast-at-msg');
+      const w = el.offsetWidth, h = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+      let y = an.center ? an.y - h / 2 : an.y - h - 22; if (!an.center && y < 70) y = an.y + 30;
+      y = Math.min(Math.max(y, 8), vh - h - 8);
       el.style.left = Math.round(Math.min(Math.max(an.x - w / 2, 8), vw - w - 8)) + 'px';
       el.style.top = Math.round(y) + 'px';
     }

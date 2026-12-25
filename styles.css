@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-397"; }
+:root { --app-version: "2026.12.25-v2-398"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2841,3 +2841,38 @@ body.poi-fixed-style #mainControls[data-mode="poi"] #editPoiTools { visibility: 
 #mainControls[data-mode="poi"] .em-chk input[type="radio"], .em-chk input[type="radio"] { border-radius: 50% !important; }
 #mainControls[data-mode="poi"] .em-chk input[type="radio"]:checked { background: #000; border-color: #fbbf24; border-width: 2px; }
 #mainControls[data-mode="poi"] .em-chk input[type="radio"]:checked::after { content: ""; width: 10px; height: 10px; margin: 0; border: 0; border-radius: 50%; background: #fbbf24; transform: none; }
+
+/* ===== v2-398: avisos — tres familias bien definidas ===== */
+/* 1) Avisos breves (advertencia, peligro, comunicación, confirmación): crema, mismo formato, junto al lugar del hecho; solo cambia la franja y el ícono según el tipo */
+body .toast.toast-at.toast-at-msg { white-space: normal; max-width: min(17.5rem, calc(100vw - 16px)); }
+body .toast.toast-at.toast-at-msg .toast-title { margin-bottom: 1px; }
+body .toast.toast-at.toast-at-msg .toast-body > div:not(.toast-title) { font-size: 12px; font-weight: 500; }
+/* 2) Avisos instructivos (con «No volver a mostrar»): crema, ancho completo, abajo — ya unificados */
+/* 3) Paneles con botones (elegir app de mapas, confirmar, copia de seguridad, resumen listo, punto buscado): NO son mensajes, llevan el estilo clásico de la app:
+      fondo negro, borde crema, textos crema, íconos ámbar, botones #1e293b con borde crema (el principal con borde y texto ámbar, el que borra en rojo) */
+body .toast.toast-act {
+  background: #05080f !important; color: #f5e6c8 !important; border: 1px solid #f5e6c8 !important; border-radius: 16px;
+  padding: 12px 14px; font-size: 13px; box-shadow: 0 8px 28px rgba(0, 0, 0, .55); max-width: 34rem;
+}
+body .toast.toast-act .toast-icon { color: #fbbf24 !important; width: 20px; height: 20px; margin-top: 1px; }
+body .toast.toast-act .toast-title { color: #f5e6c8 !important; font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+body .toast.toast-act .toast-body { color: #f5e6c8; font-size: 13px; line-height: 1.35; }
+body .toast.toast-act .toast-actions { gap: 8px; margin-top: 10px; }
+body .toast.toast-act .toast-btn {
+  min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center;
+  background: #1e293b !important; color: #f5e6c8 !important; border: 1px solid #f5e6c8 !important; border-radius: 8px; font-weight: 700; font-size: 13px;
+}
+body .toast.toast-act .toast-btn:active { background: #334155 !important; }
+body .toast.toast-act .toast-btn.toast-btn-primary, body .toast.toast-act .toast-btn.last { color: #fbbf24 !important; border-color: #fbbf24 !important; }
+body .toast.toast-act .toast-btn.toast-btn-danger { color: #f87171 !important; border-color: #f87171 !important; }
+body .toast.toast-act .toast-btn .toast-ico, body .toast.toast-act .toast-btn .toast-ico svg { color: #fbbf24 !important; }
+body .toast.toast-act .toast-btn.toast-btn-sky { color: #f5e6c8 !important; }
+body .toast.toast-act .toast-btn.toast-btn-sky .toast-ico { color: #fbbf24 !important; }
+body .toast.toast-act .toast-btn.toast-btn-route.last .toast-ico { color: #fbbf24 !important; }
+body .toast.toast-act .x-close.toast-xc { border: 0 !important; top: 9px; right: 10px; }
+body .toast.toast-act.toast-hasx .toast-body { padding-right: 36px; }
+/* v2-398: Ruta / Navegar / Guardar POI en una sola fila */
+body .toast.toast-act .toast-actions:has(.toast-btn-ruta) { gap: 6px; }
+body .toast.toast-act .toast-actions:has(.toast-btn-ruta) .toast-btn { padding: 0 9px; font-size: 12.5px; }
+body .toast.toast-act .toast-actions:has(.toast-btn-ruta) .toast-ico { margin-right: 3px; }
+body .toast.toast-act.toast-hasx .toast-actions { margin-right: -36px; }   /* la fila de botones puede pasar por debajo de la X de cerrar */

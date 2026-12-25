@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-396';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-397';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -145,6 +145,7 @@ function confirmPoi() {
     const idx = pois.findIndex(p => p.id === editingPoiId);
     if (idx >= 0) {
       pois[idx] = { ...pois[idx], name, note, color: safeColor(poiColor, themeColor), size: POI_SIZES[poiEditSize] ? poiEditSize : (pois[idx].size || 'm') };
+      if (refVal !== null) { pois[idx].color = '#ffffff'; pois[idx].size = 'm'; } else if (parkOn) pois[idx].size = 'm';   // v2-397
       if (refVal !== null) pois[idx].ref = refVal; else delete pois[idx].ref;
       if (parkOn) pois[idx].park = true; else delete pois[idx].park;
       hitoTarget = pois[idx];
@@ -160,8 +161,8 @@ function confirmPoi() {
       size: settings.poiSize,      // el tamaño elegido vale solo para los POI nuevos
       visible: true
     };
-    if (refVal !== null) created.ref = refVal;
-    if (parkOn) created.park = true;
+    if (refVal !== null) { created.ref = refVal; created.color = '#ffffff'; created.size = 'm'; }   // v2-397: hito blanco, borde negro, tamaño medio
+    if (parkOn) { created.park = true; created.size = 'm'; }
     pois.push(created);
     hitoTarget = created;
     if (gotoMarker) { const g = gotoMarker.getLatLng(); if (Math.abs(g.lat - created.lat) < 1e-9 && Math.abs(g.lng - created.lng) < 1e-9) clearGotoMarker(); }   // el POI ya marca ese punto
@@ -322,11 +323,11 @@ function loadPois() {
 }
 
 const poiK = (size) => POI_SIZES[size] || 1;
+/** v2-397: hitos y estacionamientos tienen aspecto fijo (tamaño medio); color y tamaño a elección solo para los POI clásicos */
+const poiEffSize = (p) => (p && (p.park || typeof p.ref === 'number')) ? 'm' : (p && p.size);
 function hitoIcon(color, size) {
-  const fill = safeColor(color, POI_DEFAULT_COLOR);
-  const k = poiK(size), w = Math.round(28 * k);
-  const light = labelLuminance(fill).lum >= 0.72;
-  const edge = light ? '#374151' : '#fff';
+  const fill = '#ffffff', edge = '#000000';   // v2-397: el hito siempre es blanco con borde negro y de tamaño medio
+  const k = poiK('m'), w = Math.round(28 * k);
   const svg = `<svg class="poi-pin" style="width:${w}px;height:${w}px" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
     <path d="M14 2.6 L26 24.6 L2 24.6 Z" fill="${fill}" stroke="${edge}" stroke-width="2" stroke-linejoin="round"/>
   </svg>`;
@@ -342,8 +343,8 @@ function parkIcon(size) {
   return L.divIcon({ className: '', html: svg, iconSize: [w, w], iconAnchor: [Math.round(w / 2), Math.round(w / 2)] });
 }
 function poiIcon(color, size, ref, park) {
-  if (park) return parkIcon(size);
-  if (ref) return hitoIcon(color, size);
+  if (park) return parkIcon('m');
+  if (ref) return hitoIcon();
   const fill = safeColor(color, POI_DEFAULT_COLOR);
   const k = poiK(size), w = Math.round(22 * k), h = Math.round(34 * k);
   // colores muy claros (blanco, amarillo…): contorno y centro gris oscuro, si no el pin se pierde
@@ -400,7 +401,7 @@ function renderPois() {
     if (p.visible === false) return;
     if (hiddenKinds.has(typeof p.ref === 'number' ? 'hito' : 'poi')) return;
     const marker = L.marker([p.lat, p.lng], { icon: poiIcon(p.color, p.size, typeof p.ref === 'number', !!p.park), zIndexOffset: 1200 }).addTo(map);
-    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: navTipDir(p), className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: navTipOffset(p, poiTipOffset(p.size, typeof p.ref === 'number' || !!p.park)) });
+    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: navTipDir(p), className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: navTipOffset(p, poiTipOffset(poiEffSize(p), typeof p.ref === 'number' || !!p.park)) });
     marker.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
       if (poiMode) return;
@@ -453,7 +454,7 @@ function renderPoiList() {
     const refRow = hitoK ? `<button type="button" role="checkbox" aria-checked="${isRef ? 'true' : 'false'}" data-ref="${p.id}" class="ref-check"><span class="rc-box"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>${isRef ? 'Referencia de altura (tocá para quitar)' : 'Tildar para usar como referencia'}</span></button>` : '';
     div.innerHTML = `
       <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${safeColor(p.color, POI_DEFAULT_COLOR)}"></span>
+        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${typeof p.ref === 'number' ? '#ffffff' : safeColor(p.color, POI_DEFAULT_COLOR)}${typeof p.ref === 'number' ? ';box-shadow:0 0 0 1px #000' : ''}"></span>
         <div class="flex-1 min-w-0">
           <div class="font-bold text-xs truncate">${typeof p.ref === 'number' ? '▲ ' : ''}${p.park ? '<span class="park-e park-e-sm" aria-hidden="true">E</span> ' : ''}${escapeHtml(p.name)}${hitoK && settings.elevRefId === p.id ? ' <span class="text-emerald-400">· REFERENCIA</span>' : ''}</div>
           <div class="li-data text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${typeof p.ref === 'number' ? ' · ' + fmtElev(p.ref) + ' s.n.m.' + ((typeof p.refRaw === 'number' && p.refRawK === elevKey(p)) ? ' · modelo ' + fmtElev(p.refRaw) + ' (corrección ' + (p.ref - p.refRaw >= 0 ? '+' : '−') + fmtElev(Math.abs(p.ref - p.refRaw)) + ')' : '') : ((typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : '')}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
@@ -667,7 +668,7 @@ function startNavToPoi(p) {
 function navLineEnd(from, to) {
   try {
     if (!navPoi || !navPoi.park || !map) return to;
-    const r = Math.round(30 * poiK(navPoi.size) / 2) + 2;
+    const r = Math.round(30 * poiK('m') / 2) + 2;
     const a = map.latLngToContainerPoint(from), b = map.latLngToContainerPoint(to);
     const d = a.distanceTo(b);
     if (d <= r + 1) return from;
@@ -686,7 +687,7 @@ function updateNavLine() {
   const from = userLocMarker.getLatLng();
   const to = L.latLng(navPoi.lat, navPoi.lng);
   const dist = from.distanceTo(to);
-  const color = navPoi.park ? '#000000' : safeColor(navPoi.color, '#38bdf8');   // v2-381: la cuerda del estacionamiento es negra
+  const color = (navPoi.park || typeof navPoi.ref === 'number') ? '#000000' : safeColor(navPoi.color, '#38bdf8');   // v2-381/397: la cuerda del estacionamiento y del hito es negra, punteada
   const lineTo = navLineEnd(from, to);
   if (!navLine) {
     navLine = L.polyline([from, lineTo], { color, weight: 3, dashArray: '8,6', interactive: false, pane: 'navPane' }).addTo(map);

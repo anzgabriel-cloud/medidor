@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-396';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-397';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -107,7 +107,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-396';   // versió
     var actId = medir ? TOOLS[cur] : null;   // midiendo: la columna se oculta y queda solo el botón del modo activo
     Object.keys(TOOLS).forEach(function (k) { var e = $(TOOLS[k]); if (e) { if (TOOLS[k] === actId) e.setAttribute('data-active', '1'); else e.removeAttribute('data-active'); } });
     body.classList.toggle('med-focus', !!(actId && $(actId)));
-    (function () { var pk = $('editPoiPark'), mcx = $('mainControls'); var pkOn = !!(pk && pk.checked && mcx && mcx.getAttribute('data-mode') === 'poi'); body.classList.toggle('poi-park-sel', pkOn); lockEl('colorBtn', pkOn); })();   // v2-381: el estacionamiento no usa color
+    (function () { var pk = $('editPoiPark'), ht = $('editPoiHito'), mcx = $('mainControls'); var inPoi = !!(mcx && mcx.getAttribute('data-mode') === 'poi'); var pkOn = !!(pk && pk.checked && inPoi), fixOn = pkOn || !!(ht && ht.checked && inPoi); body.classList.toggle('poi-park-sel', fixOn); body.classList.toggle('poi-fixed-style', fixOn); lockEl('colorBtn', fixOn); })();   // v2-381: el estacionamiento no usa color
     press('newBtn', medir && (cur === 'track' ? ts : dl));
     press('ringNewBtn', rg);
     var nv = (typeof navPoi !== 'undefined' && !!navPoi);   // navegando hacia un POI: Buscar, Medir y Listas quedan inactivos
@@ -396,6 +396,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-396';   // versió
     var bv = brg(), nm = 'V';
     try { if (typeof compassNorth !== 'undefined' && compassNorth === 'M' && typeof magneticDeclination === 'function') { var mc2 = map.getCenter(); bv = ((bv - magneticDeclination(mc2.lat, mc2.lng)) % 360 + 360) % 360; nm = 'M'; } } catch (er) {}
     $('stBrg').textContent = 'Rumbo ' + Math.round(bv) + '° ' + nm;
+    $('stBrg2').textContent = '↓ ' + Math.round((bv + 180) % 360) + '° ' + nm;   // v2-397: recíproco, mismo norte (V/M)
     $('stQ').textContent = 'cada ¼ ≈ ' + fl(d / 4);
     // el rótulo va al costado de la regla (perpendicular), siempre legible y sin taparla
     var lb = $('stLabel'), w = lb.offsetWidth, h = lb.offsetHeight;

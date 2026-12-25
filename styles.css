@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-396"; }
+:root { --app-version: "2026.12.25-v2-397"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2831,3 +2831,13 @@ body.ui-min.search-open #measSearchPanel { display: flex; }
 body.ui-min.search-open #searchResults { bottom: calc(100% + 54px); max-height: var(--sr-max, 224px) !important; }
 #measSearchPanel { font-weight: 400 !important; font-size: 14px; }
 #measSearchPanel .msp-t { font-weight: 400 !important; }
+
+/* v2-397: rumbo recíproco bajo el rumbo en la regla */
+#stBrg2 { font: 600 10px/1.1 system-ui, sans-serif; color: #fbbf24; opacity: .9; }
+
+/* v2-397: estacionamiento y hito tienen aspecto fijo: sin tamaños ni colores a elegir (solo los POI clásicos los usan) */
+body.poi-fixed-style #mainControls[data-mode="poi"] #editPoiTools { visibility: hidden; pointer-events: none; }
+/* v2-397: tipo de punto = casillas redondas (botones de opción): solo una es válida */
+#mainControls[data-mode="poi"] .em-chk input[type="radio"], .em-chk input[type="radio"] { border-radius: 50% !important; }
+#mainControls[data-mode="poi"] .em-chk input[type="radio"]:checked { background: #000; border-color: #fbbf24; border-width: 2px; }
+#mainControls[data-mode="poi"] .em-chk input[type="radio"]:checked::after { content: ""; width: 10px; height: 10px; margin: 0; border: 0; border-radius: 50%; background: #fbbf24; transform: none; }

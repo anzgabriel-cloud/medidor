@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-398';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-399';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -784,7 +784,7 @@ function updateClearBtnState() {
   document.getElementById('legalMore').onclick = () => {
     close();
     const sm = document.getElementById('settingsModal'); if (sm) sm.classList.remove('hidden');
-    const d = document.querySelector('#settingsModal .set-legal'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start' }), 80); }
+    const d = document.querySelector('#settingsModal .set-legal'); if (d) { const ac = d.closest('.set-acc'); if (ac) ac.open = true; d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start' }), 80); }
   };
   if (ok !== LEGAL_VER) setTimeout(() => modal.classList.remove('hidden'), 500);
 })();

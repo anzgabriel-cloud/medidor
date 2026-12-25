@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-398';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-399';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -1136,7 +1136,7 @@ function updateModeTheme() {
   if (m !== 'track' && typeof setRecLock === 'function') setRecLock(false, true);   // el bloqueo del panel de grabación solo vale dentro de él
 }
 
-// ---- Diagnóstico de la brújula (Ajustes › GPS y brújula): panel flotante con los rumbos crudos, para ver de dónde viene un rumbo corrido ----
+// ---- Diagnóstico de la brújula (Ajustes › Brújula y GPS): panel flotante con los rumbos crudos, para ver de dónde viene un rumbo corrido ----
 (function () {
   const KEY = 'medidor_diag_brujula';
   let box = null, timer = null;

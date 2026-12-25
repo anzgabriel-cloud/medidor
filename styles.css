@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-398"; }
+:root { --app-version: "2026.12.25-v2-399"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2876,3 +2876,19 @@ body .toast.toast-act .toast-actions:has(.toast-btn-ruta) { gap: 6px; }
 body .toast.toast-act .toast-actions:has(.toast-btn-ruta) .toast-btn { padding: 0 9px; font-size: 12.5px; }
 body .toast.toast-act .toast-actions:has(.toast-btn-ruta) .toast-ico { margin-right: 3px; }
 body .toast.toast-act.toast-hasx .toast-actions { margin-right: -36px; }   /* la fila de botones puede pasar por debajo de la X de cerrar */
+
+/* ===== Ajustes en menús desplegables (v2-399) ===== */
+#settingsModal .set-acc { border: 1px solid #f5e6c8; border-radius: 12px; margin: 0 0 8px; background: #05080f; overflow: hidden; }
+#settingsModal .set-acc > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 52px; -webkit-tap-highlight-color: transparent; }
+#settingsModal .set-acc > summary::-webkit-details-marker { display: none; }
+#settingsModal .set-acc > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid #f59e0b; border-bottom: 2px solid #f59e0b; transform: rotate(45deg); margin: 0 4px 3px 0; flex: none; transition: transform .15s; }
+#settingsModal .set-acc[open] > summary::after { transform: rotate(-135deg); margin-bottom: -3px; }
+#settingsModal .set-acc[open] { border-color: #f59e0b; }
+#settingsModal .set-acc[open] > summary { border-bottom: 1px solid rgba(245,230,200,.25); }
+#settingsModal .sa-ic { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; color: #f59e0b; }
+#settingsModal .sa-ic svg { width: 22px; height: 22px; }
+#settingsModal .sa-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+#settingsModal .sa-t b { font-size: 15px; color: #f5e6c8; font-weight: 700; }
+#settingsModal .sa-t em { font-style: normal; font-size: 11px; line-height: 1.3; color: rgba(245,230,200,.65); }
+#settingsModal .set-acc-b { padding: 4px 12px 12px; }
+#settingsModal .set-acc-b > .set-sub.first { margin-top: 8px; }

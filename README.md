@@ -72,8 +72,8 @@ La carpeta `tests/` mencionada en versiones anteriores ya no está en el reposit
 
 
 ## Copias de seguridad y mosaicos
-- Ajustes → Copia de seguridad: elegir GeoJSON (copia completa), KML (Google Earth) o GPX (GPS). Al importar el formato se detecta solo. Los polígonos con huecos no se importan.
-- Ajustes → Mapas guardados: cuenta y borra la caché `medidor-v1-tiles` del service worker (no toca mediciones ni POI). No cambiar `VERSION` en sw.js: borraría también esa caché.
+- Ajustes → Mis datos: elegir GeoJSON (copia completa), KML (Google Earth) o GPX (GPS). Al importar el formato se detecta solo. Los polígonos con huecos no se importan.
+- Ajustes → Mapas (sin conexión) → Mapas guardados: cuenta y borra la caché `medidor-v1-tiles` del service worker (no toca mediciones ni POI). No cambiar `VERSION` en sw.js: borraría también esa caché.
 - El service worker guarda los mosaicos pidiéndolos en modo CORS: las respuestas con error (404/500) no se guardan. Si el servidor no admite CORS, se usa el pedido normal.
 
 ## Listas y Consulta
@@ -89,11 +89,11 @@ La cuerda punteada lleva una etiqueta con rumbo y distancia que se mantiene siem
 
 ## Zoom alto en satélite
 Donde Esri no tiene imagen a cierto zoom devuelve un mosaico gris "Map data not yet available". La app lo detecta (en zoom ≥ 13) y lo reemplaza por el mosaico del nivel anterior ampliado, hasta 8 niveles arriba. Requiere que el servidor permita leer los píxeles (CORS); si no, se muestra el mosaico tal cual.
-Ajustes → "Zoom máximo de la imagen satelital": Automático (detecta el cartel) o un nivel fijo (16/17/18) como respaldo si la detección no funciona.
+Ajustes → Mapas (sin conexión) → "Zoom máximo de la imagen satelital": Automático (detecta el cartel) o un nivel fijo (16/17/18) como respaldo si la detección no funciona.
 
 ## Apertura con mala señal y almacenamiento
 - `sw.js`: los archivos de la app se piden primero a la red, pero si ya hay copia guardada y la red no responde en 3 s (`NETWORK_TIMEOUT_MS`), se abre desde la copia y la versión nueva queda lista para la próxima vez.
-- Ajustes → Copia de seguridad: en una pestaña de Safari el recordatorio salta a los 6 días (el sistema puede borrar los datos de un sitio sin uso por ~7 días); instalada en la pantalla de inicio, a los 14. La app pide además almacenamiento persistente (`navigator.storage.persist()`); si no se concede y no está instalada, Ajustes lo advierte.
+- Ajustes → Mis datos: en una pestaña de Safari el recordatorio salta a los 6 días (el sistema puede borrar los datos de un sitio sin uso por ~7 días); instalada en la pantalla de inicio, a los 14. La app pide además almacenamiento persistente (`navigator.storage.persist()`); si no se concede y no está instalada, Ajustes lo advierte.
 - Tests nuevos: `tests/gps-grabacion.test.js`, `tests/sw-y-respaldo.test.js`. Se ejecutan todos con `node --test tests/*.test.js`.
 
 ## Declinación magnética (WMM2025)
@@ -101,3 +101,6 @@ Ajustes → "Zoom máximo de la imagen satelital": Automático (detecta el carte
 - El valor manual de Ajustes sigue teniendo prioridad; "Auto" usa el modelo.
 - **Vence a fines de 2029.** Entonces NOAA publica WMM2030: regenerar `WMM_COF` con el nuevo `WMM.COF` y actualizar `WMM_EPOCH` / `WMM_VALID_UNTIL`.
 - Si `wmm.js` no carga, la app usa la estimación antigua (solo buena cerca de Buenos Aires).
+
+## Ajustes (v2-399)
+Menús desplegables, uno abierto a la vez: Pantalla · Mediciones · Altitud · Brújula y GPS · Mapas (sin conexión) · Mis datos · Guía de uso · Ficha técnica · Novedades · Acerca de. Los ids de los controles no cambiaron; el acordeón está en `base.js` (`initSettingsUI`) y `.set-acc` en `styles.css`.

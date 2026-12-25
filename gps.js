@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.gps = '2026.12.25-v2-398';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.gps = '2026.12.25-v2-399';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [gps.js] GPS y arranque de la app. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== GPS ==========
 // Mantener la pantalla encendida mientras se graba: si el iPhone la apaga, Safari suspende el GPS y queda una brecha
@@ -226,7 +226,7 @@ function startGpsRecording() {
 
   wakeOk.then(ok => {
     const step = fmtAcc(settings.gpsMinStep);
-    const base = `Se agrega un punto cada ${step} recorridos (se descartan lecturas con error mayor a ${fmtAcc(settings.gpsMaxAcc)}). Si querés más o menos puntos: Ajustes › GPS al grabar recorridos › Distancia entre puntos.`;
+    const base = `Se agrega un punto cada ${step} recorridos (se descartan lecturas con error mayor a ${fmtAcc(settings.gpsMaxAcc)}). Si querés más o menos puntos: Ajustes › Brújula y GPS › Grabación de recorridos › Distancia entre puntos.`;
     if (ok) return toast({ type: 'info', title: `Grabando: un punto cada ${step}`, message: base + ' La pantalla se mantiene encendida.', duration: 9000 });
     // No se pudo mantener la pantalla encendida: si se apaga, el GPS deja de registrar puntos
     const msg = 'Este iPhone no permite mantener la pantalla encendida desde la app. Poné Ajustes › Pantalla y brillo › Bloqueo automático en «Nunca» mientras grabás, o se perderán tramos.';

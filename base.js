@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-398';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-399';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -100,7 +100,7 @@ let lastGpsPoint = null;
 let userLocMarker = null;
 let userAccCircle = null;
 let userLocWatchId = null;
-/** Último estado conocido del GPS (se muestra en Ajustes → GPS y recorridos) */
+/** Último estado conocido del GPS (se muestra en Ajustes → Brújula y GPS) */
 const gpsStatus = { t: 0, acc: null, altAcc: null, speed: null, heading: null, err: 0, errT: 0 };
 function noteGpsStatus(c) {
   gpsStatus.t = Date.now(); gpsStatus.err = 0;
@@ -400,13 +400,18 @@ function closeSettings() { document.getElementById('settingsModal').classList.ad
 function initSettingsUI() {
   document.getElementById('settingsBtn').onclick = openSettings;
   document.getElementById('closeSettingsBtn').onclick = closeSettings;
-  // atajos de Ajustes: llevan al grupo (descontando el encabezado fijo)
-  document.querySelectorAll('.set-chips [data-goto]').forEach(b => b.onclick = () => {
-    const g = document.getElementById(b.dataset.goto), box = document.getElementById('settingsModal').firstElementChild, st = document.getElementById('setSticky');
-    if (!g || !box) return;
-    const top = g.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - (st ? st.offsetHeight : 0) - 6;
-    box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-  });
+  // Ajustes en menús desplegables: se abre uno por vez y queda arriba, descontando el encabezado fijo
+  const accs = Array.from(document.querySelectorAll('#settingsModal .set-acc'));
+  accs.forEach(d => d.addEventListener('toggle', () => {
+    if (!d.open) return;
+    accs.forEach(o => { if (o !== d) o.open = false; });
+    const box = document.getElementById('settingsModal').firstElementChild, st = document.getElementById('setSticky');
+    if (!box) return;
+    setTimeout(() => {
+      const top = d.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - (st ? st.offsetHeight : 0) - 8;
+      box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }, 60);
+  }));
   document.getElementById('settingsModal').onclick = (e) => { if (e.target.id === 'settingsModal') closeSettings(); };
   document.querySelectorAll('.set-units').forEach(b => b.onclick = () => {
     settings.units = b.dataset.units; saveSettings(); refreshSettingsUI(); applySettings();

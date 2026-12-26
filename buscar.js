@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-422';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-423';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -71,17 +71,28 @@ function showSearchHist() {
 }
 
 /** El panel de rubros / historial / resultados llega hasta la altura de la columna de modos (arriba de la tira de herramientas) */
+let srAdj = -4, srLugTries = 0;   // v2-423: ajuste (px) para que el centro de «Lugares» coincida con el de la lupa; se mide y se corrige solo
 function sizeSearchPanel() {
   try {
     const st = document.getElementById('stripBottom'), hd = document.querySelector('header');
     if (!st || !hd) return;
     // v2-417: la tarjeta nace a la altura de la lupa y crece hacia abajo; lo que se achica es la parte de abajo cuando sale el teclado
     const pan = +document.body.dataset.pan || 0;   // desplazamiento que Safari le hace a la pantalla al abrir el teclado (se compensa abajo)
-    const tp = document.getElementById('tpSearch'), top = Math.round((tp ? tp.getBoundingClientRect().top : 200) - pan);
+    const tp = document.getElementById('tpSearch'), top = Math.round((tp ? tp.getBoundingClientRect().top : 200) - pan + srAdj);
     const vv = window.visualViewport, vb = (vv ? vv.offsetTop + vv.height : window.innerHeight) - pan;
     const h = Math.max(170, Math.floor(vb - top - 12));   // v2-419: la tarjeta ocupa todo el alto hasta abajo; solo el teclado la achica
     document.documentElement.style.setProperty('--sr-top', top + 'px');
     document.documentElement.style.setProperty('--sr-max', h + 'px');
+    if (document.body.classList.contains('search-open') && srLugTries < 6) requestAnimationFrame(() => {   // v2-423: medir y corregir hasta que la diferencia sea < 0,5 px
+      try {
+        const lb = document.querySelector('#srTop button'), t2 = document.getElementById('tpSearch');
+        if (!lb || !t2) return;
+        const l = lb.getBoundingClientRect(), r = t2.getBoundingClientRect();
+        if (l.height < 8) { srLugTries++; return sizeSearchPanel(); }
+        const diff = (l.top + l.height / 2) - (r.top + r.height / 2);
+        if (Math.abs(diff) > 0.5) { srAdj -= diff; srLugTries++; sizeSearchPanel(); } else srLugTries = 0;
+      } catch (e) {}
+    });
   } catch (e) {}
 }
 window.addEventListener('resize', sizeSearchPanel);

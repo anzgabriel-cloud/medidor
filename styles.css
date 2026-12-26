@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-435"; }
+:root { --app-version: "2026.12.25-v2-436"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -555,7 +555,7 @@ body.ui-min #searchResults, body.ui-min #coordPanel { top: auto; bottom: 100%; m
 
 /* Menú de guardados (POI / Mediciones) */
 body.ui-min #folderMenu {
-  position: fixed; left: 66px; bottom: var(--strip-bottom, 12px); z-index: 26; min-width: 190px; padding: 4px;
+  position: fixed; left: 66px; bottom: var(--strip-bottom, 12px); z-index: 26; box-sizing: border-box; width: min(var(--list-w, 270px), calc(100vw - 76px)); min-width: 190px; padding: 4px;
   background: rgba(15, 23, 42, .95); border: 1.5px solid #d97706; border-radius: 14px;
 }
 body.ui-min #folderMenu.hidden { display: none; }
@@ -666,7 +666,7 @@ body.ui-min #toastContainer {
 .ring-label span { position: absolute; transform: translate(-50%, -135%); white-space: nowrap; font: 600 11px/1 system-ui, sans-serif; color: #fff; background: rgba(15,23,42,.55); border: 1.5px solid #fff; border-radius: 7px; padding: 2px 6px; text-shadow: 0 0 2px rgba(0,0,0,.7); }
 .ring-center span { transform: translate(-50%, 85%); }
 #ringList, #freeList, #planoList { position: fixed; box-sizing: border-box; left: 66px; bottom: var(--strip-bottom, 12px); z-index: 26;
-  width: min(440px, calc(100vw - 76px)); max-height: 62vh; padding: 10px 12px; display: flex; flex-direction: column;
+  width: min(var(--list-w, 270px), calc(100vw - 76px)); max-height: 62vh; padding: 10px 12px; display: flex; flex-direction: column;
   background: rgba(15,23,42,.96); border: 1.5px solid #d97706; border-radius: 14px; color: #f1f5f9; box-shadow: 0 8px 28px rgba(0, 0, 0, .55); }
 #ringList.hidden, #freeList.hidden, #planoList.hidden { display: none; }
 #ringList .ring-head , #freeList .ring-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #d9c8a4; letter-spacing: .04em; margin-bottom: 4px; }
@@ -892,7 +892,7 @@ path.sel-flash { pointer-events: none; opacity: 0; animation: selBlink 1s ease-o
 #savedDrawer, #poiDrawer { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 #savedDrawerPanel, #poiDrawerPanel {
   position: fixed !important; box-sizing: border-box; left: 66px; right: auto; bottom: var(--strip-bottom, 12px); top: auto;
-  width: min(440px, calc(100vw - 76px)) !important; max-width: none !important; height: auto !important; max-height: 62vh;
+  width: min(var(--list-w, 270px), calc(100vw - 76px)) !important; max-width: none !important; height: auto !important; max-height: 62vh;
   padding: 10px 12px !important; border: 1.5px solid #d97706 !important; border-radius: 14px !important;
   background: rgba(15, 23, 42, .96) !important; box-shadow: 0 8px 28px rgba(0, 0, 0, .55) !important;
 }

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-419"; }
+:root { --app-version: "2026.12.25-v2-420"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2983,3 +2983,6 @@ body.ui-min.search-open #srCats { order: 3; flex: 0 1 auto; }
 body.ui-min.search-open #srchCard #searchResults { order: 4; flex: 1 1 auto; min-height: 84px; }
 body.ui-min.search-open #srchCard #searchResults.hidden { min-height: 0; flex: 0 0 0; }
 body.ui-min.search-open #srchCard #searchResults:empty { display: block; min-height: 0; flex: 1 1 auto; }
+/* v2-420: los 9 rubros siempre completos; la que se desliza es la lista de abajo */
+body.ui-min.search-open #srCats { flex: 0 0 auto; max-height: 62%; overflow-y: auto; }
+body.ui-min.search-open #srchCard #searchResults { flex: 1 1 0; min-height: 90px; }

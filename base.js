@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-430';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-431';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -24,6 +24,25 @@ function darkenColor(color, k) {
   const { r, g, b } = labelLuminance(color);
   const h = (v) => Math.round(v * k).toString(16).padStart(2, '0');
   return '#' + h(r) + h(g) + h(b);
+}
+/** v2-431: punto donde «nace» el nombre de una medición: centro real de la figura (no el promedio de vértices ni el vértice del medio).
+ *  Polígono: centro de masa (si cae afuera, un punto interior); línea: la mitad del largo recorrido. Vale para cualquier forma, también las largas y angostas. */
+function nameAnchor(pts, isPoly) {
+  try {
+    if (isPoly && pts.length >= 3) {
+      const co = pts.map(p => [p.lng, p.lat]); co.push(co[0]);
+      const poly = turf.polygon([co]);
+      let c = turf.centerOfMass(poly);
+      if (!turf.booleanPointInPolygon(c, poly)) c = turf.pointOnFeature(poly);
+      return L.latLng(c.geometry.coordinates[1], c.geometry.coordinates[0]);
+    }
+    if (pts.length >= 2) {
+      const line = turf.lineString(pts.map(p => [p.lng, p.lat]));
+      const len = turf.length(line);
+      if (len > 0) { const c = turf.along(line, len / 2); return L.latLng(c.geometry.coordinates[1], c.geometry.coordinates[0]); }
+    }
+  } catch (e) {}
+  return pts[Math.floor(pts.length / 2)];
 }
 function labelTextColor(color) {
   return labelLuminance(color).lum < 0.22 ? '#ffffff' : (color || '#3ecf7e');

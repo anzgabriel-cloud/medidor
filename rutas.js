@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-430';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-431';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -149,7 +149,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-430';   // versió
       try { var c = document.createElement('canvas').getContext('2d'); c.font = '700 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'; w = Math.ceil(c.measureText(name).width); } catch (e) {}
       var tw = Math.min(220, Math.max(36, w + 14));
       var html = '<div style="background:rgba(15,23,42,0.9);border:1px solid ' + (col === '#111827' ? '#94a3b8' : col) + ';color:' + labelTextColor(col) + ';font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:' + tw + 'px;box-shadow:0 2px 8px rgba(0,0,0,0.5);pointer-events:auto;cursor:pointer;line-height:14px;">' + escapeHtml(name) + '</div>';
-      var mk = L.marker(pts[Math.floor(pts.length / 2)], { icon: L.divIcon({ className: 'item-name-tag', html: html, iconSize: [tw, 20], iconAnchor: [Math.round(tw / 2), 10] }), interactive: true, keyboard: false });
+      var mk = L.marker(nameAnchor(pts, false), { icon: L.divIcon({ className: 'item-name-tag', html: html, iconSize: [tw, 20], iconAnchor: [Math.round(tw / 2), 10] }), interactive: true, keyboard: false });
       mk.on('click', function (ev) { if (ev.originalEvent) L.DomEvent.stopPropagation(ev); onClick(ev); });
       return mk;
     } catch (e) { return null; }

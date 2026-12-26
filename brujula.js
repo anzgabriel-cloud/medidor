@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-430';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-431';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -855,15 +855,7 @@ function addLockedLayer(item) {
     dots.push(d); layers.push(d);
   });
   try {
-    let labelLL;
-    if (item.mode === 'polygon' && latlngs.length >= 3) {
-      const coords = latlngs.map(p => [p.lng, p.lat]);
-      coords.push(coords[0]);
-      const center = turf.centroid(turf.polygon([coords]));
-      labelLL = L.latLng(center.geometry.coordinates[1], center.geometry.coordinates[0]);
-    } else {
-      labelLL = latlngs[Math.floor(latlngs.length / 2)];
-    }
+    const labelLL = nameAnchor(latlngs, item.mode === 'polygon' && latlngs.length >= 3);   // v2-431: centro real
     const nameText = item.name || 'Medición';
     // Medir ancho real del texto para ajustar el tag
     let textW = Math.max(40, nameText.length * 6.2);

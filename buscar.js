@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-427';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-428';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -134,7 +134,10 @@ async function doSearch(q) {
     }
     box.innerHTML = '';
     if (cat) box.appendChild(catRow(cat));
-    let sect = null; const anyView = data.some(x => x._view);
+    // v2-428: una sola lista ordenada del más cercano al más lejano respecto de tu ubicación (antes: primero el mapa visible y después el mundo)
+    data.forEach(it => { it._d = og.ll.distanceTo(L.latLng(+it.lat, +it.lon)); });
+    data.sort((x, y) => x._d - y._d);
+    let sect = null; const anyView = false;
     data.forEach(item => {
       const want = item._view ? 'v' : 'g';
       if (want !== sect && anyView) {

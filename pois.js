@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-420';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-421';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -48,7 +48,7 @@ function setPoiAim(on) {
   });
   const placeBtn = document.getElementById('poiPlaceHeaderBtn');
   if (placeBtn) {
-    placeBtn.disabled = !poiMode;
+    placeBtn.disabled = !poiMode || poiPlaceLocked();
     placeBtn.className = poiMode
       ? 'text-xs font-semibold bg-amber-500 text-slate-950 border border-amber-400 rounded-md inline-flex items-center justify-center gap-1 h-8 px-2 act-btn act-poi'
       : 'text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-md inline-flex items-center justify-center gap-1 h-8 px-2 act-btn act-poi';
@@ -80,7 +80,12 @@ function refreshGotoPreview(what) {
 let poiQuickLL = null;
 let poiQuick = false;   // POI que viene de la búsqueda: el disquete lo ubica en la mira y lo guarda en un solo paso (sin tocar [+])
 /** v2-413: desde la búsqueda solo tiene sentido el POI normal: «Estacionado aquí» y «Hito de altitud» se ocultan */
+let poiQuickRowsOn = false;
+/** v2-421: el POI que viene de la búsqueda ya está ubicado: el botón [+] queda desactivado para no duplicarlo (si lo borrás o deshacés, se reactiva) */
+function poiPlaceLocked() { return !!(poiMode && poiQuickRowsOn && poiSession.length > 0); }
+function syncPoiPlaceBtn() { const b = document.getElementById('poiPlaceHeaderBtn'); if (b) b.disabled = !poiMode || poiPlaceLocked(); }
 function setPoiQuickRows(on) {
+  poiQuickRowsOn = !!on; try { syncPoiPlaceBtn(); } catch (e) {}
   ['editPoiPark', 'editPoiHito'].forEach(id => { const el = document.getElementById(id), lb = el && el.closest('label'); if (lb) lb.style.display = on ? 'none' : ''; });
   const hh = document.getElementById('editPoiHitoH'); if (hh) hh.style.display = on ? 'none' : '';
 }

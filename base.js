@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-428';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-429';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -349,7 +349,9 @@ function refreshSettingsUI() {
   const c = map ? map.getCenter() : { lat: -38.95, lng: -68.06 };
   document.getElementById('setCoordsExample').textContent = 'Ej. centro del mapa: ' + fmtCoord(c.lat, c.lng);
   const ov = getDeclOverride();
-  const est = (() => { const o = ov; setDeclOverride(null); const v = magneticDeclination(c.lat, c.lng); if (o !== null) setDeclOverride(o); return v; })();
+  // v2-429: misma referencia que la etiqueta de la brújula: tu ubicación (GPS) y, si no hay, el centro del mapa
+  const dl = (typeof userLL === 'function' && userLL()) || c;
+  const est = (() => { const o = ov; setDeclOverride(null); const v = magneticDeclination(dl.lat, dl.lng); if (o !== null) setDeclOverride(o); return v; })();
   // El teclado numérico del iPhone no tiene signo: se escribe el valor y se elige Este (+) u Oeste (−)
   if (ov !== null) declSign = ov < 0 ? -1 : 1;
   else declSign = est < 0 ? -1 : 1;          // por defecto, el sentido de la declinación calculada para el lugar

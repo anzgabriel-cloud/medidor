@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-421';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-422';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -69,7 +69,7 @@ function refreshGotoPreview(what) {
     if (what === 'kind') {   // otro tipo = otro POI: se rehace en el mismo punto (el hito pide altura: se ubica con [+])
       pois = pois.filter(x => x.id !== p.id); poiSession = []; poiSessionRedo = []; poiQuick = false;
       renderPois(); updateUndoRedoUI();
-      if (k !== 'hito' && poiQuickLL) { placePoiFromPanel(poiQuickLL); poiQuick = true; }
+      if (k !== 'hito' && poiQuickLL) { placePoiFromPanel(poiQuickLL, true); poiQuick = true; }
       return;
     }
     if (what === 'name') { const v = g('editNameInput').value.trim(); if (v) p.name = v; }
@@ -82,7 +82,8 @@ let poiQuick = false;   // POI que viene de la búsqueda: el disquete lo ubica e
 /** v2-413: desde la búsqueda solo tiene sentido el POI normal: «Estacionado aquí» y «Hito de altitud» se ocultan */
 let poiQuickRowsOn = false;
 /** v2-421: el POI que viene de la búsqueda ya está ubicado: el botón [+] queda desactivado para no duplicarlo (si lo borrás o deshacés, se reactiva) */
-function poiPlaceLocked() { return !!(poiMode && poiQuickRowsOn && poiSession.length > 0); }
+let poiQuickPending = false, poiSilentPlace = false;   // v2-422: pending = el POI de la búsqueda todavía se está ubicando (el [+] ya queda apagado); silent = sin aviso «POI colocado»
+function poiPlaceLocked() { return !!(poiMode && poiQuickRowsOn && (poiQuickPending || poiSession.length > 0)); }
 function syncPoiPlaceBtn() { const b = document.getElementById('poiPlaceHeaderBtn'); if (b) b.disabled = !poiMode || poiPlaceLocked(); }
 function setPoiQuickRows(on) {
   poiQuickRowsOn = !!on; try { syncPoiPlaceBtn(); } catch (e) {}
@@ -93,6 +94,7 @@ function placePoiHere(ll, name) {
   if (navPoi) return toast({ type: 'info', title: 'Estás navegando', message: 'Detené la navegación antes de ubicar un POI.', duration: 3000 });
   if (!poiMode && hasPendingWork()) return toast({ type: 'info', title: 'Medición en curso', message: 'Guardala o cancelala antes de ubicar un POI.', duration: 3000 });
   try { hideMeasurementInfo(); } catch (e) {}
+  document.querySelectorAll('#toastContainer .toast').forEach(t => t.remove());   // v2-422: la tarjeta «Todavía no está guardado…» se va al instante (antes se desvanecía encima del panel)
   const vb = document.getElementById('viewMedirBtn');
   if (vb && vb.getAttribute('aria-pressed') !== 'true') vb.click();
   if (!poiMode) document.getElementById('modePoiBtn').click();
@@ -101,14 +103,16 @@ function placePoiHere(ll, name) {
   const ni = document.getElementById('editNameInput');
   if (ni && name) { ni.value = name; poiKeepMeta = true; }
   { const pk = document.getElementById('editPoiPark'), hk = document.getElementById('editPoiHito'); if (pk) pk.checked = false; if (hk) hk.checked = false; }
+  poiQuick = false; poiQuickLL = ll; poiQuickPending = true;
   setPoiQuickRows(true);
-  poiQuick = false; poiQuickLL = ll;
-  setTimeout(() => {   // la mira queda justo sobre el punto y el POI se ubica solo (provisional hasta el disquete)
-    if (!poiMode) return;
+  const doPlace = () => {   // la mira queda justo sobre el punto y el POI se ubica solo (provisional hasta el disquete)
+    if (!poiMode) { poiQuickPending = false; return; }
     try { const a = poiAimLatLng(); map.panBy(map.latLngToContainerPoint(ll).subtract(map.latLngToContainerPoint(a)), { animate: false }); } catch (e) {}
-    placePoiFromPanel(ll);
+    placePoiFromPanel(ll, true);
+    poiQuickPending = false; try { syncPoiPlaceBtn(); } catch (e) {}
     poiQuick = poiSession.length === 1;
-  }, 160);
+  };
+  requestAnimationFrame(() => requestAnimationFrame(doPlace));   // v2-422: justo después de pintar el panel (antes 160 ms: se veía un estado intermedio «sin ubicar»)
 }
 
 /** Alta o edición de un POI con los datos del panel «Ubicar POI»: v = { name, note, hito, hVal, park } */
@@ -167,7 +171,7 @@ function confirmPoi(v) {
   if (poiMode) setPoiAim(true);
   if (hitoTarget && typeof hitoTarget.ref === 'number') applyHito(hitoTarget);
   else if (hitoTarget && hitoTarget.id === settings.elevRefId) { clearElevCalibration(); toast({ type: 'info', title: 'Calibración quitada', message: 'Ese POI ya no es un hito de altura.', duration: 3000 }); }
-  else if (wasProv) toast({ type: 'success', title: 'POI colocado', message: 'Se guarda con el disquete.', duration: 2600 });
+  else if (wasProv) { if (!poiSilentPlace) toast({ type: 'success', title: 'POI colocado', message: 'Se guarda con el disquete.', duration: 2600 }); }
   else toast({ type: 'success', title: 'POI guardado', at: hitoTarget, duration: 2000 });
   return true;
 }
@@ -729,14 +733,14 @@ function panelPoiHeightOk() {
   if (!isFinite(h) || Math.abs(h) >= 9000) { toast({ type: 'info', title: 'Falta la altura real', message: 'Escribí la altura real de este hito en metros (0 si está al nivel del mar).', duration: 3200 }); return false; }
   return true;
 }
-function placePoiFromPanel(ll) {
+function placePoiFromPanel(ll, silent) {
   const g = (id) => document.getElementById(id);
   pendingPoi = ll; editingPoiId = null;
   const nm0 = g('editNameInput').value.trim(), kind0 = poiPanelKind();
   let nm = nm0 || poiAutoText(kind0);
   if (/^(POI|Hito de altitud) \d+$/.test(nm)) nm = poiAutoText(kind0);   // numeración al día
   const pv = { name: nm, note: g('editNoteInput').value.trim(), hito: g('editPoiHito').checked, hVal: g('editPoiRefH').value, park: g('editPoiPark').checked };
-  poiFromPanel = true; let ok = false; try { ok = confirmPoi(pv); } finally { poiFromPanel = false; }
+  poiFromPanel = true; poiSilentPlace = !!silent; let ok = false; try { ok = confirmPoi(pv); } finally { poiFromPanel = false; poiSilentPlace = false; }
   if (ok) {   // v2-381: un nombre escrito por vos se queda en el panel hasta el disquete; el automático sigue la numeración
     const kept = (nm0 && !/^(POI|Hito de altitud) \d+$/.test(nm0)) || kind0 === 'park';
     if (kept) poiKeepMeta = true; else { try { resetEditMeta(); } catch (e) {} }

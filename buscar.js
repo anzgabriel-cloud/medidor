@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-421';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-422';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -256,25 +256,82 @@ function catStrip(active) {
   return b;
 }
 function centerCatStrip(box) { try { const s = box.querySelector('.cat-strip'), on = s && s.querySelector('.on'); if (on) s.scrollLeft = Math.max(0, on.offsetLeft - 24); } catch (e) {} }
-// Pines de «Ver todos en el mapa»
-let catPins = null, catPinsToast = null;
-function clearCatPins() { if (catPins) { map.removeLayer(catPins); catPins = null; } if (catPinsToast) { try { dismissToast(catPinsToast); } catch (e) {} catPinsToast = null; } }
+// Pines de «Ver todos en el mapa» (v2-422: se recorren con ‹ › en un panel abajo; el marcado es el que valen Ruta / Navegar / Guardar POI)
+let catPins = null, catList = [], catIdx = -1, catCur = null, catPanel = null;
+function catPinIcon(cat, sel) { return L.divIcon({ className: '', html: '<div class="cat-pin' + (sel ? ' sel' : '') + '"><i data-lucide="' + (CAT_ICON[cat.id] || 'map-pin') + '"></i></div>', iconSize: sel ? [44, 44] : [30, 30], iconAnchor: sel ? [22, 22] : [15, 15] }); }
+function clearCatPins() {
+  if (catPins) { map.removeLayer(catPins); catPins = null; }
+  catList = []; catIdx = -1; catCur = null;
+  if (catPanel) { catPanel.remove(); catPanel = null; }
+  document.body.classList.remove('cat-browsing');
+}
+function catPanelBox() {
+  if (catPanel) return catPanel;
+  const el = document.createElement('div'); el.id = 'catPinPanel';
+  el.innerHTML = '<div class="cp-top"><span class="cp-ic"></span><b class="cp-ttl"></b><button type="button" class="cp-x" aria-label="Quitar los pines">' + '<i data-lucide="x"></i></button></div>'
+    + '<div class="cp-nav"><button type="button" class="cp-ar" data-d="-1" aria-label="Pin anterior"><i data-lucide="chevron-left"></i></button>'
+    + '<div class="cp-nm"><b></b><small></small><div class="cp-dd"></div></div>'
+    + '<button type="button" class="cp-ar" data-d="1" aria-label="Pin siguiente"><i data-lucide="chevron-right"></i></button></div>'
+    + '<div class="cp-acts"><button type="button" class="cp-go" data-a="route">' + ROUTE_ICON + '<span>Ruta</span></button>'
+    + '<button type="button" class="cp-go" data-a="nav"><i data-lucide="navigation"></i><span>Navegar</span></button>'
+    + '<button type="button" class="cp-go main" data-a="poi"><i data-lucide="map-pin"></i><span>Guardar POI</span></button></div>';
+  document.body.appendChild(el); catPanel = el;
+  el.addEventListener('click', (e) => e.stopPropagation());
+  el.querySelector('.cp-x').onclick = () => clearCatPins();
+  el.querySelectorAll('.cp-ar').forEach(bt => bt.onclick = () => selectCatPin((catIdx + (+bt.dataset.d) + catList.length) % catList.length, true));
+  el.querySelectorAll('.cp-go').forEach(bt => bt.onclick = () => {
+    const it = catList[catIdx]; if (!it) return;
+    const name = it.r.name, ll = L.latLng(it.r.lat, it.r.lon);
+    if (bt.dataset.a === 'route') openRouteApp(ll.lat, ll.lng, name);
+    else if (bt.dataset.a === 'nav') { clearCatPins(); startNavToPoi({ id: 'goto:tmp', name, lat: ll.lat, lng: ll.lng, color: POI_DEFAULT_COLOR }); }
+    else { clearCatPins(); placePoiHere(ll, name); }
+  });
+  return el;
+}
+function selectCatPin(i, pan) {
+  const it = catList[i]; if (!it || !catCur) return;
+  const prev = catList[catIdx];
+  if (prev) { prev.m.setIcon(catPinIcon(catCur, false)); prev.m.setZIndexOffset(900); try { prev.m.unbindTooltip(); prev.m.bindTooltip(escapeHtml(prev.r.name), { direction: 'top', offset: [0, -16], className: 'poi-label' }); } catch (e) {} }
+  catIdx = i;
+  it.m.setIcon(catPinIcon(catCur, true)); it.m.setZIndexOffset(1500);
+  try { it.m.unbindTooltip(); it.m.bindTooltip(escapeHtml(it.r.name), { permanent: true, direction: 'top', offset: [0, -26], className: 'poi-label' }); } catch (e) {}
+  const el = catPanelBox();
+  el.querySelector('.cp-ic').innerHTML = '<i data-lucide="' + (CAT_ICON[catCur.id] || 'map-pin') + '"></i>';
+  el.querySelector('.cp-ttl').textContent = catCur.label + ' · ' + (i + 1) + ' de ' + catList.length;
+  el.querySelector('.cp-nm b').textContent = it.r.name;
+  el.querySelector('.cp-nm small').textContent = it.r.addr || (it.r.named ? catCur.one : 'Sin nombre en el mapa');
+  el.querySelector('.cp-dd').innerHTML = resDistHtml(it.r);
+  try { lucide.createIcons(); } catch (e) {}
+  if (pan) keepCatPinInView(it);
+}
+/** Si el pin marcado quedó fuera de la zona libre (tapado por el panel, la botonera o el borde), el mapa se desplaza lo justo */
+function keepCatPinInView(it) {
+  try {
+    const sz = map.getSize(), pt = map.latLngToContainerPoint([it.r.lat, it.r.lon]);
+    const pr = catPanel ? catPanel.getBoundingClientRect() : null, mr = map.getContainer().getBoundingClientRect();
+    const bottom = (pr ? pr.top - mr.top : sz.y) - 70, top = 90, left = 76, right = sz.x - 40;
+    const dx = pt.x < left ? pt.x - left : pt.x > right ? pt.x - right : 0, dy = pt.y < top ? pt.y - top : pt.y > bottom ? pt.y - bottom : 0;
+    if (dx || dy) map.panBy([dx, dy], { animate: true, duration: 0.35 });
+  } catch (e) {}
+}
 function showCatPins(cat, rows) {
   clearCatPins();
-  catPins = L.layerGroup().addTo(map);
+  catPins = L.layerGroup().addTo(map); catCur = cat;
   const pts = [];
-  rows.slice(0, 40).forEach(r => {
-    const m = L.marker([r.lat, r.lon], { icon: L.divIcon({ className: '', html: '<div class="cat-pin"><i data-lucide="' + (CAT_ICON[cat.id] || 'map-pin') + '"></i></div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 900 }).addTo(catPins);
+  rows.slice(0, 40).forEach((r, i) => {
+    const m = L.marker([r.lat, r.lon], { icon: catPinIcon(cat, false), zIndexOffset: 900 }).addTo(catPins);
     m.bindTooltip(escapeHtml(r.name), { direction: 'top', offset: [0, -16], className: 'poi-label' });
-    m.on('click', (e) => { L.DomEvent.stopPropagation(e); clearCatPins(); showGotoMarker(r.lat, r.lon, r.name, { place: true, ask: true }); });
+    m.on('click', (e) => { L.DomEvent.stopPropagation(e); const k = catList.findIndex(x => x.m === m); if (k >= 0) selectCatPin(k, true); });
+    catList.push({ r, m });
     pts.push([r.lat, r.lon]);
   });
   try { lucide.createIcons(); } catch (e) {}
   const sb = document.body;
   if (sb.classList.contains('search-open')) { const tp = document.getElementById('tpSearch'); if (tp) tp.click(); }
-  try { if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [70, 70], maxZoom: 17, animate: true }); } catch (e) {}
-  catPinsToast = toast({ type: 'info', title: cat.label + ': ' + pts.length + ' en el mapa', message: 'Tocá un pin para ver opciones.', duration: 0, autoClose: false,
-    actions: [{ label: 'Quitar pines', style: 'secondary', onClick: () => { catPinsToast = null; clearCatPins(); } }] });
+  sb.classList.add('cat-browsing');
+  selectCatPin(0, false);   // arranca con el más cercano a tu ubicación (la lista ya viene ordenada por distancia)
+  const ph = catPanel ? catPanel.getBoundingClientRect().height : 190;
+  try { if (pts.length) map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [80, 90], paddingBottomRight: [30, ph + 40], maxZoom: 17, animate: true }); } catch (e) {}
 }
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 // Términos que entiende Nominatim (respaldo cuando Overpass no responde)

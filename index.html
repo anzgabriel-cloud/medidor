@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.25-v2-421">
+  <meta name="app-version" content="2026.12.25-v2-422">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -932,7 +932,7 @@
       <details class="set-doc"><summary>Buscar lugares, coordenadas y rubros</summary><div class="set-doc-b">
         <p>La lupa tiene un solo campo. Escribí un <b>lugar</b> (necesita conexión): los resultados del <b>mapa visible</b> aparecen primero. Pegá <b>coordenadas</b> en decimales, grados-minutos-segundos, UTM («UTM 19H E N») o Gauss-Krüger («GK 2 X Y»): ofrece «Ir al punto» y «Crear POI aquí».</p>
         <p>Al abrirla ves dos pestañas: <b>Lugares</b> (esta pantalla) y <b>Mediciones</b> (te lleva a las listas de lo que mediste). En Lugares aparecen los <b>rubros</b> como botones con ícono: los que más usás van primero y «Más rubros» muestra el resto (Farmacias, Combustible, Salud, Alojamiento, Comida, Almacén, Ferretería, Bancos, Taller, Estacionamientos, Policía, Veterinarias, Escribanías y Municipalidad), y debajo las <b>búsquedas recientes</b>. Buscan en OpenStreetMap alrededor del mapa que estás viendo.</p>
-        <p>Todo está en <b>una sola tarjeta</b>, de lo general a lo particular: primero el campo (lugares y coordenadas), después los rubros (servicios del mapa visible, para cuando ya estás en la zona) y abajo la lista (recientes o resultados). Al tocar un rubro, los botones quedan en una línea con «Cambiar rubro»; al escribir, los rubros se esconden para dejar lugar al teclado. Cada lugar muestra su <b>distancia y rumbo desde tu ubicación</b> (si todavía no hay GPS, desde el centro del mapa, y lo dice). «Ver todos en el mapa» pone un pin por resultado; «Quitar pines» los saca.</p>
+        <p>Todo está en <b>una sola tarjeta</b>, de lo general a lo particular: primero el campo (lugares y coordenadas), después los rubros (servicios del mapa visible, para cuando ya estás en la zona) y abajo la lista (recientes o resultados). Al tocar un rubro, los botones quedan en una línea con «Cambiar rubro»; al escribir, los rubros se esconden para dejar lugar al teclado. Cada lugar muestra su <b>distancia y rumbo desde tu ubicación</b> (si todavía no hay GPS, desde el centro del mapa, y lo dice). «Ver todos en el mapa» pone un pin por resultado y abre un panel abajo: con las flechas ‹ › (o tocando un pin) elegís cuál marcar, del más cercano al más lejano, y desde ahí vas con Ruta, Navegar o Guardar POI; la ✕ saca los pines.</p>
         <p>Un resultado se muestra como pin sin guardar, con las opciones X (quitarlo), Ruta, Navegar y Guardar POI.</p>
       </div></details>
       <details class="set-doc"><summary>Navegar y Ruta</summary><div class="set-doc-b">
@@ -1023,6 +1023,7 @@
 
       <details class="set-acc" id="setAcc9"><summary><span class="sa-ic"><i data-lucide="sparkles"></i></span><span class="sa-t"><b>Novedades</b><em>Qué cambió en cada versión</em></span></summary><div class="set-acc-b">
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-422</b> · Buscar por rubro: con «Ver todos en el mapa» aparece un panel abajo para recorrer los pines con las flechas ‹ › (del más cercano al más lejano); el pin marcado se ve más grande y con su nombre, también se puede marcar tocándolo en el mapa, y Ruta · Navegar · Guardar POI valen para ese pin. La ✕ quita los pines. Guardar POI desde la búsqueda: secuencia más limpia (sin la tarjeta vieja desvaneciéndose, sin estado intermedio del panel y sin el aviso «POI colocado»).</p>
         <p><b>v2-421</b> · POI desde la búsqueda: el botón [+] queda desactivado mientras el POI ya está ubicado, para que no se pueda duplicar (si lo borrás o deshacés, se vuelve a activar).</p>
         <p><b>v2-420</b> · Buscar: los 9 rubros se ven siempre completos (antes, con un historial largo, quedaban cortados); la parte que se desliza es la lista de abajo.</p>
         <p><b>v2-419</b> · Buscar, «de lo general a lo particular»: primero el campo de lugares y coordenadas, después los rubros (servicios en el mapa visible) y abajo el historial o los resultados. La tarjeta ocupa todo el alto desde la lupa hasta abajo y solo se achica cuando sale el teclado.</p>

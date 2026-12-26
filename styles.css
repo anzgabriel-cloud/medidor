@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-421"; }
+:root { --app-version: "2026.12.25-v2-422"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2986,3 +2986,31 @@ body.ui-min.search-open #srchCard #searchResults:empty { display: block; min-hei
 /* v2-420: los 9 rubros siempre completos; la que se desliza es la lista de abajo */
 body.ui-min.search-open #srCats { flex: 0 0 auto; max-height: 62%; overflow-y: auto; }
 body.ui-min.search-open #srchCard #searchResults { flex: 1 1 0; min-height: 90px; }
+
+/* v2-422: recorrer los pines de un rubro (panel abajo, estilo clásico negro / crema / ámbar) */
+.cat-pin.sel { width: 44px; height: 44px; background: #f59e0b; border: 3px solid #05080f; box-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.cat-pin.sel svg { width: 22px; height: 22px; color: #05080f; }
+#catPinPanel { position: fixed; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); z-index: 89; max-width: 34rem; margin: 0 auto; background: #05080f; color: #f5e6c8; border: 1px solid #f5e6c8; border-radius: 16px; padding: 10px 12px 12px; box-shadow: 0 8px 26px rgba(0, 0, 0, .55); }
+body.search-open #catPinPanel { display: none; }
+#catPinPanel .cp-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+#catPinPanel .cp-ic { width: 30px; height: 30px; border-radius: 8px; background: #1e293b; border: 1px solid #f59e0b; display: grid; place-items: center; flex: none; }
+#catPinPanel .cp-ic svg { width: 16px; height: 16px; color: #f59e0b; }
+#catPinPanel .cp-ttl { font-size: 13px; font-weight: 800; letter-spacing: .02em; color: #fbbf24; text-transform: uppercase; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#catPinPanel .cp-x { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; background: #f5e6c8; border: 0; color: #dc2626; display: grid; place-items: center; flex: none; padding: 0; }
+#catPinPanel .cp-x svg { width: 16px; height: 16px; stroke-width: 3; }
+#catPinPanel .cp-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+#catPinPanel .cp-ar { width: 48px; height: 56px; border: 1px solid #f5e6c8; border-radius: 8px; background: #1e293b; display: grid; place-items: center; flex: none; padding: 0; }
+#catPinPanel .cp-ar svg { width: 24px; height: 24px; color: #fbbf24; }
+#catPinPanel .cp-ar:active, #catPinPanel .cp-go:active { background: #2b3a55; }
+#catPinPanel .cp-nm { flex: 1 1 0; min-width: 0; text-align: center; }
+#catPinPanel .cp-nm b { display: block; font-size: 17px; color: #f5e6c8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#catPinPanel .cp-nm small { display: block; font-size: 11.5px; color: #94a3b8; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#catPinPanel .cp-dd { margin-top: 3px; }
+#catPinPanel .cp-dd .res-d, #catPinPanel .cp-dd { display: flex; justify-content: center; align-items: center; gap: 6px; }
+#catPinPanel .rd-n { font: 700 13px ui-monospace, Menlo, monospace; color: #fff; }
+#catPinPanel .rd-b { display: inline-flex; align-items: center; gap: 3px; color: #fbbf24; font-size: 11px; font-weight: 700; }
+#catPinPanel .rd-b em { font-style: normal; }
+#catPinPanel .cp-acts { display: flex; gap: 6px; }
+#catPinPanel .cp-go { flex: 1 1 0; min-width: 0; height: 44px; border: 1px solid #f5e6c8; border-radius: 8px; background: #1e293b; color: #f5e6c8; font-weight: 700; font-size: 12.5px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 2px; }
+#catPinPanel .cp-go svg { width: 16px; height: 16px; color: #fbbf24; flex: none; }
+#catPinPanel .cp-go.main { border-color: #f59e0b; color: #fbbf24; }

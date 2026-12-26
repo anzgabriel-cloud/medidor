@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-416"; }
+:root { --app-version: "2026.12.25-v2-417"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2969,3 +2969,6 @@ body.ui-min.search-open #srchCard #searchResults.hidden { min-height: 0; flex: 0
 body.ui-min.search-open #srchCard #searchBox { margin-top: 2px; margin-bottom: 4px; }
 body.ui-min.search-open #srchCard { padding-bottom: 6px; }
 body.ui-min #srchCard #searchRow input { font-size: 14px; }
+/* v2-417: la tarjeta de búsqueda nace a la altura de la lupa y crece hacia abajo (el teclado solo acorta la parte de abajo) */
+body.ui-min.search-open header { top: var(--sr-top, 200px) !important; bottom: auto !important; }
+body.ui-min.search-open #srchCard #searchResults:empty { display: none; min-height: 0; }

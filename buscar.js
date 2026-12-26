@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-416';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-417';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -75,13 +75,16 @@ function sizeSearchPanel() {
   try {
     const st = document.getElementById('stripBottom'), hd = document.querySelector('header');
     if (!st || !hd) return;
-    const top = st.getBoundingClientRect().top, bottom = hd.getBoundingClientRect().bottom;   // v2-416: la tarjeta crece hacia arriba desde su base hasta la altura de la columna de modos
-    const h = Math.max(260, Math.floor(bottom - top));
+    // v2-417: la tarjeta nace a la altura de la lupa y crece hacia abajo; lo que se achica es la parte de abajo cuando sale el teclado
+    const tp = document.getElementById('tpSearch'), top = Math.round((tp ? tp.getBoundingClientRect().top : 200));
+    const vv = window.visualViewport, vb = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const h = Math.max(170, Math.floor(vb - top - 8));
+    document.documentElement.style.setProperty('--sr-top', top + 'px');
     document.documentElement.style.setProperty('--sr-max', h + 'px');
   } catch (e) {}
 }
 window.addEventListener('resize', sizeSearchPanel);
-if (window.visualViewport) window.visualViewport.addEventListener('resize', sizeSearchPanel);
+if (window.visualViewport) { window.visualViewport.addEventListener('resize', sizeSearchPanel); window.visualViewport.addEventListener('scroll', sizeSearchPanel); }
 
 async function doSearch(q) {
   sizeSearchPanel();
@@ -202,7 +205,7 @@ async function searchOrigin() {
 }
 function resDist(og, lat, lon) {
   const to = L.latLng(lat, lon), d = og.ll.distanceTo(to), brg = trueBearing(og.ll, to);
-  return { d, brg, txt: fmtLenShort(d), card: bearingCardinal(brg) };
+  return { d, brg, txt: d < 1000 ? Math.round(d) + ' m' : d < 10000 ? (d / 1000).toFixed(2).replace('.', ',') + ' km' : d < 100000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 1000).toLocaleString('es-AR') + ' km', card: bearingCardinal(brg) };
 }
 function resDistHtml(r) { return '<span class="rd-n">' + escapeHtml(r.txt) + '</span><span class="rd-b">' + ARROW_SVG(r.brg) + '<em>' + escapeHtml(r.card) + '</em></span>'; }
 

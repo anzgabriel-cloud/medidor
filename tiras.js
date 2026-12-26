@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-416';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-417';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -43,6 +43,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-416';   // versió
     updatePop();
     var si = $('searchInput');   // al abrir con el campo vacío ya se ven los rubros y las búsquedas recientes
     if (typeof renderSrTop === 'function') renderSrTop();
+    if (typeof sizeSearchPanel === 'function') sizeSearchPanel();
     if (si && !si.value.trim() && typeof showSearchHist === 'function') showSearchHist();
   };
 

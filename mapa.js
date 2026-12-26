@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-437';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-439';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -380,6 +380,21 @@ function keepUserInView(force) {
       const d = cur.subtract(tgt);
       if (Math.abs(d.x) > 6 || Math.abs(d.y) > 6) map.panBy(d, { animate: true, duration: 0.8, easeLinearity: 0.5 });
       return;
+    }
+    // Navegando por cuerda: el punto y la flecha no se quedan pegados al borde. Cuando se alejan del centro de la parte libre de la pantalla,
+    // el mapa los trae a un punto apenas corrido hacia el lado contrario del destino, para ver mejor el tramo que falta.
+    if (navPoi && isFinite(navPoi.lat) && isFinite(navPoi.lng)) {
+      const sz = map.getSize(), top = 150, bot = sz.y - 200, left = 70, right = sz.x - 40;
+      const cx = (left + right) / 2, cy = (top + bot) / 2, W = right - left, H = bot - top;
+      const cur = map.latLngToContainerPoint(userLocMarker.getLatLng()), dst = map.latLngToContainerPoint(L.latLng(navPoi.lat, navPoi.lng));
+      const v = dst.subtract(cur), len = Math.hypot(v.x, v.y);
+      const off = len > 30 ? Math.min(0.2 * Math.min(W, H), len * 0.4) : 0;
+      const tgt = len > 30 ? L.point(cx - v.x / len * off, cy - v.y / len * off) : L.point(cx, cy);
+      const d = cur.subtract(tgt);
+      if (Math.abs(cur.x - cx) > 0.28 * W || Math.abs(cur.y - cy) > 0.28 * H) {
+        map.panBy(d, { animate: true, duration: 0.8, easeLinearity: 0.5 });
+        return;
+      }
     }
     // el panel de medición y la barra de datos ocupan más abajo: se deja más margen inferior
     map.panInside(userLocMarker.getLatLng(), { paddingTopLeft: [70, 150], paddingBottomRight: [40, recording ? 290 : 200], animate: true, duration: 0.6 });

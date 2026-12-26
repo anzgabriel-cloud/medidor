@@ -104,3 +104,10 @@ Ajustes → Mapas (sin conexión) → "Zoom máximo de la imagen satelital": Aut
 
 ## Ajustes (v2-399)
 Menús desplegables, uno abierto a la vez: Pantalla · Mediciones · Altitud · Brújula y GPS · Mapas (sin conexión) · Mis datos · Guía de uso · Ficha técnica · Novedades · Acerca de. Los ids de los controles no cambiaron; el acordeón está en `base.js` (`initSettingsUI`) y `.set-acc` en `styles.css`.
+
+## Documentos del repositorio
+
+- **CHANGELOG.md** — registro de cambios por versión (desde la v2-438).
+- **HISTORIAL-ANTERIOR.md** — Novedades de las versiones anteriores (registro incompleto).
+- **CONTRIBUTING.md** — cómo aportar código y cómo queda registrado el autor.
+- **LICENSE** — licencia MIT.

@@ -1,0 +1,8 @@
+# Registro de cambios
+
+Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-438 están en [HISTORIAL-ANTERIOR.md](HISTORIAL-ANTERIOR.md) (registro incompleto del desarrollo inicial). El detalle completo, con autor y fecha de cada cambio, está en el historial de *commits* de GitHub.
+
+Formato de cada línea: `versión · fecha · quién · qué cambió`.
+
+- **v2-439** · 2026-12-26 · Gabriel Andrés Anz · Base limpia: Novedades acotadas, se agregan `CHANGELOG.md`, `CONTRIBUTING.md` y `HISTORIAL-ANTERIOR.md`.
+- **v2-438** · 2026-12-26 · Gabriel Andrés Anz · Navegación por cuerda: el punto azul y la flecha se mantienen hacia el centro, algo corridos al lado contrario del destino.

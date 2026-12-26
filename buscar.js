@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-414';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-415';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -43,6 +43,7 @@ function showSearchHist() {
   const box = document.getElementById('searchResults'); box.dataset.view = '';
   const a = loadSearchHist();
   box.innerHTML = '';
+  box.appendChild(searchTabs());
   box.appendChild(catChips());
   const head = document.createElement('div');
   head.className = 'sh-head';
@@ -106,6 +107,8 @@ async function doSearch(q) {
       data = vis.concat(glob.filter(it => !seen.has(String(it.place_id))));
     } finally { clearTimeout(tm); }
     if (seq !== searchSeq) return; // llegó una respuesta vieja
+    const og = await searchOrigin();   // v2-415: distancias desde tu ubicación
+    if (seq !== searchSeq) return;
     const cat = catMatch(q);
     if (!data.length) {
       if (!cat) return info('Sin resultados. Probá con otro nombre o agregá la ciudad o el país.');
@@ -123,8 +126,10 @@ async function doSearch(q) {
       }
       sect = want;
       const div = document.createElement('div');
-      div.className = 'p-2.5 text-xs text-slate-200 hover:bg-slate-800 cursor-pointer border-b border-slate-800/50 flex items-center gap-2';
-      div.innerHTML = `<i data-lucide="map-pin" class="w-4 h-4 text-amber-400 flex-shrink-0"></i><span class="truncate">${escapeHtml(item.display_name)}</span>`;
+      div.className = 'sh-row res-row';
+      const parts = String(item.display_name).split(','), nm = parts[0].trim() || String(item.display_name), rest = parts.slice(1).join(',').trim();
+      div.innerHTML = '<span class="res-ic"><i data-lucide="map-pin"></i></span><span class="sh-txt"><b></b><small></small></span>' + (og.me ? '<span class="res-d">' + resDistHtml(resDist(og, +item.lat, +item.lon)) + '</span>' : '');
+      div.querySelector('b').textContent = nm; div.querySelector('small').textContent = rest || 'Lugar';
       div.onclick = () => {
         box.classList.add('hidden');
         const short = String(item.display_name).split(',')[0];
@@ -162,27 +167,111 @@ const CAT_SEARCH = [
 ];
 const noAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 function catMatch(q) { const n = noAccent(q); if (!n) return null; return CAT_SEARCH.find(c => c.kw.indexOf(n) >= 0) || null; }
+// ----- v2-415: rubros con ícono, orden por uso, pestañas y distancia desde tu ubicación -----
+const CAT_ICON = { farm: 'pill', fuel: 'fuel', salud: 'heart-pulse', aloj: 'bed-double', comida: 'utensils', super: 'shopping-basket', ferre: 'hammer', banco: 'landmark', taller: 'wrench', park: 'square-parking', seg: 'shield', vet: 'paw-print', escr: 'stamp', muni: 'building-2' };
+const CAT_SHORT = { farm: 'Farmacias', fuel: 'Combustible', salud: 'Salud', aloj: 'Alojamiento', comida: 'Comida', super: 'Almacén', ferre: 'Ferretería', banco: 'Bancos', taller: 'Taller', park: 'Estaciona\u00ADmientos', seg: 'Policía', vet: 'Veterinarias', escr: 'Escribanías', muni: 'Municipa\u00ADlidad' };
+const CAT_DEFAULT_ORDER = ['fuel', 'farm', 'park', 'aloj', 'comida', 'super', 'salud', 'banco', 'taller', 'ferre', 'seg', 'vet', 'escr', 'muni'];
+const CAT_USE_KEY = 'medidor_cat_use', CAT_VISIBLE = 8;
+let catExpanded = false;
+function catUse() { try { const o = JSON.parse(localStorage.getItem(CAT_USE_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+function bumpCatUse(id) { try { const o = catUse(); o[id] = (o[id] || 0) + 1; localStorage.setItem(CAT_USE_KEY, JSON.stringify(o)); } catch (e) {} }
+/** Los rubros que más usás van primero; sin uso, el orden de fábrica */
+function catOrder() {
+  const u = catUse(), rank = (c) => { const i = CAT_DEFAULT_ORDER.indexOf(c.id); return i < 0 ? 99 : i; };
+  return CAT_SEARCH.slice().sort((a, b) => ((u[b.id] || 0) - (u[a.id] || 0)) || (rank(a) - rank(b)));
+}
+const ARROW_SVG = (deg) => '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="transform:rotate(' + Math.round(deg) + 'deg)"><path d="M12 2.5l6.5 17-6.5-4-6.5 4z" fill="currentColor"/></svg>';
+/** Desde dónde se miden las distancias: tu ubicación (GPS) y, si no hay, el centro del mapa */
+function searchOriginNow() {
+  try { if (userLocMarker) return { ll: userLocMarker.getLatLng(), me: true }; } catch (e) {}
+  return { ll: map.getCenter(), me: false };
+}
+async function searchOrigin() {
+  const now = searchOriginNow();
+  if (now.me || !navigator.geolocation) return now;
+  try {   // sin ubicación todavía: si el permiso ya está dado, se pide una vez (rápido)
+    const st = navigator.permissions && navigator.permissions.query ? await navigator.permissions.query({ name: 'geolocation' }) : null;
+    if (st && st.state === 'granted') {
+      await new Promise((res) => navigator.geolocation.getCurrentPosition((pos) => { try { updateUserLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy); } catch (e) {} res(); }, () => res(), { enableHighAccuracy: false, timeout: 3000, maximumAge: 120000 }));
+    }
+  } catch (e) {}
+  return searchOriginNow();
+}
+function resDist(og, lat, lon) {
+  const to = L.latLng(lat, lon), d = og.ll.distanceTo(to), brg = trueBearing(og.ll, to);
+  return { d, brg, txt: fmtLenShort(d), card: bearingCardinal(brg) };
+}
+function resDistHtml(r) { return '<span class="rd-n">' + escapeHtml(r.txt) + '</span><span class="rd-b">' + ARROW_SVG(r.brg) + '<em>' + escapeHtml(r.card) + '</em></span>'; }
+
 function catRow(cat) {
   const div = document.createElement('div');
-  div.className = 'p-2.5 text-xs font-bold text-amber-300 cursor-pointer border-b border-slate-800/50 flex items-center gap-2';
-  div.innerHTML = '<i data-lucide="map-pin" class="w-4 h-4 text-amber-400 flex-shrink-0"></i><span class="truncate"></span>';
-  div.querySelector('span').textContent = 'Ver ' + cat.label.toLowerCase() + ' en el mapa visible';
+  div.className = 'sh-row res-row';
+  div.innerHTML = '<span class="res-ic"><i data-lucide="' + (CAT_ICON[cat.id] || 'map-pin') + '"></i></span><span class="sh-txt"><b></b></span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 flex-shrink-0"></i>';
+  div.querySelector('b').textContent = 'Ver ' + cat.label.toLowerCase() + ' en el mapa visible';
   div.onclick = () => searchCategory(cat);
   return div;
+}
+/** Pestañas: Lugares (esta pantalla) · Mediciones (las listas de mediciones) */
+function searchTabs() {
+  const w = document.createElement('div'); w.className = 'srch-top';
+  w.innerHTML = '<button type="button" class="srch-tab on"><i data-lucide="map-pin"></i><span>Lugares</span></button><button type="button" class="srch-tab"><i data-lucide="folder-search"></i><span>Mediciones</span></button>';
+  w.children[1].onclick = (e) => { e.stopPropagation(); if (typeof window.reopenFolder === 'function') window.reopenFolder(); };
+  return w;
+}
+function catTile(c) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'cat-tile';
+  b.innerHTML = '<i data-lucide="' + (CAT_ICON[c.id] || 'map-pin') + '"></i><span></span>';
+  b.querySelector('span').textContent = CAT_SHORT[c.id] || c.label;
+  b.onclick = (e) => { e.stopPropagation(); searchCategory(c); };
+  return b;
 }
 function catChips() {
   const wrap = document.createElement('div');
   wrap.className = 'cat-chips';
   const t = document.createElement('div'); t.className = 'sh-head'; t.innerHTML = '<span>Buscar en el mapa visible</span>';
   wrap.appendChild(t);
-  const row = document.createElement('div'); row.className = 'cat-row';
-  CAT_SEARCH.forEach(c => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'cat-chip'; b.textContent = c.label;
-    b.onclick = (e) => { e.stopPropagation(); searchCategory(c); };
-    row.appendChild(b);
-  });
-  wrap.appendChild(row);
+  const grid = document.createElement('div'); grid.className = 'cat-grid';
+  const list = catOrder();
+  (catExpanded ? list : list.slice(0, CAT_VISIBLE)).forEach(c => grid.appendChild(catTile(c)));
+  const more = document.createElement('button'); more.type = 'button'; more.className = 'cat-tile cat-more';
+  more.innerHTML = '<i data-lucide="' + (catExpanded ? 'chevron-up' : 'ellipsis') + '"></i><span>' + (catExpanded ? 'Menos' : 'Más rubros') + '</span>';
+  more.onclick = (e) => { e.stopPropagation(); catExpanded = !catExpanded; showSearchHist(); };
+  grid.appendChild(more);
+  wrap.appendChild(grid);
   return wrap;
+}
+/** Tira de rubros arriba de los resultados: cambiar de rubro sin volver atrás */
+function catStrip(active) {
+  const s = document.createElement('div'); s.className = 'cat-strip';
+  catOrder().forEach(c => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cat-pill' + (c.id === active.id ? ' on' : '');
+    b.innerHTML = '<i data-lucide="' + (CAT_ICON[c.id] || 'map-pin') + '"></i><span></span>';
+    b.querySelector('span').textContent = (CAT_SHORT[c.id] || c.label).replace(/\u00AD/g, '');
+    b.onclick = (e) => { e.stopPropagation(); if (c.id !== active.id) searchCategory(c); };
+    s.appendChild(b);
+  });
+  return s;
+}
+function centerCatStrip(box) { try { const s = box.querySelector('.cat-strip'), on = s && s.querySelector('.on'); if (on) s.scrollLeft = Math.max(0, on.offsetLeft - 24); } catch (e) {} }
+// Pines de «Ver todos en el mapa»
+let catPins = null, catPinsToast = null;
+function clearCatPins() { if (catPins) { map.removeLayer(catPins); catPins = null; } if (catPinsToast) { try { dismissToast(catPinsToast); } catch (e) {} catPinsToast = null; } }
+function showCatPins(cat, rows) {
+  clearCatPins();
+  catPins = L.layerGroup().addTo(map);
+  const pts = [];
+  rows.slice(0, 40).forEach(r => {
+    const m = L.marker([r.lat, r.lon], { icon: L.divIcon({ className: '', html: '<div class="cat-pin"><i data-lucide="' + (CAT_ICON[cat.id] || 'map-pin') + '"></i></div>', iconSize: [30, 30], iconAnchor: [15, 15] }), zIndexOffset: 900 }).addTo(catPins);
+    m.bindTooltip(escapeHtml(r.name), { direction: 'top', offset: [0, -16], className: 'poi-label' });
+    m.on('click', (e) => { L.DomEvent.stopPropagation(e); clearCatPins(); showGotoMarker(r.lat, r.lon, r.name, { place: true, ask: true }); });
+    pts.push([r.lat, r.lon]);
+  });
+  try { lucide.createIcons(); } catch (e) {}
+  const sb = document.body;
+  if (sb.classList.contains('search-open')) { const tp = document.getElementById('tpSearch'); if (tp) tp.click(); }
+  try { if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [70, 70], maxZoom: 17, animate: true }); } catch (e) {}
+  catPinsToast = toast({ type: 'info', title: cat.label + ': ' + pts.length + ' en el mapa', message: 'Tocá un pin para ver opciones.', duration: 0, autoClose: false,
+    actions: [{ label: 'Quitar pines', style: 'secondary', onClick: () => { catPinsToast = null; clearCatPins(); } }] });
 }
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 // Términos que entiende Nominatim (respaldo cuando Overpass no responde)
@@ -198,7 +287,8 @@ async function fetchJsonTo(url, opts, ms) {
 async function searchCategory(cat) {
   sizeSearchPanel();
   const box = document.getElementById('searchResults'); box.dataset.view = 'cat';   // v2-393: la X de esta lista vuelve a los rubros
-  const info = (html) => { box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">${html}</div>`; box.classList.remove('hidden'); };
+  bumpCatUse(cat.id); clearCatPins();
+  const info = (html) => { box.innerHTML = ''; box.appendChild(catStrip(cat)); const d = document.createElement('div'); d.className = 'p-3 text-xs text-slate-400 text-center'; d.innerHTML = html; box.appendChild(d); box.classList.remove('hidden'); try { lucide.createIcons(); } catch (e) {} centerCatStrip(box); };
   if (navigator.onLine === false) return info('Sin conexión: esta búsqueda necesita internet.');
   if (map.getZoom() < 11) return info('Acercá el mapa (zoom) a la zona donde querés buscar: la búsqueda se hace dentro de lo que ves.');
   const seq = ++searchSeq;
@@ -233,6 +323,8 @@ async function searchCategory(cat) {
   const data = elements === null ? null : { elements };
   if (seq !== searchSeq) return;
   if (!data) return info('No se pudo consultar el mapa (sin señal o el servicio está ocupado). Probá de nuevo.<br><span class="text-[10px] text-slate-500">Detalle: ' + escapeHtml(lastErr || 'sin respuesta') + '</span>');
+  const og = await searchOrigin();
+  if (seq !== searchSeq) return;
   const seen = {};
   const rows = (data.elements || []).map(e => {
     const lat = e.lat != null ? e.lat : (e.center && e.center.lat), lon = e.lon != null ? e.lon : (e.center && e.center.lon), tg = e.tags || {};
@@ -240,20 +332,27 @@ async function searchCategory(cat) {
     if (cat.id === 'park' && (tg.access === 'private' || tg.access === 'no')) return null;   // estacionamientos privados: no sirven
     const name = tg.name || tg.brand || tg.operator || '';
     const addr = [tg['addr:street'], tg['addr:housenumber']].filter(Boolean).join(' ');
-    return { lat, lon, name: name || cat.one, named: !!name, addr, d: ctr.distanceTo(L.latLng(lat, lon)) };
+    return { lat, lon, name: name || cat.one, named: !!name, addr, ...resDist(og, lat, lon) };
   }).filter(r => { if (!r) return false; const k = r.lat.toFixed(4) + r.lon.toFixed(4) + r.name; if (seen[k]) return false; seen[k] = 1; return true; });
   rows.sort((x, y) => (x.d - y.d));
   if (!rows.length) return info('No hay ' + escapeHtml(cat.label.toLowerCase()) + ' cargados en OpenStreetMap dentro de esta zona. Probá alejando un poco el mapa.');
   box.innerHTML = '';
+  box.appendChild(catStrip(cat));
   const hd = document.createElement('div'); hd.className = 'sh-head';
-  hd.innerHTML = '<span></span>'; hd.firstChild.textContent = cat.label + ' · ' + rows.length + (rows.length >= 120 ? '+' : '') + ' en la zona' + via + ' · cercanos al centro del mapa';
+  hd.innerHTML = '<span></span>'; hd.firstChild.textContent = rows.length + (rows.length >= 120 ? '+' : '') + ' en la zona' + via + ' · ' + (og.me ? 'desde tu ubicación' : 'desde el centro del mapa (sin GPS)');
   box.appendChild(hd);
+  if (rows.length > 1) {
+    const all = document.createElement('button'); all.type = 'button'; all.className = 'res-all';
+    all.innerHTML = '<i data-lucide="map-pinned"></i><span>Ver todos en el mapa</span>';
+    all.onclick = (e) => { e.stopPropagation(); showCatPins(cat, rows); };
+    box.appendChild(all);
+  }
   rows.slice(0, 40).forEach(r => {
     const div = document.createElement('div');
-    div.className = 'sh-row';
-    div.innerHTML = '<i data-lucide="map-pin" class="w-4 h-4 text-amber-400 flex-shrink-0"></i><span class="sh-txt"><b></b><small></small></span>';
+    div.className = 'sh-row res-row';
+    div.innerHTML = '<span class="res-ic"><i data-lucide="' + (CAT_ICON[cat.id] || 'map-pin') + '"></i></span><span class="sh-txt"><b></b><small></small></span><span class="res-d">' + resDistHtml(r) + '</span>';
     div.querySelector('b').textContent = r.name;
-    div.querySelector('small').textContent = (r.addr ? r.addr + ' · ' : '') + 'a ' + fmtLenShort(r.d) + ' del centro';
+    div.querySelector('small').textContent = r.addr || (r.named ? cat.one : 'Sin nombre en el mapa');
     div.onclick = () => {
       box.classList.add('hidden');
       showGotoMarker(r.lat, r.lon, r.name, { place: true, ask: true });
@@ -263,5 +362,6 @@ async function searchCategory(cat) {
   });
   lucide.createIcons();
   box.classList.remove('hidden');
+  centerCatStrip(box);
 }
 

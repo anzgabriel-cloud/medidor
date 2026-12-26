@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-415';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-416';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -22,6 +22,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-415';   // versió
     $('tpSearch').setAttribute('aria-pressed', 'false');
     if (typeof setSearchMode === 'function') setSearchMode('place');
     var si = $('searchInput'); if (si) si.blur();
+    if (si && si.value && typeof clearSearchField === 'function') clearSearchField();   // v2-416: el texto no queda en el campo al cerrar
     var sr = $('searchResults'); if (sr) sr.classList.add('hidden');
     updatePop();
   }
@@ -41,6 +42,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-415';   // versió
     $('tpSearch').setAttribute('aria-pressed', 'true');
     updatePop();
     var si = $('searchInput');   // al abrir con el campo vacío ya se ven los rubros y las búsquedas recientes
+    if (typeof renderSrTop === 'function') renderSrTop();
     if (si && !si.value.trim() && typeof showSearchHist === 'function') showSearchHist();
   };
 
@@ -165,21 +167,8 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-415';   // versió
   }
   mirror('poiBadge', 'fmPoiN');
   // v2-386: el panel de listas y el buscador ya no se cierran con un toque en la pantalla (evita abrir tarjetas de consulta por error): solo con su botón cerrar o con el botón de la píldora
-  (function () {
-    var sr = $('searchResults'); if (!sr) return;
-    function ensureX() {
-      if (sr.classList.contains('hidden') || !sr.children.length) return;
-      var f = sr.firstElementChild; if (f && f.classList.contains('sr-xw')) return;
-      var w = document.createElement('div'); w.className = 'sr-xw';
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'x-close'; b.setAttribute('aria-label', 'Cerrar buscador'); b.title = 'Cerrar';
-      b.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
-      b.onclick = function (e) { e.stopPropagation(); if (sr.dataset.view === 'cat' && typeof showSearchHist === 'function') { showSearchHist(); return; }   // v2-393: desde una lista de rubro se vuelve al panel de rubros
-        if (body.classList.contains('search-open')) $('tpSearch').click(); };
-      w.appendChild(b); sr.insertBefore(w, sr.firstChild);
-    }
-    new MutationObserver(ensureX).observe(sr, { childList: true, attributes: true, attributeFilter: ['class'] });
-    ensureX();
-  })();
+  // v2-416: la X de la tarjeta única cierra todo el buscador
+  if ($('srX')) $('srX').onclick = function (e) { e.stopPropagation(); if (body.classList.contains('search-open')) $('tpSearch').click(); };
 
   // v2-393: tercer panel del buscador: lleva a las listas de mediciones
   if ($('measSearchPanel')) $('measSearchPanel').onclick = function () { window.reopenFolder(); };

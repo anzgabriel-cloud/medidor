@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-415';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-416';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -25,31 +25,34 @@ function addSearchHist(h) {
 /** Vacía el campo de búsqueda y deja la interfaz lista (sin texto colgado) */
 function clearSearchField() {
   const si = document.getElementById('searchInput'); if (!si) return;
-  si.value = ''; searchSeq++;
+  si.value = ''; searchSeq++; setTyping(false);
   document.getElementById('clearSearchBtn').classList.add('hidden');
   document.getElementById('pasteSearchBtn').classList.remove('hidden');
   si.blur();
 }
 function goSearchHist(h) {
-  document.getElementById('searchResults').classList.add('hidden');
-  document.getElementById('searchInput').blur();
+  document.getElementById('searchInput').blur(); clearSearchField(); closeSearchCard();
   addSearchHist(h);   // vuelve al principio de la lista
   if (h.kind === 'place') showGotoMarker(h.lat, h.lng, h.label, { place: true, ask: true });
   else showGotoMarker(h.lat, h.lng, h.label);
   map.flyTo([h.lat, h.lng], h.kind === 'place' ? 16 : 17, { duration: 1.1 });
 }
+// v2-416: una sola tarjeta. Arriba (fijo): pestañas y rubros; en el medio el campo; abajo la lista (historial o resultados)
+function setSrCats(node) { const c = document.getElementById('srCats'); if (!c) return; c.innerHTML = ''; if (node) c.appendChild(node); }
+function renderSrTop() { const t = document.getElementById('srTop'); if (t && !t.firstChild) { t.appendChild(searchTabs()); try { lucide.createIcons(); } catch (e) {} } }
+function setTyping(on) { document.body.classList.toggle('sr-typing', !!on); }   // escribiendo: se esconden los rubros para dejar lugar al teclado
+function closeSearchCard() { if (document.body.classList.contains('search-open')) { const tp = document.getElementById('tpSearch'); if (tp) tp.click(); } }
 function showSearchHist() {
   sizeSearchPanel();
   const box = document.getElementById('searchResults'); box.dataset.view = '';
   const a = loadSearchHist();
   box.innerHTML = '';
-  box.appendChild(searchTabs());
-  box.appendChild(catChips());
+  setTyping(false); renderSrTop(); setSrCats(catChips());   // v2-416: pestañas y rubros arriba (fijos); acá abajo solo el historial
   const head = document.createElement('div');
   head.className = 'sh-head';
   const t = document.createElement('span'); t.textContent = 'Búsquedas recientes';
   const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'sh-clear'; clr.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Borrar historial</span>';
-  clr.onclick = (e) => { e.stopPropagation(); saveSearchHist([]); box.classList.add('hidden'); };
+  clr.onclick = (e) => { e.stopPropagation(); saveSearchHist([]); showSearchHist(); };
   head.append(t, clr);
   if (a.length) box.appendChild(head);
   a.forEach((h, i) => {
@@ -72,8 +75,8 @@ function sizeSearchPanel() {
   try {
     const st = document.getElementById('stripBottom'), hd = document.querySelector('header');
     if (!st || !hd) return;
-    const top = st.getBoundingClientRect().top, bottom = hd.getBoundingClientRect().top - 4;
-    const h = Math.max(224, Math.floor(bottom - top));
+    const top = st.getBoundingClientRect().top, bottom = hd.getBoundingClientRect().bottom;   // v2-416: la tarjeta crece hacia arriba desde su base hasta la altura de la columna de modos
+    const h = Math.max(260, Math.floor(bottom - top));
     document.documentElement.style.setProperty('--sr-max', h + 'px');
   } catch (e) {}
 }
@@ -131,10 +134,10 @@ async function doSearch(q) {
       div.innerHTML = '<span class="res-ic"><i data-lucide="map-pin"></i></span><span class="sh-txt"><b></b><small></small></span>' + (og.me ? '<span class="res-d">' + resDistHtml(resDist(og, +item.lat, +item.lon)) + '</span>' : '');
       div.querySelector('b').textContent = nm; div.querySelector('small').textContent = rest || 'Lugar';
       div.onclick = () => {
-        box.classList.add('hidden');
         const short = String(item.display_name).split(',')[0];
         addSearchHist({ kind: 'place', label: short, q: String(item.display_name).slice(0, 160), lat: +item.lat, lng: +item.lon });
         clearSearchField();   // el texto no queda "colgado" en el campo: queda en el historial
+        closeSearchCard();    // v2-416: al elegir un lugar se cierra la tarjeta y se ve el mapa
         showGotoMarker(+item.lat, +item.lon, short, { place: true, ask: true });
         map.flyTo([+item.lat, +item.lon], 16, { duration: 1.1 });
       };
@@ -228,7 +231,7 @@ function catTile(c) {
 function catChips() {
   const wrap = document.createElement('div');
   wrap.className = 'cat-chips';
-  const t = document.createElement('div'); t.className = 'sh-head'; t.innerHTML = '<span>Buscar en el mapa visible</span>';
+  const t = document.createElement('div'); t.className = 'sh-head'; t.innerHTML = '<span>Rubros · en el mapa visible</span>';
   wrap.appendChild(t);
   const grid = document.createElement('div'); grid.className = 'cat-grid';
   const list = catOrder();
@@ -240,17 +243,13 @@ function catChips() {
   wrap.appendChild(grid);
   return wrap;
 }
-/** Tira de rubros arriba de los resultados: cambiar de rubro sin volver atrás */
+/** Rubro elegido: una sola línea; tocarla vuelve a los rubros para cambiar */
 function catStrip(active) {
-  const s = document.createElement('div'); s.className = 'cat-strip';
-  catOrder().forEach(c => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'cat-pill' + (c.id === active.id ? ' on' : '');
-    b.innerHTML = '<i data-lucide="' + (CAT_ICON[c.id] || 'map-pin') + '"></i><span></span>';
-    b.querySelector('span').textContent = (CAT_SHORT[c.id] || c.label).replace(/\u00AD/g, '');
-    b.onclick = (e) => { e.stopPropagation(); if (c.id !== active.id) searchCategory(c); };
-    s.appendChild(b);
-  });
-  return s;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'cat-sel';
+  b.innerHTML = '<i data-lucide="' + (CAT_ICON[active.id] || 'map-pin') + '"></i><span class="cs-t"></span><span class="cs-c">Cambiar rubro</span><i data-lucide="chevron-down"></i>';
+  b.querySelector('.cs-t').textContent = (CAT_SHORT[active.id] || active.label).replace(/\u00AD/g, '');
+  b.onclick = (e) => { e.stopPropagation(); showSearchHist(); };
+  return b;
 }
 function centerCatStrip(box) { try { const s = box.querySelector('.cat-strip'), on = s && s.querySelector('.on'); if (on) s.scrollLeft = Math.max(0, on.offsetLeft - 24); } catch (e) {} }
 // Pines de «Ver todos en el mapa»
@@ -288,7 +287,7 @@ async function searchCategory(cat) {
   sizeSearchPanel();
   const box = document.getElementById('searchResults'); box.dataset.view = 'cat';   // v2-393: la X de esta lista vuelve a los rubros
   bumpCatUse(cat.id); clearCatPins();
-  const info = (html) => { box.innerHTML = ''; box.appendChild(catStrip(cat)); const d = document.createElement('div'); d.className = 'p-3 text-xs text-slate-400 text-center'; d.innerHTML = html; box.appendChild(d); box.classList.remove('hidden'); try { lucide.createIcons(); } catch (e) {} centerCatStrip(box); };
+  const info = (html) => { box.innerHTML = ''; renderSrTop(); setSrCats(catStrip(cat)); const d = document.createElement('div'); d.className = 'p-3 text-xs text-slate-400 text-center'; d.innerHTML = html; box.appendChild(d); box.classList.remove('hidden'); try { lucide.createIcons(); } catch (e) {} centerCatStrip(box); };
   if (navigator.onLine === false) return info('Sin conexión: esta búsqueda necesita internet.');
   if (map.getZoom() < 11) return info('Acercá el mapa (zoom) a la zona donde querés buscar: la búsqueda se hace dentro de lo que ves.');
   const seq = ++searchSeq;
@@ -337,7 +336,7 @@ async function searchCategory(cat) {
   rows.sort((x, y) => (x.d - y.d));
   if (!rows.length) return info('No hay ' + escapeHtml(cat.label.toLowerCase()) + ' cargados en OpenStreetMap dentro de esta zona. Probá alejando un poco el mapa.');
   box.innerHTML = '';
-  box.appendChild(catStrip(cat));
+  renderSrTop(); setSrCats(catStrip(cat));
   const hd = document.createElement('div'); hd.className = 'sh-head';
   hd.innerHTML = '<span></span>'; hd.firstChild.textContent = rows.length + (rows.length >= 120 ? '+' : '') + ' en la zona' + via + ' · ' + (og.me ? 'desde tu ubicación' : 'desde el centro del mapa (sin GPS)');
   box.appendChild(hd);
@@ -354,7 +353,7 @@ async function searchCategory(cat) {
     div.querySelector('b').textContent = r.name;
     div.querySelector('small').textContent = r.addr || (r.named ? cat.one : 'Sin nombre en el mapa');
     div.onclick = () => {
-      box.classList.add('hidden');
+      closeSearchCard();
       showGotoMarker(r.lat, r.lon, r.name, { place: true, ask: true });
       map.flyTo([r.lat, r.lon], 17, { duration: 1.1 });
     };

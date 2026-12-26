@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-415';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-416';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -690,9 +690,9 @@ function showCoordResult(r) {
   tx.textContent = `${dmsStr(lat, 'N', 'S')}  ${dmsStr(lng, 'E', 'O')}\n${lat.toFixed(6)}, ${lng.toFixed(6)}`;
   const row = document.createElement('div'); row.className = 'flex gap-2';
   const mk = (label, primary, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = 'flex-1 py-2.5 rounded-xl text-xs font-bold ' + (primary ? 'bg-amber-500 text-slate-950' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'); b.onclick = fn; return b; };
-  row.appendChild(mk('Crear POI aquí', false, () => { box.classList.add('hidden'); document.getElementById('searchInput').blur(); placePoiHere(L.latLng(lat, lng), ''); }));
+  row.appendChild(mk('Crear POI aquí', false, () => { document.getElementById('searchInput').blur(); clearSearchField(); closeSearchCard(); placePoiHere(L.latLng(lat, lng), ''); }));
   row.appendChild(mk('Ir al punto', true, () => {
-    box.classList.add('hidden'); document.getElementById('searchInput').blur();
+    document.getElementById('searchInput').blur(); clearSearchField(); closeSearchCard();
     addSearchHist({ kind: 'coords', label: fmtCoord(lat, lng), q: '', lat, lng });
     showGotoMarker(lat, lng, fmtCoord(lat, lng));
     map.flyTo([lat, lng], 17, { duration: 1.1 });

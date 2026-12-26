@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-415"; }
+:root { --app-version: "2026.12.25-v2-416"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2917,3 +2917,55 @@ body.ui-min.search-open #searchResults { bottom: calc(100% + 6px); max-height: c
 #searchResults .res-d .rd-b em { font-style: normal; }
 .cat-pin { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #05080f; border: 2px solid #f59e0b; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
 .cat-pin svg { width: 16px; height: 16px; color: #f59e0b; }
+
+/* v2-416: buscador en UNA sola tarjeta (pestañas · rubros · campo · lista) */
+body.ui-min.search-open #srchCard { display: flex; flex-direction: column; position: relative; max-height: var(--sr-max, 420px); overflow: hidden; background: #05080f; border: 1px solid #f5e6c8; border-radius: 16px; padding-bottom: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.6); }
+body.ui-min #srTop, body.ui-min #srCats, body.ui-min #srX { display: none; }
+body.ui-min.search-open #srTop { display: block; order: 1; flex: none; }
+body.ui-min.search-open #srCats { display: block; order: 2; flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+body.ui-min.search-open #srX { display: flex; position: absolute; top: 10px; right: 10px; z-index: 8; }
+body.ui-min.search-open.sr-typing #srCats { display: none; }
+body.ui-min.search-open #srchCard #searchBox { order: 3; flex: none; margin: 4px 10px 6px; background: #000 !important; border: 1px solid #f59e0b !important; border-radius: 12px !important; box-shadow: none; }
+body.ui-min.search-open #srchCard #searchBox:focus-within { border-color: #fbbf24 !important; }
+body.ui-min.search-open #srchCard #searchResults { order: 4; position: static !important; flex: 1 1 auto; min-height: 0; max-height: none !important; overflow-y: auto; -webkit-overflow-scrolling: touch; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0; backdrop-filter: none; }
+body.ui-min #srchCard #searchResults .sr-xw { display: none; }
+body.ui-min #srchCard #searchResults .sr-xw + * { padding-right: 0; }
+body.ui-min.search-open #srchCard #measSearchPanel { display: none !important; }
+#srTop .srch-top { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px 52px 6px 10px; }
+#srTop .srch-tab { height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; background: #1e293b; border: 1px solid #f5e6c8; border-radius: 8px; color: #f5e6c8; font-size: 13px; font-weight: 700; }
+#srTop .srch-tab svg { width: 16px; height: 16px; color: #f59e0b; flex: none; }
+#srTop .srch-tab.on { border-color: #f59e0b; color: #fbbf24; background: rgba(217, 119, 6, .22); }
+#srTop .srch-tab:active { background: rgba(245, 158, 11, .25); }
+#srCats .sh-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #f5e6c8; }
+#srCats .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 10px 4px; }
+#srCats .cat-tile { min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 2px; background: #1e293b; border: 1px solid #f5e6c8; border-radius: 8px; color: #f5e6c8; font-size: 11.5px; font-weight: 700; line-height: 1.05; text-align: center; hyphens: manual; }
+#srCats .cat-tile svg { width: 20px; height: 20px; color: #f59e0b; flex: none; }
+#srCats .cat-tile:active { background: rgba(245, 158, 11, .25); }
+#srCats .cat-tile.cat-more svg { color: #f5e6c8; }
+#srCats .cat-sel { display: flex; align-items: center; gap: 8px; width: calc(100% - 20px); height: 42px; margin: 2px 10px 2px; padding: 0 10px; background: rgba(217, 119, 6, .22); border: 1px solid #f59e0b; border-radius: 8px; color: #fbbf24; font-size: 14px; font-weight: 700; }
+#srCats .cat-sel svg { width: 18px; height: 18px; color: #f59e0b; flex: none; }
+#srCats .cat-sel .cs-t { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#srCats .cat-sel .cs-c { font-size: 11px; font-weight: 600; color: #f5e6c8; }
+#srCats .cat-sel:active { background: rgba(245, 158, 11, .3); }
+#srchCard #searchResults .sh-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #f5e6c8; }
+body.ui-min #srchCard #searchRow { border-bottom: 0 !important; box-shadow: none !important; padding: 9px 10px !important; }
+body.ui-min #srchCard #searchRow:focus-within { background: transparent; box-shadow: none !important; }
+body.ui-min #srchCard #searchRow:focus-within input { color: #f5e6c8; font-weight: 400; }
+body.ui-min #srchCard #searchRow:focus-within svg, body.ui-min #srchCard #searchRow:focus-within i { color: #f59e0b; stroke: #f59e0b; }
+body.ui-min #srchCard #searchRow input { caret-color: #fbbf24; font-size: 15px; }
+body.ui-min #srchCard #searchRow:focus-within input::placeholder { color: #f5e6c8 !important; }
+body.ui-min #srchCard #searchRow:focus-within #clearSearchBtn { color: #f5e6c8; }
+body.ui-min.search-open #srCats { flex: 0 0 auto; max-height: 50vh; }
+body.ui-min.search-open #srCats { flex: 0 1 auto; max-height: none; }
+body.ui-min.search-open #srchCard #searchResults { flex: 1 1 124px; min-height: 124px; }
+body.ui-min.search-open #srchCard #searchResults.hidden { min-height: 0; flex: 0 0 0; }
+#srCats .cat-tile { min-height: 46px; gap: 1px; font-size: 11px; }
+#srCats .cat-tile svg { width: 18px; height: 18px; }
+body.ui-min.search-open #srchCard #searchResults { flex: 1 1 84px; min-height: 84px; }
+body.ui-min.search-open #srchCard #searchResults.hidden { min-height: 0; flex: 0 0 0; }
+#srTop .srch-top { padding-top: 8px; padding-bottom: 4px; }
+#srTop .srch-tab { height: 36px; }
+#srCats .sh-head { padding-top: 4px; padding-bottom: 4px; }
+body.ui-min.search-open #srchCard #searchBox { margin-top: 2px; margin-bottom: 4px; }
+body.ui-min.search-open #srchCard { padding-bottom: 6px; }
+body.ui-min #srchCard #searchRow input { font-size: 14px; }

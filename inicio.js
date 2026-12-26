@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-415';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-416';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -561,14 +561,14 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
       return;
     }
     searchInput.value = t.slice(0, 200);
-    clearBtn.classList.remove('hidden'); pasteBtn.classList.add('hidden');
+    clearBtn.classList.remove('hidden'); pasteBtn.classList.add('hidden'); setTyping(true);
     showCoordResult(parseSearchCoords(t));
   };
   let searchTimer = null;
   searchInput.oninput = () => {
     const q = searchInput.value.trim();
     clearBtn.classList.toggle('hidden', !q);
-    pasteBtn.classList.toggle('hidden', !!q);
+    pasteBtn.classList.toggle('hidden', !!q); setTyping(!!q);
     clearTimeout(searchTimer);
     if (!q) { searchSeq++; showSearchHist(); return; }
     if (q.length < 3) { searchSeq++; searchBox.classList.add('hidden'); return; }
@@ -589,9 +589,9 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     searchSeq++;
     clearBtn.classList.add('hidden');
     pasteBtn.classList.remove('hidden');
-    searchBox.classList.add('hidden');
     clearGotoMarker();
-    searchInput.focus();   // queda listo para escribir (y muestra las búsquedas recientes)
+    showSearchHist();   // v2-416: vuelven los rubros y el historial
+    searchInput.focus();   // queda listo para escribir
   };
   // v2-386: tocar fuera del buscador ya no cierra la lista (se cierra con su botón cerrar o con el botón Buscar)
   initCoordUI();

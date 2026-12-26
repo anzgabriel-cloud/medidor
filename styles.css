@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-418"; }
+:root { --app-version: "2026.12.25-v2-419"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2976,3 +2976,10 @@ body.ui-min.search-open #srchCard #searchResults:empty { display: none; min-heig
 body.ui-min.search-open.sr-kb #srCats { display: none; }
 body.ui-min.search-open #srchCard #searchResults { flex: 1 1 150px; min-height: 150px; }
 body.ui-min.search-open #srchCard #searchResults.hidden, body.ui-min.search-open #srchCard #searchResults:empty { min-height: 0; flex: 0 0 0; }
+/* v2-419: orden «de lo general a lo particular»: pestañas · campo (lugares y coordenadas) · rubros (mapa visible) · lista; la tarjeta ocupa todo el alto desde la lupa */
+body.ui-min.search-open #srchCard { height: var(--sr-max, 420px); max-height: none; }
+body.ui-min.search-open #srchCard #searchBox { order: 2; margin: 2px 10px 6px; }
+body.ui-min.search-open #srCats { order: 3; flex: 0 1 auto; }
+body.ui-min.search-open #srchCard #searchResults { order: 4; flex: 1 1 auto; min-height: 84px; }
+body.ui-min.search-open #srchCard #searchResults.hidden { min-height: 0; flex: 0 0 0; }
+body.ui-min.search-open #srchCard #searchResults:empty { display: block; min-height: 0; flex: 1 1 auto; }

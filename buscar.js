@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-418';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-419';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -79,7 +79,7 @@ function sizeSearchPanel() {
     const pan = +document.body.dataset.pan || 0;   // desplazamiento que Safari le hace a la pantalla al abrir el teclado (se compensa abajo)
     const tp = document.getElementById('tpSearch'), top = Math.round((tp ? tp.getBoundingClientRect().top : 200) - pan);
     const vv = window.visualViewport, vb = (vv ? vv.offsetTop + vv.height : window.innerHeight) - pan;
-    const h = Math.max(170, Math.floor(vb - top - 8));
+    const h = Math.max(170, Math.floor(vb - top - 12));   // v2-419: la tarjeta ocupa todo el alto hasta abajo; solo el teclado la achica
     document.documentElement.style.setProperty('--sr-top', top + 'px');
     document.documentElement.style.setProperty('--sr-max', h + 'px');
   } catch (e) {}
@@ -235,7 +235,7 @@ function catTile(c) {
 function catChips() {
   const wrap = document.createElement('div');
   wrap.className = 'cat-chips';
-  const t = document.createElement('div'); t.className = 'sh-head'; t.innerHTML = '<span>Rubros · en el mapa visible</span>';
+  const t = document.createElement('div'); t.className = 'sh-head'; t.innerHTML = '<span>Servicios cerca · en el mapa visible</span>';
   wrap.appendChild(t);
   const grid = document.createElement('div'); grid.className = 'cat-grid';
   const list = catOrder();

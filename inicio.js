@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-423';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-425';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -539,7 +539,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
         poiColor = btn.dataset.color;
         document.documentElement.style.setProperty('--theme-color', themeColor);
         applyLabelTint(themeColor);
-        redraw();
+        if (poiEditId) refreshGotoPreview(); else redraw();   // v2-424: editando un POI se ve el color al instante
       }
     };
   });

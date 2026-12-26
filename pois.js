@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-423';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-425';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -61,7 +61,26 @@ function setPoiAim(on) {
 let poiEditSize = 'm';
 /** Ubica un POI en un punto dado (búsqueda: «Guardar POI» / «Crear POI aquí»): abre el panel «Ubicar POI» con la mira en ese punto y el nombre ya escrito; se coloca con [+] y se guarda con el disquete */
 /** v2-412: POI que viene de la búsqueda — se ubica solo en el lugar (provisional, como con [+]) y lo que cambies en el panel (nombre, color, tamaño, tipo) se aplica en vivo. Deshacer/rehacer/borrar y el disquete funcionan como siempre */
+/** v2-424: editar un POI guardado — nombre, color, tamaño y tipo se ven en el mapa mientras cambiás el panel; «Cancelar» (cerrar sin guardar) lo deja como estaba */
+function refreshEditPoiPreview(what) {
+  const p = pois.find(x => x.id === poiEditId), o = poiEditPrev && poiEditPrev.orig; if (!p || !o) return;
+  try {
+    const g = (id) => document.getElementById(id), k = poiPanelKind();
+    if (what === 'name') { p.name = g('editNameInput').value.trim() || o.name; }
+    else {
+      if (k === 'hito') { const h = parseFloat(String(g('editPoiRefH').value).replace(',', '.').replace('−', '-')); p.ref = isFinite(h) ? h : (typeof o.ref === 'number' ? o.ref : 0); delete p.park; p.color = '#ffffff'; p.size = 'm'; }
+      else {
+        delete p.ref; if (k === 'park') p.park = true; else delete p.park;
+        // estacionamiento e hito traen color y tamaño fijos (sin paleta ni tamaños): solo el POI clásico cambia con la paleta y los tamaños
+        if (k === 'park') { p.color = o.park ? o.color : safeColor(poiColor, o.color); p.size = 'm'; }
+        else { p.color = safeColor(poiColor, o.color); p.size = POI_SIZES[settings.poiSize] ? settings.poiSize : (o.size || 'm'); }
+      }
+    }
+    renderPois();
+  } catch (e) {}
+}
 function refreshGotoPreview(what) {
+  if (poiEditId) return refreshEditPoiPreview(what);
   if (!poiQuick || !poiMode || poiSession.length !== 1) return;
   const p = pois.find(x => x.id === poiSession[0]); if (!p) return;
   try {
@@ -759,7 +778,7 @@ function startEditPoi(p) {
   if (poiEditId) endPoiEdit(true);
   const wasView = appView;
   ensureMedir();
-  poiEditPrev = { view: wasView, size: settings.poiSize, theme: themeColor };
+  poiEditPrev = { view: wasView, size: settings.poiSize, theme: themeColor, orig: { ...p } };
   poiEditId = p.id;
   const g = (id) => document.getElementById(id);
   settings.poiSize = POI_SIZES[p.size] ? p.size : 'm'; try { refreshPoiSizeUI(); } catch (e) {}
@@ -780,6 +799,7 @@ function startEditPoi(p) {
 function endPoiEdit(silent) {
   if (!poiEditId) return;
   const prev = poiEditPrev || {};
+  if (!prev.saved && prev.orig) { const ix = pois.findIndex(q => q.id === prev.orig.id); if (ix >= 0) { pois[ix] = prev.orig; try { renderPois(); } catch (e) {} } }   // v2-424: cerrar sin guardar = vuelve a como estaba
   poiEditId = null; poiEditPrev = null;
   if (prev.size) { settings.poiSize = prev.size; try { saveSettings(); refreshPoiSizeUI(); } catch (e) {} }
   if (prev.theme) {
@@ -800,5 +820,5 @@ function savePoiEdit() {
   pendingPoi = null; editingPoiId = p.id;
   const pv = { name: g('editNameInput').value.trim() || poiAutoText(poiPanelKind()), note: g('editNoteInput').value.trim(), hito: g('editPoiHito').checked, hVal: g('editPoiRefH').value, park: g('editPoiPark').checked };
   poiColor = themeColor; poiEditSize = POI_SIZES[settings.poiSize] ? settings.poiSize : 'm';
-  if (confirmPoi(pv)) endPoiEdit();
+  if (confirmPoi(pv)) { if (poiEditPrev) poiEditPrev.saved = true; endPoiEdit(); }
 }

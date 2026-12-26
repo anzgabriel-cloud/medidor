@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-426"; }
+:root { --app-version: "2026.12.25-v2-427"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3029,4 +3029,7 @@ body.ui-min.search-open #srchCard #searchBox { background: #101a2e !important; b
 #catPinPanel .cp-ic .e-ic { width: 16px; height: 16px; color: #f59e0b; }
 #srTop .fe-ic { position: relative; width: 20px; height: 20px; flex: none; display: inline-block; margin-right: 8px; }
 #srTop .fe-ic svg { width: 19px; height: 19px; position: absolute; left: 0; bottom: 0; }
-#srTop .fe-ic::after { content: ''; position: absolute; top: -3px; right: -5px; width: 12px; height: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5e6c8' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 0 2px rgba(5, 8, 15, .95)); }
+#srTop .fe-ic::after { content: ''; position: absolute; top: -3px; right: -5px; width: 12px; height: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f59e0b' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 0 2px rgba(5, 8, 15, .95)); }
+
+/* v2-427: ojo ámbar como todos los íconos; texto de «Lugares» (pestaña activa) en crema como el resto */
+#srTop .srch-tab.on { color: #f5e6c8; }

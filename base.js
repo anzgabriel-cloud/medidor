@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-429';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-430';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -175,7 +175,7 @@ const SETTINGS_KEY = 'medidor_settings';
 const GPS_STEPS = [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];   // distancia mínima entre puntos al grabar (m)
 const SAT_ZOOMS = ['auto', '16', '17', '18'];
 const POI_SIZES = { s: 0.72, m: 1, l: 1.4 };   // chico / actual / grande
-const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', elevPending: '', contour: 'normal', exportDest: 'downloads', snapAdj: true, dimAfter: 60, planoModo: 'simple', showScale: true, showRecip: true, profSmooth: true, poiParkBox: true, poiHitoBox: true, poiLblZoom: false };
+const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', elevPending: '', contour: 'normal', exportDest: 'downloads', snapAdj: true, dimAfter: 60, planoModo: 'simple', showScale: true, showRecip: true, profSmooth: true, poiParkBox: true, poiHitoBox: true, poiLblZoom: false, showMapDecl: false };
 let settings = { ...DEFAULT_SETTINGS };
 function loadSettings() {
   try {
@@ -190,7 +190,7 @@ function loadSettings() {
       if (CONTOUR_DENS[r.contour]) settings.contour = r.contour;
       if (r.exportDest === 'downloads' || r.exportDest === 'ask') settings.exportDest = r.exportDest;
       if (typeof r.snapAdj === 'boolean') settings.snapAdj = r.snapAdj;
-      ['showScale', 'showRecip', 'profSmooth', 'poiParkBox', 'poiHitoBox', 'poiLblZoom'].forEach(k => { if (typeof r[k] === 'boolean') settings[k] = r[k]; });
+      ['showScale', 'showRecip', 'profSmooth', 'poiParkBox', 'poiHitoBox', 'poiLblZoom', 'showMapDecl'].forEach(k => { if (typeof r[k] === 'boolean') settings[k] = r[k]; });
       if (r.planoModo === 'simple' || r.planoModo === 'clasico') settings.planoModo = r.planoModo;
       if ([0, 30, 60, 120, 300].includes(r.dimAfter)) settings.dimAfter = r.dimAfter;
       if (isFinite(+r.elevOffset) && Math.abs(+r.elevOffset) <= 300) settings.elevOffset = +r.elevOffset;
@@ -301,6 +301,16 @@ function updateMapScale() {
   const n = nice(m100); put(n, 'm', n);
 }
 
+/** v2-430: etiqueta con la declinación del centro del mapa (opción de Ajustes › Pantalla), debajo de la escala */
+function updateMapDecl() {
+  const el = document.getElementById('mapDecl'); if (!el) return;
+  if (settings.showMapDecl !== true || typeof map === 'undefined' || !map || typeof magneticDeclination !== 'function') { el.classList.remove('on'); return; }
+  const c = map.getCenter(), d = magneticDeclination(c.lat, c.lng);
+  el.textContent = `Decl. ${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}°`;
+  el.classList.add('on');
+}
+(function () { let t = 0; const h = () => { if (typeof map !== 'undefined' && map && map.on) { map.on('move zoomend', updateMapDecl); updateMapDecl(); } else if (t++ < 100) setTimeout(h, 100); }; h(); })();
+
 /** Refresca todo lo que muestra unidades o coordenadas */
 /** Nombres de POI según el zoom (opción de Ajustes): lejos ninguno, al acercar van apareciendo */
 function updatePoiLblZoom() {
@@ -323,6 +333,7 @@ function applySettings() {
     if (typeof compassLastTxt !== 'undefined') { compassLastTxt = ''; try { renderCompass(); } catch (e) {} }
     try { updateNavLabel(); } catch (e) {}
     try { updatePoiLblZoom(); } catch (e) {}
+    try { updateMapDecl(); } catch (e) {}
   } catch (e) {}
   try { updateMapScale(); } catch (e) {}
   try { if (points.length) redraw(); else updateMetrics(0, 0); } catch (e) {}
@@ -358,6 +369,7 @@ function refreshSettingsUI() {
   document.getElementById('setDecl').value = ov === null ? '' : (ov < 0 ? '−' : '+') + String(Math.abs(ov));
   document.getElementById('setDecl').placeholder = `Auto: ${Math.abs(est).toFixed(1)}° ${est < 0 ? 'O' : 'E'}`;
   updateDeclSignUI();
+  const dmEl = document.getElementById('setDeclMap'); if (dmEl) dmEl.textContent = fmtDecl(magneticDeclination(c.lat, c.lng)) + (ov !== null ? ' (valor manual en uso)' : '');
   document.getElementById('setDeclHint').textContent = ov === null
     ? (typeof wmmDeclination === 'function'
       ? `Calculada con el modelo WMM2025 (NOAA/BGS): ${fmtDecl(est)}. Precisión típica de medio grado; vale hasta fines de 2029. Si tenés el valor medido del lugar, escribilo y elegí Este u Oeste.`
@@ -376,6 +388,7 @@ function refreshSettingsUI() {
   const xd = document.getElementById('setExportDest'); if (xd) xd.value = settings.exportDest === 'ask' ? 'ask' : 'downloads';
   const sn = document.getElementById('setSnap'); if (sn) sn.value = settings.snapAdj === false ? 'off' : 'on';
   [['setShowScale','showScale'],['setShowRecip','showRecip'],['setProfSmooth','profSmooth'],['setPoiPark','poiParkBox'],['setPoiHito','poiHitoBox'],['setPoiLblZoom','poiLblZoom']].forEach(([id,k]) => { const e = document.getElementById(id); if (e) e.value = settings[k] === false ? 'off' : 'on'; });
+  const md = document.getElementById('setShowMapDecl'); if (md) md.value = settings.showMapDecl === true ? 'on' : 'off';
   const dm = document.getElementById('setDim'); if (dm) dm.value = String(settings.dimAfter);
   const st = document.getElementById('setSatStatus'); if (st) st.textContent = satStatusText();
 }
@@ -479,6 +492,7 @@ function initSettingsUI() {
   document.getElementById('setDim').onchange = (e) => { settings.dimAfter = +e.target.value; saveSettings(); dimReset(); };
   document.getElementById('setExportDest').onchange = (e) => { settings.exportDest = e.target.value === 'ask' ? 'ask' : 'downloads'; saveSettings(); };
   [['setShowScale','showScale'],['setShowRecip','showRecip'],['setProfSmooth','profSmooth'],['setPoiPark','poiParkBox'],['setPoiHito','poiHitoBox'],['setPoiLblZoom','poiLblZoom']].forEach(([id,k]) => { const e = document.getElementById(id); if (e) e.onchange = () => { settings[k] = e.value !== 'off'; saveSettings(); applySettings(); }; });
+  const smd = document.getElementById('setShowMapDecl'); if (smd) smd.onchange = () => { settings.showMapDecl = smd.value === 'on'; saveSettings(); applySettings(); };
   document.getElementById('setSnap').onchange = (e) => { settings.snapAdj = e.target.value !== 'off'; saveSettings(); };
   document.getElementById('setContour').onchange = (e) => {
     if (CONTOUR_DENS[e.target.value]) settings.contour = e.target.value;

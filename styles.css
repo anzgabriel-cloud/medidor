@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-429"; }
+:root { --app-version: "2026.12.25-v2-430"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3033,3 +3033,7 @@ body.ui-min.search-open #srchCard #searchBox { background: #101a2e !important; b
 
 /* v2-427: ojo ámbar como todos los íconos; texto de «Lugares» (pestaña activa) en crema como el resto */
 #srTop .srch-tab.on { color: #f5e6c8; }
+
+/* v2-430: declinación del centro del mapa, debajo de la escala (misma caja que la escala) */
+#mapDecl { position: fixed; z-index: 24; right: 6px; top: 140px; pointer-events: none; display: none; padding: 4px 7px; background: rgba(15, 23, 42, .78); border: 1px solid #d97706; border-radius: 8px; font: 700 11px/1 ui-monospace, Menlo, monospace; color: #f5e6c8; white-space: nowrap; }
+#mapDecl.on { display: block; }

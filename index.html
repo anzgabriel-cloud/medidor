@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.25-v2-429">
+  <meta name="app-version" content="2026.12.25-v2-430">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -222,6 +222,7 @@
     <div id="stLabel"><b id="stDist">—</b><span id="stBrg"></span><span id="stBrg2"></span><span id="stQ"></span></div>
     <div id="stRot"><div id="stBar"><i></i><i></i><i></i><i></i></div><button type="button" id="stHandle" aria-label="Girar la escala" title="Arrastrá para girar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg></button></div>
   </div>
+  <div id="mapDecl" aria-hidden="true"></div>
   <div id="mapScale" aria-hidden="true"><span id="mapScaleTxt"></span><i id="mapScaleBar"></i></div>
   <div id="poiPlaceBar">
     <div id="poiCoordPill">
@@ -590,6 +591,10 @@
       <select id="setShowScale" class="cg-input mt-1 mb-1"><option value="on">Visible</option><option value="off">Oculto</option></select>
       <div class="set-note">Barra que cambia de largo con el zoom, debajo de la brújula.</div>
 
+      <div class="set-sub">Declinación del centro del mapa</div>
+      <select id="setShowMapDecl" class="cg-input mt-1 mb-1"><option value="off">Oculto</option><option value="on">Visible</option></select>
+      <div class="set-note">Muestra la declinación magnética del punto donde está el centro de la pantalla, debajo de la escala. Cambia al mover el mapa.</div>
+
       <div class="set-sub">Rumbos recíprocos (↓)</div>
       <select id="setShowRecip" class="cg-input mt-1 mb-1"><option value="on">Visible</option><option value="off">Oculto</option></select>
       <div class="set-note">Debajo de cada rumbo muestra el rumbo opuesto (el de vuelta) en la brújula, la navegación, las consultas y la regla.</div>
@@ -696,6 +701,10 @@
       </div>
       <div id="setDeclHint" class="set-data mb-0"></div>
       <div class="set-note">En automático se calcula con el modelo WMM2025 según dónde estés mirando. Escribí un valor solo si tenés la declinación medida del lugar.</div>
+
+      <label class="text-[10px] uppercase tracking-wide text-slate-500 mt-3 block">Declinación del centro del mapa</label>
+      <div id="setDeclMap" class="set-data mb-0 mt-1"></div>
+      <div class="set-note">Es la declinación del punto donde está el centro de la pantalla; sirve para planificar en otra zona. La de arriba y la de la etiqueta de la brújula son las de tu ubicación. Para verla sobre el mapa, activala en Pantalla › Declinación del centro del mapa.</div>
 
       <div class="set-sub">Corrección de la brújula</div>
       <label class="text-[10px] uppercase tracking-wide text-slate-500">Si el sensor marca siempre corrido</label>
@@ -1024,6 +1033,7 @@
 
       <details class="set-acc" id="setAcc9"><summary><span class="sa-ic"><i data-lucide="sparkles"></i></span><span class="sa-t"><b>Novedades</b><em>Qué cambió en cada versión</em></span></summary><div class="set-acc-b">
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-430</b> · Nueva opción en Ajustes › Pantalla: «Declinación del centro del mapa» (Oculto / Visible): una etiqueta debajo de la escala, alineada con la brújula, que muestra la declinación del punto donde está el centro de la pantalla y cambia al mover el mapa. En Ajustes › Brújula y GPS, sobre «Corrección de la brújula», se ve el mismo valor con su explicación.</p>
         <p><b>v2-429</b> · La declinación magnética de Ajustes ahora se calcula en el mismo lugar que la de la etiqueta de la brújula (tu ubicación GPS), así coinciden. Antes Ajustes usaba el centro del mapa, por eso daba otro valor si el mapa estaba lejos de donde estás.</p>
         <p><b>v2-428</b> · Buscar por nombre: los resultados se listan del más cercano al más lejano respecto de tu ubicación (sin separar «mapa visible» y «todo el mundo»).</p>
         <p><b>v2-427</b> · Buscar: el ojo de la carpeta de «Mediciones» es ámbar, como todos los íconos, y el texto de «Lugares» es crema.</p>

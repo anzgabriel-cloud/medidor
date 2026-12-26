@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-429';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-430';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -573,6 +573,9 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-429';   // versió
     var bottom = Math.max(cr.bottom, bb && bb.width ? bb.bottom : 0);
     var right = bb && bb.width ? Math.max(cr.right, bb.right) : cr.right;
     s.style.left = 'auto'; s.style.right = Math.max(6, Math.round(innerWidth - right)) + 'px'; s.style.top = Math.round(bottom + 10) + 'px';
+    var d = document.getElementById('mapDecl');   // v2-430: la declinación del centro del mapa va debajo de la escala (o de la brújula si la escala está oculta), alineada a la derecha
+    if (d) { var sr = s.getBoundingClientRect(), under = (s.classList.contains('on') && sr.height) ? sr.bottom : bottom;
+      d.style.right = s.style.right; d.style.top = Math.round(under + (under === bottom ? 10 : 6)) + 'px'; }
   }
   setInterval(place, 400); window.addEventListener('resize', place); setTimeout(place, 800);
 })();

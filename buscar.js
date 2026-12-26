@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-425';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-426';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -186,6 +186,9 @@ const CAT_SEARCH = [
 const noAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 function catMatch(q) { const n = noAccent(q); if (!n) return null; return CAT_SEARCH.find(c => c.kw.indexOf(n) >= 0) || null; }
 // ----- v2-415: rubros con ícono, orden por uso, pestañas y distancia desde tu ubicación -----
+/** v2-426: Estacionamientos = círculo con la «E» (dibujada con el mismo trazo que los íconos lucide); los demás rubros usan su ícono lucide */
+const E_ICON = '<svg class="e-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M15.5 7.5H9.5v9h6M9.5 12h4.5"/></svg>';
+function catIconHtml(id) { return id === 'park' ? E_ICON : '<i data-lucide="' + (CAT_ICON[id] || 'map-pin') + '"></i>'; }
 const CAT_ICON = { farm: 'pill', fuel: 'fuel', salud: 'heart-pulse', aloj: 'bed-double', comida: 'utensils', super: 'shopping-basket', ferre: 'hammer', banco: 'landmark', taller: 'wrench', park: 'square-parking', seg: 'shield', vet: 'paw-print', escr: 'stamp', muni: 'building-2' };
 const CAT_SHORT = { farm: 'Farmacias', fuel: 'Combustible', salud: 'Salud', aloj: 'Alojamiento', comida: 'Comida', super: 'Almacén', ferre: 'Ferretería', banco: 'Bancos', taller: 'Taller', park: 'Estaciona\u00ADmientos', seg: 'Policía', vet: 'Veterinarias', escr: 'Escribanías', muni: 'Municipa\u00ADlidad' };
 const CAT_DEFAULT_ORDER = ['fuel', 'farm', 'park', 'aloj', 'comida', 'super', 'salud', 'banco', 'taller', 'ferre', 'seg', 'vet', 'escr', 'muni'];
@@ -224,7 +227,7 @@ function resDistHtml(r) { return '<span class="rd-n">' + escapeHtml(r.txt) + '</
 function catRow(cat) {
   const div = document.createElement('div');
   div.className = 'sh-row res-row';
-  div.innerHTML = '<span class="res-ic"><i data-lucide="' + (CAT_ICON[cat.id] || 'map-pin') + '"></i></span><span class="sh-txt"><b></b></span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 flex-shrink-0"></i>';
+  div.innerHTML = '<span class="res-ic">' + catIconHtml(cat.id) + '</span><span class="sh-txt"><b></b></span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 flex-shrink-0"></i>';
   div.querySelector('b').textContent = 'Ver ' + cat.label.toLowerCase() + ' en el mapa visible';
   div.onclick = () => searchCategory(cat);
   return div;
@@ -232,13 +235,13 @@ function catRow(cat) {
 /** Pestañas: Lugares (esta pantalla) · Mediciones (las listas de mediciones) */
 function searchTabs() {
   const w = document.createElement('div'); w.className = 'srch-top';
-  w.innerHTML = '<button type="button" class="srch-tab on"><i data-lucide="map-pin"></i><span>Lugares</span></button><button type="button" class="srch-tab"><i data-lucide="folder-search"></i><span>Mediciones</span></button>';
+  w.innerHTML = '<button type="button" class="srch-tab on"><i data-lucide="map-pin"></i><span>Lugares</span></button><button type="button" class="srch-tab"><span class="fe-ic"><i data-lucide="folder"></i></span><span>Mediciones</span></button>';
   w.children[1].onclick = (e) => { e.stopPropagation(); if (typeof window.reopenFolder === 'function') window.reopenFolder(); };
   return w;
 }
 function catTile(c) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'cat-tile';
-  b.innerHTML = '<i data-lucide="' + (CAT_ICON[c.id] || 'map-pin') + '"></i><span></span>';
+  b.innerHTML = '' + catIconHtml(c.id) + '<span></span>';
   b.querySelector('span').textContent = CAT_SHORT[c.id] || c.label;
   b.onclick = (e) => { e.stopPropagation(); searchCategory(c); };
   return b;
@@ -261,7 +264,7 @@ function catChips() {
 /** Rubro elegido: una sola línea; tocarla vuelve a los rubros para cambiar */
 function catStrip(active) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'cat-sel';
-  b.innerHTML = '<i data-lucide="' + (CAT_ICON[active.id] || 'map-pin') + '"></i><span class="cs-t"></span><span class="cs-c">Cambiar rubro</span><i data-lucide="chevron-down"></i>';
+  b.innerHTML = '' + catIconHtml(active.id) + '<span class="cs-t"></span><span class="cs-c">Cambiar rubro</span><i data-lucide="chevron-down"></i>';
   b.querySelector('.cs-t').textContent = (CAT_SHORT[active.id] || active.label).replace(/\u00AD/g, '');
   b.onclick = (e) => { e.stopPropagation(); showSearchHist(); };
   return b;
@@ -269,7 +272,7 @@ function catStrip(active) {
 function centerCatStrip(box) { try { const s = box.querySelector('.cat-strip'), on = s && s.querySelector('.on'); if (on) s.scrollLeft = Math.max(0, on.offsetLeft - 24); } catch (e) {} }
 // Pines de «Ver todos en el mapa» (v2-422: se recorren con ‹ › en un panel abajo; el marcado es el que valen Ruta / Navegar / Guardar POI)
 let catPins = null, catList = [], catIdx = -1, catCur = null, catPanel = null;
-function catPinIcon(cat, sel) { return L.divIcon({ className: '', html: '<div class="cat-pin' + (sel ? ' sel' : '') + '"><i data-lucide="' + (CAT_ICON[cat.id] || 'map-pin') + '"></i></div>', iconSize: sel ? [44, 44] : [30, 30], iconAnchor: sel ? [22, 22] : [15, 15] }); }
+function catPinIcon(cat, sel) { return L.divIcon({ className: '', html: '<div class="cat-pin' + (sel ? ' sel' : '') + '">' + catIconHtml(cat.id) + '</div>', iconSize: sel ? [44, 44] : [30, 30], iconAnchor: sel ? [22, 22] : [15, 15] }); }
 function clearCatPins() {
   if (catPins) { map.removeLayer(catPins); catPins = null; }
   catList = []; catIdx = -1; catCur = null;
@@ -307,7 +310,7 @@ function selectCatPin(i, pan) {
   it.m.setIcon(catPinIcon(catCur, true)); it.m.setZIndexOffset(1500);
   try { it.m.unbindTooltip(); it.m.bindTooltip(escapeHtml(it.r.name), { permanent: true, direction: 'top', offset: [0, -26], className: 'poi-label' }); } catch (e) {}
   const el = catPanelBox();
-  el.querySelector('.cp-ic').innerHTML = '<i data-lucide="' + (CAT_ICON[catCur.id] || 'map-pin') + '"></i>';
+  el.querySelector('.cp-ic').innerHTML = '' + catIconHtml(catCur.id) + '';
   el.querySelector('.cp-ttl').textContent = catCur.label + ' · ' + (i + 1) + ' de ' + catList.length;
   el.querySelector('.cp-nm b').textContent = it.r.name;
   el.querySelector('.cp-nm small').textContent = it.r.addr || (it.r.named ? catCur.one : 'Sin nombre en el mapa');
@@ -421,7 +424,7 @@ async function searchCategory(cat) {
   rows.slice(0, 40).forEach(r => {
     const div = document.createElement('div');
     div.className = 'sh-row res-row';
-    div.innerHTML = '<span class="res-ic"><i data-lucide="' + (CAT_ICON[cat.id] || 'map-pin') + '"></i></span><span class="sh-txt"><b></b><small></small></span><span class="res-d">' + resDistHtml(r) + '</span>';
+    div.innerHTML = '<span class="res-ic">' + catIconHtml(cat.id) + '</span><span class="sh-txt"><b></b><small></small></span><span class="res-d">' + resDistHtml(r) + '</span>';
     div.querySelector('b').textContent = r.name;
     div.querySelector('small').textContent = r.addr || (r.named ? cat.one : 'Sin nombre en el mapa');
     div.onclick = () => {

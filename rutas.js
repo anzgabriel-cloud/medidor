@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-425';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-426';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -239,9 +239,12 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-425';   // versió
     ni.value = rt.name || ''; var no = $('saveNoteInput'); if (no) no.value = rt.note || '';
     box.innerHTML = '';
     function paint() { Array.prototype.forEach.call(box.children, function (b) { b.classList.toggle('active', b.getAttribute('data-color').toLowerCase() === col.toLowerCase()); }); }
+    var orig0 = { color: rt.color, style: rt.style }, savedOk = false;   // v2-426: color y tipo de línea se ven en el mapa antes de guardar; cerrar sin guardar los restaura
+    var sty = normStyle(rt.style);
+    function prevRt() { rt.color = col; rt.style = sty; renderSaved(); }
     COLORS.forEach(function (c) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'color-swatch'; b.style.background = c; b.setAttribute('data-color', c); b.setAttribute('aria-label', 'Color ' + c);
-      b.onclick = function () { col = c; paint(); };
+      b.onclick = function () { col = c; paint(); prevRt(); };
       box.appendChild(b);
     });
     paint(); row.style.display = '';
@@ -260,18 +263,20 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-425';   // versió
     noteOpen(!!(rt.note && String(rt.note).trim()));
     var obsPal = new MutationObserver(function () {
       if (!modal.classList.contains('hidden')) return;
-      obsPal.disconnect(); if (cbtn && cHome) { cHome.insertBefore(cbtn, (cNext && cNext.parentNode === cHome) ? cNext : null); cbtn.innerHTML = 'Guardar'; cbtn.removeAttribute('aria-label'); } if (pal) pal.remove(); if (noteTgl.parentNode) noteTgl.remove(); modal.classList.remove('er-note-open'); row.style.display = 'none';
+      obsPal.disconnect(); if (!savedOk && (rt.color !== orig0.color || rt.style !== orig0.style)) { rt.color = orig0.color; rt.style = orig0.style; renderSaved(); }
+      if (cbtn && cHome) { cHome.insertBefore(cbtn, (cNext && cNext.parentNode === cHome) ? cNext : null); cbtn.innerHTML = 'Guardar'; cbtn.removeAttribute('aria-label'); } if (pal) pal.remove(); if (noteTgl.parentNode) noteTgl.remove(); modal.classList.remove('er-note-open'); row.style.display = 'none';
     });
     obsPal.observe(modal, { attributes: true, attributeFilter: ['class'] });
-    var sty = normStyle(rt.style), srow = $('saveStyleRow');
+    var srow = $('saveStyleRow');
     function paintSty() { if (srow) Array.prototype.forEach.call(srow.querySelectorAll('[data-save-style]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-save-style') === sty ? 'true' : 'false'); }); }
     if (srow) {
-      Array.prototype.forEach.call(srow.querySelectorAll('[data-save-style]'), function (b) { b.onclick = function () { sty = b.getAttribute('data-save-style'); paintSty(); }; });
+      Array.prototype.forEach.call(srow.querySelectorAll('[data-save-style]'), function (b) { b.onclick = function () { sty = b.getAttribute('data-save-style'); paintSty(); prevRt(); }; });
       paintSty(); srow.style.display = '';
     }
     var h3 = modal.querySelector('h3'); if (h3) h3.innerHTML = '<span class="sh-ic">' + ((window.MVkind && window.MVkind.free) ? window.MVkind.free.h : '') + '</span>Editar ruta';
     var cb = $('confirmSaveBtn'); if (cb) { cb.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>'; cb.setAttribute('aria-label', 'Guardar cambios'); }
     window.MedidorSaveHook = function (name, note) {
+      savedOk = true;
       rt.name = name || rt.name || ''; rt.note = note || ''; rt.color = col; rt.style = sty;
       persist(); renderSaved(); selectRoute(rt);
     };

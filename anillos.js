@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-425';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-426';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -148,6 +148,8 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-425';   // versi
     if (!modal || !inp || !ub || !box) return;
     try { window.MedidorConsulta.close(); } catch (e) {}   // v2-384: sin la tarjeta del anillo detrás del panel
     var col = safeColor(a.color), big = a.u ? a.u === 'big' : a.r >= M_BIG();
+    var orig0 = { r: a.r, color: a.color, u: a.u }, savedOk = false;   // v2-426: color y radio se ven en el mapa antes de guardar; cancelar los restaura
+    function prevRing() { a.color = col; var mm = curMeters(); if (isFinite(mm) && mm > 0 && mm <= 2000000) a.r = mm; renderSaved(); }
     function setSw() {
       ub.setAttribute('data-pos', big ? '1' : '0'); ub.setAttribute('aria-checked', big ? 'true' : 'false');
       $('ringEditUnitS').textContent = imp() ? 'ft' : 'm'; $('ringEditUnitB').textContent = imp() ? 'mi' : 'km';
@@ -162,21 +164,23 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-425';   // versi
     noteOpen(!!(a.note && String(a.note).trim()));
     inp.value = fmtV(a.r); setSw(); err.classList.add('hidden');
     ub.onclick = function () {   // conserva el número escrito y cambia la unidad (igual que en Nuevo anillo)
-      big = !big; setSw();
+      big = !big; setSw(); prevRing();
     };
+    inp.oninput = prevRing;
     function paint() { Array.prototype.forEach.call(box.children, function (b) { b.classList.toggle('active', b.getAttribute('data-color').toLowerCase() === col.toLowerCase()); }); }
     box.innerHTML = '';
     RCOLORS.forEach(function (c) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'color-swatch'; b.style.background = c; b.setAttribute('data-color', c); b.setAttribute('aria-label', 'Color ' + c);
-      b.onclick = function () { col = c; paint(); };
+      b.onclick = function () { col = c; paint(); prevRing(); };
       box.appendChild(b);
     });
     paint();
-    function close() { modal.classList.add('hidden'); }
+    function close() { if (!savedOk && (a.r !== orig0.r || a.color !== orig0.color)) { a.r = orig0.r; a.color = orig0.color; if (orig0.u === undefined) delete a.u; else a.u = orig0.u; renderSaved(); } modal.classList.add('hidden'); }
     $('ringEditCancel').onclick = close;
     $('ringEditOk').onclick = function () {
       var meters = curMeters(); if (!isFinite(meters)) meters = 0;
       if (!(meters > 0) || meters > 2000000) { err.classList.remove('hidden'); return; }
+      savedOk = true;
       a.r = meters; a.color = col; a.u = big ? 'big' : 'small';
       var nm = nameIn ? nameIn.value.trim().slice(0, 60) : ''; if (nm) a.name = nm; else delete a.name;
       var nt2 = noteIn ? noteIn.value.trim().slice(0, 2000) : ''; if (nt2) a.note = nt2; else delete a.note;

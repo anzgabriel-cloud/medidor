@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-431';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-433';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -185,7 +185,7 @@ function sanitizePoi(p) {
   p.name = String(p.name ?? 'POI').slice(0, 200);
   p.note = String(p.note ?? '').slice(0, 2000);
   p.size = POI_SIZES[p.size] ? p.size : 'm';   // cada POI conserva su propio tamaño
-  if (p.ref !== undefined && p.ref !== null && isFinite(+p.ref) && Math.abs(+p.ref) < 9000) p.ref = +p.ref; else delete p.ref;   // hito de altura: altura real conocida (m)
+  if (p.ref !== undefined && p.ref !== null && isFinite(+p.ref) && Math.abs(+p.ref) < 9000) p.ref = +p.ref; else delete p.ref;   // hito de altitud: altura real conocida (m)
   return p;
 }
 
@@ -474,19 +474,19 @@ function initSettingsUI() {
     else { inp.value = declSign < 0 ? '−' : '+'; inp.focus(); updateDeclSignUI(); }   // campo vacío: queda el signo elegido, falta el número
   });
   document.getElementById('setDeclAuto').onclick = () => { setDeclOverride(null); refreshSettingsUI(); applySettings(); };
-  // Altitud: la única calibración es un POI «hito de altura» (se crea desde un POI nuevo); acá solo se muestra el estado
+  // Altitud: la única calibración es un POI «hito de altitud» (se crea desde un POI nuevo); acá solo se muestra el estado
   const refreshElevUI = () => {
     const o = +settings.elevOffset || 0;
     const hito = settings.elevRefId && pois.find(q => q.id === settings.elevRefId && typeof q.ref === 'number');
     const pend = settings.elevPending && pois.find(q => q.id === settings.elevPending);
     document.getElementById('setElevHint').textContent = (hito
       ? `Hito activo: «${hito.name}» (${hito.ref} m). Corrección ${o > 0 ? '+' : ''}${o} m sobre las alturas del modelo${o === 0 ? ' (el modelo ya coincide con el hito)' : ''}.`
-      : 'Sin hito de altura: se muestran las alturas del modelo tal cual.')
+      : 'Sin hito de altitud: se muestran las alturas del modelo tal cual.')
       + (pend ? ` ⚠ Falta aplicar «${pend.name}»: se hará solo cuando haya conexión.` : '');
     const on = !!hito;   // (antes dependía de que la corrección fuera distinta de 0: con corrección 0 el hito activo parecía no existir)
     document.getElementById('setHitoGo').classList.toggle('hidden', !on);
     document.getElementById('setHitoDel').classList.toggle('hidden', !on);
-    document.getElementById('setHitoNew').textContent = on ? 'Crear otro hito de altura' : 'Crear hito de altura';
+    document.getElementById('setHitoNew').textContent = on ? 'Crear otro hito de altitud' : 'Crear hito de altitud';
   };
   window.MVrefreshElev = refreshElevUI;
   refreshElevUI();
@@ -498,12 +498,12 @@ function initSettingsUI() {
     if (document.getElementById('viewMedirBtn').getAttribute('aria-pressed') !== 'true') document.getElementById('viewMedirBtn').click();
     if (!poiMode) document.getElementById('modePoiBtn').click();
     { const hr = document.getElementById('editPoiHito'); if (hr) { hr.checked = true; hr.dispatchEvent(new Event('change', { bubbles: true })); } }   // el panel «Ubicar POI» queda en «Hito de altitud»
-    toast({ type: 'info', title: 'Hito de altura', message: 'Poné la mira justo en el punto de altura conocida y tocá [+] para ubicarlo.', duration: 7000 });
+    toast({ type: 'info', title: 'Hito de altitud', message: 'Poné la mira justo en el punto de altura conocida y tocá [+] para ubicarlo.', duration: 7000 });
   };
   document.getElementById('setHitoGo').onclick = () => { const h = pois.find(q => q.id === settings.elevRefId); if (h) { closeSettings(); map.flyTo([h.lat, h.lng], Math.max(map.getZoom(), 17), { duration: 0.8 }); } };
   document.getElementById('setHitoDel').onclick = async () => {
     const h = pois.find(q => q.id === settings.elevRefId); if (!h) return;
-    const ok = await confirmToast({ title: '¿Quitar el hito de altura?', message: `Se elimina el POI «${h.name}» y las alturas vuelven a las del modelo.`, confirmLabel: 'Quitar hito', danger: true });
+    const ok = await confirmToast({ title: '¿Quitar el hito de altitud?', message: `Se elimina el POI «${h.name}» y las alturas vuelven a las del modelo.`, confirmLabel: 'Quitar hito', danger: true });
     if (ok) deletePoi(h.id);
   };
   document.getElementById('setGpsAcc').onchange = (e) => { settings.gpsMaxAcc = +e.target.value; saveSettings(); };
@@ -700,7 +700,7 @@ const kinkIcon = L.divIcon({ className: 'kink-marker', iconSize: [22, 22], iconA
 
 // ========== TOASTS ==========
 // Avisos informativos / consejos: se les puede tildar «No volver a mostrar». Los de advertencia, error, confirmación y peligro no (siempre salen).
-const TIP_RE = /^(Escala|Modo POI|Modo recorrido|Medición en pausa|Grabación en pausa|Recorrido detenido|Nueva medición|Hito de altura|Centrando mapa|Edición activa|Brújula (lista|asentándose|imprecisa)|Navegando|Un punto cada|Grabando: un punto cada|Queda como recorrido|Pegá manualmente|Buscando ubicación|Medición recuperada)/;
+const TIP_RE = /^(Escala|Modo POI|Modo recorrido|Medición en pausa|Grabación en pausa|Recorrido detenido|Nueva medición|Hito de altitud|Centrando mapa|Edición activa|Brújula (lista|asentándose|imprecisa)|Navegando|Un punto cada|Grabando: un punto cada|Queda como recorrido|Pegá manualmente|Buscando ubicación|Medición recuperada)/;
 const TIPS_KEY = 'medidor_avisos_off';
 let tipsOff = null;
 function loadTipsOff() { if (tipsOff) return tipsOff; try { tipsOff = new Set(JSON.parse(localStorage.getItem(TIPS_KEY)) || []); } catch (e) { tipsOff = new Set(); } return tipsOff; }

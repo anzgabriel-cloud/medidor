@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-431';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-433';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -345,7 +345,7 @@ function init() {
         pin.style.left = (r.left + r.width / 2 - cw / 2) + 'px';
         pin.style.top = (r.top + r.height / 2 - cw / 2) + 'px';
         pin.innerHTML = `<svg viewBox="0 0 30 30" width="${cw}" height="${cw}"><circle cx="15" cy="15" r="13.4" fill="#fff" stroke="#d33a32" stroke-width="3.6"/><path d="M10.6 7.8h9.6v2.9h-6.3v2.9h5.6v2.9h-5.6v3h6.5v2.9h-9.8z" fill="#000"/></svg>`;
-      } else if (dropKind === 'hito') {   // hito de altura: cae el triángulo, con el punto central sobre la coordenada
+      } else if (dropKind === 'hito') {   // hito de altitud: cae el triángulo, con el punto central sobre la coordenada
         const tw = Math.round(28 * pk), fill = '#ffffff';   // v2-398: el hito cae siempre blanco con borde negro
         pin.style.left = (r.left + r.width / 2 - tw / 2) + 'px';
         pin.style.top = (r.top + r.height / 2 - Math.round(tw * 0.61)) + 'px';

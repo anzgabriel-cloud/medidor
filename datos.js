@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-431';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-433';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -402,7 +402,7 @@ async function applyBackupModel(model, opts) {
   if (count) { persist(); renderSaved(); refreshLockedLayers(); }
   if (poiCount) {
     persistPois(); renderPois();
-    // Si el respaldo trae un hito de altura y no hay otro activo, se vuelve a calibrar con él
+    // Si el respaldo trae un hito de altitud y no hay otro activo, se vuelve a calibrar con él
     const hito = !settings.elevRefId && ((activeHitoId && pois.find(q => q.id === activeHitoId)) || pois.filter(q => typeof q.ref === 'number').pop());
     if (hito) applyHito(hito).catch(() => {});
   }

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.altitud = '2026.12.25-v2-431';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.altitud = '2026.12.25-v2-433';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [altitud.js] Altitud s.n.m., perfil y curvas de nivel. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== ALTITUD (s.n.m.) y PERFIL ==========
 // Fuente: mosaicos de terreno de AWS (Terrarium, ≈30 m, interpolación bilineal); respaldos: Copernicus GLO-90 (90 m) vía Open-Meteo y Open Topo Data (SRTM).
@@ -485,7 +485,7 @@ function loadInfoElevForItem(item) {
 }
 function loadInfoElevForPoi(p) {
   const key = elevStamp(p);
-  if (typeof p.ref === 'number') {   // hito de altura: se muestra la altura fijada, sin la corrección de la referencia
+  if (typeof p.ref === 'number') {   // hito de altitud: se muestra la altura fijada, sin la corrección de la referencia
     setInfoElev(`<div class="text-[10px] text-slate-400 uppercase">Altitud s.n.m.</div><div class="text-base font-bold text-amber-300">${fmtElev(p.ref)}</div>`, p);
     return;
   }

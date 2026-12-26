@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-431';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-433';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -698,7 +698,7 @@ function showPoiInfo(p) {
   const color = safeColor(p.color, '#f59e0b');
   document.getElementById('infoColorDot').style.background = color;
   document.getElementById('infoName').textContent = p.name || 'POI';
-  document.getElementById('infoMeta').textContent = [typeof p.ref === 'number' ? 'Hito de altura · ' + fmtElev(p.ref) + ' (referencia)' : (p.park ? 'Estacionamiento' : 'Punto de interés'), createdOf(p, '')].filter(Boolean).join(' · ');
+  document.getElementById('infoMeta').textContent = [typeof p.ref === 'number' ? 'Hito de altitud · ' + fmtElev(p.ref) + ' (referencia)' : (p.park ? 'Estacionamiento' : 'Punto de interés'), createdOf(p, '')].filter(Boolean).join(' · ');
   { const nb = document.getElementById('infoNote'); if (nb) { nb.textContent = p.note || ''; nb.classList.toggle('hidden', !p.note); } }   // v2-337: la nota del POI se ve en la consulta
   setInfoActions(p, null);
   let distHtml = '<div class="text-[11px] text-slate-500">Sin ubicación</div>';
@@ -964,7 +964,7 @@ function removeLockedLayer(id) {
 
 // --- Ver / ocultar por tipo (el ojo del menú de listas): no toca el "ojo" de cada medición, solo el filtro general ---
 const HIDE_KEY = 'medidor_hidden_kinds';
-let poiListKind = 'poi';   // la lista de POI y la de hitos de altura comparten el panel
+let poiListKind = 'poi';   // la lista de POI y la de hitos de altitud comparten el panel
 let hiddenKinds = new Set((() => { try { const a = JSON.parse(localStorage.getItem(HIDE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })());
 function syncKindEyes() {
   document.querySelectorAll('#folderMenu .fm-eye').forEach(e => {
@@ -977,7 +977,7 @@ function syncKindEyes() {
 }
 // Avisos de "hay algo oculto": punto ámbar en la carpeta (tipo oculto con el ojo general, o mediciones ocultas una por una),
 // punto junto al nombre del tipo en el menú, y un aviso dentro de cada lista cuando su tipo está oculto en el mapa
-const KIND_LABEL = { poi: 'Los POI', polygon: 'Las superficies', line: 'Las distancias', track: 'Los recorridos', free: 'Las rutas', ring: 'Los anillos', plano: 'Los planos', hito: 'Los hitos de altura' };
+const KIND_LABEL = { poi: 'Los POI', polygon: 'Las superficies', line: 'Las distancias', track: 'Los recorridos', free: 'Las rutas', ring: 'Los anillos', plano: 'Los planos', hito: 'Los hitos de altitud' };
 function itemsHiddenByKind() {
   const n = { poi: pois.filter(p => p.visible === false && typeof p.ref !== 'number').length, hito: pois.filter(p => p.visible === false && typeof p.ref === 'number').length, polygon: 0, line: 0, track: 0, free: 0, ring: 0, plano: 0 };
   saved.forEach(s => { if (s.visible === false) n[savedKindOf(s)]++; });

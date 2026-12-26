@@ -1,5 +1,5 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-431';   // versión: debe coincidir con app.js (se controla al iniciar)
-/* [pois.js] POI: marcas, pines, hitos de altura, lista. Parte de la lógica principal; se carga en el orden de index.html. */
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-433';   // versión: debe coincidir con app.js (se controla al iniciar)
+/* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
 
@@ -174,7 +174,7 @@ function confirmPoi(v) {
     fetchElevations([L.latLng(created.lat, created.lng)]).then(v => {
       if (v[0] !== null) { created.elev = v[0]; created.elevAt = elevStamp(created); persistPois(); renderPoiList(); }
     });
-    if (poiMode && (refVal === null || poiFromPanel)) {   // provisional: queda en la sesión hasta el disquete (los hitos de altura se guardan al instante)
+    if (poiMode && (refVal === null || poiFromPanel)) {   // provisional: queda en la sesión hasta el disquete (los hitos de altitud se guardan al instante)
       poiSession.push(created.id);
       poiSessionRedo = [];
       updateUndoRedoUI();
@@ -189,7 +189,7 @@ function confirmPoi(v) {
   renderPois();
   if (poiMode) setPoiAim(true);
   if (hitoTarget && typeof hitoTarget.ref === 'number') applyHito(hitoTarget);
-  else if (hitoTarget && hitoTarget.id === settings.elevRefId) { clearElevCalibration(); toast({ type: 'info', title: 'Calibración quitada', message: 'Ese POI ya no es un hito de altura.', duration: 3000 }); }
+  else if (hitoTarget && hitoTarget.id === settings.elevRefId) { clearElevCalibration(); toast({ type: 'info', title: 'Calibración quitada', message: 'Ese POI ya no es un hito de altitud.', duration: 3000 }); }
   else if (wasProv) { if (!poiSilentPlace) toast({ type: 'success', title: 'POI colocado', message: 'Se guarda con el disquete.', duration: 2600 }); }
   else toast({ type: 'success', title: 'POI guardado', at: hitoTarget, duration: 2000 });
   return true;
@@ -438,7 +438,7 @@ function renderPoiList() {
   syncPoiCounts();
   const hitoK = poiListKind === 'hito', LP = listPois();
   if (!LP.length) {
-    list.innerHTML = hitoK ? '<div class="text-center py-10 text-slate-500 text-xs px-4">Sin hitos de altura. Creá uno desde Ajustes → Medición → «Crear hito de altura».</div>' : '<div class="text-center py-10 text-slate-500 text-xs">Sin puntos de interés</div>';
+    list.innerHTML = hitoK ? '<div class="text-center py-10 text-slate-500 text-xs px-4">Sin hitos de altitud. Creá uno desde Ajustes → Altitud → «Crear hito de altitud».</div>' : '<div class="text-center py-10 text-slate-500 text-xs">Sin puntos de interés</div>';
     return;
   }
   const rows = applyFilter(sortByProximity(LP, (p, ll) => ({ d: ll.distanceTo(L.latLng(p.lat, p.lng)), inside: false })), poiFilter);

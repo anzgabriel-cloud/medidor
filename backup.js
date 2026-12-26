@@ -1,9 +1,9 @@
 // Copias de seguridad: exporta e importa mediciones y POI en GeoJSON, KML y GPX.
 // Modelo común (lo que lee y devuelve este archivo):
 //   mediciones: { name, mode: 'polygon' | 'line', color: '#rrggbb', date, points: [{ lat, lng }] }
-//   POI:        { name, note, color: '#rrggbb', size: 's'|'m'|'l', lat, lng, elev?, ref? (hito de altura, m) }
+//   POI:        { name, note, color: '#rrggbb', size: 's'|'m'|'l', lat, lng, elev?, ref? (hito de altitud, m) }
 //   anillos:    { lat, lng, r (metros), color, ang? }        rutas a mano alzada: { pts: [[lat, lng]], color, date }
-const BACKUP_VERSION = '2026.12.25-v2-431';
+const BACKUP_VERSION = '2026.12.25-v2-433';
 const BACKUP_FORMATS = {
   geojson: {
     label: 'GeoJSON', ext: 'geojson', mime: 'application/geo+json',
@@ -30,7 +30,7 @@ const bkValidLL = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && 
 const bkToday = () => new Date().toLocaleDateString('es-AR');
 const bkFix = (n) => (+n).toFixed(7).replace(/\.?0+$/, '');   // ≈ 1 cm, sin ceros de más
 const bkRingLabel = (r) => r >= 1000 ? (Math.round(r / 10) / 100) + ' km' : Math.round(r) + ' m';
-/** Altura real de un «hito de altura» (null si el POI no es hito) */
+/** Altura real de un «hito de altitud» (null si el POI no es hito) */
 const bkRef = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(+v) && Math.abs(+v) < 10000) ? Math.round(+v * 100) / 100 : null;
 const bkIsTrack = (m) => m.track === true && !bkIsPoly(m);   // recorrido grabado (línea)
 /** Marca de creación (ms) de un id numérico de 13 dígitos; null si no lo es */

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-417';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-418';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -76,8 +76,9 @@ function sizeSearchPanel() {
     const st = document.getElementById('stripBottom'), hd = document.querySelector('header');
     if (!st || !hd) return;
     // v2-417: la tarjeta nace a la altura de la lupa y crece hacia abajo; lo que se achica es la parte de abajo cuando sale el teclado
-    const tp = document.getElementById('tpSearch'), top = Math.round((tp ? tp.getBoundingClientRect().top : 200));
-    const vv = window.visualViewport, vb = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const pan = +document.body.dataset.pan || 0;   // desplazamiento que Safari le hace a la pantalla al abrir el teclado (se compensa abajo)
+    const tp = document.getElementById('tpSearch'), top = Math.round((tp ? tp.getBoundingClientRect().top : 200) - pan);
+    const vv = window.visualViewport, vb = (vv ? vv.offsetTop + vv.height : window.innerHeight) - pan;
     const h = Math.max(170, Math.floor(vb - top - 8));
     document.documentElement.style.setProperty('--sr-top', top + 'px');
     document.documentElement.style.setProperty('--sr-max', h + 'px');
@@ -367,3 +368,27 @@ async function searchCategory(cat) {
   centerCatStrip(box);
 }
 
+
+// v2-418: al abrir el teclado, Safari corre toda la pantalla hacia arriba y deja un hueco entre la lupa y el teclado.
+// Se vuelve a la posición original (scrollTo) y, si Safari insiste, se compensa moviendo la página el mismo desplazamiento.
+(function () {
+  const vv = window.visualViewport; if (!vv) return;
+  const body = document.body;
+  function apply(y) { body.dataset.pan = String(y); body.style.transform = y > 0 ? 'translateY(' + y + 'px)' : ''; }
+  function fix() {
+    if (!body.classList.contains('search-open')) { if (+body.dataset.pan) { apply(0); } return; }
+    if (vv.offsetTop > 1) {
+      try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; body.scrollTop = 0; } catch (e) {}
+      setTimeout(() => { if (body.classList.contains('search-open') && vv.offsetTop > 1) { apply(Math.round(vv.offsetTop)); sizeSearchPanel(); } }, 120);
+    } else if (+body.dataset.pan) { apply(0); sizeSearchPanel(); }
+    sizeSearchPanel();
+  }
+  vv.addEventListener('scroll', fix); vv.addEventListener('resize', fix);
+  new MutationObserver(fix).observe(body, { attributes: true, attributeFilter: ['class'] });
+  const si = document.getElementById('searchInput');
+  if (si) {
+    let t = null;
+    si.addEventListener('focus', () => { clearTimeout(t); body.classList.add('sr-kb'); [0, 120, 350, 700].forEach(ms => setTimeout(fix, ms)); });
+    si.addEventListener('blur', () => { clearTimeout(t); t = setTimeout(() => { body.classList.remove('sr-kb'); [0, 350, 700].forEach(ms => setTimeout(fix, ms)); }, 450); });
+  }
+})();

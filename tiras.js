@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-443';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-444';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -592,49 +592,35 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-443';   // versió
   apply(); setTimeout(fit, 900);
 })();
 
-/* v2-443: la barra de escala va abajo a la izquierda y el crédito del mapa abajo a la derecha. Si hay un panel, suben y quedan apoyados encima;
-   si no queda lugar libre, se esconden. «Libre» = en ese punto de la pantalla lo que se ve es el mapa. */
+/* v2-444: la barra de escala (abajo a la izquierda) y el crédito del mapa (abajo a la derecha) se ven solo en Vista con el mapa despejado:
+   al medir, consultar, editar, buscar o abrir una lista desaparecen los dos, y vuelven al cerrar el panel. */
 (function () {
   'use strict';
-  function lift(el, left) {   // cuántos px hay que subir el elemento para que no lo tape nada (o -1 si no hay lugar)
-    var mapEl = document.getElementById('map'), r = el.getBoundingClientRect(), cur = parseFloat(el.dataset.lift) || 0;
-    if (!mapEl || !r.width) return 0;
-    var x0 = left === null ? r.left : left, bottom = r.bottom + cur, up = 0, max = window.innerHeight * 0.45;
-    var xs = [x0 + 1, x0 + r.width / 2, x0 + r.width - 1], ys = [1, r.height / 2, r.height - 1];
-    for (var n = 0; n < 60 && up <= max; n++) {
-      var hit = null;
-      for (var i = 0; i < 3 && !hit; i++) for (var k = 0; k < 3 && !hit; k++) {
-        var h = document.elementFromPoint(xs[i], bottom - up - ys[k]);
-        if (h && h !== document.body && h !== document.documentElement && !mapEl.contains(h)) hit = h;
-      }
-      if (!hit) return up;
-      up = Math.max(up + 4, Math.ceil(bottom - hit.getBoundingClientRect().top + 8));
+  function busy() {
+    var b = document.body.classList, mc = document.getElementById('mainControls');
+    if (b.contains('med-focus') || b.contains('pop-open') || b.contains('search-open')) return true;
+    if (mc && !mc.classList.contains('view-only')) return true;
+    if (['savedDrawer', 'poiDrawer', 'ringList', 'planoList', 'freeList'].some(function (id) { var e = document.getElementById(id); return e && !e.classList.contains('hidden'); })) return true;
+    // cualquier otro panel apoyado abajo (consultas, ediciones, avisos): se mira qué hay en la franja inferior; si no es el mapa ni los menús de la izquierda, está ocupada
+    var m = document.getElementById('map'), W = window.innerWidth, H = window.innerHeight;
+    for (var x = 0.2; x < 1; x += 0.2) for (var y = 20; y <= 60; y += 20) {
+      var h = document.elementFromPoint(W * x, H - y);
+      if (h && h !== document.body && h !== document.documentElement && m && !m.contains(h) && !h.closest('.strip')) return true;
     }
-    return -1;
-  }
-  function put(el, up) {
-    el.dataset.lift = up < 0 ? 0 : up;
-    el.style.setProperty('--sc-up', (up < 0 ? 0 : up) + 'px');
-    el.style.visibility = up < 0 ? 'hidden' : '';
+    return false;
   }
   function place() {
     if (document.hidden) return;
-    var s = document.getElementById('mapScale'), a = document.querySelector('#map .leaflet-control-attribution');
-    if (s && s.classList.contains('on')) {
-      var X1 = 10, X2 = 74, l1 = lift(s, X1), l2 = l1 === 0 ? -1 : lift(s, X2);   // X2: al costado del menú, si el menú desplegado llega hasta abajo
-      var second = l2 >= 0 && (l1 < 0 || l2 < l1);
-      s.style.left = (second ? X2 : X1) + 'px'; put(s, second ? l2 : l1);
-    }
-    if (a) {
-      put(a, lift(a, null));
-      if (s && s.classList.contains('on') && s.style.visibility !== 'hidden') {   // en pantallas angostas el crédito no pisa la escala: va un renglón más arriba
-        var q = s.getBoundingClientRect(), w = a.getBoundingClientRect();
-        if (q.width && w.left < q.right + 4 && w.top < q.bottom && w.bottom > q.top) put(a, (parseFloat(a.dataset.lift) || 0) + Math.ceil(w.bottom - q.top + 4));
-      }
+    var hide = busy(); document.body.classList.toggle('map-busy', hide);
+    if (hide) return;
+    var s = document.getElementById('mapScale'), low = document.getElementById('stripBottom');
+    if (s && s.classList.contains('on')) {   // si el menú de herramientas desplegado llega hasta abajo, la escala va a su costado
+      var r = s.getBoundingClientRect(), q = low ? low.getBoundingClientRect() : null;
+      s.style.left = (q && q.height && r.height && q.bottom > r.top - 4 ? Math.round(q.right + 8) : 10) + 'px';
     }
   }
-  setInterval(place, 400); window.addEventListener('resize', place); setTimeout(place, 800);
-  document.addEventListener('click', function () { setTimeout(place, 60); setTimeout(place, 260); }, true);
+  setInterval(place, 300); window.addEventListener('resize', place); setTimeout(place, 800);
+  document.addEventListener('click', function () { setTimeout(place, 0); setTimeout(place, 120); }, true);
 })();
 
 /* v2-395: coloca el selector de colores (panal) pegado a su botón y dentro del mismo panel (posición relativa a él), así no se «escapa» si el visor de iOS se desplazó */

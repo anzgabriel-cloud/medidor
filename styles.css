@@ -2,11 +2,11 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-443"; }
+:root { --app-version: "2026.12.25-v2-444"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
-.leaflet-bottom.leaflet-right { bottom: 0; z-index: 5; }
+.leaflet-bottom.leaflet-right { bottom: 0; z-index: 1000; }   /* v2-444: por encima de los mosaicos (con 5 quedaba tapado por el propio mapa) */
 .cg-input {
   width: 100%; background: #020617; border: 1px solid #334155; border-radius: 12px;
   padding: 10px 12px; font-size: 14px; color: #f1f5f9; outline: none; min-width: 0;
@@ -3051,9 +3051,9 @@ body.ui-min #stripTop .sb, body.ui-min #stripTop .sb :is(svg, i) { color: #fbbf2
 #tpMore[aria-expanded="true"] .mm-chev { transform: rotate(180deg); }
 /* Buscar abierto: su tarjeta nace a la altura de la lupa y ocupa el lugar de la brújula */
 body.search-open #fixedCompass, body.search-open #fixedCompass * { visibility: hidden !important; pointer-events: none !important; }
-/* escala abajo a la izquierda; crédito del mapa abajo a la derecha (fijos a la pantalla: en iPhone el borde del mapa queda detrás de la barra de Safari) */
-#mapScale { left: 10px; right: auto; top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + var(--sc-up, 0px)); }
-#map .leaflet-control-attribution { position: fixed; right: 8px; bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + var(--sc-up, 0px)); margin: 0; padding: 1px 6px; border-radius: 6px; color: #f5e6c8 !important; }
+/* escala abajo a la izquierda; crédito del mapa abajo a la derecha */
+#mapScale { left: 10px; right: auto; top: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
+#map .leaflet-control-attribution { position: fixed; right: 8px; bottom: max(12px, env(safe-area-inset-bottom, 0px)); margin: 0; padding: 1px 6px; border-radius: 6px; color: #f5e6c8 !important; }
 /* declinaciones en la tarjeta de rumbo: texto crema, íconos ámbar */
 #compassCaption #ccDecl { display: flex; align-items: center; gap: 4px; color: #f5e6c8; }
 #compassCaption #ccDecl .dc-i { display: inline-flex; align-items: center; gap: 3px; }
@@ -3062,3 +3062,14 @@ body.search-open #fixedCompass, body.search-open #fixedCompass * { visibility: h
 #compassCaption .cc-row2:has(#ccDecl.two) { flex-direction: column; align-items: flex-start; gap: 1px; }
 #compassCaption #ccDecl.two { margin-left: 0; }
 #compassCaption #ccDecl.two .dc-i + .dc-i { margin-left: 3px; }
+
+/* ===== v2-444 ===== */
+/* escala y crédito del mapa: solo en Vista con el mapa despejado */
+body.map-busy #mapScale, body.map-busy #map .leaflet-control-attribution { visibility: hidden !important; }
+/* menú de arriba con la misma separación entre íconos que el de herramientas; las dos flechitas a igual distancia de su ícono y del borde */
+body.ui-min #stripTop { gap: 1px; }
+body.ui-min #stripTop .sb { height: 38px !important; min-height: 38px !important; }
+#tpMore { height: 22px; align-items: flex-start; padding-top: 1px; position: relative; }
+#tpMore::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -6px; }
+#tpMore .mm-chev, #tpMeasure .mm-chev { width: 15px; height: 15px; }
+#tpMeasure .mm-chev { margin-top: 3px; }

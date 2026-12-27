@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-444** · 2026-12-27 · Gabriel Andrés Anz · Escala y crédito del mapa visibles solo en Vista sin paneles; menú de arriba más compacto y flechitas emparejadas; el crédito ya no queda tapado por el mapa.
 - **v2-443** · 2026-12-27 · Gabriel Andrés Anz · Pantalla principal más despejada: menú de arriba plegable, escala abajo a la izquierda, las dos declinaciones en la tarjeta de rumbo, íconos del menú en ámbar y crédito del mapa siempre visible.
 - **v2-442** · 2026-12-26 · Gabriel Andrés Anz · Guía de uso: párrafo «Cómo leer la brújula» (flecha amarilla, mapa fijo, pantalla como cuadrante).
 - **v2-441** · 2026-12-26 · Gabriel Andrés Anz · Fila de escala y declinación unos píxeles más cerca de la brújula, para que la barra de escala no toque el menú con mucho zoom out.

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-459"; }
+:root { --app-version: "2026.12.25-v2-460"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3134,3 +3134,15 @@ body.mira-on #miraCard { display: flex; }
 /* ===== v2-459: margen de error de la brújula (abajo a la izquierda, en espejo con x1 / x1,5) ===== */
 #cmpErr { position: absolute; left: 0; top: 100%; transform: translate(-18%, -62%); z-index: 2; pointer-events: none; padding: 2px 3px; color: #f5e6c8; font: 800 12px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 0 3px #05080f, 0 0 3px #05080f, 0 0 6px #05080f, 0 1px 2px #05080f; }
 #cmpErr:empty { display: none; }
+
+/* ===== v2-460: copiar y compartir en la tarjeta de la mira ===== */
+#miraCard { overflow: visible; padding: 5px 0 5px 12px; align-items: stretch; background: linear-gradient(90deg, #f5e6c8 5px, rgba(5,8,15,.94) 5px) border-box; }
+#miraCard::before { display: none; }
+#miraTxt { flex: 1; }
+#miraBtns { flex: none; display: flex; flex-direction: column; margin: -5px 0; border-left: 1px solid rgba(245,230,200,.22); }
+#miraBtns button { position: relative; flex: 1; width: 31px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: #fbbf24; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#miraBtns button + button { border-top: 1px solid rgba(245,230,200,.22); }
+#miraBtns button::after { content: ""; position: absolute; inset: -8px -10px 0 -2px; }        /* zona de toque más grande que el dibujo */
+#miraBtns button + button::after { inset: 0 -10px -10px -2px; }
+#miraBtns button:active svg { color: #f5e6c8; }
+#miraBtns svg { width: 16px; height: 16px; }

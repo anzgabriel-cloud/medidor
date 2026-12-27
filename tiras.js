@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-459';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-460';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -463,7 +463,16 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-459';   // versió
     if (!b || !e.isTrusted || settings.showMira === false || !mc || !mc.classList.contains('view-only')) return;
     var ll = map.getCenter(); setTimeout(function () { aimAt(ll); }, 60);
   }, true);
-  { var mcard = $('miraCard'); if (mcard) mcard.addEventListener('click', function (e) { e.stopPropagation(); var c = map.getCenter(); copyToClipboard(c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), mcard); }); }
+  // tarjeta de la mira: tocar el texto o el primer ícono copia; el segundo comparte
+  (function () {
+    var card = $('miraCard'), cp = $('miraCopy'), sh = $('miraShare');
+    if (!card || !cp || !sh) return;
+    card.addEventListener('click', function (e) {
+      e.stopPropagation(); var c = map.getCenter();
+      if (e.target.closest && e.target.closest('#miraShare')) shareLatLng(c.lat, c.lng, sh);
+      else copyToClipboard(c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), cp);
+    });
+  })();
 
   // ---- 1 toque en el punto azul, solo con «Ubicar POI» abierto ----
   function dotTap(e) {

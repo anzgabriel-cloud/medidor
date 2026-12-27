@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-459';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-460';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -344,7 +344,8 @@ function updateMiraCard() {
   const c = map.getCenter(), l = fmtCoordLines(c.lat, c.lng), d = 'Decl. ' + declNum(magneticDeclination(c.lat, c.lng)), k = l.join('|') + d;
   if (k === miraLastTxt) return;
   miraLastTxt = k;
-  box.children[0].textContent = l[0]; box.children[1].textContent = l[1]; box.children[2].textContent = d;
+  box.children[0].textContent = l[0]; box.children[1].textContent = l[1].replace(/ \(faja \d\)$/, '');   // en Gauss-Krüger la faja ya es la primera cifra de Y
+  box.children[2].textContent = d;
 }
 (function () { let t = 0; const h = () => { if (typeof map !== 'undefined' && map && map.on) { map.on('move zoomend', updateMapDecl); updateMapDecl(); } else if (t++ < 100) setTimeout(h, 100); }; h(); })();
 

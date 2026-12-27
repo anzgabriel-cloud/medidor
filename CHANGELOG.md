@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-460** · 2026-12-27 · Gabriel Andrés Anz · Copiar y compartir en la tarjeta de la mira.
 - **v2-459** · 2026-12-27 · Gabriel Andrés Anz · Brújula: margen de error (±) en lugar de «respirar» con errores moderados; rumbo a un POI negro en crema.
 - **v2-458** · 2026-12-27 · Gabriel Andrés Anz · Tarjeta de la mira: franja crema, coordenadas en crema e ícono blanco con cruz roja.
 - **v2-457** · 2026-12-27 · Gabriel Andrés Anz · Nuevo POI y distancia desde tu ubicación: un solo gesto, mantener apretada la mira central.

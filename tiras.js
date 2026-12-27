@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-440';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-441';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -572,7 +572,11 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-440';   // versió
     var card = document.getElementById('cmpCard'), kr = card ? card.getBoundingClientRect() : null;
     var sOn = s && s.classList.contains('on'), dOn = d && d.classList.contains('on');
     if (kr && kr.width > 20 && kr.height > 10) {
-      var top = Math.round(kr.bottom + 6), right = Math.round(innerWidth - kr.right);
+      var wr = document.getElementById('cmpWrap'), wrr = wr ? wr.getBoundingClientRect() : null;
+      var edge = kr.right + 14;   // un poco más cerca de la brújula (más aire a la izquierda, hacia el menú), sin llegar a tocarla
+      if (wrr && wrr.width) edge = Math.min(edge, wrr.left - 10);
+      edge = Math.max(edge, kr.right);
+      var top = Math.round(kr.bottom + 6), right = Math.round(innerWidth - edge);
       if (dOn) { d.style.right = right + 'px'; d.style.top = top + 'px'; d.style.left = 'auto'; }
       var dw = dOn ? d.getBoundingClientRect().width + 6 : 0;
       if (sOn) { s.style.left = 'auto'; s.style.right = Math.round(right + dw) + 'px'; s.style.top = top + 'px'; }

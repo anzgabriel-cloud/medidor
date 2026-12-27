@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-453"; }
+:root { --app-version: "2026.12.25-v2-454"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3095,3 +3095,12 @@ body.ui-min #stripTop .sb { height: 38px !important; min-height: 38px !important
 /* v2-451: «Estacionamiento» se oculta junto con «Vehículo estacionado aquí» (Ajustes › Pantalla) */
 body.no-poi-park #mainControls:not([data-editing]) label.em-chk:has(#editPoiLot), html.no-poi-park #mainControls:not([data-editing]) label.em-chk:has(#editPoiLot) { display: none !important; }
 .car-halo + .poi-pin { filter: none !important; }   /* sin sombra: ensuciaba el amarillo del halo */
+
+/* ===== v2-454 ===== */
+/* nombres de los POI más cerca del dibujo: sin recuadro no hay flechita, así que no hace falta dejarle lugar */
+.poi-label.leaflet-tooltip-top { margin-top: -5px; }
+body.lbl-ghost .poi-label.leaflet-tooltip-top:not(.poi-label-nav) { margin-top: 5px; padding-bottom: 0; line-height: 1.15; }
+/* declinaciones más legibles en la tarjeta de rumbo */
+#compassCaption #ccDecl { font-size: 12px; margin-top: 1px; }
+#compassCaption #ccDecl .dc-ic { width: 11px; height: 11px; }
+#compassCaption #ccDecl .dc-mira { width: 13px; height: 13px; }

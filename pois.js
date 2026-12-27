@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-453';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-454';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -273,9 +273,11 @@ let poiKeepMeta = false;   // v2-381: el panel conserva el nombre personalizado 
 function commitPoiSession() {
   if (poiKeepMeta) { poiKeepMeta = false; try { resetEditMeta(); } catch (e) {} }
   if (!poiSession.length && !poiSessionRedo.length) return 0;
-  const n = poiSession.length;
+  const n = poiSession.length, made = pois.filter(p => poiSession.includes(p.id));
   poiSession = []; poiSessionRedo = [];
   persistPois();
+  const hid = (k) => made.filter(p => (typeof p.ref === 'number' ? 'hito' : 'poi') === k), hk = ['poi', 'hito'].find(k => hiddenKinds.has(k) && hid(k).length);   // v2-454
+  if (hk) { renderPois(); warnIfKindHidden(hk, hid(hk)[0].name, hid(hk).length); }
   try { updateUndoRedoUI(); } catch (e) {}
   const done = document.getElementById('poiDoneBtn'); if (done) done.disabled = true;
   return n;
@@ -385,7 +387,7 @@ function poiIcon(color, size, ref, park) {
     iconAnchor: [Math.round(w / 2), h]
   });
 }
-const poiTipOffset = (size, ref) => ref ? [0, -Math.round(22 * poiK(size))] : [0, -Math.round(36 * poiK(size))];
+const poiTipOffset = (size, ref) => ref ? [0, -Math.round(16 * poiK(size))] : [0, -Math.round(33 * poiK(size))];   // v2-454: el nombre arranca justo encima del dibujo (el resto de la separación lo pone styles.css según el modo de etiquetas)
 /** Tamaño con el que se crean los POI nuevos (los ya colocados no cambian) */
 function refreshPoiSizeUI() {
   document.querySelectorAll('#poiSizeRow [data-poi-size]').forEach(b => {
@@ -422,9 +424,9 @@ function renderPois() {
   poiLayers = [];
   pois.forEach(p => {
     if (p.visible === false) return;
-    if (hiddenKinds.has(typeof p.ref === 'number' ? 'hito' : 'poi')) return;
+    if (hiddenKinds.has(typeof p.ref === 'number' ? 'hito' : 'poi') && !poiSession.includes(p.id) && poiEditId !== p.id) return;   // v2-454: el que estás ubicando o editando se ve siempre; el ojo cerrado vale desde que lo guardás
     const marker = L.marker([p.lat, p.lng], { icon: poiIconOf(p), zIndexOffset: isMyCar(p) ? 1300 : 1200 }).addTo(map);
-    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: navTipDir(p), className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: navTipOffset(p, isMyCar(p) ? [0, -Math.round(27 * poiK('m'))] : poiTipOffset(poiEffSize(p), typeof p.ref === 'number' || !!p.park)) });
+    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: navTipDir(p), className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: navTipOffset(p, isMyCar(p) ? [0, -Math.round(21 * poiK('m'))] : poiTipOffset(poiEffSize(p), typeof p.ref === 'number' || !!p.park)) });
     marker.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
       if (poiMode) return;

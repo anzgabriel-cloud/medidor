@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-453';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-454';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -1027,6 +1027,20 @@ function setKindHidden(k, hide) {
   else if (k === 'plano') { if (window.MedidorPlanos && MedidorPlanos.refresh) MedidorPlanos.refresh(); }
   else refreshLockedLayers();
 }
+/* v2-454: aviso al guardar algo cuya lista tiene el ojo cerrado (no se ve en el mapa y parecía una falla) */
+const KIND_LIST = { poi: 'POI', polygon: 'Superficies', line: 'Distancias', track: 'Recorridos', free: 'Rutas', ring: 'Anillos', plano: 'Planos', hito: 'Hitos de altitud' };
+function warnIfKindHidden(kind, name, n) {
+  if (!hiddenKinds.has(kind)) return;
+  setTimeout(() => {
+    if (!hiddenKinds.has(kind)) return;
+    document.querySelectorAll('.toast.eye-note').forEach(e => e.remove());
+    const what = n > 1 ? 'Se guardaron ' + n + ' elementos' : 'Se guardó «' + (String(name || '').trim() || 'sin nombre') + '»';
+    const el = toast({ type: 'info', title: n > 1 ? 'Guardados, pero no se ven' : 'Guardado, pero no se ve', message: what + ', pero la lista «' + KIND_LIST[kind] + '» tiene el ojo cerrado y por eso no se ve en el mapa.', duration: 0,
+      actions: [{ label: 'Abrir el ojo', icon: 'eye', onClick: () => setKindHidden(kind, false) }, { label: 'Dejarlo cerrado', close: true }] });
+    if (el) el.classList.add('eye-note');
+  }, 450);
+}
+window.warnIfKindHidden = warnIfKindHidden;
 function refreshLockedLayers() {
   lockedLayers.forEach(e => e.layers.forEach(l => map.removeLayer(l)));
   lockedLayers = [];

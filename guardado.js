@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.25-v2-453';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.25-v2-454';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -131,6 +131,7 @@ function commitSave(name, note) {
     title: wasEdit ? 'Cambios guardados' : 'Guardado',
     ...(dropped > 0 ? { type: 'info', message: `Trazo simplificado: ${rawN} → ${pts.length} puntos.` } : {})
   });
+  warnIfKindHidden(savedKindOf(item), item.name, 1);
 }
 
 function persist() {

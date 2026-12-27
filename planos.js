@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-453';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-454';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -1121,6 +1121,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-453';   // versi�
       var vb = $('viewVerBtn'); if (planoMode && vb) vb.click();   // sale a Ver (el handler cierra el modo) y se abre la barra de transparencia
       setTimeout(function () { renderSaved(); openBar(meta); }, 250);
       say({ type: 'success', title: isNew ? 'Plano guardado' : 'Plano actualizado', message: '«' + name + '». Tocalo en el mapa para cambiar la transparencia; está en Guardados > Planos.', duration: 3500 });
+      if (window.warnIfKindHidden) warnIfKindHidden('plano', name, 1);
     };
     if (ed.isNew) {
       putImg(ed.id, ed.blob).then(done).catch(function () {

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-439';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-440';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -562,20 +562,30 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-439';   // versió
   });
 })();
 
-/* v2-375: la barra de escala del mapa va debajo de la brújula (alineada a su borde derecho) para no pisar las tarjetas de rumbo y navegación */
+/* v2-375 / v2-439: la barra de escala y la declinación del centro del mapa van una al lado de la otra, debajo de las tarjetas de rumbo y navegación
+   (alineadas a su borde derecho, a la izquierda de la brújula), para no pisar la tarjeta de Buscar ni los listados. Sin tarjeta, quedan debajo de la brújula. */
 (function () {
   'use strict';
   function place() {
-    var s = document.getElementById('mapScale'), c = document.getElementById('fixedCompass');
-    if (!s || !c || c.classList.contains('hidden')) return;
+    var s = document.getElementById('mapScale'), d = document.getElementById('mapDecl'), c = document.getElementById('fixedCompass');
+    if (!c || c.classList.contains('hidden')) return;
+    var card = document.getElementById('cmpCard'), kr = card ? card.getBoundingClientRect() : null;
+    var sOn = s && s.classList.contains('on'), dOn = d && d.classList.contains('on');
+    if (kr && kr.width > 20 && kr.height > 10) {
+      var top = Math.round(kr.bottom + 6), right = Math.round(innerWidth - kr.right);
+      if (dOn) { d.style.right = right + 'px'; d.style.top = top + 'px'; d.style.left = 'auto'; }
+      var dw = dOn ? d.getBoundingClientRect().width + 6 : 0;
+      if (sOn) { s.style.left = 'auto'; s.style.right = Math.round(right + dw) + 'px'; s.style.top = top + 'px'; }
+      return;
+    }
     var cr = c.getBoundingClientRect(); if (!cr.width) return;
     var bd = document.getElementById('cmpScaleBadge'), bb = bd ? bd.getBoundingClientRect() : null;
     var bottom = Math.max(cr.bottom, bb && bb.width ? bb.bottom : 0);
-    var right = bb && bb.width ? Math.max(cr.right, bb.right) : cr.right;
-    s.style.left = 'auto'; s.style.right = Math.max(6, Math.round(innerWidth - right)) + 'px'; s.style.top = Math.round(bottom + 10) + 'px';
-    var d = document.getElementById('mapDecl');   // v2-430: la declinación del centro del mapa va debajo de la escala (o de la brújula si la escala está oculta), alineada a la derecha
-    if (d) { var sr = s.getBoundingClientRect(), under = (s.classList.contains('on') && sr.height) ? sr.bottom : bottom;
-      d.style.right = s.style.right; d.style.top = Math.round(under + (under === bottom ? 10 : 6)) + 'px'; }
+    var rr = bb && bb.width ? Math.max(cr.right, bb.right) : cr.right, rgt = Math.max(6, Math.round(innerWidth - rr));
+    var t = Math.round(bottom + 10);
+    if (dOn) { d.style.right = rgt + 'px'; d.style.top = t + 'px'; }
+    var dw2 = dOn ? d.getBoundingClientRect().width + 6 : 0;
+    if (sOn) { s.style.left = 'auto'; s.style.right = (rgt + dw2) + 'px'; s.style.top = t + 'px'; }
   }
   setInterval(place, 400); window.addEventListener('resize', place); setTimeout(place, 800);
 })();

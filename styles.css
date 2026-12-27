@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-450"; }
+:root { --app-version: "2026.12.25-v2-452"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3092,10 +3092,6 @@ body.ui-min #stripTop .sb { height: 38px !important; min-height: 38px !important
 /* menú de arriba más largo: la flechita queda separada del botón de ubicación, con su propia zona de toque */
 #tpMore { height: 34px; margin-top: 7px; padding: 0; align-items: center; }
 #tpMore::after { top: 0; bottom: -6px; }
-/* panel de POI: las dos opciones de estacionamiento en un mismo renglón */
-.em-parks { display: flex; align-items: center; gap: 10px; }
-#mainControls[data-mode="poi"] .em-parks .em-chk { gap: 7px; font-size: 13px; min-width: 0; }
-#mainControls[data-mode="poi"] .em-parks .em-chk:first-child { flex: 1 1 auto; }
-#mainControls[data-mode="poi"] .em-parks .em-chk:last-child { flex: 0 0 auto; }
-body.no-poi-park #mainControls:not([data-editing]) .em-parks, html.no-poi-park #mainControls:not([data-editing]) .em-parks { display: none !important; }
+/* v2-451: «Estacionamiento» se oculta junto con «Vehículo estacionado aquí» (Ajustes › Pantalla) */
+body.no-poi-park #mainControls:not([data-editing]) label.em-chk:has(#editPoiLot), html.no-poi-park #mainControls:not([data-editing]) label.em-chk:has(#editPoiLot) { display: none !important; }
 .car-halo + .poi-pin { filter: none !important; }   /* sin sombra: ensuciaba el amarillo del halo */

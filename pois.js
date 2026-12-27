@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-450';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-452';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -336,8 +336,10 @@ function hitoIcon(color, size) {
   return L.divIcon({ className: '', html: svg, iconSize: [w, w], iconAnchor: [Math.round(w / 2), Math.round(w * 0.61)] });   // el centro del punto marca la coordenada exacta
 }
 /** Señal de estacionamiento (R. 5 de tránsito): círculo blanco con aro rojo y «E» negra; el color del POI no se usa */
-function parkIcon(size) {
-  const k = poiK(size), w = Math.round(30 * k);
+const CAR_K = 1.25;   // v2-452: la señal de tu vehículo es un 25 % más grande que la de un estacionamiento
+const parkR = (p) => 15 * poiK('m') * (isMyCar(p) ? CAR_K : 1);   // radio de la señal en pantalla
+function parkIcon(size, f) {
+  const k = poiK(size) * (f || 1), w = Math.round(30 * k);
   const svg = `<svg class="poi-pin" style="width:${w}px;height:${w}px" viewBox="0 0 30 30" xmlns="http://www.w3.org/2000/svg">
     <circle cx="15" cy="15" r="13.4" fill="#fff" stroke="#d33a32" stroke-width="3.6"/>
     <path d="M10.6 7.8h9.6v2.9h-6.3v2.9h5.6v2.9h-5.6v3h6.5v2.9h-9.8z" fill="#000"/>
@@ -355,7 +357,7 @@ function isMyCar(p) {
   return false;
 }
 function carIcon() {   // v2-450: la misma señal que los demás, con un halo amarillo, chico y suave, que se desvanece hacia afuera (el halo no recibe toques)
-  const ic = parkIcon('m'), w = ic.options.iconSize[0], h = Math.round(w * 1.65), o = Math.round((w - h) / 2);
+  const ic = parkIcon('m', CAR_K), w = ic.options.iconSize[0], h = Math.round(w * 1.65), o = Math.round((w - h) / 2);
   const halo = `<svg class="car-halo" style="width:${h}px;height:${h}px;left:${o}px;top:${o}px" viewBox="0 0 100 100" aria-hidden="true">
     <defs><radialGradient id="carHalo"><stop offset=".58" stop-color="#ffe600" stop-opacity=".85"/><stop offset=".74" stop-color="#ffe600" stop-opacity=".5"/><stop offset="1" stop-color="#ffee33" stop-opacity="0"/></radialGradient></defs>
     <circle cx="50" cy="50" r="50" fill="url(#carHalo)"/></svg>`;
@@ -410,7 +412,7 @@ function navTipOffset(p, off) {
   if (!(navPoi && navPoi.id === p.id) || navTipDirCur === 'top') return off;
   const o = (off && off.x !== undefined) ? off : (Array.isArray(off) ? { x: off[0], y: off[1] } : L.point(0, 0));
   const h = Math.abs(o.y || 0);
-  if (p.park) { const r = Math.round(15 * poiK('m')); return navTipDirCur === 'bottom' ? [0, r + 6] : [navTipDirCur === 'left' ? -(r + 8) : (r + 8), 0]; }   // v2-381: el cartel E es un círculo centrado: la etiqueta queda afuera
+  if (p.park) { const r = Math.round(parkR(p)); return navTipDirCur === 'bottom' ? [0, r + 6] : [navTipDirCur === 'left' ? -(r + 8) : (r + 8), 0]; }   // v2-381: el cartel E es un círculo centrado: la etiqueta queda afuera
   if (navTipDirCur === 'bottom') return [0, 6];
   return [navTipDirCur === 'left' ? -Math.round(h * .45 + 6) : Math.round(h * .45 + 6), -Math.round(h * .5)];
 }
@@ -422,7 +424,7 @@ function renderPois() {
     if (p.visible === false) return;
     if (hiddenKinds.has(typeof p.ref === 'number' ? 'hito' : 'poi')) return;
     const marker = L.marker([p.lat, p.lng], { icon: poiIconOf(p), zIndexOffset: isMyCar(p) ? 1300 : 1200 }).addTo(map);
-    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: navTipDir(p), className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: navTipOffset(p, isMyCar(p) ? [0, -Math.round(23 * poiK('m'))] : poiTipOffset(poiEffSize(p), typeof p.ref === 'number' || !!p.park)) });
+    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: navTipDir(p), className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: navTipOffset(p, isMyCar(p) ? [0, -Math.round(27 * poiK('m'))] : poiTipOffset(poiEffSize(p), typeof p.ref === 'number' || !!p.park)) });
     marker.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
       if (poiMode) return;
@@ -740,7 +742,7 @@ function startNavToPoi(p) {
 function navLineEnd(from, to) {
   try {
     if (!navPoi || !navPoi.park || !map) return to;
-    const r = Math.round(15 * poiK('m')) + 2;
+    const r = Math.round(parkR(navPoi)) + 2;
     const a = map.latLngToContainerPoint(from), b = map.latLngToContainerPoint(to);
     const d = a.distanceTo(b);
     if (d <= r + 1) return from;

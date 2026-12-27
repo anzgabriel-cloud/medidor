@@ -4,6 +4,8 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-452** · 2026-12-27 · Gabriel Andrés Anz · Señal de «Vehículo estacionado aquí» un 25 % más grande que la de «Estacionamiento».
+- **v2-451** · 2026-12-27 · Gabriel Andrés Anz · Panel de POI: «Vehículo estacionado aquí» y «Estacionamiento» en renglones separados, los dos con la «E».
 - **v2-450** · 2026-12-27 · Gabriel Andrés Anz · «Vehículo estacionado aquí» y «Estacionamiento» como opciones separadas en el panel de POI; halo del vehículo más sutil y amarillo; «+N» siempre por encima; menú de arriba más largo.
 - **v2-449** · 2026-12-27 · Gabriel Andrés Anz · Halo ámbar en lugar de aro para el vehículo estacionado; Guía de uso actualizada con los cambios de la v2-443 a la v2-448.
 - **v2-448** · 2026-12-27 · Gabriel Andrés Anz · El estacionamiento que conserva el nombre «Vehículo estacionado aquí» se destaca con un aro ámbar y nunca se agrupa.

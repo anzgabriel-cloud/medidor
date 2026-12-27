@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.25-v2-457">
+  <meta name="app-version" content="2026.12.25-v2-458">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -283,7 +283,7 @@
       <div class="nav-hang"><button id="navStopBtn" type="button" class="nav-stop pointer-events-auto" aria-label="Dejar de navegar"><i></i></button></div>
     </div>
   </div>
-    <button type="button" id="miraCard" class="pointer-events-auto" aria-label="Centro del mapa: tocá para copiar las coordenadas"><svg class="dc-ic dc-mira" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="6.6" stroke-width="1.5"/><path d="M8 2v12M2 8h12" stroke="#ff4040" stroke-width="1.1"/></svg><span id="miraTxt"><b></b><b></b><i></i></span></button>
+    <button type="button" id="miraCard" class="pointer-events-auto" aria-label="Centro del mapa: tocá para copiar las coordenadas"><svg class="dc-ic dc-mira" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="7.4" fill="#fff" stroke="none"/><path d="M8 .6v14.8M.6 8h14.8" stroke="#e00000" stroke-width="1.4"/></svg><span id="miraTxt"><b></b><b></b><i></i></span></button>
     </div>
   </div>
   <div id="liveReadout" aria-live="off"></div>
@@ -1069,6 +1069,7 @@
 
       <details class="set-acc" id="setAcc9"><summary><span class="sa-ic"><i data-lucide="sparkles"></i></span><span class="sa-t"><b>Novedades</b><em>Qué cambió en cada versión</em></span></summary><div class="set-acc-b">
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-458</b> · Tarjeta de la mira a tono con las otras: franja crema a la izquierda (ámbar es la brújula; la navegación usa el color de su destino), coordenadas en crema e ícono blanco con la cruz roja.</p>
         <p><b>v2-457</b> · Un solo gesto para marcar: mantené apretada la mira del centro 2 segundos (el anillo se achica hacia ella) y elegí «Poner POI aquí» o «Distancia desde mi ubicación». Reemplaza al toque en el punto azul y a mantener apretado en cualquier parte del mapa. Al medir la distancia, el punto elegido sigue bajo la mira.</p>
         <p><b>v2-456</b> · Mira más liviana: círculo negro de trazo simple y cruz roja fina, también en POI y Anillo. La flecha de tu ubicación, en la tarjeta de rumbo, pasa a azul. Al salir de POI o Anillo, el punto que tenías apuntado vuelve al centro del mapa (antes quedaba corrido).</p>
         <p><b>v2-455</b> · Mira en el centro del mapa, con su propia tarjeta debajo de la de rumbo: coordenadas y declinación de ese punto, al instante y sin conexión; al tocarla se copian las coordenadas. La misma mira reemplaza al punto negro en POI y Anillo, y al entrar en esas herramientas se conserva el punto que tenías apuntado. Se puede ocultar en Ajustes → Pantalla.</p>

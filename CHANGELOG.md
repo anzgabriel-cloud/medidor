@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-458** · 2026-12-27 · Gabriel Andrés Anz · Tarjeta de la mira: franja crema, coordenadas en crema e ícono blanco con cruz roja.
 - **v2-457** · 2026-12-27 · Gabriel Andrés Anz · Nuevo POI y distancia desde tu ubicación: un solo gesto, mantener apretada la mira central.
 - **v2-456** · 2026-12-27 · Gabriel Andrés Anz · Mira de trazo simple (círculo negro, cruz roja), flecha de ubicación azul y el punto apuntado se conserva al salir de POI o Anillo.
 - **v2-455** · 2026-12-27 · Gabriel Andrés Anz · Mira en el centro del mapa con tarjeta propia (coordenadas y declinación); la misma mira en POI y Anillo.

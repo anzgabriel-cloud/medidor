@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-452';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-453';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -676,8 +676,10 @@ function flashShape(item) {
 function flashPoi(p) {
   clearSelFlash();
   if (!map) return;
-  const k = poiK(p.size), D = Math.round(44 * k + 26), top = -Math.round(21.8 * k + D / 2);
-  const c = safeColor(p.color, '#f59e0b');
+  // v2-453: el anillo se centra en el dibujo. El pin tiene su cuerpo por encima del punto; la señal «E» y el triángulo del hito están centrados en él
+  const flat = !!p.park || typeof p.ref === 'number', k = poiK(poiEffSize(p)), D = flat ? Math.round((p.park ? parkR(p) * 2 : 28 * k) + 34) : Math.round(44 * k + 26);
+  const up = p.park ? 0 : typeof p.ref === 'number' ? 3 * k : 21.8 * k, top = -Math.round(up + D / 2);
+  const c = p.park ? '#d33a32' : safeColor(p.color, '#f59e0b');   // el estacionamiento no usa el color del POI: el anillo va en el rojo de la señal
   selFlashLayer = L.marker([p.lat, p.lng], {
     icon: L.divIcon({
       className: 'poi-flash',

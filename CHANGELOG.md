@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-453** · 2026-12-27 · Gabriel Andrés Anz · Buscar entiende «capital» y «ciudad» y dice qué es cada resultado; anillo de selección centrado en estacionamientos e hitos de altitud.
 - **v2-452** · 2026-12-27 · Gabriel Andrés Anz · Señal de «Vehículo estacionado aquí» un 25 % más grande que la de «Estacionamiento».
 - **v2-451** · 2026-12-27 · Gabriel Andrés Anz · Panel de POI: «Vehículo estacionado aquí» y «Estacionamiento» en renglones separados, los dos con la «E».
 - **v2-450** · 2026-12-27 · Gabriel Andrés Anz · «Vehículo estacionado aquí» y «Estacionamiento» como opciones separadas en el panel de POI; halo del vehículo más sutil y amarillo; «+N» siempre por encima; menú de arriba más largo.

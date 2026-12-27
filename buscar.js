@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-452';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-453';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -98,6 +98,24 @@ function sizeSearchPanel() {
 window.addEventListener('resize', sizeSearchPanel);
 if (window.visualViewport) { window.visualViewport.addEventListener('resize', sizeSearchPanel); window.visualViewport.addEventListener('scroll', sizeSearchPanel); }
 
+/* v2-453: «Neuquén capital», «Neuquén ciudad», «ciudad de Neuquén»… En OpenStreetMap la ciudad se llama «Neuquén» a secas y el buscador exige que coincidan todas
+   las palabras: con «capital» encontraba calles llamadas Neuquén en los departamentos Capital de otras provincias. Se saca esa palabra y se pide solo ciudades. */
+function cityQuery(q) {
+  const t = String(q).trim().replace(/\s+/g, ' ');
+  if (/^capital federal$/i.test(t)) return 'Buenos Aires';
+  const m = t.match(/^(.{2,}?),? (?:capital|ciudad|localidad|pueblo)$/i) || t.match(/^(?:la )?(?:ciudad|capital|localidad|pueblo) (?:de )?(.{2,})$/i);
+  return m ? m[1].trim() : '';
+}
+function isCityNamed(it, name) {
+  const a = normTxt(String(it.display_name).split(',')[0]), b = normTxt(name);
+  return a === b || (/^(ciudad|municipio)\b/.test(a) && a.endsWith(' de ' + b));
+}
+/** Qué es cada resultado (para no confundir la provincia, la ciudad y una calle con el mismo nombre) */
+const PLACE_KIND = { country: 'País', state: 'Provincia', state_district: 'Departamento', county: 'Departamento', municipality: 'Municipio', city: 'Ciudad', town: 'Localidad', village: 'Pueblo', hamlet: 'Paraje', suburb: 'Barrio', neighbourhood: 'Barrio', quarter: 'Barrio', road: 'Calle' };
+function placeKind(it) {
+  const k = PLACE_KIND[it.addresstype] || '';
+  return it.addresstype === 'state' && !/argentina\s*$/i.test(String(it.display_name)) ? 'Estado o región' : k;
+}
 async function doSearch(q) {
   sizeSearchPanel();
   const box = document.getElementById('searchResults'); box.dataset.view = '';
@@ -117,12 +135,19 @@ async function doSearch(q) {
       const vb = `${b0.getWest().toFixed(5)},${b0.getNorth().toFixed(5)},${b0.getEast().toFixed(5)},${b0.getSouth().toFixed(5)}`;
       const base = `https://nominatim.openstreetmap.org/search?format=json&accept-language=es&q=${encodeURIComponent(q)}`;
       const get = async (url) => { const res = await fetch(url, { signal: ctl.signal }); if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); };
-      const [rv, rg] = await Promise.allSettled([get(`${base}&limit=12&bounded=1&viewbox=${vb}`), get(`${base}&limit=12&viewbox=${vb}`)]);
+      const getView = () => get(`${base}&limit=12&bounded=1&viewbox=${vb}`), cq = cityQuery(q);
+      const getCity = () => get(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&featureType=city&limit=10&viewbox=${vb}&q=${encodeURIComponent(cq)}`);
+      let [rv, rg] = await Promise.allSettled([cq ? getCity() : getView(), get(`${base}&limit=12&viewbox=${vb}`)]), cities = [];
+      if (cq) {   // si no hay ninguna ciudad con ese nombre («Ciudad Deportiva»), sigue la búsqueda común
+        cities = rv.status === 'fulfilled' ? rv.value.filter(it => isCityNamed(it, cq)) : [];
+        if (cities.length) rv = { status: 'fulfilled', value: [] }; else [rv] = await Promise.allSettled([getView()]);
+      }
       if (rv.status === 'rejected' && rg.status === 'rejected') throw rv.reason;
+      cities.forEach(it => { it._city = true; });
       const vis = rv.status === 'fulfilled' ? rv.value : [], glob = rg.status === 'fulfilled' ? rg.value : [];
       vis.forEach(it => { it._view = true; });
-      const seen = new Set(vis.map(it => String(it.place_id)));
-      data = vis.concat(glob.filter(it => !seen.has(String(it.place_id))));
+      const seen = new Set(vis.concat(cities).map(it => String(it.place_id)));
+      data = cities.concat(vis, glob.filter(it => !seen.has(String(it.place_id))));
     } finally { clearTimeout(tm); }
     if (seq !== searchSeq) return; // llegó una respuesta vieja
     const og = await searchOrigin();   // v2-415: distancias desde tu ubicación
@@ -136,7 +161,7 @@ async function doSearch(q) {
     if (cat) box.appendChild(catRow(cat));
     // v2-428: una sola lista ordenada del más cercano al más lejano respecto de tu ubicación (antes: primero el mapa visible y después el mundo)
     data.forEach(it => { it._d = og.ll.distanceTo(L.latLng(+it.lat, +it.lon)); });
-    data.sort((x, y) => x._d - y._d);
+    data.sort((x, y) => (y._city ? 1 : 0) - (x._city ? 1 : 0) || x._d - y._d);   // si pediste la ciudad, va primero; el resto, por distancia
     let sect = null; const anyView = false;
     data.forEach(item => {
       const want = item._view ? 'v' : 'g';
@@ -150,7 +175,7 @@ async function doSearch(q) {
       div.className = 'sh-row res-row';
       const parts = String(item.display_name).split(','), nm = parts[0].trim() || String(item.display_name), rest = parts.slice(1).join(',').trim();
       div.innerHTML = '<span class="res-ic"><i data-lucide="map-pin"></i></span><span class="sh-txt"><b></b><small></small></span>' + (og.me ? '<span class="res-d">' + resDistHtml(resDist(og, +item.lat, +item.lon)) + '</span>' : '');
-      div.querySelector('b').textContent = nm; div.querySelector('small').textContent = rest || 'Lugar';
+      div.querySelector('b').textContent = nm; div.querySelector('small').textContent = [placeKind(item), rest].filter(Boolean).join(' · ') || 'Lugar';
       div.onclick = () => {
         const short = String(item.display_name).split(',')[0];
         addSearchHist({ kind: 'place', label: short, q: String(item.display_name).slice(0, 160), lat: +item.lat, lng: +item.lon });

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-454"; }
+:root { --app-version: "2026.12.25-v2-455"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3059,9 +3059,6 @@ body.search-open #fixedCompass, body.search-open #fixedCompass * { visibility: h
 #compassCaption #ccDecl .dc-i { display: inline-flex; align-items: center; gap: 3px; }
 #compassCaption #ccDecl .dc-ic { width: 10px; height: 10px; flex: none; color: #fbbf24; }
 #compassCaption #ccDecl .dc-mira { width: 12px; height: 12px; }
-#compassCaption .cc-row2:has(#ccDecl.two) { flex-direction: column; align-items: flex-start; gap: 1px; }
-#compassCaption #ccDecl.two { margin-left: 0; }
-#compassCaption #ccDecl.two .dc-i + .dc-i { margin-left: 3px; }
 
 /* ===== v2-444 ===== */
 /* escala y crédito del mapa: solo en Vista con el mapa despejado */
@@ -3104,3 +3101,21 @@ body.lbl-ghost .poi-label.leaflet-tooltip-top:not(.poi-label-nav) { margin-top: 
 #compassCaption #ccDecl { font-size: 12px; margin-top: 1px; }
 #compassCaption #ccDecl .dc-ic { width: 11px; height: 11px; }
 #compassCaption #ccDecl .dc-mira { width: 13px; height: 13px; }
+
+/* ===== v2-455: mira en el centro del mapa ===== */
+#mapMira { display: none; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; z-index: 14; pointer-events: none; }
+body.mira-on #mapMira { display: block; }
+#mapMira svg, .ch-mira svg { display: block; width: 100%; height: 100%; }
+/* la misma mira, dentro del círculo de POI y Anillo (antes, un punto negro) */
+#poiCrosshair .ch-ring::after { display: none; }
+#poiCrosshair .ch-mira { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+/* tarjeta 2: debajo de la de rumbo, separada y del mismo ancho */
+#cmpCol { order: -1; align-self: flex-start; display: flex; flex-direction: column; align-items: stretch; gap: 6px; pointer-events: none; }
+body #fixedCompass #cmpCard { align-self: stretch !important; }
+#miraCard { display: none; align-items: flex-start; gap: 6px; box-sizing: border-box; padding: 5px 8px; text-align: left; border-radius: 12px; background: rgba(5,8,15,.94); border: 1px solid rgba(245,230,200,.35); box-shadow: 0 4px 14px rgba(0,0,0,.55); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+body.mira-on #miraCard { display: flex; }
+#miraCard .dc-mira { flex: none; width: 15px; height: 15px; margin-top: 1px; color: #fbbf24; }
+#miraTxt { display: flex; flex-direction: column; gap: 1px; font: 700 12px/1.25 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#miraTxt b { font-weight: 700; color: #fff; }
+#miraTxt i { font-style: normal; color: #f5e6c8; }
+#fixedCompass.cmp-s1 #miraCard { zoom: .92; }

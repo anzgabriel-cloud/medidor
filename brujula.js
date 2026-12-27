@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-454';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-455';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -238,7 +238,7 @@ function renderCompass() {
     if (key !== compassLastTxt) { $c('ccMsg').textContent = key; compassLastTxt = key; }
     cap.classList.remove('has-h'); cap.classList.add('no-h');
   }
-  try { updateMapDecl(); } catch (e) {}   // declinación de tu ubicación y, si está activada, la del centro del mapa
+  try { updateMapDecl(); } catch (e) {}   // declinación de tu ubicación, y la tarjeta de la mira
   const nm = $c('ccNM'); if (nm) { const pos = compassNorth === 'M' ? '1' : '0'; if (nm.dataset.pos !== pos) { nm.dataset.pos = pos; nm.setAttribute('aria-checked', pos === '1' ? 'true' : 'false'); } }
   // flecha del destino (color del POI) alrededor del aro: al alinearse con la flecha fija, esta toma el color del POI
   try {

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-454';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-455';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -194,7 +194,7 @@ const SETTINGS_KEY = 'medidor_settings';
 const GPS_STEPS = [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];   // distancia mínima entre puntos al grabar (m)
 const SAT_ZOOMS = ['auto', '16', '17', '18'];
 const POI_SIZES = { s: 0.72, m: 1, l: 1.4 };   // chico / actual / grande
-const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', elevPending: '', contour: 'normal', exportDest: 'downloads', snapAdj: true, dimAfter: 60, planoModo: 'simple', showScale: true, showRecip: true, profSmooth: true, poiParkBox: true, poiHitoBox: true, poiLblZoom: false, poiGroup: true, showMapDecl: false };
+const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', elevPending: '', contour: 'normal', exportDest: 'downloads', snapAdj: true, dimAfter: 60, planoModo: 'simple', showScale: true, showRecip: true, profSmooth: true, poiParkBox: true, poiHitoBox: true, poiLblZoom: false, poiGroup: true, showMira: true };
 let settings = { ...DEFAULT_SETTINGS };
 function loadSettings() {
   try {
@@ -209,7 +209,7 @@ function loadSettings() {
       if (CONTOUR_DENS[r.contour]) settings.contour = r.contour;
       if (r.exportDest === 'downloads' || r.exportDest === 'ask') settings.exportDest = r.exportDest;
       if (typeof r.snapAdj === 'boolean') settings.snapAdj = r.snapAdj;
-      ['showScale', 'showRecip', 'profSmooth', 'poiParkBox', 'poiHitoBox', 'poiLblZoom', 'poiGroup', 'showMapDecl'].forEach(k => { if (typeof r[k] === 'boolean') settings[k] = r[k]; });
+      ['showScale', 'showRecip', 'profSmooth', 'poiParkBox', 'poiHitoBox', 'poiLblZoom', 'poiGroup', 'showMira'].forEach(k => { if (typeof r[k] === 'boolean') settings[k] = r[k]; });
       if (r.planoModo === 'simple' || r.planoModo === 'clasico') settings.planoModo = r.planoModo;
       if ([0, 30, 60, 120, 300].includes(r.dimAfter)) settings.dimAfter = r.dimAfter;
       if (isFinite(+r.elevOffset) && Math.abs(+r.elevOffset) <= 300) settings.elevOffset = +r.elevOffset;
@@ -320,21 +320,31 @@ function updateMapScale() {
   const n = nice(m100); put(n, 'm', n);
 }
 
-/** v2-443: declinación dentro de la tarjeta de rumbo. Flecha = tu ubicación; mira = centro del mapa (opción de Ajustes › Pantalla, solo si el valor es distinto) */
+/** Declinación en la tarjeta de rumbo: la de tu ubicación (flecha). Sin GPS, la del centro del mapa (mira).
+ *  v2-455: la mira fija en el centro del mapa tiene su propia tarjeta (#miraCard), con las coordenadas y la declinación de ese punto */
 const DECL_IC_ME = '<svg class="dc-ic" viewBox="0 0 14 14" role="img" aria-label="Tu ubicación"><path d="M7 1l5.2 12L7 10.2 1.8 13z" fill="currentColor"/></svg>';
 const DECL_IC_MAP = '<svg class="dc-ic dc-mira" viewBox="0 0 16 16" fill="none" stroke="currentColor" role="img" aria-label="Centro del mapa"><circle cx="8" cy="8" r="6.6" stroke-width="1.6"/><path d="M8 1.4v13.2M1.4 8h13.2" stroke-width="1.2"/></svg>';
 const declNum = (d) => `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1).replace('.', ',')}°`;
 let declLastHtml = '';
 function updateMapDecl() {
   const el = document.getElementById('ccDecl');
+  try { updateMiraCard(); } catch (e) {}
   if (!el || typeof map === 'undefined' || !map || typeof magneticDeclination !== 'function') return;
   const me = typeof userLL === 'function' ? userLL() : null, c = map.getCenter();
   const mapTxt = declNum(magneticDeclination(c.lat, c.lng)), meTxt = me ? declNum(magneticDeclination(me.lat, me.lng)) : '';
-  const two = !!me && settings.showMapDecl === true && mapTxt !== meTxt;
   const item = (ic, t) => `<span class="dc-i">${ic}${t}</span>`;
-  const html = '<span>Decl.</span>' + (me ? item(DECL_IC_ME, meTxt) : item(DECL_IC_MAP, mapTxt)) + (two ? item(DECL_IC_MAP, mapTxt) : '');
+  const html = '<span>Decl.</span>' + (me ? item(DECL_IC_ME, meTxt) : item(DECL_IC_MAP, mapTxt));
   if (html === declLastHtml) return;
-  declLastHtml = html; el.innerHTML = html; el.classList.toggle('two', two);
+  declLastHtml = html; el.innerHTML = html;
+}
+let miraLastTxt = '';
+function updateMiraCard() {
+  const box = document.getElementById('miraTxt');
+  if (!box || typeof map === 'undefined' || !map || typeof magneticDeclination !== 'function') return;
+  const c = map.getCenter(), l = fmtCoordLines(c.lat, c.lng), d = 'Decl. ' + declNum(magneticDeclination(c.lat, c.lng)), k = l.join('|') + d;
+  if (k === miraLastTxt) return;
+  miraLastTxt = k;
+  box.children[0].textContent = l[0]; box.children[1].textContent = l[1]; box.children[2].textContent = d;
 }
 (function () { let t = 0; const h = () => { if (typeof map !== 'undefined' && map && map.on) { map.on('move zoomend', updateMapDecl); updateMapDecl(); } else if (t++ < 100) setTimeout(h, 100); }; h(); })();
 
@@ -414,8 +424,7 @@ function refreshSettingsUI() {
   const cd = document.getElementById('setContour'); if (cd) cd.value = settings.contour;
   const xd = document.getElementById('setExportDest'); if (xd) xd.value = settings.exportDest === 'ask' ? 'ask' : 'downloads';
   const sn = document.getElementById('setSnap'); if (sn) sn.value = settings.snapAdj === false ? 'off' : 'on';
-  [['setShowScale','showScale'],['setShowRecip','showRecip'],['setProfSmooth','profSmooth'],['setPoiPark','poiParkBox'],['setPoiHito','poiHitoBox'],['setPoiLblZoom','poiLblZoom'],['setPoiGroup','poiGroup']].forEach(([id,k]) => { const e = document.getElementById(id); if (e) e.value = settings[k] === false ? 'off' : 'on'; });
-  const md = document.getElementById('setShowMapDecl'); if (md) md.value = settings.showMapDecl === true ? 'on' : 'off';
+  [['setShowScale','showScale'],['setShowRecip','showRecip'],['setProfSmooth','profSmooth'],['setPoiPark','poiParkBox'],['setPoiHito','poiHitoBox'],['setPoiLblZoom','poiLblZoom'],['setPoiGroup','poiGroup'],['setShowMira','showMira']].forEach(([id,k]) => { const e = document.getElementById(id); if (e) e.value = settings[k] === false ? 'off' : 'on'; });
   const dm = document.getElementById('setDim'); if (dm) dm.value = String(settings.dimAfter);
   const st = document.getElementById('setSatStatus'); if (st) st.textContent = satStatusText();
 }
@@ -518,8 +527,7 @@ function initSettingsUI() {
   document.getElementById('setGpsStep').onchange = (e) => { settings.gpsMinStep = +e.target.value; saveSettings(); syncTrackStep(); };
   document.getElementById('setDim').onchange = (e) => { settings.dimAfter = +e.target.value; saveSettings(); dimReset(); };
   document.getElementById('setExportDest').onchange = (e) => { settings.exportDest = e.target.value === 'ask' ? 'ask' : 'downloads'; saveSettings(); };
-  [['setShowScale','showScale'],['setShowRecip','showRecip'],['setProfSmooth','profSmooth'],['setPoiPark','poiParkBox'],['setPoiHito','poiHitoBox'],['setPoiLblZoom','poiLblZoom'],['setPoiGroup','poiGroup']].forEach(([id,k]) => { const e = document.getElementById(id); if (e) e.onchange = () => { settings[k] = e.value !== 'off'; saveSettings(); applySettings(); }; });
-  const smd = document.getElementById('setShowMapDecl'); if (smd) smd.onchange = () => { settings.showMapDecl = smd.value === 'on'; saveSettings(); applySettings(); };
+  [['setShowScale','showScale'],['setShowRecip','showRecip'],['setProfSmooth','profSmooth'],['setPoiPark','poiParkBox'],['setPoiHito','poiHitoBox'],['setPoiLblZoom','poiLblZoom'],['setPoiGroup','poiGroup'],['setShowMira','showMira']].forEach(([id,k]) => { const e = document.getElementById(id); if (e) e.onchange = () => { settings[k] = e.value !== 'off'; saveSettings(); applySettings(); }; });
   document.getElementById('setSnap').onchange = (e) => { settings.snapAdj = e.target.value !== 'off'; saveSettings(); };
   document.getElementById('setContour').onchange = (e) => {
     if (CONTOUR_DENS[e.target.value]) settings.contour = e.target.value;

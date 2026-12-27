@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-454';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-455';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -456,6 +456,14 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-454';   // versió
     setTimeout(function () { aimAt(ll); }, 350);
   }
 
+  // v2-455: al entrar en POI o Anillo con la mira a la vista, el punto que tenías apuntado queda bajo la mira de la herramienta (que está un poco más arriba, por el panel)
+  window.addEventListener('click', function (e) {   // en window: antes de que otros controles saquen el modo Vista
+    var mc = $('mainControls'), b = e.target && e.target.closest ? e.target.closest('#modePoiBtn, #modeRingBtn') : null;
+    if (!b || !e.isTrusted || settings.showMira === false || !mc || !mc.classList.contains('view-only')) return;
+    var ll = map.getCenter(); setTimeout(function () { aimAt(ll); }, 60);
+  }, true);
+  { var mcard = $('miraCard'); if (mcard) mcard.addEventListener('click', function (e) { e.stopPropagation(); var c = map.getCenter(); copyToClipboard(c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), mcard); }); }
+
   // ---- 1 toque en el punto azul ----
   function dotTap(e) {
     if (typeof userLocMarker === 'undefined' || !userLocMarker || !map) return;
@@ -616,7 +624,9 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-454';   // versió
   }
   function place() {
     if (document.hidden) return;
-    var hide = busy(); document.body.classList.toggle('map-busy', hide);
+    var hide = busy(), st = document.getElementById('scaleTool'); document.body.classList.toggle('map-busy', hide);
+    // v2-455: mira del centro del mapa y su tarjeta: solo en Vista con el mapa despejado, sin navegar y sin la regla giratoria (ocupa el mismo lugar)
+    document.body.classList.toggle('mira-on', !hide && settings.showMira !== false && !navPoi && !(st && !st.hidden));
     if (hide) return;
     var s = document.getElementById('mapScale'), low = document.getElementById('stripBottom');
     if (s && s.classList.contains('on')) {   // si el menú de herramientas desplegado llega hasta abajo, la escala va a su costado

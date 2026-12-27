@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.25-v2-446">
+  <meta name="app-version" content="2026.12.25-v2-447">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -589,7 +589,7 @@
 
       <div class="set-sub">POI amontonados</div>
       <select id="setPoiGroup" class="cg-input mt-1 mb-1"><option value="on">Agrupados</option><option value="off">Todos a la vista</option></select>
-      <div class="set-note">«Agrupados»: con el mapa alejado, donde hay varios POI encimados se ve uno solo con un «+» y la cantidad que falta ver. Al acercar se van separando; si lo tocás, el mapa se acerca hasta mostrarlos.</div>
+      <div class="set-note">«Agrupados»: con el mapa alejado, donde hay varios POI encimados se ve uno solo con un «+» y la cantidad que falta ver. Al acercar se van separando; si lo tocás, el mapa se acerca hasta mostrarlos. Los estacionamientos se agrupan aparte, entre ellos.</div>
 
       <div class="set-sub">Escala del mapa</div>
       <select id="setShowScale" class="cg-input mt-1 mb-1"><option value="on">Visible</option><option value="off">Oculto</option></select>
@@ -952,7 +952,7 @@
       <details class="set-doc"><summary>Gestos en Vista y etiquetas del mapa</summary><div class="set-doc-b">
         <p><b>Un toque en el punto azul</b> de tu ubicación abre «Ubicar POI» con la mira sobre vos. <b>Mantener apretado unos 2 segundos</b> en cualquier punto del mapa (un anillo se achica y al terminar sale el menú) ofrece «Poner POI aquí» o «Distancia desde mi ubicación»: esta última dibuja una línea con su distancia, que se quita con el tacho rojo unido al punto. Estos gestos funcionan en Vista y no con una medición en curso.</p>
         <p><b>Etiquetas y pantalla (Ajustes → Pantalla):</b> «Etiquetas de nombres de mediciones» (Visible / Translúcido / Oculto) para los nombres de POI y las medidas de lo guardado; «Etiquetas de nombres de mediciones según el zoom» (lejos no se ve ninguno y, al acercar, van apareciendo); «POI amontonados» (Agrupados / Todos a la vista); la escala del mapa; la declinación del centro del mapa; los rumbos recíprocos (↓); y las casillas «Hito de altitud» y «Estacionado aquí» del POI nuevo. El nombre de cada medición sale del centro de su figura y, al tocarlo, abre su Consulta.</p>
-        <p><b>POI con «+3»:</b> en ese lugar hay tres POI más que, con el mapa alejado, quedarían encimados. Al acercar el mapa se van separando, y si tocás el pin el mapa se acerca solo. Los hitos de altitud, el estacionamiento y el POI al que navegás o que estás consultando siempre se ven por separado.</p>
+        <p><b>POI con «+3»:</b> en ese lugar hay tres POI más que, con el mapa alejado, quedarían encimados. Al acercar el mapa se van separando, y si tocás el pin el mapa se acerca solo. Los estacionamientos se agrupan aparte, entre ellos: a la vista queda el último que marcaste. Los hitos de altitud y el POI al que navegás o que estás consultando siempre se ven por separado.</p>
       </div></details>
 
       <div class="set-docgrp">Buscar y llegar</div>
@@ -1060,6 +1060,7 @@
 
       <details class="set-acc" id="setAcc9"><summary><span class="sa-ic"><i data-lucide="sparkles"></i></span><span class="sa-t"><b>Novedades</b><em>Qué cambió en cada versión</em></span></summary><div class="set-acc-b">
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-447</b> · Los estacionamientos amontonados también se agrupan, aparte de los demás POI: con el mapa alejado se ve una sola señal con «+» y la cantidad que falta ver. A la vista queda el último que marcaste.</p>
         <p><b>v2-446</b> · POI amontonados: con el mapa alejado se ve un solo pin con «+» y la cantidad que falta ver; al acercar se van separando, y al tocarlo el mapa se acerca solo. Se puede desactivar en Ajustes → Pantalla. Aclaración en la nota de la declinación del centro del mapa.</p>
         <p><b>v2-445</b> · La regla giratoria (Escala) se guarda sola al plegar el menú de herramientas. Flechitas de los dos menús en crema.</p>
         <p><b>v2-444</b> · La barra de escala se ve solo en Vista, con el mapa despejado: al medir, consultar, buscar o abrir una lista desaparece. Menú de arriba más compacto, con la misma separación que el de herramientas, y flechitas de los dos menús emparejadas. El crédito del mapa ya no queda tapado por el propio mapa.</p>

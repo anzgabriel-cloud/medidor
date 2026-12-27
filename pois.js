@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-446';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-447';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -423,17 +423,20 @@ function renderPois() {
 }
 
 /* v2-446: POI amontonados. Con el mapa alejado, de los POI que se pisan se ve uno solo con «+N» (cuántos más hay ahí); al acercar se van separando.
-   No se agrupan: hitos de altitud, estacionamiento, el destino de navegación, el que estás consultando o editando y los que todavía no guardaste. */
-const POI_GROUP_PX = 30, POI_GROUP_MAXZ = 17;   // distancia en pantalla para considerarlos amontonados · desde este zoom se ven todos
-const poiStaysAlone = (p) => isHito(p) || !!p.park || (navPoi && navPoi.id === p.id) || (inspectPoi && inspectPoi.id === p.id) || poiEditId === p.id || poiSession.includes(p.id);
+   Los estacionamientos (v2-447) se agrupan entre ellos, aparte de los POI comunes, y el marcado último nunca queda escondido (puede ser donde dejaste el auto).
+   No se agrupan: hitos de altitud, el destino de navegación, el que estás consultando o editando y los que todavía no guardaste. */
+const POI_GROUP_PX = 30, PARK_GROUP_PX = 38, POI_GROUP_MAXZ = 17;   // distancia en pantalla para considerarlos amontonados · desde este zoom se ven todos
+const poiStaysAlone = (p) => isHito(p) || (navPoi && navPoi.id === p.id) || (inspectPoi && inspectPoi.id === p.id) || poiEditId === p.id || poiSession.includes(p.id);
 function groupPois() {
   if (typeof map === 'undefined' || !map) return;
   const z = map.getZoom(), on = settings.poiGroup !== false && z < POI_GROUP_MAXZ - 0.05, heads = [];
-  poiLayers.forEach(m => {
+  const parks = poiLayers.filter(m => m._poi.park).reverse();   // del más nuevo al más viejo
+  poiLayers.filter(m => !m._poi.park).concat(parks).forEach(m => {
     m._hid = false; m._n = 0; m._kids = [];
     if (!on || poiStaysAlone(m._poi)) return;
-    const q = map.project(m.getLatLng(), z), h = heads.find(o => Math.hypot(o.q.x - q.x, o.q.y - q.y) < POI_GROUP_PX);
-    if (h) { h.m._n++; h.m._kids.push(m); m._hid = true; } else heads.push({ m, q });
+    const pk = !!m._poi.park, q = map.project(m.getLatLng(), z), d = pk ? PARK_GROUP_PX : POI_GROUP_PX;
+    const h = heads.find(o => o.pk === pk && Math.hypot(o.q.x - q.x, o.q.y - q.y) < d);
+    if (h) { h.m._n++; h.m._kids.push(m); m._hid = true; } else heads.push({ m, q, pk });
   });
   poiLayers.forEach(m => {
     if (m._hid) { if (map.hasLayer(m)) map.removeLayer(m); return; }

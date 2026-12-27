@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-447** · 2026-12-27 · Gabriel Andrés Anz · Los estacionamientos amontonados también se agrupan con «+N», aparte de los demás POI.
 - **v2-446** · 2026-12-27 · Gabriel Andrés Anz · POI amontonados agrupados en un pin con «+N» que se separan al acercar (opción en Ajustes → Pantalla); aclaración en la nota de la declinación del centro del mapa.
 - **v2-445** · 2026-12-27 · Gabriel Andrés Anz · La regla giratoria (Escala) se guarda al plegar el menú de herramientas; flechitas de los dos menús en crema.
 - **v2-444** · 2026-12-27 · Gabriel Andrés Anz · Escala y crédito del mapa visibles solo en Vista sin paneles; menú de arriba más compacto y flechitas emparejadas; el crédito ya no queda tapado por el mapa.

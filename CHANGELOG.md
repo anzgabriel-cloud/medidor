@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-449** · 2026-12-27 · Gabriel Andrés Anz · Halo ámbar en lugar de aro para el vehículo estacionado; Guía de uso actualizada con los cambios de la v2-443 a la v2-448.
 - **v2-448** · 2026-12-27 · Gabriel Andrés Anz · El estacionamiento que conserva el nombre «Vehículo estacionado aquí» se destaca con un aro ámbar y nunca se agrupa.
 - **v2-447** · 2026-12-27 · Gabriel Andrés Anz · Los estacionamientos amontonados también se agrupan con «+N», aparte de los demás POI.
 - **v2-446** · 2026-12-27 · Gabriel Andrés Anz · POI amontonados agrupados en un pin con «+N» que se separan al acercar (opción en Ajustes → Pantalla); aclaración en la nota de la declinación del centro del mapa.

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-448"; }
+:root { --app-version: "2026.12.25-v2-449"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3082,5 +3082,8 @@ body.ui-min #stripTop .sb { height: 38px !important; min-height: 38px !important
 /* «+N» sobre el pin: hay más POI en ese lugar */
 .poi-more { position: absolute; left: 60%; top: -7px; min-width: 18px; height: 17px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: #05080f; border: 1.5px solid #f59e0b; color: #f5e6c8; font: 800 11px/14px system-ui, sans-serif; text-align: center; white-space: nowrap; }
 
-/* ===== v2-448: tu vehículo en la lista de POI, con el mismo aro ámbar que en el mapa ===== */
-.park-e.park-car { box-shadow: 0 0 0 1.5px #05080f, 0 0 0 3.5px #fbbf24; margin: 0 5px 0 4px; }
+/* ===== v2-449: halo ámbar de tu vehículo, en el mapa y en la lista de POI ===== */
+.car-halo { position: absolute; pointer-events: none; }
+.car-halo + .poi-pin { position: relative; }
+.park-e.park-car { box-shadow: 0 0 3px 2px #ffb020, 0 0 9px 5px rgba(255, 159, 10, .6); margin: 0 8px 0 5px; }
+.truncate:has(> .park-car) { overflow: visible; }

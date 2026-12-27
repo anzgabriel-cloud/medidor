@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-456';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-457';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -421,9 +421,10 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-456';   // versió
   }).observe(pil, { attributes: true, attributeFilter: ['class'] });
 })();
 
-/* v2-373: gestos sobre el mapa en Vista.
-   · 1 toque en el punto azul de ubicación → abre «Ubicar POI» con la mira sobre tu posición.
-   · Pulsación larga (~2 s) en un punto → menú: «Poner POI aquí» o «Distancia desde mi ubicación». */
+/* v2-373 / v2-457: gesto sobre la mira del centro del mapa, en Vista.
+   · Mantener apretada la mira (~2 s; un anillo se achica hacia su centro) → menú: «Poner POI aquí» o «Distancia desde mi ubicación».
+   Reemplaza al toque en el punto azul y a la pulsación larga en cualquier parte del mapa.
+   · Con «Ubicar POI» abierto, un toque en el punto azul lleva la mira de la herramienta a tu posición. */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -464,11 +465,10 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-456';   // versió
   }, true);
   { var mcard = $('miraCard'); if (mcard) mcard.addEventListener('click', function (e) { e.stopPropagation(); var c = map.getCenter(); copyToClipboard(c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), mcard); }); }
 
-  // ---- 1 toque en el punto azul ----
+  // ---- 1 toque en el punto azul, solo con «Ubicar POI» abierto ----
   function dotTap(e) {
     if (typeof userLocMarker === 'undefined' || !userLocMarker || !map) return;
-    var inPoi = typeof poiMode !== 'undefined' && poiMode;
-    if (!(gestureOk() || inPoi)) return;
+    if (!(typeof poiMode !== 'undefined' && poiMode)) return;
     var t = e.target; if (!t || !t.closest || !t.closest('#map') || t.closest('.leaflet-marker-icon:not(.user-loc-icon)')) return;
     var r = map.getContainer().getBoundingClientRect(), p = map.latLngToContainerPoint(userLocMarker.getLatLng());
     var dx = e.clientX - r.left - p.x, dy = e.clientY - r.top - p.y;
@@ -478,7 +478,9 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-456';   // versió
     goPoi(userLocMarker.getLatLng());
   }
 
-  // ---- pulsación larga ----
+  // ---- pulsación larga sobre la mira ----
+  var MIRA_R = 34;   // radio de toque alrededor de la mira (el dibujo mide 15)
+  function miraXY() { var r = map.getContainer().getBoundingClientRect(), p = map.latLngToContainerPoint(map.getCenter()); return { x: r.left + p.x, y: r.top + p.y }; }
   var guard = 0, menu = null, ring = null, tmr = null, ringTmr = null, sx = 0, sy = 0, down = false, dline = null, dmark = null, dlab = null, dtrash = null, dcase = null;
   function clearDist() {
     [dcase, dline, dmark, dlab, dtrash].forEach(function (l) { if (l && map) try { map.removeLayer(l); } catch (e) {} });
@@ -515,7 +517,12 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-456';   // versió
     dtrash = L.marker(ll, { keyboard: false, zIndexOffset: 2000, pane: 'distTop', icon: L.divIcon({ className: 'lp-trash-wrap', iconSize: [0, 0],
       html: '<i class="lp-trash-line" style="width:' + len + 'px;transform:rotate(' + angd + 'deg)"></i><button type="button" class="lp-trash" aria-label="Quitar la línea de distancia" style="left:' + (TX - 20) + 'px;top:' + (TY - 20) + 'px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>' }) }).addTo(map);
     dtrash.on('click', function (ev) { if (ev.originalEvent) { L.DomEvent.stop(ev.originalEvent); } clearDist(); });
-    try { map.fitBounds(L.latLngBounds([me, ll]), { paddingTopLeft: [80, 150], paddingBottomRight: [40, 120], maxZoom: map.getZoom(), animate: true }); } catch (e) {}
+    // se aleja lo justo para que entre tu ubicación, sin sacar el punto de debajo de la mira
+    try {
+      var z = map.getZoom(), lim = map.getMinZoom(), W = sz.x / 2, H = sz.y / 2;
+      for (; z > lim; z--) { var q = map.project(me, z).subtract(map.project(ll, z)); if (q.x > 90 - W && q.x < W - 30 && q.y > 165 - H && q.y < H - 70) break; }
+      map.setView(ll, Math.max(lim, z), { animate: true });
+    } catch (e) {}
   }
   var ICON_POI = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
   var ICON_DIST = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="6" r="2.2"/><path d="M6.6 16.4 17.4 7.6" stroke-dasharray="2 3"/></svg>';
@@ -539,19 +546,20 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-456';   // versió
     if (menu && menu.contains(e.target)) return;
     if (menu && Date.now() > guard) closeMenu();
     var t = e.target; if (!t || !t.closest || !t.closest('#map')) return;
-    if (t.closest('.leaflet-marker-icon:not(.user-loc-icon)') || t.closest('.leaflet-control')) return;
-    if (!gestureOk()) return;
+    if (t.closest('.leaflet-control') || t.closest('.lp-trash')) return;
+    if (!gestureOk() || !document.body.classList.contains('mira-on')) return;
+    var c = miraXY();
+    if (Math.hypot(e.clientX - c.x, e.clientY - c.y) > MIRA_R) return;
     cancel(); down = true; sx = e.clientX; sy = e.clientY;
-    var ll0 = map.mouseEventToLatLng(e);
     ringTmr = setTimeout(function () {
       if (!down) return;
-      ring = document.createElement('div'); ring.id = 'lpRing'; ring.style.left = sx + 'px'; ring.style.top = sy + 'px'; ring.style.animationDuration = (HOLD - 200) + 'ms';
+      ring = document.createElement('div'); ring.id = 'lpRing'; ring.style.left = c.x + 'px'; ring.style.top = c.y + 'px'; ring.style.animationDuration = (HOLD - 200) + 'ms';
       document.body.appendChild(ring);
     }, 200);
     tmr = setTimeout(function () {
       if (!down) return;
       down = false; endRing();
-      openMenu(sx, sy, ll0);
+      openMenu(c.x, c.y, map.getCenter());
     }, HOLD);
   }
   function move(e) { if (down && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > MOVE_TOL) cancel(); }
@@ -569,7 +577,9 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-456';   // versió
       var b = e.target && e.target.closest && e.target.closest('button');
       if (b && !b.classList.contains('lp-trash') && !(b.closest && b.closest('#lpMenu') && b.id === 'lpDist')) clearDist();
     }, true);
-    map.on('movestart zoomstart', function () { cancel(); });
+    map.on('dragstart zoomstart', function () { cancel(); });   // no «movestart»: el mapa siguiendo al GPS cortaría la espera
+    // si debajo de la mira hay un POI u otra marca, soltar el dedo no debe abrirla
+    window.addEventListener('click', function (e) { if (menu && Date.now() <= guard && e.target && e.target.closest && e.target.closest('#map')) { e.stopPropagation(); e.preventDefault(); } }, true);
     map.on('click', function () { if (menu && Date.now() > guard) closeMenu();  });
     document.addEventListener('pointerdown', function (e) { if (menu && !menu.contains(e.target) && Date.now() > guard && !e.target.closest('#map')) closeMenu(); }, true);
   });

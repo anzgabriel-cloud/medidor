@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-455';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-456';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -622,8 +622,20 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-455';   // versió
     }
     return false;
   }
+  // v2-456: la mira de POI/Anillo está más arriba que la del mapa; al salir, el punto apuntado vuelve al centro (si no, cada entrada y salida corría el mapa)
+  var lastAim = null, lastCtr = null;
+  function aimBack() {
+    var ch = document.getElementById('poiCrosshair'), mc = document.getElementById('mainControls');
+    if (!ch || !mc || typeof map === 'undefined' || !map) return;
+    if (ch.classList.contains('visible')) { lastAim = poiAimLatLng(); lastCtr = map.getCenter(); return; }
+    if (!lastAim || !mc.classList.contains('view-only')) return;
+    var a = lastAim, c = map.latLngToContainerPoint(map.getCenter()); lastAim = null;
+    if (settings.showMira === false || navPoi || map.latLngToContainerPoint(lastCtr).distanceTo(c) > 2) return;   // el mapa ya fue a otro lado
+    map.panBy(map.latLngToContainerPoint(a).subtract(c), { animate: true, duration: 0.3 });
+  }
   function place() {
     if (document.hidden) return;
+    try { aimBack(); } catch (e) {}
     var hide = busy(), st = document.getElementById('scaleTool'); document.body.classList.toggle('map-busy', hide);
     // v2-455: mira del centro del mapa y su tarjeta: solo en Vista con el mapa despejado, sin navegar y sin la regla giratoria (ocupa el mismo lugar)
     document.body.classList.toggle('mira-on', !hide && settings.showMira !== false && !navPoi && !(st && !st.hidden));

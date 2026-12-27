@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-456** · 2026-12-27 · Gabriel Andrés Anz · Mira de trazo simple (círculo negro, cruz roja), flecha de ubicación azul y el punto apuntado se conserva al salir de POI o Anillo.
 - **v2-455** · 2026-12-27 · Gabriel Andrés Anz · Mira en el centro del mapa con tarjeta propia (coordenadas y declinación); la misma mira en POI y Anillo.
 - **v2-454** · 2026-12-27 · Gabriel Andrés Anz · Aviso al guardar algo con el ojo de su lista cerrado; nombres más cerca de los POI; declinaciones con letra más grande; consejos sobre los ojos en la Guía.
 - **v2-453** · 2026-12-27 · Gabriel Andrés Anz · Buscar entiende «capital» y «ciudad» y dice qué es cada resultado; anillo de selección centrado en estacionamientos e hitos de altitud.

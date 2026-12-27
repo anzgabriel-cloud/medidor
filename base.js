@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-455';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-456';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -322,8 +322,8 @@ function updateMapScale() {
 
 /** Declinación en la tarjeta de rumbo: la de tu ubicación (flecha). Sin GPS, la del centro del mapa (mira).
  *  v2-455: la mira fija en el centro del mapa tiene su propia tarjeta (#miraCard), con las coordenadas y la declinación de ese punto */
-const DECL_IC_ME = '<svg class="dc-ic" viewBox="0 0 14 14" role="img" aria-label="Tu ubicación"><path d="M7 1l5.2 12L7 10.2 1.8 13z" fill="currentColor"/></svg>';
-const DECL_IC_MAP = '<svg class="dc-ic dc-mira" viewBox="0 0 16 16" fill="none" stroke="currentColor" role="img" aria-label="Centro del mapa"><circle cx="8" cy="8" r="6.6" stroke-width="1.6"/><path d="M8 1.4v13.2M1.4 8h13.2" stroke-width="1.2"/></svg>';
+const DECL_IC_ME = '<svg class="dc-ic dc-me" viewBox="0 0 14 14" role="img" aria-label="Tu ubicación"><path d="M7 1l5.2 12L7 10.2 1.8 13z" fill="currentColor"/></svg>';
+const DECL_IC_MAP = '<svg class="dc-ic dc-mira" viewBox="0 0 16 16" fill="none" stroke="currentColor" role="img" aria-label="Centro del mapa"><circle cx="8" cy="8" r="6.6" stroke-width="1.5"/><path d="M8 2v12M2 8h12" stroke="#ff4040" stroke-width="1.1"/></svg>';
 const declNum = (d) => `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1).replace('.', ',')}°`;
 let declLastHtml = '';
 function updateMapDecl() {

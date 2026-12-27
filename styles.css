@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-455"; }
+:root { --app-version: "2026.12.25-v2-456"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3119,3 +3119,8 @@ body.mira-on #miraCard { display: flex; }
 #miraTxt b { font-weight: 700; color: #fff; }
 #miraTxt i { font-style: normal; color: #f5e6c8; }
 #fixedCompass.cmp-s1 #miraCard { zoom: .92; }
+
+/* ===== v2-456: mira simple y flecha de tu ubicación en azul ===== */
+#compassCaption #ccDecl .dc-me { color: #4285F4; width: 13px; height: 13px; }
+#compassCaption #ccDecl .dc-mira, #miraCard .dc-mira { color: #f5e6c8; }
+#poiCrosshair .ch-mira { width: 30px; height: 30px; margin: -15px 0 0 -15px; }

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-445';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-446';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -408,16 +408,57 @@ function renderPois() {
       L.DomEvent.stopPropagation(e);
       if (poiMode) return;
       if (navPoi && navPoi.id !== p.id) return;   // navegando: solo se puede consultar el POI de destino
+      if (marker._more && appView === 'ver') { openPoiGroup(marker); return; }   // hay más POI debajo: acercar hasta separarlos
       if (appView !== 'ver') {          // la Consulta es solo de Modo vista; midiendo, el toque pasa al mapa
         if (drawingActive && !isLocked && e.originalEvent) map.fire('click', { latlng: map.mouseEventToLatLng(e.originalEvent), originalEvent: e.originalEvent });
         return;
       }
       showPoiInfo(p);
     });
+    marker._poi = p; marker._more = 0;
     poiLayers.push(marker);
   });
+  groupPois();
   renderPoiList();
 }
+
+/* v2-446: POI amontonados. Con el mapa alejado, de los POI que se pisan se ve uno solo con «+N» (cuántos más hay ahí); al acercar se van separando.
+   No se agrupan: hitos de altitud, estacionamiento, el destino de navegación, el que estás consultando o editando y los que todavía no guardaste. */
+const POI_GROUP_PX = 30, POI_GROUP_MAXZ = 17;   // distancia en pantalla para considerarlos amontonados · desde este zoom se ven todos
+const poiStaysAlone = (p) => isHito(p) || !!p.park || (navPoi && navPoi.id === p.id) || (inspectPoi && inspectPoi.id === p.id) || poiEditId === p.id || poiSession.includes(p.id);
+function groupPois() {
+  if (typeof map === 'undefined' || !map) return;
+  const z = map.getZoom(), on = settings.poiGroup !== false && z < POI_GROUP_MAXZ - 0.05, heads = [];
+  poiLayers.forEach(m => {
+    m._hid = false; m._n = 0; m._kids = [];
+    if (!on || poiStaysAlone(m._poi)) return;
+    const q = map.project(m.getLatLng(), z), h = heads.find(o => Math.hypot(o.q.x - q.x, o.q.y - q.y) < POI_GROUP_PX);
+    if (h) { h.m._n++; h.m._kids.push(m); m._hid = true; } else heads.push({ m, q });
+  });
+  poiLayers.forEach(m => {
+    if (m._hid) { if (map.hasLayer(m)) map.removeLayer(m); return; }
+    if (m._n !== m._more) {
+      const p = m._poi, ic = poiIcon(p.color, p.size, isHito(p), !!p.park);
+      if (m._n) ic.options.html += `<b class="poi-more">+${m._n}</b>`;
+      m._more = m._n; m.setIcon(ic); m.setZIndexOffset(m._n ? 1250 : 1200);
+    }
+    if (!map.hasLayer(m)) m.addTo(map);
+  });
+}
+function openPoiGroup(m) {
+  const b = L.latLngBounds([m.getLatLng()].concat(m._kids.map(k => k.getLatLng())));
+  map.flyToBounds(b, { paddingTopLeft: [84, 150], paddingBottomRight: [40, 80], maxZoom: POI_GROUP_MAXZ, duration: 0.8 });
+}
+(function () {   // se recalcula al cambiar el zoom y cuando cambia qué POI está en uso (consulta, edición, navegación) o la opción de Ajustes
+  let t = 0, last = '';
+  const key = () => [inspectPoi && inspectPoi.id, navPoi && navPoi.id, poiEditId, poiSession.join(), settings.poiGroup !== false].join('|');
+  const h = () => {
+    if (typeof map === 'undefined' || !map || !map.on) { if (t++ < 100) setTimeout(h, 100); return; }
+    map.on('zoomend', groupPois);
+    setInterval(() => { const k = key(); if (k !== last) { last = k; groupPois(); } }, 250);
+  };
+  h();
+})();
 
 const normTxt = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 let poiFilter = '', savedFilter = '';

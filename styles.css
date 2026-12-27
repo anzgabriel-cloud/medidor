@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-445"; }
+:root { --app-version: "2026.12.25-v2-446"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3077,3 +3077,7 @@ body.ui-min #stripTop .sb { height: 38px !important; min-height: 38px !important
 /* ===== v2-445 ===== */
 /* flechitas de los dos menús en crema (los íconos siguen en ámbar) */
 #tpMore, #tpMore .mm-chev, body.ui-min.med2 #stripBottom #tpMeasure .mm-chev, body.ui-min.med2 #stripBottom #tpMeasure .mm-chev * { color: #f5e6c8 !important; }
+
+/* ===== v2-446 ===== */
+/* «+N» sobre el pin: hay más POI en ese lugar */
+.poi-more { position: absolute; left: 60%; top: -7px; min-width: 18px; height: 17px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: #05080f; border: 1.5px solid #f59e0b; color: #f5e6c8; font: 800 11px/14px system-ui, sans-serif; text-align: center; white-space: nowrap; }

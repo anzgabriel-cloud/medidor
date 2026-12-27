@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-458"; }
+:root { --app-version: "2026.12.25-v2-459"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3130,3 +3130,7 @@ body.mira-on #miraCard { display: flex; }
 #miraCard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: #f5e6c8; }
 #miraTxt b { color: #f5e6c8; }
 #miraCard .dc-mira { width: 16px; height: 16px; margin-top: 0; }
+
+/* ===== v2-459: margen de error de la brújula (abajo a la izquierda, en espejo con x1 / x1,5) ===== */
+#cmpErr { position: absolute; left: 0; top: 100%; transform: translate(-18%, -62%); z-index: 2; pointer-events: none; padding: 2px 3px; color: #f5e6c8; font: 800 12px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 0 3px #05080f, 0 0 3px #05080f, 0 0 6px #05080f, 0 1px 2px #05080f; }
+#cmpErr:empty { display: none; }

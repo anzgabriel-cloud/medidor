@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-458';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-459';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -86,7 +86,7 @@ function onDeviceOrientation(e) {
 const sensorPoor = () => (compassSensor.acc !== null && (compassSensor.acc < 0 || compassSensor.acc > 40)) ||
   (compassSensor.beta !== null && compassSensor.beta !== undefined && (compassSensor.beta > 115 || compassSensor.beta < -25));
 /** Brújula «asentándose»: el iPhone informa un error grande (> 20°) o sin calibrar. Se avisa al empezar a navegar o grabar,
- *  y se marca el aro de la brújula en ámbar. Entra tras 3 s seguidos con error alto y sale cuando baja a 15° o menos. */
+ *  y se muestra el margen (±) junto a la brújula. Entra tras 3 s seguidos con error alto y sale cuando baja a 15° o menos. */
 const compassSettle = { on: false, since: 0, toasted: 0, announced: false };
 function compassBadNow() {
   const a = compassSensor.acc;
@@ -107,9 +107,16 @@ function updateCompassSettle() {
     }
   }
   const svg = document.getElementById('compassSvg');
-  // «respira» tanto al asentarse (error alto sostenido) como cuando el sensor es dudoso (sin calibrar o teléfono en posición rara)
-  let poorNow = false; try { const hp = pickHeading(); poorNow = !!(hp && hp.poor); } catch (e) {}
-  if (svg) svg.classList.toggle('settling', st.on || poorNow);
+  // v2-459: «respira» solo si el rumbo no es de fiar (sin calibrar, error > 40° o teléfono en posición rara) durante 3 s seguidos.
+  // Con un error intermedio (20–40°, lo habitual dentro de una casa) la brújula queda quieta y se muestra el margen: ±25°
+  let hp = null; try { hp = pickHeading(); } catch (e) {}
+  if (hp && hp.poor) { if (!st.poorT) st.poorT = now; } else st.poorT = 0;
+  if (svg) svg.classList.toggle('settling', !!st.poorT && now - st.poorT >= 3000);
+  const eb = document.getElementById('cmpErr');
+  if (eb) {
+    const a = compassSensor.acc, t = st.on && a > 0 && hp && hp.src !== 'GPS' ? '±' + Math.max(20, Math.round(a / 5) * 5) + '°' : '';
+    if (eb.textContent !== t) eb.textContent = t;
+  }
   // Aviso (una vez cada 10 min) solo si estás navegando a un POI o grabando
   if (st.on && !st.announced && (navPoi || gpsWatchId !== null) && now - st.toasted > 600000) {
     st.announced = true; st.toasted = now;

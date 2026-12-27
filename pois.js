@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-458';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-459';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -608,14 +608,13 @@ function updateNavArrow() {
     box.classList.toggle('dark', lum < 0.4); }
   box.classList.toggle('aligned', aligned);
 }
-/** v2-356: un color muy oscuro (negro, azul marino) no se lee sobre el fondo oscuro de la brújula: se aclara lo justo */
+/** v2-356: un color muy oscuro (negro, azul marino) no se lee sobre el fondo oscuro de la brújula: se muestra en crema */
 function legibleOnDark(c) {
   const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return c;
   const n = parseInt(m[1], 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
   const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   if (lum >= 0.12) return c;   // v2-357: solo negros y casi negros; el rojo, azul, etc. conservan su color
-  const t = Math.min(1, (0.55 - lum) / (1 - lum)), mix = (v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0');
-  return '#' + mix(r) + mix(g) + mix(b);
+  return '#f5e6c8';   // v2-459: crema (el borde del pin negro), no gris: el gris parecía desactivado
 }
 window.legibleOnDark = legibleOnDark;
 function updateNavLabel() {

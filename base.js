@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-442';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-443';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -320,13 +320,21 @@ function updateMapScale() {
   const n = nice(m100); put(n, 'm', n);
 }
 
-/** v2-430: etiqueta con la declinación del centro del mapa (opción de Ajustes › Pantalla), debajo de la escala */
+/** v2-443: declinación dentro de la tarjeta de rumbo. Flecha = tu ubicación; mira = centro del mapa (opción de Ajustes › Pantalla, solo si el valor es distinto) */
+const DECL_IC_ME = '<svg class="dc-ic" viewBox="0 0 14 14" role="img" aria-label="Tu ubicación"><path d="M7 1l5.2 12L7 10.2 1.8 13z" fill="currentColor"/></svg>';
+const DECL_IC_MAP = '<svg class="dc-ic dc-mira" viewBox="0 0 16 16" fill="none" stroke="currentColor" role="img" aria-label="Centro del mapa"><circle cx="8" cy="8" r="6.6" stroke-width="1.6"/><path d="M8 1.4v13.2M1.4 8h13.2" stroke-width="1.2"/></svg>';
+const declNum = (d) => `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1).replace('.', ',')}°`;
+let declLastHtml = '';
 function updateMapDecl() {
-  const el = document.getElementById('mapDecl'); if (!el) return;
-  if (settings.showMapDecl !== true || typeof map === 'undefined' || !map || typeof magneticDeclination !== 'function') { el.classList.remove('on'); return; }
-  const c = map.getCenter(), d = magneticDeclination(c.lat, c.lng);
-  el.textContent = `Decl. ${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}°`;
-  el.classList.add('on');
+  const el = document.getElementById('ccDecl');
+  if (!el || typeof map === 'undefined' || !map || typeof magneticDeclination !== 'function') return;
+  const me = typeof userLL === 'function' ? userLL() : null, c = map.getCenter();
+  const mapTxt = declNum(magneticDeclination(c.lat, c.lng)), meTxt = me ? declNum(magneticDeclination(me.lat, me.lng)) : '';
+  const two = !!me && settings.showMapDecl === true && mapTxt !== meTxt;
+  const item = (ic, t) => `<span class="dc-i">${ic}${t}</span>`;
+  const html = '<span>Decl.</span>' + (me ? item(DECL_IC_ME, meTxt) : item(DECL_IC_MAP, mapTxt)) + (two ? item(DECL_IC_MAP, mapTxt) : '');
+  if (html === declLastHtml) return;
+  declLastHtml = html; el.innerHTML = html; el.classList.toggle('two', two);
 }
 (function () { let t = 0; const h = () => { if (typeof map !== 'undefined' && map && map.on) { map.on('move zoomend', updateMapDecl); updateMapDecl(); } else if (t++ < 100) setTimeout(h, 100); }; h(); })();
 
@@ -385,8 +393,8 @@ function refreshSettingsUI() {
   // El teclado numérico del iPhone no tiene signo: se escribe el valor y se elige Este (+) u Oeste (−)
   if (ov !== null) declSign = ov < 0 ? -1 : 1;
   else declSign = est < 0 ? -1 : 1;          // por defecto, el sentido de la declinación calculada para el lugar
-  document.getElementById('setDecl').value = ov === null ? '' : (ov < 0 ? '−' : '+') + String(Math.abs(ov));
-  document.getElementById('setDecl').placeholder = `Auto: ${Math.abs(est).toFixed(1)}° ${est < 0 ? 'O' : 'E'}`;
+  document.getElementById('setDecl').value = ov === null ? '' : (ov < 0 ? '−' : '+') + String(Math.abs(ov)).replace('.', ',');
+  document.getElementById('setDecl').placeholder = `Auto: ${Math.abs(est).toFixed(1).replace('.', ',')}° ${est < 0 ? 'O' : 'E'}`;
   updateDeclSignUI();
   const dmEl = document.getElementById('setDeclMap'); if (dmEl) dmEl.textContent = fmtDecl(magneticDeclination(c.lat, c.lng)) + (ov !== null ? ' (valor manual en uso)' : '');
   document.getElementById('setDeclHint').textContent = ov === null
@@ -412,7 +420,7 @@ function refreshSettingsUI() {
   const st = document.getElementById('setSatStatus'); if (st) st.textContent = satStatusText();
 }
 let declSign = -1;
-const fmtDecl = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}° (${v < 0 ? 'Oeste' : 'Este'})`;
+const fmtDecl = (v) => `${declNum(v)} (${v < 0 ? 'Oeste' : 'Este'})`;
 function updateDeclSignUI() {
   const manual = getDeclOverride() !== null;
   // Modo automático: se colorea "Auto". Modo manual: se colorea Este (+) u Oeste (−).

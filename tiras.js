@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-442';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-443';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -562,36 +562,79 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-442';   // versió
   });
 })();
 
-/* v2-375 / v2-439: la barra de escala y la declinación del centro del mapa van una al lado de la otra, debajo de las tarjetas de rumbo y navegación
-   (alineadas a su borde derecho, a la izquierda de la brújula), para no pisar la tarjeta de Buscar ni los listados. Sin tarjeta, quedan debajo de la brújula. */
+/* v2-443: menú de arriba plegable. Ajustes, Buscar y ubicación siempre a la vista; la flechita despliega capas y Sol y Luna. Se recuerda cómo quedó */
 (function () {
   'use strict';
-  function place() {
-    var s = document.getElementById('mapScale'), d = document.getElementById('mapDecl'), c = document.getElementById('fixedCompass');
-    if (!c || c.classList.contains('hidden')) return;
-    var card = document.getElementById('cmpCard'), kr = card ? card.getBoundingClientRect() : null;
-    var sOn = s && s.classList.contains('on'), dOn = d && d.classList.contains('on');
-    if (kr && kr.width > 20 && kr.height > 10) {
-      var wr = document.getElementById('cmpWrap'), wrr = wr ? wr.getBoundingClientRect() : null;
-      var edge = kr.right + 14;   // un poco más cerca de la brújula (más aire a la izquierda, hacia el menú), sin llegar a tocarla
-      if (wrr && wrr.width) edge = Math.min(edge, wrr.left - 10);
-      edge = Math.max(edge, kr.right);
-      var top = Math.round(kr.bottom + 6), right = Math.round(innerWidth - edge);
-      if (dOn) { d.style.right = right + 'px'; d.style.top = top + 'px'; d.style.left = 'auto'; }
-      var dw = dOn ? d.getBoundingClientRect().width + 6 : 0;
-      if (sOn) { s.style.left = 'auto'; s.style.right = Math.round(right + dw) + 'px'; s.style.top = top + 'px'; }
-      return;
+  var top = document.getElementById('stripTop'), btn = document.getElementById('tpMore');
+  if (!top || !btn) return;
+  var open = false;
+  try { open = localStorage.getItem('medidor_top_open') === '1'; } catch (e) {}
+  function apply() {
+    top.classList.toggle('tcol-closed', !open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.setAttribute('aria-label', 'Capas y Sol y Luna: ' + (open ? 'plegar' : 'desplegar'));
+  }
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation(); open = !open;
+    try { localStorage.setItem('medidor_top_open', open ? '1' : '0'); } catch (er) {}
+    apply();
+    if (open) setTimeout(function () { if (overflows()) meas.click(); }, 80);   // si los dos menús desplegados no entran en la pantalla, se pliega el otro
+  });
+  var meas = document.getElementById('tpMeasure'), low = document.getElementById('stripBottom');
+  function measOpen() { return !!meas && meas.getAttribute('aria-expanded') === 'true'; }
+  function overflows() { return measOpen() && !document.body.classList.contains('med-focus') && low.getBoundingClientRect().bottom > window.innerHeight - 6; }
+  function fit() {   // al desplegar las herramientas, este menú se pliega solo si no entran los dos; al plegarlas, vuelve a como lo habías dejado
+    if (measOpen()) { if (open && overflows()) { open = false; apply(); } return; }
+    var want = false; try { want = localStorage.getItem('medidor_top_open') === '1'; } catch (e) {}
+    if (want !== open) { open = want; apply(); }
+  }
+  if (meas && low && window.MutationObserver) new MutationObserver(function () { setTimeout(fit, 80); }).observe(meas, { attributes: true, attributeFilter: ['aria-expanded'] });
+  apply(); setTimeout(fit, 900);
+})();
+
+/* v2-443: la barra de escala va abajo a la izquierda y el crédito del mapa abajo a la derecha. Si hay un panel, suben y quedan apoyados encima;
+   si no queda lugar libre, se esconden. «Libre» = en ese punto de la pantalla lo que se ve es el mapa. */
+(function () {
+  'use strict';
+  function lift(el, left) {   // cuántos px hay que subir el elemento para que no lo tape nada (o -1 si no hay lugar)
+    var mapEl = document.getElementById('map'), r = el.getBoundingClientRect(), cur = parseFloat(el.dataset.lift) || 0;
+    if (!mapEl || !r.width) return 0;
+    var x0 = left === null ? r.left : left, bottom = r.bottom + cur, up = 0, max = window.innerHeight * 0.45;
+    var xs = [x0 + 1, x0 + r.width / 2, x0 + r.width - 1], ys = [1, r.height / 2, r.height - 1];
+    for (var n = 0; n < 60 && up <= max; n++) {
+      var hit = null;
+      for (var i = 0; i < 3 && !hit; i++) for (var k = 0; k < 3 && !hit; k++) {
+        var h = document.elementFromPoint(xs[i], bottom - up - ys[k]);
+        if (h && h !== document.body && h !== document.documentElement && !mapEl.contains(h)) hit = h;
+      }
+      if (!hit) return up;
+      up = Math.max(up + 4, Math.ceil(bottom - hit.getBoundingClientRect().top + 8));
     }
-    var cr = c.getBoundingClientRect(); if (!cr.width) return;
-    var bd = document.getElementById('cmpScaleBadge'), bb = bd ? bd.getBoundingClientRect() : null;
-    var bottom = Math.max(cr.bottom, bb && bb.width ? bb.bottom : 0);
-    var rr = bb && bb.width ? Math.max(cr.right, bb.right) : cr.right, rgt = Math.max(6, Math.round(innerWidth - rr));
-    var t = Math.round(bottom + 10);
-    if (dOn) { d.style.right = rgt + 'px'; d.style.top = t + 'px'; }
-    var dw2 = dOn ? d.getBoundingClientRect().width + 6 : 0;
-    if (sOn) { s.style.left = 'auto'; s.style.right = (rgt + dw2) + 'px'; s.style.top = t + 'px'; }
+    return -1;
+  }
+  function put(el, up) {
+    el.dataset.lift = up < 0 ? 0 : up;
+    el.style.setProperty('--sc-up', (up < 0 ? 0 : up) + 'px');
+    el.style.visibility = up < 0 ? 'hidden' : '';
+  }
+  function place() {
+    if (document.hidden) return;
+    var s = document.getElementById('mapScale'), a = document.querySelector('#map .leaflet-control-attribution');
+    if (s && s.classList.contains('on')) {
+      var X1 = 10, X2 = 74, l1 = lift(s, X1), l2 = l1 === 0 ? -1 : lift(s, X2);   // X2: al costado del menú, si el menú desplegado llega hasta abajo
+      var second = l2 >= 0 && (l1 < 0 || l2 < l1);
+      s.style.left = (second ? X2 : X1) + 'px'; put(s, second ? l2 : l1);
+    }
+    if (a) {
+      put(a, lift(a, null));
+      if (s && s.classList.contains('on') && s.style.visibility !== 'hidden') {   // en pantallas angostas el crédito no pisa la escala: va un renglón más arriba
+        var q = s.getBoundingClientRect(), w = a.getBoundingClientRect();
+        if (q.width && w.left < q.right + 4 && w.top < q.bottom && w.bottom > q.top) put(a, (parseFloat(a.dataset.lift) || 0) + Math.ceil(w.bottom - q.top + 4));
+      }
+    }
   }
   setInterval(place, 400); window.addEventListener('resize', place); setTimeout(place, 800);
+  document.addEventListener('click', function () { setTimeout(place, 60); setTimeout(place, 260); }, true);
 })();
 
 /* v2-395: coloca el selector de colores (panal) pegado a su botón y dentro del mismo panel (posición relativa a él), así no se «escapa» si el visor de iOS se desplazó */

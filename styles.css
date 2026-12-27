@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-442"; }
+:root { --app-version: "2026.12.25-v2-443"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3034,13 +3034,31 @@ body.ui-min.search-open #srchCard #searchBox { background: #101a2e !important; b
 /* v2-427: ojo ámbar como todos los íconos; texto de «Lugares» (pestaña activa) en crema como el resto */
 #srTop .srch-tab.on { color: #f5e6c8; }
 
-/* v2-430: declinación del centro del mapa, debajo de la escala (misma caja que la escala) */
-#mapDecl { position: fixed; z-index: 24; right: 6px; top: 140px; pointer-events: none; display: none; padding: 4px 7px; background: rgba(15, 23, 42, .78); border: 1px solid #d97706; border-radius: 8px; font: 700 11px/1 ui-monospace, Menlo, monospace; color: #f5e6c8; white-space: nowrap; }
-#mapDecl.on { display: block; }
-
 /* v2-431: nombre del rubro en «Cambiar rubro» (tarjeta de Buscar) en crema */
 #srCats .cat-sel .cs-t { color: #f5e6c8; }
 
 /* v2-437: todos los listados nacen a la altura del botón Carpeta (igual que «Listas de mediciones») y bajan desde ahí */
 body.ui-min :is(#ringList, #freeList, #planoList) { top: var(--fmtop, 300px); bottom: auto; max-height: calc(100dvh - var(--fmtop, 300px) - 12px); }
 body.ui-min :is(#savedDrawerPanel, #poiDrawerPanel) { top: var(--fmtop, 300px) !important; bottom: auto !important; max-height: calc(100dvh - var(--fmtop, 300px) - var(--kb, 0px) - var(--kbbar, 0px) - 12px) !important; }
+
+/* ===== v2-443: pantalla principal más despejada ===== */
+/* menú de arriba plegable (Ajustes, Buscar y ubicación fijos; capas y Sol y Luna detrás de la flechita) y todos sus íconos en ámbar */
+body.ui-min #stripTop .sb, body.ui-min #stripTop .sb :is(svg, i) { color: #fbbf24; }
+#stripTop #tpSearch:is(.on, [aria-pressed="true"]) :is(svg, svg *) { color: #fbbf24 !important; stroke: #fbbf24 !important; }
+#stripTop.tcol-closed :is(#tpLayers, #tpSun) { display: none !important; }
+#tpMore { align-self: stretch; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; color: #fbbf24; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#tpMore .mm-chev { width: 16px; height: 16px; transition: transform .18s; }
+#tpMore[aria-expanded="true"] .mm-chev { transform: rotate(180deg); }
+/* Buscar abierto: su tarjeta nace a la altura de la lupa y ocupa el lugar de la brújula */
+body.search-open #fixedCompass, body.search-open #fixedCompass * { visibility: hidden !important; pointer-events: none !important; }
+/* escala abajo a la izquierda; crédito del mapa abajo a la derecha (fijos a la pantalla: en iPhone el borde del mapa queda detrás de la barra de Safari) */
+#mapScale { left: 10px; right: auto; top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + var(--sc-up, 0px)); }
+#map .leaflet-control-attribution { position: fixed; right: 8px; bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + var(--sc-up, 0px)); margin: 0; padding: 1px 6px; border-radius: 6px; color: #f5e6c8 !important; }
+/* declinaciones en la tarjeta de rumbo: texto crema, íconos ámbar */
+#compassCaption #ccDecl { display: flex; align-items: center; gap: 4px; color: #f5e6c8; }
+#compassCaption #ccDecl .dc-i { display: inline-flex; align-items: center; gap: 3px; }
+#compassCaption #ccDecl .dc-ic { width: 10px; height: 10px; flex: none; color: #fbbf24; }
+#compassCaption #ccDecl .dc-mira { width: 12px; height: 12px; }
+#compassCaption .cc-row2:has(#ccDecl.two) { flex-direction: column; align-items: flex-start; gap: 1px; }
+#compassCaption #ccDecl.two { margin-left: 0; }
+#compassCaption #ccDecl.two .dc-i + .dc-i { margin-left: 3px; }

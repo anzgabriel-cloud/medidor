@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-447';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-448';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -344,6 +344,27 @@ function parkIcon(size) {
   </svg>`;
   return L.divIcon({ className: '', html: svg, iconSize: [w, w], iconAnchor: [Math.round(w / 2), Math.round(w / 2)] });
 }
+/* v2-448: tu vehículo = el estacionamiento que conserva el nombre automático («Vehículo estacionado aquí»); si hay varios, el último marcado.
+   Lleva un aro ámbar, no se agrupa y queda por encima de los demás */
+const CAR_NAME = 'vehiculo estacionado aqui';
+const carLike = (p) => !!p && !!p.park && normTxt(p.name) === CAR_NAME;
+function isMyCar(p) {
+  if (!carLike(p)) return false;
+  for (let i = pois.length - 1; i >= 0; i--) if (carLike(pois[i])) return pois[i].id === p.id;
+  return false;
+}
+function carIcon() {
+  const w = Math.round(42 * poiK('m'));
+  const svg = `<svg class="poi-pin" style="width:${w}px;height:${w}px" viewBox="0 0 42 42" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="21" cy="21" r="20.4" fill="#05080f"/>
+    <circle cx="21" cy="21" r="17.6" fill="none" stroke="#fbbf24" stroke-width="3.8"/>
+    <g transform="translate(6 6)"><circle cx="15" cy="15" r="12.4" fill="#fff" stroke="#d33a32" stroke-width="3.2"/>
+    <path d="M10.6 7.8h9.6v2.9h-6.3v2.9h5.6v2.9h-5.6v3h6.5v2.9h-9.8z" fill="#000"/></g>
+  </svg>`;
+  return L.divIcon({ className: '', html: svg, iconSize: [w, w], iconAnchor: [Math.round(w / 2), Math.round(w / 2)] });
+}
+const poiIconOf = (p) => isMyCar(p) ? carIcon() : poiIcon(p.color, p.size, typeof p.ref === 'number', !!p.park);
+const parkR = (p) => isMyCar(p) ? 21 : 15;   // radio de la señal (con o sin aro)
 function poiIcon(color, size, ref, park) {
   if (park) return parkIcon('m');
   if (ref) return hitoIcon();
@@ -391,7 +412,7 @@ function navTipOffset(p, off) {
   if (!(navPoi && navPoi.id === p.id) || navTipDirCur === 'top') return off;
   const o = (off && off.x !== undefined) ? off : (Array.isArray(off) ? { x: off[0], y: off[1] } : L.point(0, 0));
   const h = Math.abs(o.y || 0);
-  if (p.park) { const r = Math.round(15 * poiK(p.size)); return navTipDirCur === 'bottom' ? [0, r + 6] : [navTipDirCur === 'left' ? -(r + 8) : (r + 8), 0]; }   // v2-381: el cartel E es un círculo centrado: la etiqueta queda afuera
+  if (p.park) { const r = Math.round(parkR(p) * poiK('m')); return navTipDirCur === 'bottom' ? [0, r + 6] : [navTipDirCur === 'left' ? -(r + 8) : (r + 8), 0]; }   // v2-381: el cartel E es un círculo centrado: la etiqueta queda afuera
   if (navTipDirCur === 'bottom') return [0, 6];
   return [navTipDirCur === 'left' ? -Math.round(h * .45 + 6) : Math.round(h * .45 + 6), -Math.round(h * .5)];
 }
@@ -402,8 +423,8 @@ function renderPois() {
   pois.forEach(p => {
     if (p.visible === false) return;
     if (hiddenKinds.has(typeof p.ref === 'number' ? 'hito' : 'poi')) return;
-    const marker = L.marker([p.lat, p.lng], { icon: poiIcon(p.color, p.size, typeof p.ref === 'number', !!p.park), zIndexOffset: 1200 }).addTo(map);
-    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: navTipDir(p), className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: navTipOffset(p, poiTipOffset(poiEffSize(p), typeof p.ref === 'number' || !!p.park)) });
+    const marker = L.marker([p.lat, p.lng], { icon: poiIconOf(p), zIndexOffset: isMyCar(p) ? 1300 : 1200 }).addTo(map);
+    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: navTipDir(p), className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: navTipOffset(p, isMyCar(p) ? [0, -Math.round(28 * poiK('m'))] : poiTipOffset(poiEffSize(p), typeof p.ref === 'number' || !!p.park)) });
     marker.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
       if (poiMode) return;
@@ -423,10 +444,10 @@ function renderPois() {
 }
 
 /* v2-446: POI amontonados. Con el mapa alejado, de los POI que se pisan se ve uno solo con «+N» (cuántos más hay ahí); al acercar se van separando.
-   Los estacionamientos (v2-447) se agrupan entre ellos, aparte de los POI comunes, y el marcado último nunca queda escondido (puede ser donde dejaste el auto).
+   Los estacionamientos (v2-447) se agrupan entre ellos, aparte de los POI comunes, y tu vehículo (v2-448) nunca se agrupa.
    No se agrupan: hitos de altitud, el destino de navegación, el que estás consultando o editando y los que todavía no guardaste. */
 const POI_GROUP_PX = 30, PARK_GROUP_PX = 38, POI_GROUP_MAXZ = 17;   // distancia en pantalla para considerarlos amontonados · desde este zoom se ven todos
-const poiStaysAlone = (p) => isHito(p) || (navPoi && navPoi.id === p.id) || (inspectPoi && inspectPoi.id === p.id) || poiEditId === p.id || poiSession.includes(p.id);
+const poiStaysAlone = (p) => isHito(p) || isMyCar(p) || (navPoi && navPoi.id === p.id) || (inspectPoi && inspectPoi.id === p.id) || poiEditId === p.id || poiSession.includes(p.id);
 function groupPois() {
   if (typeof map === 'undefined' || !map) return;
   const z = map.getZoom(), on = settings.poiGroup !== false && z < POI_GROUP_MAXZ - 0.05, heads = [];
@@ -441,7 +462,7 @@ function groupPois() {
   poiLayers.forEach(m => {
     if (m._hid) { if (map.hasLayer(m)) map.removeLayer(m); return; }
     if (m._n !== m._more) {
-      const p = m._poi, ic = poiIcon(p.color, p.size, isHito(p), !!p.park);
+      const p = m._poi, ic = poiIconOf(p);
       if (m._n) ic.options.html += `<b class="poi-more">+${m._n}</b>`;
       m._more = m._n; m.setIcon(ic); m.setZIndexOffset(m._n ? 1250 : 1200);
     }
@@ -502,7 +523,7 @@ function renderPoiList() {
       <div class="flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${typeof p.ref === 'number' ? '#ffffff' : safeColor(p.color, POI_DEFAULT_COLOR)}${typeof p.ref === 'number' ? ';box-shadow:0 0 0 1px #000' : ''}"></span>
         <div class="flex-1 min-w-0">
-          <div class="font-bold text-xs truncate">${typeof p.ref === 'number' ? '▲ ' : ''}${p.park ? '<span class="park-e park-e-sm" aria-hidden="true">E</span> ' : ''}${escapeHtml(p.name)}${hitoK && settings.elevRefId === p.id ? ' <span class="text-emerald-400">· REFERENCIA</span>' : ''}</div>
+          <div class="font-bold text-xs truncate">${typeof p.ref === 'number' ? '▲ ' : ''}${p.park ? `<span class="park-e park-e-sm${isMyCar(p) ? ' park-car' : ''}" aria-hidden="true">E</span> ` : ''}${escapeHtml(p.name)}${hitoK && settings.elevRefId === p.id ? ' <span class="text-emerald-400">· REFERENCIA</span>' : ''}</div>
           <div class="li-data text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${typeof p.ref === 'number' ? ' · ' + fmtElev(p.ref) + ' s.n.m.' + ((typeof p.refRaw === 'number' && p.refRawK === elevKey(p)) ? ' · modelo ' + fmtElev(p.refRaw) + ' (corrección ' + (p.ref - p.refRaw >= 0 ? '+' : '−') + fmtElev(Math.abs(p.ref - p.refRaw)) + ')' : '') : ((typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : '')}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
         </div>
       </div>
@@ -716,7 +737,7 @@ function startNavToPoi(p) {
 function navLineEnd(from, to) {
   try {
     if (!navPoi || !navPoi.park || !map) return to;
-    const r = Math.round(30 * poiK('m') / 2) + 2;
+    const r = Math.round(parkR(navPoi) * poiK('m')) + 2;
     const a = map.latLngToContainerPoint(from), b = map.latLngToContainerPoint(to);
     const d = a.distanceTo(b);
     if (d <= r + 1) return from;

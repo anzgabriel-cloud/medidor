@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-444';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-445';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -414,6 +414,11 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-444';   // versió
     var medir = $('viewMedirBtn') && $('viewMedirBtn').getAttribute('aria-pressed') === 'true';
     if (medir) setOn(false);
   }, 300);
+  // v2-445: al plegarse el menú de herramientas (con su botón, al abrir la carpeta o al navegar), la escala se guarda
+  var pil = $('stripBottom');
+  if (pil && window.MutationObserver) new MutationObserver(function () {
+    if (on && (pil.classList.contains('mcol-closed') || pil.classList.contains('mcol-nav'))) setOn(false);
+  }).observe(pil, { attributes: true, attributeFilter: ['class'] });
 })();
 
 /* v2-373: gestos sobre el mapa en Vista.

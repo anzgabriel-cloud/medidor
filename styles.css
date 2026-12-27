@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-444"; }
+:root { --app-version: "2026.12.25-v2-445"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3073,3 +3073,7 @@ body.ui-min #stripTop .sb { height: 38px !important; min-height: 38px !important
 #tpMore::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -6px; }
 #tpMore .mm-chev, #tpMeasure .mm-chev { width: 15px; height: 15px; }
 #tpMeasure .mm-chev { margin-top: 3px; }
+
+/* ===== v2-445 ===== */
+/* flechitas de los dos menús en crema (los íconos siguen en ámbar) */
+#tpMore, #tpMore .mm-chev, body.ui-min.med2 #stripBottom #tpMeasure .mm-chev, body.ui-min.med2 #stripBottom #tpMeasure .mm-chev * { color: #f5e6c8 !important; }

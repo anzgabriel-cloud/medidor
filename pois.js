@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-449';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-450';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -66,13 +66,13 @@ function refreshEditPoiPreview(what) {
   const p = pois.find(x => x.id === poiEditId), o = poiEditPrev && poiEditPrev.orig; if (!p || !o) return;
   try {
     const g = (id) => document.getElementById(id), k = poiPanelKind();
-    if (what === 'name') { p.name = g('editNameInput').value.trim() || o.name; }
+    if (what === 'name') { p.name = g('editNameInput').value.trim() || o.name; if (p.park) p.car = k === 'park'; }
     else {
-      if (k === 'hito') { const h = parseFloat(String(g('editPoiRefH').value).replace(',', '.').replace('−', '-')); p.ref = isFinite(h) ? h : (typeof o.ref === 'number' ? o.ref : 0); delete p.park; p.color = '#ffffff'; p.size = 'm'; }
+      if (k === 'hito') { const h = parseFloat(String(g('editPoiRefH').value).replace(',', '.').replace('−', '-')); p.ref = isFinite(h) ? h : (typeof o.ref === 'number' ? o.ref : 0); delete p.park; delete p.car; p.color = '#ffffff'; p.size = 'm'; }
       else {
-        delete p.ref; if (k === 'park') p.park = true; else delete p.park;
+        delete p.ref; if (isParkKind(k)) { p.park = true; p.car = k === 'park'; } else { delete p.park; delete p.car; }
         // estacionamiento e hito traen color y tamaño fijos (sin paleta ni tamaños): solo el POI clásico cambia con la paleta y los tamaños
-        if (k === 'park') { p.color = o.park ? o.color : safeColor(poiColor, o.color); p.size = 'm'; }
+        if (isParkKind(k)) { p.color = o.park ? o.color : safeColor(poiColor, o.color); p.size = 'm'; }
         else { p.color = safeColor(poiColor, o.color); p.size = POI_SIZES[settings.poiSize] ? settings.poiSize : (o.size || 'm'); }
       }
     }
@@ -106,7 +106,7 @@ function poiPlaceLocked() { return !!(poiMode && poiQuickRowsOn && (poiQuickPend
 function syncPoiPlaceBtn() { const b = document.getElementById('poiPlaceHeaderBtn'); if (b) b.disabled = !poiMode || poiPlaceLocked(); }
 function setPoiQuickRows(on) {
   poiQuickRowsOn = !!on; try { syncPoiPlaceBtn(); } catch (e) {}
-  ['editPoiPark', 'editPoiHito'].forEach(id => { const el = document.getElementById(id), lb = el && el.closest('label'); if (lb) lb.style.display = on ? 'none' : ''; });
+  ['editPoiPark', 'editPoiLot', 'editPoiHito'].forEach(id => { const el = document.getElementById(id), lb = el && el.closest('label'); if (lb) lb.style.display = on ? 'none' : ''; });
   const hh = document.getElementById('editPoiHitoH'); if (hh) hh.style.display = on ? 'none' : '';
 }
 function placePoiHere(ll, name) {
@@ -121,7 +121,7 @@ function placePoiHere(ll, name) {
   map.setView(ll, Math.max(map.getZoom(), 17), { animate: false });
   const ni = document.getElementById('editNameInput');
   if (ni && name) { ni.value = name; poiKeepMeta = true; }
-  { const pk = document.getElementById('editPoiPark'), hk = document.getElementById('editPoiHito'); if (pk) pk.checked = false; if (hk) hk.checked = false; }
+  { const pk = document.getElementById('editPoiPark'), hk = document.getElementById('editPoiHito'), lk = document.getElementById('editPoiLot'), ok = document.getElementById('editPoiPoi'); if (pk) pk.checked = false; if (lk) lk.checked = false; if (hk) hk.checked = false; if (ok) ok.checked = true; }
   poiQuick = false; poiQuickLL = ll; poiQuickPending = true;
   setPoiQuickRows(true);
   const doPlace = () => {   // la mira queda justo sobre el punto y el POI se ubica solo (provisional hasta el disquete)
@@ -134,7 +134,7 @@ function placePoiHere(ll, name) {
   requestAnimationFrame(() => requestAnimationFrame(doPlace));   // v2-422: justo después de pintar el panel (antes 160 ms: se veía un estado intermedio «sin ubicar»)
 }
 
-/** Alta o edición de un POI con los datos del panel «Ubicar POI»: v = { name, note, hito, hVal, park } */
+/** Alta o edición de un POI con los datos del panel «Ubicar POI»: v = { name, note, hito, hVal, park, car } */
 function confirmPoi(v) {
   if (!pendingPoi && !editingPoiId) return false;
   const name = (v.name || '').trim() || `POI ${pois.length + 1}`;
@@ -152,7 +152,7 @@ function confirmPoi(v) {
       pois[idx] = { ...pois[idx], name, note, color: safeColor(poiColor, themeColor), size: POI_SIZES[poiEditSize] ? poiEditSize : (pois[idx].size || 'm') };
       if (refVal !== null) { pois[idx].color = '#ffffff'; pois[idx].size = 'm'; } else if (parkOn) pois[idx].size = 'm';   // v2-397
       if (refVal !== null) pois[idx].ref = refVal; else delete pois[idx].ref;
-      if (parkOn) pois[idx].park = true; else delete pois[idx].park;
+      if (parkOn) { pois[idx].park = true; pois[idx].car = !!v.car; } else { delete pois[idx].park; delete pois[idx].car; }
       hitoTarget = pois[idx];
     }
   } else if (pendingPoi) {
@@ -167,7 +167,7 @@ function confirmPoi(v) {
       visible: true
     };
     if (refVal !== null) { created.ref = refVal; created.color = '#ffffff'; created.size = 'm'; }   // v2-397: hito blanco, borde negro, tamaño medio
-    if (parkOn) { created.park = true; created.size = 'm'; }
+    if (parkOn) { created.park = true; created.car = !!v.car; created.size = 'm'; }
     pois.push(created);
     hitoTarget = created;
     if (gotoMarker) { const g = gotoMarker.getLatLng(); if (map.distance(g, L.latLng(created.lat, created.lng)) < 15) clearGotoMarker(); }   // v2-411: por distancia (la mira se ajusta a píxeles, nunca coincide al decimal)   // el POI ya marca ese punto
@@ -344,19 +344,20 @@ function parkIcon(size) {
   </svg>`;
   return L.divIcon({ className: '', html: svg, iconSize: [w, w], iconAnchor: [Math.round(w / 2), Math.round(w / 2)] });
 }
-/* v2-448: tu vehículo = el estacionamiento que conserva el nombre automático («Vehículo estacionado aquí»); si hay varios, el último marcado.
-   Lleva un halo ámbar, no se agrupa y queda por encima de los demás */
+/* v2-450: tu vehículo = el POI marcado como «Vehículo estacionado aquí» (p.car), aunque le cambies el nombre; si hay varios, el último marcado.
+   Los guardados antes de la v2-450 no tienen ese dato: se los reconoce por el nombre automático (v2-448).
+   Lleva un halo amarillo, no se agrupa y queda por encima de los demás */
 const CAR_NAME = 'vehiculo estacionado aqui';
-const carLike = (p) => !!p && !!p.park && normTxt(p.name) === CAR_NAME;
+const carLike = (p) => !!p && !!p.park && (typeof p.car === 'boolean' ? p.car : normTxt(p.name) === CAR_NAME);
 function isMyCar(p) {
   if (!carLike(p)) return false;
   for (let i = pois.length - 1; i >= 0; i--) if (carLike(pois[i])) return pois[i].id === p.id;
   return false;
 }
-function carIcon() {   // v2-449: la misma señal que los demás, con un halo ámbar que se desvanece hacia afuera (el halo no recibe toques)
-  const ic = parkIcon('m'), w = ic.options.iconSize[0], h = Math.round(w * 2.3), o = Math.round((w - h) / 2);
+function carIcon() {   // v2-450: la misma señal que los demás, con un halo amarillo, chico y suave, que se desvanece hacia afuera (el halo no recibe toques)
+  const ic = parkIcon('m'), w = ic.options.iconSize[0], h = Math.round(w * 1.65), o = Math.round((w - h) / 2);
   const halo = `<svg class="car-halo" style="width:${h}px;height:${h}px;left:${o}px;top:${o}px" viewBox="0 0 100 100" aria-hidden="true">
-    <defs><radialGradient id="carHalo"><stop offset=".40" stop-color="#ff9f0a"/><stop offset=".56" stop-color="#ffb020" stop-opacity=".9"/><stop offset=".76" stop-color="#ffb020" stop-opacity=".42"/><stop offset="1" stop-color="#ffb020" stop-opacity="0"/></radialGradient></defs>
+    <defs><radialGradient id="carHalo"><stop offset=".58" stop-color="#ffe600" stop-opacity=".85"/><stop offset=".74" stop-color="#ffe600" stop-opacity=".5"/><stop offset="1" stop-color="#ffee33" stop-opacity="0"/></radialGradient></defs>
     <circle cx="50" cy="50" r="50" fill="url(#carHalo)"/></svg>`;
   ic.options.html = halo + ic.options.html;
   return ic;
@@ -421,7 +422,7 @@ function renderPois() {
     if (p.visible === false) return;
     if (hiddenKinds.has(typeof p.ref === 'number' ? 'hito' : 'poi')) return;
     const marker = L.marker([p.lat, p.lng], { icon: poiIconOf(p), zIndexOffset: isMyCar(p) ? 1300 : 1200 }).addTo(map);
-    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: navTipDir(p), className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: navTipOffset(p, isMyCar(p) ? [0, -Math.round(28 * poiK('m'))] : poiTipOffset(poiEffSize(p), typeof p.ref === 'number' || !!p.park)) });
+    marker.bindTooltip(escapeHtml(p.name), { permanent: true, direction: navTipDir(p), className: 'poi-label' + (navPoi && navPoi.id === p.id ? ' poi-label-nav' : ''), offset: navTipOffset(p, isMyCar(p) ? [0, -Math.round(23 * poiK('m'))] : poiTipOffset(poiEffSize(p), typeof p.ref === 'number' || !!p.park)) });
     marker.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
       if (poiMode) return;
@@ -445,8 +446,11 @@ function renderPois() {
    No se agrupan: hitos de altitud, el destino de navegación, el que estás consultando o editando y los que todavía no guardaste. */
 const POI_GROUP_PX = 30, PARK_GROUP_PX = 38, POI_GROUP_MAXZ = 17;   // distancia en pantalla para considerarlos amontonados · desde este zoom se ven todos
 const poiStaysAlone = (p) => isHito(p) || isMyCar(p) || (navPoi && navPoi.id === p.id) || (inspectPoi && inspectPoi.id === p.id) || poiEditId === p.id || poiSession.includes(p.id);
+let moreLayers = [];   // v2-450: los «+N» van en un plano propio, por encima de los nombres y de todas las señales
 function groupPois() {
   if (typeof map === 'undefined' || !map) return;
+  if (!map.getPane('morePane')) map.createPane('morePane').style.zIndex = 652;
+  moreLayers.forEach(b => map.removeLayer(b)); moreLayers = [];
   const z = map.getZoom(), on = settings.poiGroup !== false && z < POI_GROUP_MAXZ - 0.05, heads = [];
   const parks = poiLayers.filter(m => m._poi.park).reverse();   // del más nuevo al más viejo
   poiLayers.filter(m => !m._poi.park).concat(parks).forEach(m => {
@@ -458,12 +462,14 @@ function groupPois() {
   });
   poiLayers.forEach(m => {
     if (m._hid) { if (map.hasLayer(m)) map.removeLayer(m); return; }
-    if (m._n !== m._more) {
-      const p = m._poi, ic = poiIconOf(p);
-      if (m._n) ic.options.html += `<b class="poi-more">+${m._n}</b>`;
-      m._more = m._n; m.setIcon(ic); m.setZIndexOffset(m._n ? 1250 : 1200);
-    }
+    m._more = m._n;
     if (!map.hasLayer(m)) m.addTo(map);
+    if (m._n) {   // en los pines va arriba a la derecha; en los estacionamientos, abajo a la derecha (así no se pisan cuando hay de los dos en un mismo lugar)
+      const pk = !!m._poi.park, k = poiK(poiEffSize(m._poi)), dx = Math.round((pk ? 7 : 3) * k), dy = pk ? Math.round(4 * k) : -Math.round(34 * k) - 7;
+      const b = L.marker(m.getLatLng(), { pane: 'morePane', keyboard: false, icon: L.divIcon({ className: '', html: `<b class="poi-more">+${m._n}</b>`, iconSize: [0, 0], iconAnchor: [-dx, -dy] }) });
+      b.on('click', e => m.fire('click', e));
+      b.addTo(map); moreLayers.push(b);
+    }
   });
 }
 function openPoiGroup(m) {
@@ -820,10 +826,10 @@ function placePoiFromPanel(ll, silent) {
   const nm0 = g('editNameInput').value.trim(), kind0 = poiPanelKind();
   let nm = nm0 || poiAutoText(kind0);
   if (/^(POI|Hito de altitud) \d+$/.test(nm)) nm = poiAutoText(kind0);   // numeración al día
-  const pv = { name: nm, note: g('editNoteInput').value.trim(), hito: g('editPoiHito').checked, hVal: g('editPoiRefH').value, park: g('editPoiPark').checked };
+  const pv = { name: nm, note: g('editNoteInput').value.trim(), hito: g('editPoiHito').checked, hVal: g('editPoiRefH').value, park: isParkKind(poiPanelKind()), car: poiPanelKind() === 'park' };
   poiFromPanel = true; poiSilentPlace = !!silent; let ok = false; try { ok = confirmPoi(pv); } finally { poiFromPanel = false; poiSilentPlace = false; }
   if (ok) {   // v2-381: un nombre escrito por vos se queda en el panel hasta el disquete; el automático sigue la numeración
-    const kept = (nm0 && !/^(POI|Hito de altitud) \d+$/.test(nm0)) || kind0 === 'park';
+    const kept = (nm0 && !/^(POI|Hito de altitud) \d+$/.test(nm0)) || isParkKind(kind0);
     if (kept) poiKeepMeta = true; else { try { resetEditMeta(); } catch (e) {} }
   }
 }
@@ -849,7 +855,7 @@ function startEditPoi(p) {
   document.querySelectorAll('.color-swatch').forEach(b => b.classList.toggle('active', b.dataset.color === themeColor));
   updateModeTheme();
   const isHito = typeof p.ref === 'number', isPark = !isHito && !!p.park;
-  g('editPoiPoi').checked = !isHito && !isPark; g('editPoiPark').checked = isPark; g('editPoiHito').checked = isHito;
+  g('editPoiPoi').checked = !isHito && !isPark; g('editPoiPark').checked = isPark && carLike(p); g('editPoiLot').checked = isPark && !carLike(p); g('editPoiHito').checked = isHito;
   g('editPoiRefH').value = isHito ? String(p.ref) : '0';
   g('editNameInput').value = p.name || ''; g('editNoteInput').value = p.note || '';
   setNoteOpen(!!p.note);
@@ -880,7 +886,7 @@ function savePoiEdit() {
   if (!panelPoiHeightOk()) return;
   const g = (id) => document.getElementById(id);
   pendingPoi = null; editingPoiId = p.id;
-  const pv = { name: g('editNameInput').value.trim() || poiAutoText(poiPanelKind()), note: g('editNoteInput').value.trim(), hito: g('editPoiHito').checked, hVal: g('editPoiRefH').value, park: g('editPoiPark').checked };
+  const pv = { name: g('editNameInput').value.trim() || poiAutoText(poiPanelKind()), note: g('editNoteInput').value.trim(), hito: g('editPoiHito').checked, hVal: g('editPoiRefH').value, park: isParkKind(poiPanelKind()), car: poiPanelKind() === 'park' };
   poiColor = themeColor; poiEditSize = POI_SIZES[settings.poiSize] ? settings.poiSize : 'm';
   if (confirmPoi(pv)) { if (poiEditPrev) poiEditPrev.saved = true; endPoiEdit(); }
 }

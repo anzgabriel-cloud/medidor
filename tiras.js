@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-449';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-450';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -110,7 +110,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-449';   // versió
     var actId = medir ? TOOLS[cur] : null;   // midiendo: la columna se oculta y queda solo el botón del modo activo
     Object.keys(TOOLS).forEach(function (k) { var e = $(TOOLS[k]); if (e) { if (TOOLS[k] === actId) e.setAttribute('data-active', '1'); else e.removeAttribute('data-active'); } });
     body.classList.toggle('med-focus', !!(actId && $(actId)));
-    (function () { var pk = $('editPoiPark'), ht = $('editPoiHito'), mcx = $('mainControls'); var inPoi = !!(mcx && mcx.getAttribute('data-mode') === 'poi'); var pkOn = !!(pk && pk.checked && inPoi), fixOn = pkOn || !!(ht && ht.checked && inPoi); body.classList.toggle('poi-park-sel', fixOn); body.classList.toggle('poi-fixed-style', fixOn); lockEl('colorBtn', fixOn); })();   // v2-381: el estacionamiento no usa color
+    (function () { var pk = $('editPoiPark'), lo = $('editPoiLot'), ht = $('editPoiHito'), mcx = $('mainControls'); var inPoi = !!(mcx && mcx.getAttribute('data-mode') === 'poi'); var pkOn = !!(((pk && pk.checked) || (lo && lo.checked)) && inPoi), fixOn = pkOn || !!(ht && ht.checked && inPoi); body.classList.toggle('poi-park-sel', fixOn); body.classList.toggle('poi-fixed-style', fixOn); lockEl('colorBtn', fixOn); })();   // v2-381: el estacionamiento no usa color
     press('newBtn', medir && (cur === 'track' ? ts : dl));
     press('ringNewBtn', rg);
     var nv = (typeof navPoi !== 'undefined' && !!navPoi);   // navegando hacia un POI: Buscar, Medir y Listas quedan inactivos

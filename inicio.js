@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-449';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-450';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -335,12 +335,12 @@ function init() {
       const pin = document.createElement('div');
       pin.className = 'poi-drop';
       const dropKind = poiPanelKind();   // v2-335: cae lo que se está ubicando (pin, cartel E o triángulo)
-      const pk = poiK((dropKind === 'hito' || dropKind === 'park') ? 'm' : settings.poiSize);   // v2-398: hito y estacionamiento caen siempre en tamaño medio; el POI clásico, con el tamaño elegido
+      const pk = poiK((dropKind === 'hito' || isParkKind(dropKind)) ? 'm' : settings.poiSize);   // v2-398: hito y estacionamiento caen siempre en tamaño medio; el POI clásico, con el tamaño elegido
       const pw = Math.round(22 * pk), ph = Math.round(34 * pk);
       pin.style.left = (r.left + r.width / 2 - pw / 2) + 'px';
       pin.style.top = (r.top + r.height / 2 - ph) + 'px';
       const _fc = safeColor(poiColor, '#f59e0b'), _light = labelLuminance(_fc).lum >= 0.72, _edge = _light ? '#111827' : '#fff', _dot = _light ? '#000' : '#fff';   // colores claros: borde oscuro y punto negro (igual que el POI ya colocado)
-      if (dropKind === 'park') {
+      if (isParkKind(dropKind)) {
         const cw = Math.round(30 * pk);
         pin.style.left = (r.left + r.width / 2 - cw / 2) + 'px';
         pin.style.top = (r.top + r.height / 2 - cw / 2) + 'px';
@@ -395,7 +395,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
       el.addEventListener('blur', () => { fresh = false; });
       document.addEventListener('selectionchange', () => { if (fresh && document.activeElement === el && Date.now() - t0 < 700 && el.selectionStart === el.selectionEnd) go(); });
     };
-    if (ni) selAuto(ni, () => mc.getAttribute('data-mode') === 'poi' && (ni.value.trim() === poiAutoTxt || /^(POI|Hito de altitud) \d+$/.test(ni.value.trim()) || ni.value.trim() === 'Vehículo estacionado aquí'));
+    if (ni) selAuto(ni, () => mc.getAttribute('data-mode') === 'poi' && (ni.value.trim() === poiAutoTxt || /^(POI|Hito de altitud) \d+$/.test(ni.value.trim()) || PARK_AUTO.includes(ni.value.trim())));
     if (rh) selAuto(rh, () => true);
     ['ringRadius', 'ringEditRadius', 'setDecl'].forEach(id => { const e = document.getElementById(id); if (e) selAuto(e, () => true); });   // v2-353: al tocar, el valor queda seleccionado para reemplazarlo
     const bt = document.getElementById('bottomToolbar'), cr = document.getElementById('poiCrosshair');
@@ -415,12 +415,12 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
     if (mc) new MutationObserver(() => setTimeout(fitAim, 0)).observe(mc, { attributes: true });
     window._fitAim = fitAim;
   }
-  {   // v2-331: tres casillas excluyentes (POI · Estacionamiento · Hito); al elegir una se escribe sola la descripción en el nombre
-    const ids = ['editPoiPoi', 'editPoiPark', 'editPoiHito'], boxes = ids.map(id => document.getElementById(id));
+  {   // v2-331: casillas excluyentes (POI · Vehículo estacionado aquí · Estacionamiento · Hito); al elegir una se escribe sola la descripción en el nombre
+    const ids = ['editPoiPoi', 'editPoiPark', 'editPoiLot', 'editPoiHito'], boxes = ids.map(id => document.getElementById(id));
     if (boxes.every(Boolean)) boxes.forEach((c, n) => { c.onchange = () => {
       boxes.forEach((o, m) => { o.checked = (m === n) ? (c.checked || true) : false; });
       poiPanelAutoName();
-      if (n === 2) { const h = document.getElementById('editPoiRefH'); if (h) setTimeout(() => { h.focus(); h.select(); }, 30); }
+      if (n === 3) { const h = document.getElementById('editPoiRefH'); if (h) setTimeout(() => { h.focus(); h.select(); }, 30); }
     }; });
   }
   document.getElementById('editNoteBtn').onclick = () => {
@@ -661,7 +661,7 @@ function resetEditMeta() {
   const ni = document.getElementById('editNameInput'), no = document.getElementById('editNoteInput');
   { const sp = document.getElementById('editSimplify'); if (sp) sp.checked = false; }
   editMetaFor = null; if (ni) ni.value = ''; if (no) { no.value = ''; growEditNote(); } setNoteOpen(false);
-  ['editPoiPark', 'editPoiHito'].forEach(id => { const c = document.getElementById(id); if (c) c.checked = false; }); const pc = document.getElementById('editPoiPoi'); if (pc) pc.checked = true; const rh = document.getElementById('editPoiRefH'); if (rh) rh.value = '0';
+  ['editPoiPark', 'editPoiLot', 'editPoiHito'].forEach(id => { const c = document.getElementById(id); if (c) c.checked = false; }); const pc = document.getElementById('editPoiPoi'); if (pc) pc.checked = true; const rh = document.getElementById('editPoiRefH'); if (rh) rh.value = '0';
   try { poiPanelAutoName(true); } catch (e) {}
 }
 /** v2-327: la nota (Obs) queda plegada: se abre con el botón del bloc de notas, o sola si ya tiene texto */
@@ -767,13 +767,15 @@ function updateClearBtnState() {
 
 /** v2-331: texto automático del nombre según la casilla elegida en el panel de POI (no pisa lo que escribiste vos) */
 let poiAutoTxt = '';
-function poiPanelKind() { const g = (id) => document.getElementById(id); return g('editPoiHito') && g('editPoiHito').checked ? 'hito' : (g('editPoiPark') && g('editPoiPark').checked ? 'park' : 'poi'); }
-function poiAutoText(kind) { return kind === 'hito' ? 'Hito de altitud ' + ((typeof pois !== 'undefined' ? pois.filter(q => typeof q.ref === 'number').length : 0) + 1) : kind === 'park' ? 'Vehículo estacionado aquí' : 'POI ' + ((typeof pois !== 'undefined' ? pois.length : 0) + 1); }
+function poiPanelKind() { const g = (id) => document.getElementById(id); return g('editPoiHito') && g('editPoiHito').checked ? 'hito' : (g('editPoiPark') && g('editPoiPark').checked ? 'park' : (g('editPoiLot') && g('editPoiLot').checked ? 'lot' : 'poi')); }
+const isParkKind = (k) => k === 'park' || k === 'lot';   // v2-450: 'park' = tu vehículo · 'lot' = un estacionamiento
+const PARK_AUTO = ['Vehículo estacionado aquí', 'Estacionamiento'];
+function poiAutoText(kind) { return kind === 'hito' ? 'Hito de altitud ' + ((typeof pois !== 'undefined' ? pois.filter(q => typeof q.ref === 'number').length : 0) + 1) : kind === 'park' ? PARK_AUTO[0] : kind === 'lot' ? PARK_AUTO[1] : 'POI ' + ((typeof pois !== 'undefined' ? pois.length : 0) + 1); }
 function poiPanelAutoName(force) {
   const mc = document.getElementById('mainControls'), ni = document.getElementById('editNameInput');
   if (!mc || !ni || mc.getAttribute('data-mode') !== 'poi') { poiAutoTxt = ''; return; }
   const cur = ni.value.trim();
-  if (force || !cur || cur === poiAutoTxt || /^(POI|Hito de altitud) \d+$/.test(cur)) { poiAutoTxt = poiAutoText(poiPanelKind()); ni.value = poiAutoTxt; }
+  if (force || !cur || cur === poiAutoTxt || PARK_AUTO.includes(cur) || /^(POI|Hito de altitud) \d+$/.test(cur)) { poiAutoTxt = poiAutoText(poiPanelKind()); ni.value = poiAutoTxt; }
 }
 
 

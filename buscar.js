@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-461';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-462';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -110,8 +110,14 @@ function isCityNamed(it, name) {
   const a = normTxt(String(it.display_name).split(',')[0]), b = normTxt(name);
   return a === b || (/^(ciudad|municipio)\b/.test(a) && a.endsWith(' de ' + b));
 }
+/** v2-462: ¿es la población que se escribió? Compara sin tildes y sin el «Paraje», «Colonia»… que muchas llevan delante en OpenStreetMap («guatambu misiones» = «Paraje Guatambú») */
+function isTownAsked(it, q) {
+  const cut = (t) => normTxt(t).replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(paraje|barrio|colonia|villa|puerto|pueblo|municipio|ciudad|localidad|comuna)( de)? (?=\S)/, '');
+  const a = cut(String(it.display_name).split(',')[0]), b = cut(q);
+  return !!a && (b === a || b.startsWith(a + ' '));
+}
 /** Qué es cada resultado (para no confundir la provincia, la ciudad y una calle con el mismo nombre) */
-const PLACE_KIND = { country: 'País', state: 'Provincia', state_district: 'Departamento', county: 'Departamento', municipality: 'Municipio', city: 'Ciudad', town: 'Localidad', village: 'Pueblo', hamlet: 'Paraje', suburb: 'Barrio', neighbourhood: 'Barrio', quarter: 'Barrio', road: 'Calle' };
+const PLACE_KIND = { country: 'País', state: 'Provincia', state_district: 'Departamento', county: 'Departamento', municipality: 'Municipio', city: 'Ciudad', town: 'Localidad', village: 'Pueblo', hamlet: 'Paraje', suburb: 'Barrio', neighbourhood: 'Barrio', quarter: 'Barrio', road: 'Calle', residential: 'Calle' };
 function placeKind(it) {
   const k = PLACE_KIND[it.addresstype] || '';
   return it.addresstype === 'state' && !/argentina\s*$/i.test(String(it.display_name)) ? 'Estado o región' : k;
@@ -143,11 +149,16 @@ async function doSearch(q) {
         if (cities.length) rv = { status: 'fulfilled', value: [] }; else [rv] = await Promise.allSettled([getView()]);
       }
       if (rv.status === 'rejected' && rg.status === 'rejected') throw rv.reason;
+      // v2-462: OpenStreetMap devuelve solo lo que considera más importante: con «Guatambú» manda la ciudad de Brasil y se guarda los parajes de Misiones.
+      // Por eso se piden aparte las poblaciones de Argentina. Si este pedido falla, queda la búsqueda común.
+      if (!cities.length) {
+        try { cities = (await get(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&featureType=settlement&countrycodes=ar&limit=12&q=${encodeURIComponent(cq || q)}`)).filter(it => isTownAsked(it, cq || q)); } catch (e) { cities = []; }
+      }
       cities.forEach(it => { it._city = true; });
       const vis = rv.status === 'fulfilled' ? rv.value : [], glob = rg.status === 'fulfilled' ? rg.value : [];
       vis.forEach(it => { it._view = true; });
-      const seen = new Set(vis.concat(cities).map(it => String(it.place_id)));
-      data = cities.concat(vis, glob.filter(it => !seen.has(String(it.place_id))));
+      const seen = new Set();
+      data = cities.concat(vis, glob).filter(it => { const k = String(it.place_id); if (seen.has(k)) return false; seen.add(k); return true; });
     } finally { clearTimeout(tm); }
     if (seq !== searchSeq) return; // llegó una respuesta vieja
     const og = await searchOrigin();   // v2-415: distancias desde tu ubicación
@@ -161,7 +172,7 @@ async function doSearch(q) {
     if (cat) box.appendChild(catRow(cat));
     // v2-428: una sola lista ordenada del más cercano al más lejano respecto de tu ubicación (antes: primero el mapa visible y después el mundo)
     data.forEach(it => { it._d = og.ll.distanceTo(L.latLng(+it.lat, +it.lon)); });
-    data.sort((x, y) => (y._city ? 1 : 0) - (x._city ? 1 : 0) || x._d - y._d);   // si pediste la ciudad, va primero; el resto, por distancia
+    data.sort((x, y) => (y._city ? 1 : 0) - (x._city ? 1 : 0) || x._d - y._d);   // primero las poblaciones con ese nombre; después el resto (calles, comercios, otros países). Cada grupo, por distancia
     let sect = null; const anyView = false;
     data.forEach(item => {
       const want = item._view ? 'v' : 'g';

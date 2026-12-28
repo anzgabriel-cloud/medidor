@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-470';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-471';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -270,7 +270,31 @@ function redoPoi() {
 }
 /** Disquete (o salir del modo POI): los POI ubicados en la sesión pasan a quedar guardados */
 let poiKeepMeta = false;   // v2-381: el panel conserva el nombre personalizado hasta guardar con el disquete
+/* v2-471: a qué POI se refieren el nombre y la nota del panel después de tocar [+]:
+   'placed' = se sigue viendo lo que se acaba de ubicar · 'edited' = se cambió sin mover el mapa · '' = son del próximo POI.
+   Al mover el mapa (o tocar [+] otra vez) el panel pasa al próximo, con nombre y nota limpios; si ya se había escrito un nombre nuevo, se respeta.
+   Si se escribe después de ubicar y se toca el disquete sin haber movido el mapa, ese texto es del POI recién ubicado. */
+let poiMetaState = '', poiLastPlaced = '';
+function poiMetaNext() {
+  const st = poiMetaState; poiMetaState = '';
+  if (st !== 'placed' || !poiMode || poiPlaceLocked()) return;
+  poiKeepMeta = false;
+  const k = poiPanelKind();
+  if (k === 'hito') { try { resetEditMeta(); } catch (e) {} return; }
+  const no = document.getElementById('editNoteInput'); if (no) no.value = '';
+  setNoteOpen(false); poiPanelAutoName(true);   // el tipo elegido (POI, vehículo o estacionamiento) se mantiene
+}
+(function () {
+  let t = 0; const h = () => { if (typeof map !== 'undefined' && map && map.on) map.on('dragstart', poiMetaNext); else if (t++ < 100) setTimeout(h, 100); }; h();
+  document.addEventListener('input', (e) => { if (poiMetaState && e.target && (e.target.id === 'editNameInput' || e.target.id === 'editNoteInput')) poiMetaState = 'edited'; });
+  document.addEventListener('click', (e) => { if (poiMetaState && e.target && e.target.closest && e.target.closest('#tpLocate')) poiMetaNext(); });
+})();
 function commitPoiSession() {
+  if (poiMetaState === 'edited' && poiSession.includes(poiLastPlaced)) {
+    const p = pois.find(q => q.id === poiLastPlaced), nm = document.getElementById('editNameInput').value.trim(), nt = document.getElementById('editNoteInput').value.trim();
+    if (p) { if (nm) p.name = nm; if (nt || p.note) p.note = nt; renderPois(); poiKeepMeta = true; }
+  }
+  poiMetaState = '';
   if (poiKeepMeta) { poiKeepMeta = false; try { resetEditMeta(); } catch (e) {} }
   if (!poiSession.length && !poiSessionRedo.length) return 0;
   const n = poiSession.length, made = pois.filter(p => poiSession.includes(p.id));
@@ -842,6 +866,8 @@ function panelPoiHeightOk() {
 }
 function placePoiFromPanel(ll, silent) {
   const g = (id) => document.getElementById(id);
+  if (poiMetaState === 'placed') poiMetaNext();
+  poiMetaState = '';
   pendingPoi = ll; editingPoiId = null;
   const nm0 = g('editNameInput').value.trim(), kind0 = poiPanelKind();
   let nm = nm0 || poiAutoText(kind0);
@@ -851,6 +877,7 @@ function placePoiFromPanel(ll, silent) {
   if (ok) {   // v2-381: un nombre escrito por vos se queda en el panel hasta el disquete; el automático sigue la numeración
     const kept = (nm0 && !/^(POI|Hito de altitud) \d+$/.test(nm0)) || isParkKind(kind0);
     if (kept) poiKeepMeta = true; else { try { resetEditMeta(); } catch (e) {} }
+    if (poiMode && poiSession.length) { poiLastPlaced = poiSession[poiSession.length - 1]; poiMetaState = 'placed'; }
   }
 }
 

@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-471** · 2026-12-28 · Gabriel Andrés Anz · Varios POI seguidos: el siguiente ya no repite el nombre del anterior.
 - **v2-470** · 2026-12-28 · Gabriel Andrés Anz · Nombres propuestos: cada tipo de medición con su propia numeración.
 - **v2-469** · 2026-12-28 · Gabriel Andrés Anz · Menos consumo en reposo; flecha de rumbo negra en la brújula; la corrección no aprende en vehículo.
 - **v2-468** · 2026-12-28 · Gabriel Andrés Anz · Mira con círculo ámbar y cruz roja.

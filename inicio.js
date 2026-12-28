@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-468';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-469';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -795,4 +795,4 @@ function syncNamePlaceholder() {
     if (ni.placeholder !== ph) ni.placeholder = ph;
   } catch (e) {}
 }
-setInterval(syncNamePlaceholder, 500);
+{ const gate = calmGate(2000); setInterval(() => { if (!document.hidden && gate()) syncNamePlaceholder(); }, 500); }

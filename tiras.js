@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-468';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-469';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -132,7 +132,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-468';   // versió
       lockEl(TOOLS[k], lock);
     });
   }
-  setInterval(function () { if (!document.hidden) syncLocks(); }, 150); syncLocks();
+  var gLocks = calmGate(900); setInterval(function () { if (!document.hidden && gLocks()) syncLocks(); }, 150); syncLocks();
   // v2-372: al entrar o salir de un modo, el estado de la columna se aplica en el mismo cuadro (antes esperaba hasta 150 ms y se veía un "doble pantallazo")
   (function () {
     if (!window.MutationObserver) return;
@@ -317,7 +317,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-468';   // versió
     strip.classList.toggle('mcol-nav', n);
     place();
   }
-  setInterval(function () { if (!document.hidden) syncNav(); }, 200);
+  var gNav = calmGate(900); setInterval(function () { if (!document.hidden && gNav()) syncNav(); }, 200);
   // Al abrir Carpeta (listas) la píldora se pliega y el botón de medición queda desactivado
   var fbtn = $('tpFolder');
   if (fbtn && window.MutationObserver) new MutationObserver(function () {
@@ -666,7 +666,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-468';   // versió
       s.style.left = (q && q.height && r.height && q.bottom > r.top - 4 ? Math.round(q.right + 8) : 10) + 'px';
     }
   }
-  setInterval(place, 300); window.addEventListener('resize', place); setTimeout(place, 800);
+  var gPlace = calmGate(900); setInterval(function () { if (gPlace()) place(); }, 300); window.addEventListener('resize', place); setTimeout(place, 800);
   document.addEventListener('click', function () { setTimeout(place, 0); setTimeout(place, 120); }, true);
 })();
 

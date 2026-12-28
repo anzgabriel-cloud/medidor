@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-468';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-469';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -115,7 +115,7 @@ function updateCompassSettle() {
   const eb = document.getElementById('cmpErr');
   if (eb) {
     const a = compassSensor.acc, t = st.on && a > 0 && hp && hp.src !== 'GPS' ? '±' + Math.max(20, Math.round(a / 5) * 5) + '°' : '';
-    if (eb.textContent !== t) eb.textContent = t;
+    if (eb.textContent !== t) setTxt(eb, t);
   }
   // Aviso (una vez cada 10 min) solo si estás navegando a un POI o grabando
   if (st.on && !st.announced && (navPoi || gpsWatchId !== null) && now - st.toasted > 600000) {
@@ -130,7 +130,8 @@ function updateCompassSettle() {
 const CORR_KEY = 'medidor_comp_corr', CORR_ON_KEY = 'medidor_comp_corr_on';
 let corrOn = true; try { corrOn = localStorage.getItem(CORR_ON_KEY) !== '0'; } catch (e) {}
 let corrSaved = null; try { const o = JSON.parse(localStorage.getItem(CORR_KEY) || 'null'); if (o && isFinite(o.c)) corrSaved = o; } catch (e) {}
-const corrWin = []; let corrPrev = null, corrSaveT = 0;
+const corrWin = [], corrWinT = [], corrHist = []; let vehT = 0;   // vehT: última vez que ibas a velocidad de vehículo
+let corrPrev = null, corrSaveT = 0;
 function corrStats() {
   const n = corrWin.length; if (!n) return null;
   let sx = 0, sy = 0; corrWin.forEach(d => { const a = d * Math.PI / 180; sx += Math.cos(a); sy += Math.sin(a); });
@@ -146,16 +147,28 @@ function corrNow() {
 function learnCompass(c) {
   if (!corrOn) return;
   const sp = c.speed, h = c.heading, now = Date.now();
+  // v2-469: en un vehículo la chapa desvía el sensor, y en tránsito lento la velocidad se confunde con la de una caminata. Por encima de 16 km/h
+  // se deja de aprender por 3 minutos y se descarta lo aprendido en el último minuto (el arranque)
+  if (typeof sp === 'number' && sp > 4.5 && (!c.accuracy || c.accuracy <= 25)) {
+    vehT = now;
+    while (corrWinT.length && now - corrWinT[corrWinT.length - 1] < 60000) { corrWinT.pop(); corrWin.pop(); }
+    if (corrSaved && now - corrSaved.ts < 60000) {   // lo guardado durante el arranque tampoco vale: se vuelve al valor anterior
+      while (corrSaved && now - corrSaved.ts < 60000) corrSaved = corrHist.pop() || null;
+      try { if (corrSaved) localStorage.setItem(CORR_KEY, JSON.stringify(corrSaved)); else localStorage.removeItem(CORR_KEY); } catch (e) {}
+    }
+  }
+  if (now - vehT < 180000) { corrPrev = null; return; }
+  if (compassSensor.acc !== null && compassSensor.acc > 25) { corrPrev = null; return; }   // el propio teléfono avisa que el sensor está muy desviado
   if (!(typeof sp === 'number' && isFinite(sp) && sp >= 1.2 && sp <= 3.5) || !(typeof h === 'number' && isFinite(h))) { corrPrev = null; return; }
   if (c.accuracy && c.accuracy > 25) return;
   if (!(compassSensor.h !== null && now - compassSensor.t < 1500) || sensorPoor()) return;
   const prev = corrPrev; corrPrev = { g: h, s: compassSensor.h, t: now };
   if (!prev || now - prev.t > 3000) return;
   if (Math.abs(shortDiff(prev.g, h)) > 12 || Math.abs(shortDiff(prev.s, compassSensor.h)) > 15) return;   // giro o temblor: no cuenta
-  corrWin.push(shortDiff(compassSensor.h, h)); if (corrWin.length > 40) corrWin.shift();
+  corrWin.push(shortDiff(compassSensor.h, h)); corrWinT.push(now); if (corrWin.length > 40) { corrWin.shift(); corrWinT.shift(); }
   const st = corrStats();
   if (st && st.n >= 15 && st.r >= 0.85 && now - corrSaveT > 10000) {   // guarda lo aprendido para el próximo uso
-    corrSaveT = now; corrSaved = { c: st.c, r: +st.r.toFixed(2), n: st.n, ts: now };
+    corrSaveT = now; if (corrSaved) { corrHist.push(corrSaved); if (corrHist.length > 12) corrHist.shift(); } corrSaved = { c: st.c, r: +st.r.toFixed(2), n: st.n, ts: now };
     try { localStorage.setItem(CORR_KEY, JSON.stringify(corrSaved)); } catch (e) {}
   }
 }
@@ -170,10 +183,10 @@ function corrStatusText() {
 (function () {
   function init() {
     const box = document.getElementById('compCorrStatus'); if (!box) return;
-    const sync = () => { box.textContent = corrStatusText(); document.querySelectorAll('.corr-pick').forEach(b => b.setAttribute('aria-pressed', (b.dataset.corr === '1') === corrOn ? 'true' : 'false')); };
+    const sync = () => { setTxt(box, corrStatusText()); document.querySelectorAll('.corr-pick').forEach(b => b.setAttribute('aria-pressed', (b.dataset.corr === '1') === corrOn ? 'true' : 'false')); };
     document.querySelectorAll('.corr-pick').forEach(b => b.onclick = () => { corrOn = b.dataset.corr === '1'; try { localStorage.setItem(CORR_ON_KEY, corrOn ? '1' : '0'); } catch (e) {} sync(); });
     const rs = document.getElementById('compCorrReset');
-    if (rs) rs.onclick = () => { corrWin.length = 0; corrSaved = null; corrPrev = null; try { localStorage.removeItem(CORR_KEY); } catch (e) {} sync(); toast({ type: 'success', title: 'Corrección borrada', message: 'La app vuelve a aprender cuando caminés.', duration: 2500 }); };
+    if (rs) rs.onclick = () => { corrWin.length = 0; corrWinT.length = 0; corrHist.length = 0; corrSaved = null; corrPrev = null; try { localStorage.removeItem(CORR_KEY); } catch (e) {} sync(); toast({ type: 'success', title: 'Corrección borrada', message: 'La app vuelve a aprender cuando caminés.', duration: 2500 }); };
     sync(); setInterval(sync, 1500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
@@ -216,7 +229,9 @@ function pickHeading() {
 }
 /** En iPhone el sensor de movimiento pide un permiso que solo se puede pedir con un toque */
 const compassNeedsTap = () => { const D = window.DeviceOrientationEvent; return !!(D && typeof D.requestPermission === 'function') && compassSensor.h === null; };
+let declDrawT = 0;
 function renderCompass() {
+  if (typeof dimEl !== 'undefined' && dimEl) return;   // pantalla negra: no hay nada que dibujar
   const rose = document.getElementById('compassRose');
   const cap = document.getElementById('compassCaption');
   if (!rose || !cap) return;
@@ -234,30 +249,31 @@ function renderCompass() {
     const val = compassNorth === 'M' ? mag : p.h;
     key = `${brg0(val)}|${bearingCardinal(p.h)}|${p.src}`;
     if (key !== compassLastTxt) {
-      $c('ccBrg').textContent = `${brg0(val)}°`;
-      $c('ccCard').innerHTML = bearingCardinal(p.h) + (p.src === 'GPS' ? ' <span class="gps-live">GPS</span>' : '');
-      $c('ccRec').innerHTML = `<span class="cc-ar">↓</span> ${brg0(wrap360(val + 180))}°`;
+      setTxt($c('ccBrg'), `${brg0(val)}°`);
+      if (p.src !== 'GPS') setTxt($c('ccCard'), bearingCardinal(p.h)); else $c('ccCard').innerHTML = bearingCardinal(p.h) + (p.src === 'GPS' ? ' <span class="gps-live">GPS</span>' : '');
+      { const rc = $c('ccRec'), tx = ` ${brg0(wrap360(val + 180))}°`; if (rc.childNodes.length === 2 && rc.lastChild.nodeType === 3) rc.lastChild.nodeValue = tx; else rc.innerHTML = `<span class="cc-ar">↓</span>${tx}`; }
       compassLastTxt = key;
     }
-    cap.classList.add('has-h'); cap.classList.remove('no-h');
+    setCls(cap, 'has-h', true); setCls(cap, 'no-h', false);
   } else {
     key = compassNeedsTap() ? 'Tocá la brújula' : 'Sin rumbo…';
     if (key !== compassLastTxt) { $c('ccMsg').textContent = key; compassLastTxt = key; }
-    cap.classList.remove('has-h'); cap.classList.add('no-h');
+    setCls(cap, 'has-h', false); setCls(cap, 'no-h', true);
   }
-  try { updateMapDecl(); } catch (e) {}   // declinación de tu ubicación, y la tarjeta de la mira
+  if (Date.now() - declDrawT > 500) { declDrawT = Date.now(); try { updateMapDecl(); } catch (e) {} }   // declinación de tu ubicación, y la tarjeta de la mira
   const nm = $c('ccNM'); if (nm) { const pos = compassNorth === 'M' ? '1' : '0'; if (nm.dataset.pos !== pos) { nm.dataset.pos = pos; nm.setAttribute('aria-checked', pos === '1' ? 'true' : 'false'); } }
   // flecha del destino (color del POI) alrededor del aro: al alinearse con la flecha fija, esta toma el color del POI
   try {
     const g = $c('compassPoi'), fa = $c('compassFixedArrow');
     if (g && fa) {
       if (p && typeof navPoi !== 'undefined' && navPoi && typeof navBrg !== 'undefined' && navBrg !== null) {
-        const col = (window.legibleOnDark || ((c) => c))(navColor()), rel = shortDiff(p.h, navBrg), al = Math.abs(rel) <= 10;
+        const col = navColor(), dk = window.legibleOnDark(col) !== col, rel = shortDiff(p.h, navBrg), al = Math.abs(rel) <= 10;
         g.style.display = al ? 'none' : '';
         g.setAttribute('transform', `rotate(${rel.toFixed(1)} 32 44)`);
         g.firstElementChild.setAttribute('fill', col);
-        fa.setAttribute('fill', al ? col : '#fbbf24');
-      } else { g.style.display = 'none'; fa.setAttribute('fill', '#fbbf24'); }
+        g.firstElementChild.setAttribute('stroke', dk ? '#ffffff' : '#0f172a');   // v2-469: destino negro = flecha negra con borde blanco, igual que la del punto azul
+        fa.setAttribute('fill', al ? col : '#fbbf24'); fa.setAttribute('stroke', al && dk ? '#ffffff' : '#0f172a');
+      } else { g.style.display = 'none'; fa.setAttribute('fill', '#fbbf24'); fa.setAttribute('stroke', '#0f172a'); }
     }
   } catch (e) {}
   try { updateCompassSettle(); } catch (e) {}
@@ -1023,7 +1039,7 @@ function syncHiddenWarnings() {
     el.classList.toggle('kind-is-off', off);
   });
 }
-setInterval(syncHiddenWarnings, 1000);
+{ const gate = calmGate(3000); setInterval(() => { if (gate()) syncHiddenWarnings(); }, 1000); }
 function setKindHidden(k, hide) {
   if (hide) hiddenKinds.add(k); else hiddenKinds.delete(k);
   try { localStorage.setItem(HIDE_KEY, JSON.stringify([...hiddenKinds])); } catch (e) {}

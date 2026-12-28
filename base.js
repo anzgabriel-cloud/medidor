@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-468';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-469';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -139,6 +139,22 @@ let poiSession = [];
 let poiSessionRedo = [];
 let navPoi = null;
 window.navActive = () => !!navPoi;
+/* v2-469: ahorro de batería. Tras unos segundos sin tocar la pantalla, las revisiones internas de la interfaz se espacian; al primer toque vuelven a su ritmo.
+   No afecta al GPS, a la grabación, a la navegación ni a la brújula. */
+let uiTouchT = Date.now();
+['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'keydown', 'input', 'wheel'].forEach(ev => window.addEventListener(ev, () => { uiTouchT = Date.now(); if (document.body.classList.contains('calm')) document.body.classList.remove('calm'); }, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { uiTouchT = Date.now(); });
+setInterval(() => { document.body.classList.toggle('calm', Date.now() - uiTouchT > 10000); }, 2000);
+/** Cambian texto o clase solo si hace falta y sin reemplazar nodos. Importa en lo que se actualiza varias veces por segundo: con cada nodo nuevo
+ *  o cambio de clase (aunque quede igual), Tailwind vuelve a revisar la página entera */
+function setTxt(el, t) {
+  if (!el) return; t = String(t);
+  const c = el.firstChild;
+  if (c && c.nodeType === 3 && !c.nextSibling) { if (c.nodeValue !== t) c.nodeValue = t; } else if (el.textContent !== t || c) el.textContent = t;
+}
+function setCls(el, name, on) { if (el && el.classList.contains(name) !== !!on) el.classList.toggle(name, !!on); }
+/** Devuelve una función que dice si toca revisar ahora: siempre con la pantalla en uso; cada «ms» en reposo */
+function calmGate(ms) { let t = 0; return () => { const n = Date.now(); if (n - uiTouchT > 4000 && n - t < ms) return false; t = n; return true; }; }
 let navLine = null, navCore = null;   // v2-465: cuerda de doble línea = trazo de color con un centro claro encima
 let navLabel = null;
 const NAV_ARRIVE_M = 15;     // a menos de esto se considera que ya estás en el POI
@@ -345,8 +361,8 @@ function updateMiraCard() {
   try { updateMiraElev(); } catch (e) {}
   if (k === miraLastTxt) return;
   miraLastTxt = k;
-  box.children[0].textContent = l[0]; box.children[1].textContent = l[1].replace(/ \(faja \d\)$/, '');   // en Gauss-Krüger la faja ya es la primera cifra de Y
-  box.children[2].textContent = d;
+  setTxt(box.children[0], l[0]); setTxt(box.children[1], l[1].replace(/ \(faja \d\)$/, ''));   // en Gauss-Krüger la faja ya es la primera cifra de Y
+  setTxt(box.children[2], d);
 }
 (function () { let t = 0; const h = () => { if (typeof map !== 'undefined' && map && map.on) { map.on('move zoomend', updateMapDecl); updateMapDecl(); } else if (t++ < 100) setTimeout(h, 100); }; h(); })();
 

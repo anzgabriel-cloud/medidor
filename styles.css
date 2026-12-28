@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-468"; }
+:root { --app-version: "2026.12.25-v2-469"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3157,3 +3157,6 @@ body.mira-on #miraCard { display: flex; }
 
 /* ===== v2-465: la cuerda de la tarjeta de navegación, igual que en el mapa: doble línea fina ===== */
 #navBox .nb-dash { height: 5px; box-sizing: border-box; background: none; border: 0 solid var(--nb-c, #a855f7) !important; border-width: 1.5px 0 !important; opacity: 1; }
+
+/* ===== v2-469: en reposo, el halo del punto azul queda quieto (ahorro de batería) ===== */
+body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45; }

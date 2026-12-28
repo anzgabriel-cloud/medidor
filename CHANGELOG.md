@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-466** · 2026-12-28 · Gabriel Andrés Anz · Navegar a un estacionamiento o hito: siempre negro, sin el color guardado.
 - **v2-465** · 2026-12-28 · Gabriel Andrés Anz · Cuerda de navegación de doble línea, hasta el borde del destino; etiquetas: Opaco / Translúcido / Oculto.
 - **v2-464** · 2026-12-28 · Gabriel Andrés Anz · Lema «Llegar, ubicarse y medir» en la Guía, Acerca de y README.
 - **v2-463** · 2026-12-27 · Gabriel Andrés Anz · Diagnóstico de la brújula abajo a la derecha; se apaga al cerrar la app.

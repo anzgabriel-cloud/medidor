@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-465';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-466';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -528,7 +528,7 @@ function renderPoiList() {
     const refRow = hitoK ? `<button type="button" role="checkbox" aria-checked="${isRef ? 'true' : 'false'}" data-ref="${p.id}" class="ref-check"><span class="rc-box"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span>${isRef ? 'Referencia de altura (tocá para quitar)' : 'Tildar para usar como referencia'}</span></button>` : '';
     div.innerHTML = `
       <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${typeof p.ref === 'number' ? '#ffffff' : safeColor(p.color, POI_DEFAULT_COLOR)}${typeof p.ref === 'number' ? ';box-shadow:0 0 0 1px #000' : ''}"></span>
+        <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${typeof p.ref === 'number' ? '#ffffff' : p.park ? '#d33a32' : safeColor(p.color, POI_DEFAULT_COLOR)}${typeof p.ref === 'number' ? ';box-shadow:0 0 0 1px #000' : ''}"></span>
         <div class="flex-1 min-w-0">
           <div class="font-bold text-xs truncate">${typeof p.ref === 'number' ? '▲ ' : ''}${p.park ? `<span class="park-e park-e-sm${isMyCar(p) ? ' park-car' : ''}" aria-hidden="true">E</span> ` : ''}${escapeHtml(p.name)}${hitoK && settings.elevRefId === p.id ? ' <span class="text-emerald-400">· REFERENCIA</span>' : ''}</div>
           <div class="li-data text-[10px] text-slate-500">${escapeHtml(settings.coords === 'dec' ? (+p.lat).toFixed(5) + ', ' + (+p.lng).toFixed(5) : fmtCoord(p.lat, p.lng))}${typeof p.ref === 'number' ? ' · ' + fmtElev(p.ref) + ' s.n.m.' + ((typeof p.refRaw === 'number' && p.refRawK === elevKey(p)) ? ' · modelo ' + fmtElev(p.refRaw) + ' (corrección ' + (p.ref - p.refRaw >= 0 ? '+' : '−') + fmtElev(Math.abs(p.ref - p.refRaw)) + ')' : '') : ((typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? ' · ' + fmtElev(p.elev) + ' s.n.m.' : '')}${dist ? ' · <span data-dist="' + p.id + '" class="text-sky-400">' + distLabel(dist) + '</span>' : ''}</div>
@@ -603,11 +603,14 @@ function updateNavArrow() {
     toast({ type: 'warning', title: 'Brújula imprecisa', message: 'Calibrala moviendo el teléfono dibujando un 8 en el aire, lejos de metales e imanes.', duration: 6000 });
   }
   const aligned = !!navPoi && navBrg !== null && Math.abs(shortDiff(p.h, navBrg)) <= 10;
-  { const nc = navPoi ? safeColor(navPoi.color, '#38bdf8') : '#4285F4'; box.style.setProperty('--nav-c', nc);
+  { const nc = navPoi ? navColor() : '#4285F4'; box.style.setProperty('--nav-c', nc);
     const m = /^#([0-9a-f]{6})$/i.exec(nc), lum = m ? (0.299 * parseInt(m[1].slice(0, 2), 16) + 0.587 * parseInt(m[1].slice(2, 4), 16) + 0.114 * parseInt(m[1].slice(4), 16)) / 255 : 0.5;
     box.classList.toggle('dark', lum < 0.4); }
   box.classList.toggle('aligned', aligned);
 }
+/** v2-466: color del destino al navegar (cuerda, tarjeta y flechas). Estacionamientos e hitos no tienen color propio: siempre negro,
+ *  aunque conserven guardado uno de cuando eran un POI común */
+function navColor() { return navPoi.park || typeof navPoi.ref === 'number' ? '#000000' : safeColor(navPoi.color, '#38bdf8'); }
 /** v2-356: un color muy oscuro (negro, azul marino) no se lee sobre el fondo oscuro de la brújula: se muestra en crema */
 function legibleOnDark(c) {
   const m = /^#([0-9a-f]{6})$/i.exec(c || ''); if (!m) return c;
@@ -626,13 +629,13 @@ function updateNavLabel() {
   const brg = trueBearing(from, to);
   const mag = magneticBearing(brg, magneticDeclination(from.lat, from.lng));
   const useM = (typeof compassNorth !== 'undefined' && compassNorth === 'M');
-  const val = useM ? mag : brg, col = legibleOnDark(safeColor(navPoi.color, '#38bdf8')), raw = safeColor(navPoi.color, '#38bdf8');
+  const val = useM ? mag : brg, col = legibleOnDark(navColor()), raw = navColor();
   const html = `<div class="nb-r1"><b class="nb-brg">${brg0(val)}°</b><span class="nb-card">${bearingCardinal(brg)}</span><i class="nb-dash"></i><svg class="nb-pin" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="${raw}" stroke="${col === raw ? '#05080f' : '#f5e6c8'}" stroke-width="1.2"/><circle cx="12" cy="10" r="2.6" fill="${labelLuminance(raw).lum < 0.3 ? '#ffffff' : '#05080f'}"/></svg></div>` +
     `<div class="nb-rec"><span class="cc-ar">↓</span> ${brg0(wrap360(val + 180))}°</div>` +
     `<span class="nav-dist">${escapeHtml(fmtLenShort(from.distanceTo(to)))}<em>${escapeHtml(fmtSpeed(navSpeed()))}</em></span>`;
   const body = box.querySelector('.nav-body');
   if (body.dataset.v !== html) { body.innerHTML = html; body.dataset.v = html; }
-  box.style.setProperty('--nb-c', legibleOnDark(safeColor(navPoi.color, '#38bdf8')));
+  box.style.setProperty('--nb-c', legibleOnDark(navColor()));
   if (box.classList.contains('hidden')) box.classList.remove('hidden');
   navLabel = true; navBrg = brg; updateNavArrow();
 }
@@ -776,7 +779,7 @@ function updateNavLine() {
   const from = userLocMarker.getLatLng();
   const to = L.latLng(navPoi.lat, navPoi.lng);
   const dist = from.distanceTo(to);
-  const color = (navPoi.park || typeof navPoi.ref === 'number') ? '#000000' : safeColor(navPoi.color, '#38bdf8');   // v2-381/397: la cuerda del estacionamiento y del hito es negra
+  const color = navColor();
   const lineTo = navLineEnd(from, to);
   const core = labelLuminance(color).lum >= 0.72 ? '#111827' : '#ffffff';   // destino de color muy claro: centro oscuro, para que las dos líneas se vean
   if (!navLine) {

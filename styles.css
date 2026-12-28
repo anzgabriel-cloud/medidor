@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-462"; }
+:root { --app-version: "2026.12.25-v2-463"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3146,3 +3146,6 @@ body.mira-on #miraCard { display: flex; }
 #miraBtns button + button::after { inset: 0 -10px -10px -2px; }
 #miraBtns button:active svg { color: #f5e6c8; }
 #miraBtns svg { width: 16px; height: 16px; }
+
+/* ===== v2-463: diagnóstico de la brújula abajo a la derecha, sobre el crédito del mapa; los paneles de abajo lo tapan ===== */
+#compDiagFloat { left: auto; top: auto; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); z-index: 16; padding: 5px 7px; font-size: 9.5px; line-height: 1.3; }

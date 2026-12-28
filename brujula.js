@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-462';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-463';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -1168,18 +1168,17 @@ function updateModeTheme() {
     const dec = magneticDeclination(ll.lat, ll.lng);
     const lines = [
       `Sensor V ${senOk ? f0(s.h) : 'sin datos'}   (crudo M ${r && r.wk !== null ? f0(r.wk) : '—'})`,
-      `GPS rumbo ${gpsOk ? f0(g.h) : '—'}   ${spd.toFixed(1)} km/h`,
+      `GPS rumbo ${gpsOk ? f0(g.h) : '—'}   ${spd.toFixed(1).replace('.', ',')} km/h`,
       `Sensor − GPS ${dif === null ? '—' : (dif >= 0 ? '+' : '−') + Math.abs(Math.round(dif)) + '°'}`,
       `Corrección ${(() => { const k = corrNow(); const x = k > 180 ? k - 360 : k; return corrOn ? (x >= 0 ? '+' : '−') + Math.abs(Math.round(x)) + '°' : 'apagada'; })()}  (${corrWin.length} muestras)`,
       `Usa: ${p ? (p.src === 'GPS' ? (walkOverride ? 'GPS (corrige al sensor)' : 'GPS') : 'sensor') : 'ninguno'}`,
       `Inclinación β ${r && r.b !== null && r.b !== undefined ? Math.round(r.b) : '—'}° γ ${r && r.g !== null && r.g !== undefined ? Math.round(r.g) : '—'}°`,
       `Error del sensor ${s.acc === null || s.acc === undefined ? '—' : s.acc < 0 ? 'sin calibrar' : '±' + Math.round(s.acc) + '°'}`,
-      `Declinación ${(dec >= 0 ? '+' : '−') + Math.abs(dec).toFixed(1)}°${getDeclOverride() !== null ? ' (manual)' : ' (auto)'}`
+      `Declinación ${(dec >= 0 ? '+' : '−') + Math.abs(dec).toFixed(1).replace('.', ',')}°${getDeclOverride() !== null ? ' (manual)' : ' (auto)'}`
     ];
     box.textContent = lines.join('\n');
   }
   function apply(on) {
-    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
     if (!box) { box = document.createElement('div'); box.id = 'compDiagFloat'; document.body.appendChild(box); }
     box.style.display = on ? 'block' : 'none';
     clearInterval(timer); timer = null;
@@ -1189,9 +1188,9 @@ function updateModeTheme() {
   }
   function init() {
     const btn = document.getElementById('compDiagBtn'); if (!btn) return;
-    let on = false; try { on = localStorage.getItem(KEY) === '1'; } catch (e) {}
+    try { localStorage.removeItem(KEY); } catch (e) {}   // v2-463: no se recuerda; arranca siempre apagado
     btn.onclick = () => apply(!(box && box.style.display === 'block'));
-    apply(on);
+    apply(false);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
 })();

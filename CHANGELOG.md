@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-463** · 2026-12-27 · Gabriel Andrés Anz · Diagnóstico de la brújula abajo a la derecha; se apaga al cerrar la app.
 - **v2-462** · 2026-12-27 · Gabriel Andrés Anz · Buscar lugares: pueblos y parajes chicos de Argentina, primero en la lista.
 - **v2-461** · 2026-12-27 · Gabriel Andrés Anz · Altitud en la tarjeta de la mira; números de los lados al medir, como en Consulta; avisos claros al escribir coordenadas.
 - **v2-460** · 2026-12-27 · Gabriel Andrés Anz · Copiar y compartir en la tarjeta de la mira.

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-469';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-470';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -517,7 +517,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-469';   // versi�
     ['planoStep0', 'planoStep1', null, 'planoStepS', 'planoStepN'].forEach(function (id, i) { var e = id && $(id); if (e) e.classList.toggle('pl-off', i !== n); });
     var nr = $('planoNameRow'); if (nr) nr.classList.toggle('pl-off', !ed || n === 0);
     if (ed && !ed._nameSet) { ed._nameSet = true; $('planoNameIn').value = ed.name || ''; var ni0 = $('planoNoteIn'); if (ni0) { ni0.value = ed.note || ''; setNoteOpen(!!(ed.note && String(ed.note).trim())); } }
-    var pi = $('planoNameIn'); if (pi) pi.placeholder = 'Plano ' + (planos.length + 1);
+    var pi = $('planoNameIn'); if (pi) pi.placeholder = nextName('Plano', planos);
     showMira(n === 1 && !!ed);
     document.body.classList.toggle('plano-simple', isSimple());
     simShow(n === 4 && !!ed);
@@ -1108,7 +1108,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-469';   // versi�
     askDiscard(function () { var wasSaved = !ed.isNew; endEdit(true); if (wasSaved) { var b = $('viewVerBtn'); if (b) b.click(); } });
   };
   function finishSave() {
-    var name = $('planoNameIn').value.trim().slice(0, 60) || 'Plano ' + (planos.length + 1);
+    var name = $('planoNameIn').value.trim().slice(0, 60) || nextName('Plano', planos);
     var cs = ed.corners.map(function (c) { return [c.lat, c.lng]; });
     var done = function () {
       var id = ed.id, isNew = ed.isNew;

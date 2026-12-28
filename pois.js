@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-469';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-470';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -137,7 +137,7 @@ function placePoiHere(ll, name) {
 /** Alta o edición de un POI con los datos del panel «Ubicar POI»: v = { name, note, hito, hVal, park, car } */
 function confirmPoi(v) {
   if (!pendingPoi && !editingPoiId) return false;
-  const name = (v.name || '').trim() || `POI ${pois.length + 1}`;
+  const name = (v.name || '').trim() || nextName('POI', pois.filter(q => typeof q.ref !== 'number'));
   const note = (v.note || '').trim();
   let refVal = null, hitoTarget = null;
   if (v.hito) {

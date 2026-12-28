@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.25-v2-469';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.25-v2-470';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -17,7 +17,7 @@ function openSaveModal() {
       if (sr0) sr0.style.display = points.length > 2 ? 'flex' : 'none';
       if (sc0) sc0.checked = points.length > 2 && !!(cs0 && cs0.checked);
     }
-    return commitSave((en.value.trim() || existing.name || `Medición ${saved.length + 1}`), eo.value.trim());
+    return commitSave((en.value.trim() || existing.name || nextSavedName(savedKindOf(existing))), eo.value.trim());
   }
   // v2-327: medición NUEVA de superficie o distancia — nombre y nota se cargan en el panel y el disquete guarda directo (sin cuadro aparte)
   if (!existing && isTrack) {   // recorrido grabado nuevo: nombre, nota y «quitar puntos rectos» en el panel
@@ -27,16 +27,16 @@ function openSaveModal() {
       const can = points.length > 2;
       if (sr) sr.style.display = can ? 'flex' : 'none';
       if (sc) sc.checked = can && !!(cs && cs.checked);
-      return commitSave(en.value.trim() || `Recorrido ${saved.length + 1}`, eo.value.trim());
+      return commitSave(en.value.trim() || nextSavedName('track'), eo.value.trim());
     }
   }
   if (!existing && !isTrack && (mode === 'polygon' || mode === 'line')) {
     const en = document.getElementById('editNameInput'), eo = document.getElementById('editNoteInput');
-    if (en && eo) return commitSave(en.value.trim() || `Medición ${saved.length + 1}`, eo.value.trim());
+    if (en && eo) return commitSave(en.value.trim() || nextSavedName(mode), eo.value.trim());
   }
   // Al editar, el nombre actual queda cargado y se puede cambiar
   const noteEl = document.getElementById('saveNoteInput'); if (noteEl) noteEl.value = existing ? (existing.note || '') : '';
-  document.getElementById('saveNameInput').value = existing ? existing.name : (isTrack ? `Recorrido ${saved.length + 1}` : `Medición ${saved.length + 1}`);
+  document.getElementById('saveNameInput').value = existing ? existing.name : nextSavedName(isTrack ? 'track' : mode);
   const title = document.querySelector('#saveModal h3');
   if (title) title.textContent = existing ? 'Guardar cambios' : (isTrack ? 'Guardar recorrido' : 'Guardar Medición');
   const confirmBtn = document.getElementById('confirmSaveBtn');
@@ -67,7 +67,7 @@ function confirmSave() {
   }
   if (points.length < 2) return toast({ type: 'warning', title: 'Muy pocos puntos', message: 'Agregá al menos 2 puntos.' });
   const prev = editingId ? saved.find(s => s.id === editingId) : null;
-  const name = document.getElementById('saveNameInput').value.trim() || (prev ? prev.name : `Medición ${saved.length + 1}`);
+  const name = document.getElementById('saveNameInput').value.trim() || (prev ? prev.name : nextSavedName(isTrack ? 'track' : mode));
   document.getElementById('saveModal').classList.add('hidden');
   const noteEl = document.getElementById('saveNoteInput');
   commitSave(name, noteEl ? noteEl.value.trim() : '');

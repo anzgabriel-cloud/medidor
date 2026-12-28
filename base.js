@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-469';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-470';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -153,6 +153,16 @@ function setTxt(el, t) {
   if (c && c.nodeType === 3 && !c.nextSibling) { if (c.nodeValue !== t) c.nodeValue = t; } else if (el.textContent !== t || c) el.textContent = t;
 }
 function setCls(el, name, on) { if (el && el.classList.contains(name) !== !!on) el.classList.toggle(name, !!on); }
+/** v2-470: nombre propuesto para algo nuevo: el número que sigue a la cantidad que hay en SU lista. Si ya hay uno con ese nombre
+ *  (pasa al borrar uno del medio), toma el siguiente libre */
+function nextName(prefix, list) {
+  const used = new Set((list || []).map(x => String(x.name || '').trim().toLowerCase()));
+  let n = (list || []).length + 1;
+  while (used.has((prefix + ' ' + n).toLowerCase())) n++;
+  return prefix + ' ' + n;
+}
+const KIND_NAME = { polygon: 'Superficie', line: 'Distancia', track: 'Recorrido' };
+function nextSavedName(kind) { return nextName(KIND_NAME[kind] || 'Medición', saved.filter(s => savedKindOf(s) === kind)); }
 /** Devuelve una función que dice si toca revisar ahora: siempre con la pantalla en uso; cada «ms» en reposo */
 function calmGate(ms) { let t = 0; return () => { const n = Date.now(); if (n - uiTouchT > 4000 && n - t < ms) return false; t = n; return true; }; }
 let navLine = null, navCore = null;   // v2-465: cuerda de doble línea = trazo de color con un centro claro encima

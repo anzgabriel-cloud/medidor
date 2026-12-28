@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-469';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-470';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -770,7 +770,7 @@ let poiAutoTxt = '';
 function poiPanelKind() { const g = (id) => document.getElementById(id); return g('editPoiHito') && g('editPoiHito').checked ? 'hito' : (g('editPoiPark') && g('editPoiPark').checked ? 'park' : (g('editPoiLot') && g('editPoiLot').checked ? 'lot' : 'poi')); }
 const isParkKind = (k) => k === 'park' || k === 'lot';   // v2-450: 'park' = tu vehículo · 'lot' = un estacionamiento
 const PARK_AUTO = ['Vehículo estacionado aquí', 'Estacionamiento'];
-function poiAutoText(kind) { return kind === 'hito' ? 'Hito de altitud ' + ((typeof pois !== 'undefined' ? pois.filter(q => typeof q.ref === 'number').length : 0) + 1) : kind === 'park' ? PARK_AUTO[0] : kind === 'lot' ? PARK_AUTO[1] : 'POI ' + ((typeof pois !== 'undefined' ? pois.length : 0) + 1); }
+function poiAutoText(kind) { return kind === 'hito' ? nextName('Hito de altitud', typeof pois !== 'undefined' ? pois.filter(q => typeof q.ref === 'number') : []) : kind === 'park' ? PARK_AUTO[0] : kind === 'lot' ? PARK_AUTO[1] : nextName('POI', typeof pois !== 'undefined' ? pois.filter(q => typeof q.ref !== 'number') : []); }
 function poiPanelAutoName(force) {
   const mc = document.getElementById('mainControls'), ni = document.getElementById('editNameInput');
   if (!mc || !ni || mc.getAttribute('data-mode') !== 'poi') { poiAutoTxt = ''; return; }
@@ -787,9 +787,9 @@ function syncNamePlaceholder() {
     const m = mc.getAttribute('data-mode');
     let ph = 'Nombre';
     if (!editingId && !poiEditId) {
-      if (m === 'polygon' || m === 'line') ph = 'Medición ' + (saved.length + 1);
-      else if (m === 'track') ph = 'Recorrido ' + (saved.length + 1);
-      else if (m === 'free' && window.MedidorRutas && window.MedidorRutas.count) ph = 'Ruta ' + (window.MedidorRutas.count() + 1);
+      if (m === 'polygon' || m === 'line') ph = nextSavedName(m);
+      else if (m === 'track') ph = nextSavedName('track');
+      else if (m === 'free' && window.MedidorRutas && window.MedidorRutas.defaultName) ph = window.MedidorRutas.defaultName();
       else if (m === 'ring' && window.MedidorAnillos && window.MedidorAnillos.defaultName) ph = window.MedidorAnillos.defaultName();
     }
     if (ni.placeholder !== ph) ni.placeholder = ph;

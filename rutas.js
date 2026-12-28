@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-469';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-470';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -301,6 +301,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-469';   // versió
   window.MedidorRutas = {
     refresh: function () { renderSaved(); },
     count: function () { return saved.length; },
+    defaultName: function () { return nextName('Ruta', saved); },
     hiddenN: function () { return saved.filter(function (r) { return r.hidden; }).length; },
     busy: function () { return !!(active && (strokes.length || drawing)); },
     list: function () { return saved.map(function (r) { return { pts: r.pts, name: r.name || '', note: r.note || '', style: normStyle(r.style), color: r.color, date: r.date || new Date(r.ts || Date.now()).toLocaleDateString('es-AR'), dist: r.dist || 0, hidden: !!r.hidden, created: r.ts }; }); },
@@ -481,7 +482,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-469';   // versió
     if (en && eo) { commitRoute(en.value.trim(), eo.value.trim()); try { resetEditMeta(); } catch (e) {} return; }
     var modal = $('saveModal'), ni = $('saveNameInput');
     if (!modal || !ni) { commitRoute('', ''); return; }
-    ni.value = 'Ruta ' + (saved.length + 1);
+    ni.value = nextName('Ruta', saved);
     var no = $('saveNoteInput'); if (no) no.value = '';
     var h3 = modal.querySelector('h3'); if (h3) h3.textContent = 'Guardar ruta';
     var cb = $('confirmSaveBtn'); if (cb) cb.textContent = 'Guardar';
@@ -491,7 +492,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-469';   // versió
   function commitRoute(name, note) {
     var pts = allPts(); if (pts.length < 2) return;
     var d = dist(pts);
-    saved.push({ id: 'g' + Date.now().toString(36), pts: pts, color: curColor(), dist: d, hidden: false, ts: Date.now(), name: name || ('Ruta ' + (saved.length + 1)), note: note || '', style: lstyle });
+    saved.push({ id: 'g' + Date.now().toString(36), pts: pts, color: curColor(), dist: d, hidden: false, ts: Date.now(), name: name || nextName('Ruta', saved), note: note || '', style: lstyle });
     persist(); strokes = []; redo = []; renderSaved(); drawDraft(); setDrawing(false);   // fin de la sesión
     if (typeof toast === 'function') toast({ type: 'success', title: 'Ruta guardada', message: '≈ ' + fmtKm(d) + '. La ves en Guardados > Rutas.', duration: 2500 });
     if (window.warnIfKindHidden) warnIfKindHidden('free', saved[saved.length - 1].name, 1);

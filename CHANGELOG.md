@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-467** · 2026-12-28 · Gabriel Andrés Anz · Varios vehículos estacionados a la vez, todos con halo.
 - **v2-466** · 2026-12-28 · Gabriel Andrés Anz · Navegar a un estacionamiento o hito: siempre negro, sin el color guardado.
 - **v2-465** · 2026-12-28 · Gabriel Andrés Anz · Cuerda de navegación de doble línea, hasta el borde del destino; etiquetas: Opaco / Translúcido / Oculto.
 - **v2-464** · 2026-12-28 · Gabriel Andrés Anz · Lema «Llegar, ubicarse y medir» en la Guía, Acerca de y README.

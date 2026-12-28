@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-466';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-467';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -348,16 +348,12 @@ function parkIcon(size, f) {
   </svg>`;
   return L.divIcon({ className: '', html: svg, iconSize: [w, w], iconAnchor: [Math.round(w / 2), Math.round(w / 2)] });
 }
-/* v2-450: tu vehículo = el POI marcado como «Vehículo estacionado aquí» (p.car), aunque le cambies el nombre; si hay varios, el último marcado.
+/* v2-450: tu vehículo = el POI marcado como «Vehículo estacionado aquí» (p.car), aunque le cambies el nombre.
    Los guardados antes de la v2-450 no tienen ese dato: se los reconoce por el nombre automático (v2-448).
-   Lleva un halo amarillo, no se agrupa y queda por encima de los demás */
+   Todos llevan halo amarillo, no se agrupan y quedan por encima de los demás */
 const CAR_NAME = 'vehiculo estacionado aqui';
 const carLike = (p) => !!p && !!p.park && (typeof p.car === 'boolean' ? p.car : normTxt(p.name) === CAR_NAME);
-function isMyCar(p) {
-  if (!carLike(p)) return false;
-  for (let i = pois.length - 1; i >= 0; i--) if (carLike(pois[i])) return pois[i].id === p.id;
-  return false;
-}
+const isMyCar = carLike;   // v2-467: puede haber varios a la vez; cuáles siguen vigentes lo decide el usuario
 function carIcon() {   // v2-450: la misma señal que los demás, con un halo amarillo, chico y suave, que se desvanece hacia afuera (el halo no recibe toques)
   const ic = parkIcon('m', CAR_K), w = ic.options.iconSize[0], h = Math.round(w * 1.65), o = Math.round((w - h) / 2);
   const halo = `<svg class="car-halo" style="width:${h}px;height:${h}px;left:${o}px;top:${o}px" viewBox="0 0 100 100" aria-hidden="true">

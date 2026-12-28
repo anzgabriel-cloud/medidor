@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-464';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-465';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -705,6 +705,7 @@ function stopNav() {
   try { renderPois(); } catch (e) {}   // la etiqueta del destino vuelve a su modo
   setTimeout(updateLiveBadge, 0);
   if (navLine) { map.removeLayer(navLine); navLine = null; }
+  if (navCore) { map.removeLayer(navCore); navCore = null; }
   removeNavLabel();
 }
 
@@ -739,21 +740,34 @@ function startNavToPoi(p) {
 }
 
 
-/** v2-376: la cuerda termina en el borde de la señal de Estacionamiento (no entra en el círculo blanco) */
+/** v2-376 / v2-465: la cuerda termina en el borde del dibujo del destino (señal de Estacionamiento, triángulo del hito o pin), sin entrar en él */
+const PIN_SHAPE = [[0, 0], [-6, -9], [-10.5, -17], [-11, -23], [-8, -31], [0, -34], [8, -31], [11, -23], [10.5, -17], [6, -9]];   // contorno del pin, desde la punta
+const HITO_SHAPE = [[0, -15.6], [13.2, 8.6], [-13.2, 8.6]];   // triángulo con su borde, desde la coordenada
 function navLineEnd(from, to) {
   try {
-    if (!navPoi || !navPoi.park || !map) return to;
-    const r = Math.round(parkR(navPoi)) + 2;
-    const a = map.latLngToContainerPoint(from), b = map.latLngToContainerPoint(to);
-    const d = a.distanceTo(b);
+    if (!navPoi || !map) return to;
+    const a = map.latLngToContainerPoint(from), b = map.latLngToContainerPoint(to), d = a.distanceTo(b);
+    if (d < 1) return from;
+    const ux = (a.x - b.x) / d, uy = (a.y - b.y) / d;   // del destino hacia vos
+    let r = 0;
+    if (navPoi.park) r = Math.round(parkR(navPoi)) + 2;
+    else {
+      const hito = typeof navPoi.ref === 'number', k = hito ? poiK('m') : poiK(navPoi.size), P = hito ? HITO_SHAPE : PIN_SHAPE;
+      for (let i = 0; i < P.length; i++) {   // cruce más lejano entre la cuerda y el contorno
+        const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length], ex = (x2 - x1) * k, ey = (y2 - y1) * k, den = ux * ey - uy * ex;
+        if (Math.abs(den) < 1e-6) continue;
+        const t = (x1 * k * ey - y1 * k * ex) / den, q = (x1 * k * uy - y1 * k * ux) / den;
+        if (q >= 0 && q <= 1 && t > r) r = t;
+      }
+    }
     if (d <= r + 1) return from;
-    const k = (d - r) / d;
-    return map.containerPointToLatLng(L.point(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k));
+    return map.containerPointToLatLng(L.point(b.x + ux * r, b.y + uy * r));
   } catch (e) { return to; }
 }
 function refreshNavLineEnd() {
-  if (!navLine || !navPoi || !navPoi.park || !userLocMarker) return;
-  navLine.setLatLngs([userLocMarker.getLatLng(), navLineEnd(userLocMarker.getLatLng(), L.latLng(navPoi.lat, navPoi.lng))]);
+  if (!navLine || !navPoi || !userLocMarker) return;
+  const ll = userLocMarker.getLatLng(), pts = [ll, navLineEnd(ll, L.latLng(navPoi.lat, navPoi.lng))];
+  navLine.setLatLngs(pts); if (navCore) navCore.setLatLngs(pts);
 }
 (function () { let t = 0; const h = () => { if (typeof map !== 'undefined' && map && map.on) map.on('zoom zoomend viewreset', refreshNavLineEnd); else if (t++ < 60) setTimeout(h, 250); }; h(); })();
 
@@ -762,13 +776,16 @@ function updateNavLine() {
   const from = userLocMarker.getLatLng();
   const to = L.latLng(navPoi.lat, navPoi.lng);
   const dist = from.distanceTo(to);
-  const color = (navPoi.park || typeof navPoi.ref === 'number') ? '#000000' : safeColor(navPoi.color, '#38bdf8');   // v2-381/397: la cuerda del estacionamiento y del hito es negra, punteada
+  const color = (navPoi.park || typeof navPoi.ref === 'number') ? '#000000' : safeColor(navPoi.color, '#38bdf8');   // v2-381/397: la cuerda del estacionamiento y del hito es negra
   const lineTo = navLineEnd(from, to);
+  const core = labelLuminance(color).lum >= 0.72 ? '#111827' : '#ffffff';   // destino de color muy claro: centro oscuro, para que las dos líneas se vean
   if (!navLine) {
-    navLine = L.polyline([from, lineTo], { color, weight: 3, dashArray: '8,6', interactive: false, pane: 'navPane' }).addTo(map);
+    const o = { interactive: false, pane: 'navPane', lineCap: 'butt' };
+    navLine = L.polyline([from, lineTo], { ...o, color, weight: 5, opacity: 1 }).addTo(map);
+    navCore = L.polyline([from, lineTo], { ...o, color: core, weight: 2, opacity: 1 }).addTo(map);
   } else {
-    navLine.setLatLngs([from, lineTo]);
-    navLine.setStyle({ color });
+    navLine.setLatLngs([from, lineTo]); navCore.setLatLngs([from, lineTo]);
+    navLine.setStyle({ color }); navCore.setStyle({ color: core });
   }
   if (navTipDirCalc() !== navTipDirCur) renderPois();
   if (navFitPending) fitNavRoute();

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-464';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-465';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -139,7 +139,7 @@ let poiSession = [];
 let poiSessionRedo = [];
 let navPoi = null;
 window.navActive = () => !!navPoi;
-let navLine = null;
+let navLine = null, navCore = null;   // v2-465: cuerda de doble línea = trazo de color con un centro claro encima
 let navLabel = null;
 const NAV_ARRIVE_M = 15;     // a menos de esto se considera que ya estás en el POI
 

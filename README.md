@@ -1,4 +1,12 @@
-# Medidor de Terrenos — Versión reorganizada
+# Medidor de Terrenos
+
+**Llegar, ubicarse y medir**
+
+Medir un terreno no es solo medir: es llegar, ubicarse, integrarse al lugar y resolver lo que haga falta en el camino. Por eso la app también navega, guarda puntos, tiene brújula, busca servicios y te dice cuándo se va el sol.
+
+Se usa desde el navegador del teléfono, gratis y sin cuentas: <https://anzgabriel-cloud.github.io/medidor/>
+
+## Estructura del código
 
 Estructura de archivos (los `.js` se cargan desde `index.html` en este orden; comparten el mismo ámbito global):
 

@@ -1,7 +1,7 @@
 {
   "name": "Medidor de Terrenos",
   "short_name": "Medidor",
-  "description": "Medí superficies, distancias y recorridos sobre el mapa, con POI, anillos, rutas y planos superpuestos. Funciona sin conexión.",
+  "description": "Llegar, ubicarse y medir. Medí superficies, distancias y recorridos sobre el mapa, con POI, anillos, rutas y planos superpuestos. Funciona sin conexión.",
   "lang": "es-AR",
   "start_url": "./",
   "scope": "./",

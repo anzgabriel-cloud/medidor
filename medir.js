@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.medir = '2026.12.25-v2-460';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.medir = '2026.12.25-v2-461';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [medir.js] Arrastre, etiquetas, rumbos, historial, puntos, dibujo, tarjeta de medidas, capas guardadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== DRAG ==========
 function startDrag(index, e) {
@@ -722,27 +722,26 @@ function redraw() {
     const midPx = L.point((aPx.x + bPx.x) / 2, (aPx.y + bPx.y) / 2);
     const dx = bPx.x - aPx.x, dy = bPx.y - aPx.y;
     const len = Math.sqrt(dx * dx + dy * dy) || 1;
-    const labelPx = L.point(midPx.x + (-dy / len) * 18, midPx.y + (dx / len) * 18);
-    const labelLL = map.containerPointToLatLng(labelPx);
     const midLL = map.containerPointToLatLng(midPx);
     const distTxt = fmtSideLen(dist);
-    const zDraw = map.getZoom();
-    const scaleDraw = Math.pow(1.18, zDraw - 15);
-    const fontDraw = Math.max(10, Math.min(22, 11.5 * scaleDraw));
+    const fontDraw = Math.max(10, Math.min(12, 8.5 * Math.pow(1.18, map.getZoom() - 15)));   // v2-461: Superficie y Distancia, el mismo tamaño que en Consulta
     let html, iconW, iconH;
     if (mode === 'line') {
       const brg = trueBearing(a, b);
       const decl = magneticDeclination((a.lat + b.lat) / 2, (a.lng + b.lng) / 2);
       const mag = magneticBearing(brg, decl);
       const brgShown = compassNorth === 'M' ? mag : brg;     // el norte elegido en Ajustes (V o M)
-      html = `<span style="font-size:${(fontDraw * 1.15).toFixed(1)}px;line-height:1.2">${distTxt}<br><span style="font-size:${(fontDraw * 1.05).toFixed(1)}px;color:#fbbf24;font-weight:800">${brg0(brgShown)}° ${compassNorth === 'M' ? 'M' : 'V'}</span></span>`;
-      iconW = Math.round(fontDraw * 6);
-      iconH = Math.round(fontDraw * 3.2);
+      html = `<span style="font-size:${fontDraw.toFixed(1)}px;line-height:1.2">${distTxt}<br><span style="font-size:${(fontDraw * 1.1).toFixed(1)}px;color:#fbbf24;font-weight:800">${brg0(brgShown)}° ${compassNorth === 'M' ? 'M' : 'V'}</span></span>`;
+      iconW = Math.round(fontDraw * 0.6 * Math.max(6, distTxt.length));
+      iconH = Math.round(fontDraw * 2.5);
     } else {
       html = `<span style="font-size:${fontDraw}px">${distTxt}</span>`;
-      iconW = Math.round(fontDraw * 4.2);
-      iconH = Math.round(fontDraw * 1.5);
+      iconW = Math.round(fontDraw * 0.6 * distTxt.length);
+      iconH = Math.round(fontDraw * 1.3);
     }
+    // se separa del lado lo justo para no tapar la línea ni el «+» del medio, sea cual sea su inclinación
+    const nx = -dy / len, ny = dx / len, off = Math.abs(nx) * iconW / 2 + Math.abs(ny) * iconH / 2 + 11;
+    const labelLL = map.containerPointToLatLng(L.point(midPx.x + nx * off, midPx.y + ny * off));
     const label = L.marker(labelLL, {
       icon: L.divIcon({
         className: 'dist-label',
@@ -948,7 +947,7 @@ function updateMetrics(areaM2, distM) {
   liveArea = areaM2; liveDist = distM;
   updateLiveBadge();
 }
-const APP_VERSION = '2026.12.25-v2-460';
+const APP_VERSION = '2026.12.25-v2-461';
 let liveSelfIntersect = false; // el polígono se cruza a sí mismo (los marcadores rojos ya lo señalan)
 function updateSelfIntersectWarning(show) {
   const v = !!show;

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-460';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-461';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -658,6 +658,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-460';   // versió
     var hide = busy(), st = document.getElementById('scaleTool'); document.body.classList.toggle('map-busy', hide);
     // v2-455: mira del centro del mapa y su tarjeta: solo en Vista con el mapa despejado, sin navegar y sin la regla giratoria (ocupa el mismo lugar)
     document.body.classList.toggle('mira-on', !hide && settings.showMira !== false && !navPoi && !(st && !st.hidden));
+    try { updateMiraElev(); } catch (e) {}
     if (hide) return;
     var s = document.getElementById('mapScale'), low = document.getElementById('stripBottom');
     if (s && s.classList.contains('on')) {   // si el menú de herramientas desplegado llega hasta abajo, la escala va a su costado

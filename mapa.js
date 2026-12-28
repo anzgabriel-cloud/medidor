@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-460';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-461';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -610,6 +610,7 @@ function askGotoPoi(auto) {
 
 // ----- Campo general de coordenadas: acepta decimales y grados/minutos/segundos pegados o escritos -----
 /** Devuelve { lat, lng } | { error } | { empty }. No adivina: si algo es dudoso, avisa. */
+const METROS_TXT = 'Parecen metros, no grados. Agregá el sistema adelante:\nUTM 19H 308269 5556497\nGK 1 5558843 1563933';
 function parseCoordText(raw) {
   let t = String(raw == null ? '' : raw).trim();
   if (!t) return { empty: true };
@@ -646,11 +647,19 @@ function parseCoordText(raw) {
       items.push({ v, h: hemi(L) });
     }
   }
-  if (items.length !== 2) return { error: 'No lo reconozco. Escribí latitud y longitud (decimales o grados, minutos y segundos). Para UTM o Gauss-Krüger usá el formato de abajo.' };
+  // v2-461: el aviso dice qué falta o qué sobra (antes, uno solo que hablaba de un formulario que ya no existe)
+  const EJ = 'Ejemplo: -40.157800, -71.353400';
+  if (items.length === 1) {
+    if (Math.abs(items[0].v) > 1000) return { error: METROS_TXT };
+    return { error: `Falta la ${items[0].h === 'lng' ? 'latitud' : 'longitud'}.\n${EJ}`, hint: true };
+  }
+  if (!items.length) return { error: `Escribí latitud y longitud.\n${EJ}`, hint: true };
+  if (items.length > 2) return { error: `Hay más de dos números. Escribí solo latitud y longitud, separadas por una coma.\n${EJ}\nEn grados: 40°09'28"S 71°21'12"O` };
   let [A, B] = items;
   if (A.h && B.h) { if (A.h === B.h) return { error: 'Las dos coordenadas son del mismo tipo (latitud o longitud).' }; if (A.h === 'lng') [A, B] = [B, A]; }
   else if (A.h || B.h) return { error: 'Poné la letra N/S/E/O en las dos coordenadas, o en ninguna.' };
   const lat = A.v, lng = B.v;
+  if (Math.abs(lat) > 1000 && Math.abs(lng) > 1000) return { error: METROS_TXT };
   if (Math.abs(lat) > 90) return { error: 'La latitud debe estar entre −90 y 90 (¿están invertidas latitud y longitud?).' };
   if (Math.abs(lng) > 180) return { error: 'La longitud debe estar entre −180 y 180.' };
   return { lat, lng };
@@ -695,7 +704,7 @@ function showCoordResult(r) {
   const box = document.getElementById('searchResults');
   box.innerHTML = '';
   if (r.error) {
-    const e = document.createElement('div'); e.className = 'p-3 text-xs text-center'; e.style.color = '#fca5a5'; e.textContent = r.error;
+    const e = document.createElement('div'); e.className = 'p-3 text-xs text-center'; e.style.color = r.hint ? '#f5e6c8' : '#fca5a5'; e.style.whiteSpace = 'pre-line'; e.style.lineHeight = '1.6'; e.textContent = r.error;
     box.appendChild(e); box.classList.remove('hidden'); return;
   }
   const { lat, lng } = r;

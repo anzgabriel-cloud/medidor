@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.altitud = '2026.12.25-v2-460';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.altitud = '2026.12.25-v2-461';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [altitud.js] Altitud s.n.m., perfil y curvas de nivel. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== ALTITUD (s.n.m.) y PERFIL ==========
 // Fuente: mosaicos de terreno de AWS (Terrarium, ≈30 m, interpolación bilineal); respaldos: Copernicus GLO-90 (90 m) vía Open-Meteo y Open Topo Data (SRTM).
@@ -45,7 +45,7 @@ function demTile(x, y) {
   });
   demTiles.set(k, p);
   if (demTiles.size > 48) demTiles.delete(demTiles.keys().next().value);
-  p.then(d => { if (!d) demTiles.delete(k); });   // los fallos no se recuerdan: se reintentan
+  p.then(d => { if (d) p.data = d; else demTiles.delete(k); });   // los fallos no se recuerdan: se reintentan
   return p;
 }
 async function demPixel(px, py) {
@@ -71,6 +71,37 @@ async function demHeights(chunk) {
     out.push(h);
   }
   return out;
+}
+/** v2-461: altura al instante si los mosaicos ya están en memoria; null si falta alguno (sin pedir nada a la red) */
+function demNow(ll) {
+  const n = 256 * (1 << DEM_Z), s = Math.sin(ll.lat * Math.PI / 180);
+  const X = ((ll.lng + 180) / 360) * n - 0.5, Y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n - 0.5;
+  const x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0;
+  const px = (x, y) => {
+    x = ((x % n) + n) % n; y = Math.min(Math.max(y, 0), n - 1);
+    const t = demTiles.get(Math.floor(x / 256) + '/' + Math.floor(y / 256)); if (!t || !t.data) return NaN;
+    const o = ((y % 256) * 256 + (x % 256)) * 4; return t.data[o] * 256 + t.data[o + 1] + t.data[o + 2] / 256 - 32768;
+  };
+  const h = px(x0, y0) * (1 - fx) * (1 - fy) + px(x0 + 1, y0) * fx * (1 - fy) + px(x0, y0 + 1) * (1 - fx) * fy + px(x0 + 1, y0 + 1) * fx * fy;
+  return isFinite(h) ? h : null;
+}
+/** Altitud del centro del mapa en la tarjeta de la mira. En una zona ya cargada cambia al mover el mapa; en una zona nueva
+ *  se pide recién cuando el mapa se detiene (un solo pedido por zona, sin reintentos). El resto de la tarjeta nunca la espera. */
+const miraElev = { key: '', t: 0, busy: '', failKey: '', failT: 0 };
+function updateMiraElev() {
+  const el = document.getElementById('miraAlt');
+  if (!el || !map || !document.body.classList.contains('mira-on')) return;
+  const c = map.getCenter().wrap(), p = { lat: +c.lat.toFixed(4), lng: +c.lng.toFixed(4) }, key = elevKey(p), now = Date.now(), st = miraElev;
+  const put = (s) => { s = 'Alt. ' + s; if (el.textContent !== s) el.textContent = s; };
+  if (key !== st.key) { st.key = key; st.t = now; }
+  loadElevCache();
+  let h = typeof elevCache[key] === 'number' ? elevCache[key] : demNow(p);
+  if (h !== null) { put(fmtElev(h + (+settings.elevOffset || 0)).replace(/^-/, '−')); return; }
+  if (st.failKey === key && now - st.failT < 20000) { put('—'); return; }
+  put('…');
+  if (st.busy || now - st.t < 450) return;
+  st.busy = key;
+  demHeights([p]).then(() => demNow(p) !== null, () => false).then(ok => { st.busy = ''; if (!ok) { st.failKey = key; st.failT = Date.now(); } updateMiraElev(); });
 }
 async function requestElevations(chunk) {
   requestElevations.fatal = false;

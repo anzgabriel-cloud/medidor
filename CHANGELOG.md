@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-486** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: segunda perilla en el otro extremo de la regla; tarjeta de datos más abajo y con números más chicos.
 - **v2-485** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: giro fino de la regla, de a una décima de grado moviendo el dedo despacio.
 - **v2-484** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: zoom de la lente con botones − y + (hasta x5); guías de puntos rojos, como la línea de nivel.
 - **v2-483** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: el candado fija solo el nivel y las burbujas, la regla gira siempre; guías punteadas paralelas al nivel en los extremos de la regla.

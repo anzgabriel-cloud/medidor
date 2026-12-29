@@ -83,6 +83,14 @@ try:
     r=p.evaluate("(()=>{const h=slHandle.getBoundingClientRect();return [h.x+h.width/2,h.y+h.height/2]})()"); u=N(V(p)['deg']); p.mouse.move(*r); p.mouse.down()
     for i in range(1,13): p.mouse.move(r[0]-i*4,r[1]-i*8); p.wait_for_timeout(8)
     p.mouse.up(); p.wait_for_timeout(100); ck('giro rapido: acompana al dedo',N(V(p)['deg'])-u>25,(u,V(p)['deg']))
+    H2="(()=>{const q=e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]},t=slopeTool.getBoundingClientRect(),a=q(slHandle),b=q(slHandle2),x=q(slBar);return {b,op:Math.abs(Math.atan2(a[1]-t.y,a[0]-t.x)-Math.atan2(t.y-b[1],t.x-b[0]))}})()"
+    girar(p,30); q=p.evaluate(H2); ck('segunda perilla en el extremo opuesto',q['op']<.01,q); u=N(V(p)['deg']); p.mouse.move(*q['b']); p.mouse.down()
+    for i in range(1,13): p.mouse.move(q['b'][0]+i*4,q['b'][1]+i*5); p.wait_for_timeout(8)
+    p.mouse.up(); p.wait_for_timeout(100); ck('segunda perilla: gira la regla',N(V(p)['deg'])-u>12,(u,V(p)['deg']))
+    for g in (-84,-60,84):
+        girar(p,g); q=p.evaluate("[slData.getBoundingClientRect().top-slHandle.getBoundingClientRect().bottom,slData.getBoundingClientRect().top-slHandle2.getBoundingClientRect().bottom]"); ck(f'las perillas no pisan la tarjeta a {g}',min(q)>=3,q)
+    if CAPTURA:
+        for i,g in enumerate((-84,3)): girar(p,g); p.screenshot(path=CAPTURA.replace('.png',f'p{i}.png'))
     Z=lambda:p.evaluate("[slZoomTxt.textContent,slVideo.getBoundingClientRect().width/slArc.getBoundingClientRect().width,slZoomOut.disabled,slZoomIn.disabled]")
     girar(p,25); a=V(p); z0=Z(); p.tap('#slZoomIn'); z1=Z(); p.tap('#slZoomIn'); z2=Z(); ck('zoom: acerca de a un paso',z0==['x1',1,True,False] and z1[0]=='x1,5' and abs(z1[1]-1.5)<.01 and z2[0]=='x2' and abs(z2[1]-2)<.01,(z0,z1,z2))
     ck('zoom: el centro de la imagen sigue en el punto de giro y el angulo no cambia',V(p)['deg']==a['deg'] and p.evaluate("(()=>{const v=slVideo.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return Math.hypot(v.x+v.width/2-t.x,v.y+v.height/2-t.y)<.6})()"))

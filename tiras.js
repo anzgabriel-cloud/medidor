@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-485';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-486';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -428,7 +428,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-485';   // versió
 window.MedidorPendientes = (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var btn = $('modeSlopeBtn'), tool = $('slopeTool'), lens = $('slLens'), rot = $('slRot'), handle = $('slHandle'), video = $('slVideo'), msg = $('slMsg'), pause = $('slPause');
+  var btn = $('modeSlopeBtn'), tool = $('slopeTool'), lens = $('slLens'), rot = $('slRot'), handle = $('slHandle'), handle2 = $('slHandle2'), video = $('slVideo'), msg = $('slMsg'), pause = $('slPause');
   if (!btn || !tool || !lens) return null;
   var RAD = Math.PI / 180, on = false, lock = null, ang = -20, up = null, upT = 0, stream = null, ask = 0, R = 138, ctr = { x: 0, y: 0 }, raf = 0, base = 0;
   /** Dirección «arriba» en los ejes del teléfono (x derecha, y borde superior, z hacia quien mira) */
@@ -446,7 +446,7 @@ window.MedidorPendientes = (function () {
   function set(id, s) { var e = $(id); if (e.textContent !== s) e.textContent = s; }
   function layout() {
     var W = window.innerWidth, H = window.innerHeight, sb = $('stripBottom'), q = sb ? sb.getBoundingClientRect() : null, col = $('cmpCol'), c = col ? col.getBoundingClientRect() : null, svg = $('compassSvg'), s = svg ? svg.getBoundingClientRect() : null;
-    var x0 = (q && q.width ? q.right : 60) + 6, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - 166;
+    var x0 = (q && q.width ? q.right : 60) + 12, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - 176;
     R = Math.max(92, Math.min(150, (x1 - x0) / 2, (y1 - y0) / 2));
     ctr.x = (x0 + x1) / 2; ctr.y = Math.max(y0 + R, Math.min(H / 2, y1 - R)); if (y1 - R < y0 + R) ctr.y = Math.max(R + 8, y1 - R);
     tool.style.left = ctr.x + 'px'; tool.style.top = ctr.y + 'px'; tool.style.setProperty('--r', R + 'px'); tool.style.setProperty('--fw', Math.max(2 * R, 228) + 'px');
@@ -457,6 +457,7 @@ window.MedidorPendientes = (function () {
     var rad = ang * RAD, L2 = Math.round(2 * (R - 3) * 0.775);   // la regla no llega a los tubos
     rot.style.width = L2 + 'px'; rot.style.transform = 'translate(-50%,-50%) rotate(' + ang.toFixed(2) + 'deg)';
     handle.style.left = Math.cos(rad) * R + 'px'; handle.style.top = Math.sin(rad) * R + 'px';
+    handle2.style.left = -Math.cos(rad) * (R + 7) + 'px'; handle2.style.top = -Math.sin(rad) * (R + 7) + 'px';   // corrida hacia afuera, para no tapar las burbujas
     tool.classList.toggle('no-lvl', !ok);
     pause.disabled = !ok && !lock;
     set('slAng', '');
@@ -558,7 +559,7 @@ window.MedidorPendientes = (function () {
   pause.addEventListener('click', function (e) { e.stopPropagation(); setLock(!lock); });
   $('slRetry').addEventListener('click', function (e) { e.stopPropagation(); startCam(); });
   /* girar con la manija. v2-485: el giro es relativo (al agarrarla no salta) y depende de la velocidad del dedo: despacio, la regla gira mucho menos que el dedo, para afinar la décima de grado; rápido, lo acompaña. */
-  var drag = false, FINE = 0.12, V0 = 12, V1 = 70, WIN = 150, last = 0, trail = [];   // velocidades en grados por segundo, medidas en los últimos 150 ms
+  var drag = null, FINE = 0.12, V0 = 12, V1 = 70, WIN = 150, last = 0, trail = [];   // velocidades en grados por segundo, medidas en los últimos 150 ms
   function fingerAng(e) { return Math.atan2(e.clientY - ctr.y, e.clientX - ctr.x) / RAD; }
   function turn(a, t) {
     var d = ((a - last + 540) % 360) - 180; last = a;
@@ -566,11 +567,13 @@ window.MedidorPendientes = (function () {
     var v = Math.abs(trail.reduce(function (s, q) { return s + q.d; }, 0)) * 1000 / WIN, k = Math.max(0, Math.min(1, (v - V0) / (V1 - V0)));
     ang += d * (FINE + (1 - FINE) * k * k * (3 - 2 * k)); redraw();
   }
-  handle.addEventListener('pointerdown', function (e) { drag = true; last = fingerAng(e); trail = []; try { handle.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); e.stopPropagation(); });
-  handle.addEventListener('pointermove', function (e) { if (!drag) return; turn(fingerAng(e), Date.now()); e.preventDefault(); });
-  function end() { drag = false; }
-  handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
-  handle.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+  // v2-486: dos perillas, una en cada extremo; las dos giran la misma regla. Vale un dedo por vez
+  [handle, handle2].forEach(function (h) {
+    h.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (drag !== null) return; drag = e.pointerId; last = fingerAng(e); trail = []; try { h.setPointerCapture(e.pointerId); } catch (er) {} });
+    h.addEventListener('pointermove', function (e) { if (drag !== e.pointerId) return; turn(fingerAng(e), Date.now()); e.preventDefault(); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { h.addEventListener(n, function (e) { if (drag === e.pointerId) drag = null; }); });
+    h.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+  });
   document.addEventListener('visibilitychange', function () { if (!on) return; if (document.hidden) stopCam(); else startCam(); });
   function relayout() { if (on) { layout(); redraw(); } }
   window.addEventListener('resize', relayout); window.addEventListener('orientationchange', function () { setTimeout(relayout, 300); });

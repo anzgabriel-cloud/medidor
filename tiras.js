@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-482';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-483';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -453,15 +453,14 @@ window.MedidorPendientes = (function () {
   }
   function draw() {
     raf = 0; if (!on) return;
-    var live = up && Date.now() - upT < 2500, lv = live ? level(up) : null, ok = !!(lv && lv.k > 0.42);   // casi acostado (más de 65° hacia el piso o el cielo): el nivel no se puede leer
-    if (lock && ok) ang = lockedAng(lv);
+    var live = up && Date.now() - upT < 2500, u = lock || (live ? up : null), lv = u ? level(u) : null, ok = !!(lv && lv.k > 0.42);   // casi acostado (más de 65° hacia el piso o el cielo): el nivel no se puede leer
     var rad = ang * RAD, L2 = Math.round(2 * (R - 3) * 0.775);   // la regla no llega a los tubos
     rot.style.width = L2 + 'px'; rot.style.transform = 'translate(-50%,-50%) rotate(' + ang.toFixed(2) + 'deg)';
     handle.style.left = Math.cos(rad) * R + 'px'; handle.style.top = Math.sin(rad) * R + 'px';
     tool.classList.toggle('no-lvl', !ok);
     pause.disabled = !ok && !lock;
     set('slAng', '');
-    var sl = lock || (ok ? slopeOf(ang, lv) : null), t = sl ? texts(sl.deg) : { deg: '—', pct: '', ratio: '' };
+    var sl = ok ? slopeOf(ang, lv) : null, t = sl ? texts(sl.deg) : { deg: '—', pct: '', ratio: '' };
     set('slDeg', t.deg); set('slPct', t.pct); set('slRatio', t.ratio);
     if (!ok) { set('slHint', live ? 'Levantá el teléfono' : 'Sin sensor'); return; }
     $('slLevel').style.transform = 'rotate(' + lv.roll.toFixed(2) + 'deg)';
@@ -473,9 +472,16 @@ window.MedidorPendientes = (function () {
     var vis = Math.abs(dd), mid = (a0 + dd / 2) * RAD, el = $('slAng'), rl;
     if (vis >= 26) rl = R * 0.7;
     else { rl = R * 0.6; mid = (ang + (dd >= 0 ? 1 : -1) * 17) * RAD; }   // poco lugar entre las dos: del otro lado de la regla
-    set('slAng', num(lock ? lock.deg : vis, 1) + '°'); el.style.left = Math.cos(mid) * rl + 'px'; el.style.top = Math.sin(mid) * rl + 'px';
-    set('slHint', lock ? 'Pendiente fijada' : Math.abs(vis - sl.deg) >= 0.5 ? 'Pendiente corregida' : 'Pendiente');
-    drawVials(lv.roll, pitchOf(up));
+    set('slAng', num(vis, 1) + '°'); el.style.left = Math.cos(mid) * rl + 'px'; el.style.top = Math.sin(mid) * rl + 'px';
+    var cor = Math.abs(vis - sl.deg) >= 0.5; set('slHint', lock ? (cor ? 'Nivel fijo · corregida' : 'Nivel fijo') : cor ? 'Pendiente corregida' : 'Pendiente');
+    // v2-483: dos guías punteadas, paralelas al nivel, por los extremos de la regla: se separan a medida que se inclina
+    var h = L2 / 2, off = h * Math.sin(dd * RAD), g = '';
+    if (Math.abs(off) >= 3) [off, -off].forEach(function (o) {
+      var w = Math.sqrt(Math.max(0, c * c - o * o)), cs = Math.cos(lv.roll * RAD), sn = Math.sin(lv.roll * RAD), q = function (x) { return (c + x * cs - o * sn).toFixed(1) + ' ' + (c + x * sn + o * cs).toFixed(1); };
+      g += 'M' + q(-w) + 'L' + q(w);
+    });
+    $('slPar0').setAttribute('d', g); $('slPar1').setAttribute('d', g);
+    drawVials(lv.roll, pitchOf(u));
   }
   /* v2-481: dos burbujas, como las de un nivel de albañil, en tubos curvos contra el borde. Abajo, el nivel: va hacia el lado más alto. A la izquierda, la plomada: sube si se apunta hacia arriba.
      El juego gira de a 90° para quedar siempre abajo y a la izquierda, también con el teléfono acostado de costado. */
@@ -516,16 +522,11 @@ window.MedidorPendientes = (function () {
       say(n === 'NotAllowedError' || n === 'SecurityError' ? 'Sin permiso para usar la cámara. Permitila en los ajustes del navegador para este sitio.' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No se encontró una cámara.' : 'No se pudo abrir la cámara. Puede estar en uso por otra app.', true);
     }
   }
-  /* v2-482: candado. Fija la pendiente medida (no la imagen): la cámara y las burbujas siguen vivas, y la regla se mantiene a esa pendiente del nivel real aunque se mueva el teléfono, para llevarla a otro lado. */
+  /* v2-483: candado. Fija solo la línea de nivel y las burbujas, como están en ese momento; la cámara sigue viva y la regla se puede girar. */
   function setLock(v) {
-    if (v) { var lv = up ? level(up) : null; if (!lv || lv.k <= 0.42) return; lock = slopeOf(ang, lv); } else lock = null;
-    pause.setAttribute('aria-pressed', v ? 'true' : 'false'); pause.setAttribute('aria-label', v ? 'Soltar la pendiente' : 'Fijar la pendiente'); pause.title = v ? 'Soltar la pendiente' : 'Fijar la pendiente';
-    tool.classList.toggle('locked', v); redraw();
-  }
-  /** Ángulo en pantalla de la regla para la pendiente fijada; de los dos sentidos posibles, el más cercano al que tenía (la manija no salta de lado) */
-  function lockedAng(lv) {
-    var d = lock.deg > 89.99 ? 90 : Math.atan(Math.tan(lock.deg * RAD) * lv.k) / RAD, a = lv.roll - lock.sign * d;
-    return Math.abs(((a - ang + 540) % 360 + 360) % 360 - 180) > 90 ? a + 180 : a;
+    if (v) { if (!up || level(up).k <= 0.42) return; lock = { x: up.x, y: up.y, z: up.z }; } else lock = null;
+    pause.setAttribute('aria-pressed', v ? 'true' : 'false'); pause.setAttribute('aria-label', v ? 'Soltar el nivel' : 'Fijar el nivel'); pause.title = v ? 'Soltar el nivel' : 'Fijar el nivel';
+    redraw();
   }
   function setOn(v) {
     if (on === v) return;
@@ -549,7 +550,7 @@ window.MedidorPendientes = (function () {
   $('slRetry').addEventListener('click', function (e) { e.stopPropagation(); startCam(); });
   // girar con la manija (igual que la Escala)
   var drag = false;
-  handle.addEventListener('pointerdown', function (e) { if (lock) { e.preventDefault(); e.stopPropagation(); return; } drag = true; try { handle.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); e.stopPropagation(); });
+  handle.addEventListener('pointerdown', function (e) { drag = true; try { handle.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); e.stopPropagation(); });
   handle.addEventListener('pointermove', function (e) { if (!drag) return; ang = Math.atan2(e.clientY - ctr.y, e.clientX - ctr.x) / RAD; redraw(); e.preventDefault(); });
   function end() { drag = false; }
   handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);

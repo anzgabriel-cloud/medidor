@@ -28,3 +28,6 @@ jobs:
       - name: Ajustes y curvas de nivel
         if: ${{ !cancelled() }}
         run: python pruebas/prueba_ajustes.py
+      - name: Tarjetas de rumbo y de la mira
+        if: ${{ !cancelled() }}
+        run: python pruebas/prueba_tarjetas.py

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-476"; }
+:root { --app-version: "2026.12.25-v2-477"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3172,3 +3172,20 @@ body.mira-on #miraCard { display: flex; }
 
 /* ===== v2-469: en reposo, el halo del punto azul queda quieto (ahorro de batería) ===== */
 body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45; }
+
+/* ===== v2-477: tarjetas de rumbo y de la mira con la misma estructura: ícono (de quién es el dato) · números encolumnados · botones.
+   Sin franjas ni líneas. La fila de navegación conserva la franja con el color de su destino ===== */
+#fixedCompass #cmpCard #compassCaption { position: relative; padding: 5px 6px 5px 25px; border-left: 0 !important; }
+#compassCaption .cc-me { position: absolute; left: 6px; top: 8px; width: 15px; height: 15px; color: #4285F4; }
+#compassCaption .cc-row { gap: 5px; }
+#compassCaption .cc-l { gap: 4px; }
+#compassCaption .cc-nm { width: 43px; }
+#compassCaption .cc-k, #miraTxt .cc-k { color: #b5a98f; font-weight: 600; }
+#miraCard { gap: 0; padding: 5px 0 5px 6px; background: rgba(5,8,15,.94); }
+#miraCard .dc-mira { width: 15px; height: 15px; margin-right: 4px; }
+#miraTxt { flex: none; }
+#miraTxt i { display: flex; justify-content: space-between; gap: 6px; }
+#miraBtns { margin-left: auto; border-left: 0; }
+#miraBtns button + button { border-top: 0; }
+#fixedCompass.cmp-s1 #miraCard { padding-left: 5px; }
+#fixedCompass.cmp-s1 #miraCard .dc-mira { margin-right: 3px; }

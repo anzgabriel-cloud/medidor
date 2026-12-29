@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-479';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-480';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -459,14 +459,22 @@ window.MedidorPendientes = (function () {
     var live = up && (frozen || Date.now() - upT < 2500), lv = live ? level(up) : null, ok = !!(lv && lv.k > 0.42);   // casi acostado (más de 65° hacia el piso o el cielo): el nivel no se puede leer
     tool.classList.toggle('no-lvl', !ok);
     pause.disabled = !ok && !frozen;
-    if (!ok) { set('slDeg', '—'); set('slPct', ''); set('slRatio', ''); set('slHint', live ? 'Levantá el teléfono' : 'Sin sensor de inclinación'); return; }
+    set('slAng', ''); $('slMarks').classList.remove('ok');
+    if (!ok) { set('slDeg', '—'); set('slPct', ''); set('slRatio', ''); set('slHint', live ? 'Levantá el teléfono' : 'Sin sensor'); return; }
     var sl = slopeOf(ang, lv), t = texts(sl.deg);
-    set('slDeg', t.deg); set('slPct', t.pct); set('slRatio', t.ratio); set('slHint', frozen ? 'imagen en pausa' : 'respecto del nivel');
+    set('slDeg', t.deg); set('slPct', t.pct); set('slRatio', t.ratio); 
     $('slLevel').style.transform = 'rotate(' + lv.roll.toFixed(2) + 'deg)';
     // arco entre el nivel y la regla, del lado de la manija
     var c = R - 3, r2 = R * 0.5, d = ((ang - lv.roll + 540) % 360) - 180, a0 = Math.abs(d) > 90 ? lv.roll + 180 : lv.roll, dd = ((ang - a0 + 540) % 360) - 180;
     var p = function (a) { return (c + r2 * Math.cos(a * RAD)).toFixed(1) + ' ' + (c + r2 * Math.sin(a * RAD)).toFixed(1); };
     $('slArc').firstElementChild.setAttribute('d', 'M' + c + ' ' + c + 'L' + p(a0) + 'A' + r2 + ' ' + r2 + ' 0 0 ' + (dd > 0 ? 1 : 0) + ' ' + p(ang) + 'Z');
+    // v2-480: ángulo entre la regla y la línea de nivel, tal como se ve, dentro del arco; con ángulos chicos se corre hacia afuera del vértice para no pisar la regla ni la línea
+    var vis = Math.abs(dd), mid = (a0 + dd / 2) * RAD, el = $('slAng'), rl;
+    if (vis >= 26) rl = R * 0.7;
+    else { rl = R * 0.6; mid = (ang + (dd >= 0 ? 1 : -1) * 17) * RAD; }   // poco lugar entre las dos: del otro lado de la regla
+    set('slAng', num(vis, 1) + '°'); el.style.left = Math.cos(mid) * rl + 'px'; el.style.top = Math.sin(mid) * rl + 'px';
+    set('slHint', Math.abs(vis - sl.deg) >= 0.5 ? 'Pendiente corregida' : 'Pendiente');
+    var q = ((lv.roll % 90) + 90) % 90; $('slMarks').classList.toggle('ok', Math.min(q, 90 - q) <= 0.7);   // teléfono derecho, parado o acostado
   }
   function redraw() { if (!raf) raf = requestAnimationFrame(draw); }
   function onOri(e) {

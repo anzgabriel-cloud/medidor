@@ -107,8 +107,8 @@ try:
     p=new(cam=False); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(700); v=V(p); ck('sin permiso de camara: avisa y el nivel sigue',v['msg'].startswith('Sin permiso') and v['deg']!='—',v); ck('sin errores',not p.errs,p.errs)
     for w,h in ((396,714),(375,667),(375,553),(320,568)):
         p=new(w,h); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(600)
-        r=p.evaluate("""(()=>{const q=e=>e.getBoundingClientRect(),l=q(slLens),f=q(slFoot),b=q(modeSlopeBtn),s=q(stripBottom),c=q(cmpCol);return {lente:Math.round(l.width),izq:l.left-s.right,arriba:l.top-c.bottom,abajo:innerHeight-f.bottom,der:innerWidth-l.right,boton:innerHeight-b.bottom,datos:(slRatio.textContent='Sube 1 m cada 0,78 m',slHint.textContent='Pendiente corregida',slData.scrollWidth<=slData.clientWidth)}})()""")
-        ck(f'entra en {w}x{h}',r['izq']>=0 and r['abajo']>=0 and r['der']>=20 and r['boton']>=0 and r['arriba']>=0 and r['datos'],r)
+        r=p.evaluate("""(()=>{const q=e=>e.getBoundingClientRect(),l=q(slLens),f=q(slFoot),b=q(modeSlopeBtn),s=q(stripBottom),c=q(cmpCol);const d=q(slFoot);return {pie:d.left-s.right,pieDer:innerWidth-d.right,lente:Math.round(l.width),izq:l.left-s.right,arriba:l.top-c.bottom,abajo:innerHeight-f.bottom,der:innerWidth-l.right,boton:innerHeight-b.bottom,datos:(slRatio.textContent='Sube 1 m cada 0,78 m',slHint.textContent='Pendiente corregida',slData.scrollWidth<=slData.clientWidth)}})()""")
+        ck(f'entra en {w}x{h}',r['izq']>=0 and r['abajo']>=0 and r['der']>=20 and r['boton']>=0 and r['arriba']>=0 and r['pie']>=0 and r['pieDer']>=0 and r['datos'],r)
 finally: srv.kill()
 print('FALLAS:',bad)
 sys.exit(1 if bad else 0)

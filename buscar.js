@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-474';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-475';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -290,7 +290,7 @@ function catRow(cat) {
 /** Pestañas: Lugares (esta pantalla) · Mediciones (las listas de mediciones) */
 function searchTabs() {
   const w = document.createElement('div'); w.className = 'srch-top';
-  w.innerHTML = '<button type="button" class="srch-tab on"><i data-lucide="map-pin"></i><span>Lugares</span></button><button type="button" class="srch-tab"><span class="fe-ic"><i data-lucide="folder"></i></span><span>Mediciones</span></button>';
+  w.innerHTML = '<div class="srch-tab on"><i data-lucide="map-pin"></i><span>Lugares</span></div><button type="button" class="srch-tab"><span class="fe-ic"><i data-lucide="folder"></i></span><span>Mediciones</span></button>';
   w.children[1].onclick = (e) => { e.stopPropagation(); if (typeof window.reopenFolder === 'function') window.reopenFolder(); };
   return w;
 }

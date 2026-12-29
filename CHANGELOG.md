@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-475** · 2026-12-28 · Gabriel Andrés Anz · Buscar: «Lugares» es la solapa de su campo; «Mediciones» sin destello ámbar al tocarlo.
 - **v2-474** · 2026-12-28 · Gabriel Andrés Anz · Buscar: «Lugares» del color de su campo, «Mediciones» en negro, cursor pegado al texto y «Pegar coord.».
 - **v2-473** · 2026-12-28 · Gabriel Andrés Anz · Buscar lugares: mismo criterio en todo el mundo, por cercanía y según el país donde se está.
 - **v2-472** · 2026-12-28 · Gabriel Andrés Anz · Ubicar POI: color y tamaño se ven al instante antes de guardar, en todos los modos.

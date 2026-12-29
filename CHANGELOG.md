@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-481** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: burbujas de nivel y de plomada en lugar de las flechitas; la relación, en palabras («Sube 1 m cada 3 m»).
 - **v2-480** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: flechitas de nivel, ángulo vivo junto a la regla, regla lisa y pausa más clara; ícono de ubicación igual al del mapa.
 - **v2-479** · 2026-12-29 · Gabriel Andrés Anz · Herramienta nueva «Pendientes y ángulos»: cámara en una lente redonda, línea de nivel y regla; grados, porcentaje y relación.
 - **v2-478** · 2026-12-29 · Gabriel Andrés Anz · Punta de las etiquetas del color de la etiqueta; punto azul de GPS con flecha en la tarjeta de rumbo.

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.informe = '2026.12.25-v2-475';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.informe = '2026.12.25-v2-476';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [informe.js] Informe PDF de una superficie guardada: forma del polígono dibujada en vectores + cuadros de vértices
    (coordenadas, altitud, ángulo) y lados (longitud, rumbos). El PDF se arma acá mismo (sin librerías, funciona sin conexión;
    solo las altitudes necesitan conexión la primera vez). Tipografía estándar Helvetica, ya incluida en cualquier lector. */
@@ -245,6 +245,7 @@ window.MV = window.MV || {}; window.MV.informe = '2026.12.25-v2-475';   // versi
       d.y += 24;
       if (cont.coarse) contNote = 'Las curvas se calcularon con una grilla más gruesa (sin los mosaicos de terreno): son aún más generales.';
       else if (cont.capped) contNote = 'El intervalo elegido en Ajustes daba demasiadas curvas; se usó uno mayor.';
+      else if (cont.reduced) contNote = 'Con el intervalo elegido en Ajustes no salía ninguna curva (poco desnivel); se usó uno menor.';
     } else if (cont && cont.flat) contNote = 'No se dibujan curvas de nivel: el desnivel del terreno es menor que el error del modelo.';
     else if (cont === false) contNote = 'No se pudieron calcular las curvas de nivel (hace falta conexión la primera vez).';
 

@@ -444,6 +444,8 @@ window.MedidorPendientes = (function () {
     return { deg: num(deg, 1) + '°', pct: deg > 87 ? 'vertical' : num(p, p < 99.95 ? 1 : 0) + ' %', ratio: deg < 0.5 ? 'A nivel' : deg > 87 ? '' : 'Sube 1 ' + u + ' cada ' + (n >= 19.95 ? String(Math.round(n)) : num(n, n < 0.995 ? 2 : 1).replace(/,0$/, '')) + ' ' + u };   // v2-481: la relación, en palabras
   }
   function set(id, s) { var e = $(id); if (e.textContent !== s) e.textContent = s; }
+  var note = '', noteT = 0;   // aviso de la cámara: ocupa unos segundos el último renglón de la tarjeta, nunca la lente
+  function hint(s) { var n = note && Date.now() < noteT; set('slHint', n ? note : s); $('slHint').classList.toggle('note', !!n); }
   function layout() {
     var W = window.innerWidth, H = window.innerHeight, sb = $('stripBottom'), q = sb ? sb.getBoundingClientRect() : null, col = $('cmpCol'), c = col ? col.getBoundingClientRect() : null, svg = $('compassSvg'), s = svg ? svg.getBoundingClientRect() : null;
     var x0 = (q && q.width ? q.right : 60) + 12, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - 176;
@@ -463,7 +465,7 @@ window.MedidorPendientes = (function () {
     set('slAng', '');
     var sl = ok ? slopeOf(ang, lv) : null, t = sl ? texts(sl.deg) : { deg: '—', pct: '', ratio: '' };
     set('slDeg', t.deg); set('slPct', t.pct); set('slRatio', t.ratio);
-    if (!ok) { set('slHint', live ? 'Levantá el teléfono' : 'Sin sensor'); return; }
+    if (!ok) { hint(live ? 'Levantá el teléfono' : 'Sin sensor'); return; }
     $('slLevel').style.transform = 'rotate(' + lv.roll.toFixed(2) + 'deg)';
     // arco entre el nivel y la regla, del lado de la manija
     var c = R - 3, r2 = R * 0.5, d = ((ang - lv.roll + 540) % 360) - 180, a0 = Math.abs(d) > 90 ? lv.roll + 180 : lv.roll, dd = ((ang - a0 + 540) % 360) - 180;
@@ -474,7 +476,7 @@ window.MedidorPendientes = (function () {
     if (vis >= 26) rl = R * 0.7;
     else { rl = R * 0.6; mid = (ang + (dd >= 0 ? 1 : -1) * 17) * RAD; }   // poco lugar entre las dos: del otro lado de la regla
     set('slAng', num(vis, 1) + '°'); el.style.left = Math.cos(mid) * rl + 'px'; el.style.top = Math.sin(mid) * rl + 'px';
-    var cor = Math.abs(vis - sl.deg) >= 0.5; set('slHint', lock ? (cor ? 'Nivel fijo · corregida' : 'Nivel fijo') : cor ? 'Pendiente corregida' : 'Pendiente');
+    var cor = Math.abs(vis - sl.deg) >= 0.5; hint(lock ? (cor ? 'Nivel fijo · corregida' : 'Nivel fijo') : cor ? 'Pendiente corregida' : 'Pendiente');
     // v2-483: dos guías punteadas, paralelas al nivel, por los extremos de la regla: se separan a medida que se inclina
     var h = L2 / 2, off = h * Math.sin(dd * RAD), g = '';
     if (Math.abs(off) >= 3) [off, -off].forEach(function (o) {
@@ -505,31 +507,31 @@ window.MedidorPendientes = (function () {
     up = up ? { x: up.x + (u.x - up.x) * k, y: up.y + (u.y - up.y) * k, z: up.z + (u.z - up.z) * k } : u;
     upT = Date.now(); redraw();
   }
-  /* v2-487: la cámara es opcional. Un botón la prende o la apaga y la app recuerda la última elección; apagada, se mide sobre fondo negro. Los avisos van fuera de la lente. */
+  /* v2-487: la cámara es opcional. Un botón la prende o la apaga y la app recuerda la última elección; apagada, se mide sobre fondo negro. Los avisos van en la tarjeta de datos. */
   var CAM_KEY = 'medidor_slope_cam', camBtn = $('slCam'), cam = true;
   function camLoad() { try { return localStorage.getItem(CAM_KEY) !== '0'; } catch (e) { return true; } }
   function camSave(v) { try { localStorage.setItem(CAM_KEY, v ? '1' : '0'); } catch (e) {} }
   function camSet(v) {
-    cam = v; tool.classList.toggle('no-cam', !v); video.hidden = !v;
+    cam = v; note = ''; tool.classList.toggle('no-cam', !v); video.hidden = !v;
     camBtn.setAttribute('aria-pressed', v ? 'true' : 'false'); camBtn.title = v ? 'Apagar la cámara' : 'Prender la cámara'; camBtn.setAttribute('aria-label', camBtn.title);
     setZoom(zi); if (v) startCam(); else stopCam();
   }
-  function camOff(t) { camSet(false); if (typeof toast === 'function') toast({ type: 'info', title: 'Cámara apagada', message: t, duration: 4200 }); }
+  function camOff(t) { camSet(false); note = t; noteT = Date.now() + 6000; redraw(); }
   function stopCam() { ask++; if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } try { video.srcObject = null; } catch (e) {} }
   async function startCam() {
     stopCam(); var my = ask;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camOff('Este navegador no permite usarla. Podés medir igual, sobre fondo negro.'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camOff('Cámara no disponible'); return; }
     try {
       var s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } } });
       if (my !== ask || !on) { s.getTracks().forEach(function (t) { t.stop(); }); return; }   // se cerró o se apagó mientras se pedía el permiso
       stream = s; video.srcObject = s;
-      s.getVideoTracks().forEach(function (t) { t.addEventListener('ended', function () { if (stream === s) camOff('Se detuvo sola. Tocá su botón para volver a prenderla.'); }); });
+      s.getVideoTracks().forEach(function (t) { t.addEventListener('ended', function () { if (stream === s) camOff('La cámara se detuvo'); }); });
       try { await video.play(); } catch (e) {}
     } catch (e) {
       if (my !== ask) return;
       var n = e && e.name;
-      if (n === 'NotAllowedError' || n === 'SecurityError') { camSave(false); camOff('Sin permiso. Podés medir igual; para usarla, permitila en el navegador.'); }
-      else camOff(n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No se encontró una cámara. Podés medir igual, sobre fondo negro.' : 'No se pudo abrir: puede estar en uso por otra app. Podés medir igual.');
+      if (n === 'NotAllowedError' || n === 'SecurityError') { camSave(false); camOff('Cámara sin permiso'); }
+      else camOff(n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No hay cámara' : 'Cámara ocupada');
     }
   }
   camBtn.addEventListener('click', function (e) { e.stopPropagation(); camSave(!cam); camSet(!cam); });

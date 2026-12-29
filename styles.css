@@ -3244,6 +3244,7 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 .sl-sub { margin-top: 2px; font: 700 14px/17px system-ui, sans-serif; }
 .sl-sub span { display: block; min-height: 17px; }
 #slHint { color: #b5a98f; font-weight: 600; font-size: 13px; }
+#slHint.note { color: #fff; }
 #slPause { flex: none; width: 54px; border-radius: 14px; background: #1e293b; border: 1px solid #f5e6c8; color: #fbbf24; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,.55); touch-action: manipulation; }
 #slPause svg { width: 25px; height: 25px; }
 #slPause .ic-pl, #slPause[aria-pressed="true"] .ic-pa { display: none; }

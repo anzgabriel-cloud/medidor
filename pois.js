@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-471';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-472';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -79,9 +79,24 @@ function refreshEditPoiPreview(what) {
     renderPois();
   } catch (e) {}
 }
+/** v2-472: POI ubicado con [+] y todavía sin guardar — color y tamaño se ven al instante mientras el panel siga refiriéndose a él
+    (hasta mover el mapa: desde ahí lo que elijas es para el próximo, igual que el nombre). Hito y estacionamiento no cambian: tienen color y tamaño fijos. */
+function refreshPlacedPreview(what) {
+  if (!poiMode || !poiSession.length || what === 'kind') return;
+  const id = poiSession[poiSession.length - 1], only = poiPlaceLocked() && poiSession.length === 1;   // only = vino de la búsqueda: no hay «próximo»
+  if (!only && !(poiMetaState && poiLastPlaced === id)) return;
+  const p = pois.find(x => x.id === id); if (!p) return;
+  if (what === 'name') { if (!only) return; const v = document.getElementById('editNameInput').value.trim(); if (v) p.name = v; }
+  else {
+    if (typeof p.ref === 'number' || p.park) return;
+    p.color = safeColor(poiColor, p.color); p.size = POI_SIZES[settings.poiSize] ? settings.poiSize : p.size;
+  }
+  document.querySelectorAll('.poi-drop').forEach(n => n.remove());   // el pin de la animación de caída, con el aspecto anterior, no queda encima
+  renderPois();
+}
 function refreshGotoPreview(what) {
   if (poiEditId) return refreshEditPoiPreview(what);
-  if (!poiQuick || !poiMode || poiSession.length !== 1) return;
+  if (!poiQuick || !poiMode || poiSession.length !== 1) return refreshPlacedPreview(what);
   const p = pois.find(x => x.id === poiSession[0]); if (!p) return;
   try {
     const g = (id) => document.getElementById(id), k = poiPanelKind();

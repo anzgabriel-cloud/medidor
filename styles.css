@@ -3269,7 +3269,7 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 @media (max-height: 680px) { body.ui-min.med2:not(.med-focus) #stripBottom:not(.mcol-closed) [data-mb]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn, #modeSlopeBtn) { height: 35px !important; min-height: 35px !important; } }
 @media (max-height: 625px) { body.ui-min.med2:not(.med-focus) #stripBottom:not(.mcol-closed) [data-mb]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn, #modeSlopeBtn) { height: 27px !important; min-height: 27px !important; } }
 @media (max-width: 365px) { #slFoot { grid-template-columns: minmax(0, 1fr) 46px 50px; gap: 6px; } #slPause, #slCam { width: 46px; } #slShot { width: 50px; height: 50px; } #slShot svg { width: 25px; height: 25px; } #slData { padding: 5px 8px 6px; } .sl-sub, #slHint { font-size: 11px; } #slZoom { gap: 4px; } #slZoomTxt { min-width: 40px; padding: 6px 4px; font-size: 14px; } }
-@media (max-width: 345px) { .sl-sub, #slHint { font-size: 10.5px; } }
+@media (max-width: 345px) { .sl-sub, #slHint { font-size: 10.5px; } #slFoot { grid-template-columns: minmax(0, 1fr) 40px 46px; } #slPause, #slCam { width: 40px; } #slShot { width: 46px; height: 46px; } }
 
 /* ===== v2-488: con Escala o Pendientes abiertas no hace falta la barra de escala ===== */
 body.center-tool #mapScale { display: none !important; }

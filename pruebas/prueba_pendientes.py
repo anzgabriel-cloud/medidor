@@ -37,12 +37,20 @@ try:
     ck('45 grados = 100 % = 1 : 1',T(45)=={'deg':'45,0°','pct':'100 %','ratio':'1 : 1'},T(45)); ck('18,43 grados = 33,3 % = 1 : 3',T(18.4349)=={'deg':'18,4°','pct':'33,3 %','ratio':'1 : 3'},T(18.4349)); ck('nivelado y vertical',T(0.1)['ratio']=='a nivel' and T(89)['pct']=='vertical')
     p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(900); v=V(p); ck('abre con camara, una sola vez',v['on'] and v['vivo'] and v['cams']==1 and v['msg']=='',v)
     girar(p,30); v=V(p); ck('regla a 30 con el telefono derecho',abs(float(v['deg'][:-1].replace(',','.'))-30)<=.3,v)
-    p.evaluate("_o=[55,-60]"); p.wait_for_timeout(100)   # equivale a otra postura: el nivel gira
     p.evaluate("(()=>{const D=Math.PI/180,roll=12;_o=[Math.asin(Math.cos(roll*D))/D,90*-1]})()"); p.wait_for_timeout(1200)
     v=V(p); n=float(v['deg'][:-1].replace(',','.')); ck('telefono girado 12: cambia 12 el resultado',abs(abs(n-30)-12)<=.6,v)
     p.evaluate("_o=[90,0]"); p.wait_for_timeout(1200)
-    if CAPTURA: p.evaluate("document.querySelectorAll('.toast').forEach(t=>t.remove())"); girar(p,18.43); p.screenshot(path=CAPTURA)
-    p.evaluate("slPause.click()"); a=V(p); p.evaluate("_o=[70,30]"); p.wait_for_timeout(600); c=V(p); ck('pausa: el nivel no se mueve',a['deg']==c['deg'] and c['ayuda']=='imagen en pausa' and p.evaluate("!slShot.hidden&&slShot.width>1"),c)
+    A=lambda:p.evaluate("[parseFloat(slAng.textContent.replace(',','.')),slHint.textContent,slMarks.classList.contains('ok')]")
+    girar(p,30); a=A(); ck('derecho: angulo vivo = pendiente y flechitas en verde',abs(a[0]-30)<=.3 and a[1]=='Pendiente' and a[2],a)
+    p.evaluate("_o=[50,0]"); p.wait_for_timeout(1200); a=A(); v=V(p); ck('apuntando hacia abajo: muestra el angulo visto y la pendiente corregida',abs(a[0]-30)<=.3 and a[1]=='Pendiente corregida' and abs(float(v['deg'][:-1].replace(',','.'))-37)<=.4,(a,v['deg']))
+    p.evaluate("_o=[0.01,-90]"); p.wait_for_timeout(1500); ck('acostado de costado: flechitas en verde',A()[2],A()); p.evaluate("_o=[90,0]"); p.wait_for_timeout(1500)
+    if CAPTURA:
+        for i,(g,o) in enumerate([(33,'[90,0]'),(9,'[84.0,-90]'),(-62,'[90,0]')]):
+            p.evaluate("document.querySelectorAll('.toast').forEach(t=>t.remove());_o="+o); p.wait_for_timeout(1200); girar(p,g)
+            if i==2: p.evaluate("slPause.click()"); p.wait_for_timeout(100)
+            p.screenshot(path=CAPTURA.replace('.png',f'{i}.png'),clip=dict(x=64,y=190,width=332,height=400))
+        p.evaluate("slPause.click();_o=[90,0]"); p.wait_for_timeout(1200)
+    p.evaluate("slPause.click()"); a=V(p); p.evaluate("_o=[70,30]"); p.wait_for_timeout(600); c=V(p); ck('pausa: el nivel no se mueve',a['deg']==c['deg'] and p.evaluate("!slShot.hidden&&slShot.width>1"),c)
     girar(p,50); ck('en pausa la regla gira',V(p)['deg']!=a['deg'],V(p)['deg'])
     p.evaluate("slPause.click();_o=[5,0]"); p.wait_for_timeout(1500); v=V(p); ck('telefono acostado: avisa',v['deg']=='—' and v['ayuda']=='Levantá el teléfono',v)
     p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(200); v=V(p); ck('al cerrar se apaga la camara',not v['on'] and not v['vivo'],v)

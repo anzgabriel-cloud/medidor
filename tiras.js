@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-492';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-493';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -460,7 +460,9 @@ window.MedidorPendientes = (function () {
     var x0 = (q && q.width ? q.right : 60) + 12, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - 182;
     R = Math.max(92, Math.min(150, (x1 - x0) / 2, (y1 - y0) / 2));
     ctr.x = (x0 + x1) / 2; ctr.y = Math.max(y0 + R, Math.min(H / 2, y1 - R)); if (y1 - R < y0 + R) ctr.y = Math.max(R + 8, y1 - R);
-    tool.style.left = ctr.x + 'px'; tool.style.top = ctr.y + 'px'; tool.style.setProperty('--r', R + 'px'); tool.style.setProperty('--fw', 236 + 'px');
+    tool.style.left = ctr.x + 'px'; tool.style.top = ctr.y + 'px'; tool.style.setProperty('--r', R + 'px'); 
+    var mr = q && q.width ? q.right : 60, fw = Math.min(306, W - 8 - (mr + 4)), fl = Math.max(mr + 4, Math.min(ctr.x - fw / 2, W - 8 - fw)) - ctr.x;   // pie: datos, candado y cámara, y el botón de foto
+    tool.style.setProperty('--fw', fw + 'px'); tool.style.setProperty('--fl', fl + 'px');
   }
   function draw() {
     raf = 0; if (!on) return;
@@ -470,7 +472,7 @@ window.MedidorPendientes = (function () {
     handle.style.left = Math.cos(rad) * R + 'px'; handle.style.top = Math.sin(rad) * R + 'px';
     handle2.style.left = -Math.cos(rad) * (R + 7) + 'px'; handle2.style.top = -Math.sin(rad) * (R + 7) + 'px';   // corrida hacia afuera, para no tapar las burbujas
     tool.classList.toggle('no-lvl', !ok);
-    pause.disabled = !ok && !lock;
+    pause.disabled = !ok && !lock; $('slShot').disabled = !ok; view = null;
     var real = lv ? lv.roll : 0, sn = lock ? lock.snap : ok ? snapOf(real) : null;
     if (sn !== null) lv = { roll: sn, k: lv.k };
     if (ok) lvRoll = lv.roll;
@@ -502,6 +504,7 @@ window.MedidorPendientes = (function () {
     drawVials(real, pitchOf(u));
     // v2-489: inclinación del nivel (línea roja) respecto del teléfono; v2-490: enganchada en 0° o 90° da exactamente 0 (la burbuja sigue mostrando la inclinación real)
     var lt = texts(Math.abs(((lv.roll - base + 540) % 360) - 180)); set('slLvDeg', lt.deg); set('slLvPct', lt.pct);
+    view = { c: c, ang: ang, roll: lv.roll, off: off, half: L2 / 2, a0: a0, dd: dd, r2: r2, vis: vis, mid: mid, rl: rl, t: t, lt: lt, cor: cor };   // lo que se está viendo, para la foto
   }
   /* v2-481: dos burbujas, como las de un nivel de albañil, en tubos curvos contra el borde. Abajo, el nivel: va hacia el lado más alto. A la izquierda, la plomada: sube si se apunta hacia arriba.
      El juego gira de a 90° para quedar siempre abajo y a la izquierda, también con el teléfono acostado de costado. */
@@ -517,6 +520,66 @@ window.MedidorPendientes = (function () {
     vials.style.transform = 'rotate(' + base + 'deg)';
     bubble(bub[0], 90, -d, Math.abs(d) <= 0.7); bubble(bub[1], 180, pitch, Math.abs(pitch) <= 1);
   }
+  /* v2-493: foto de la medición. La página no puede capturar la pantalla, así que dibuja la imagen: lo que ve la lente, los datos, la fecha y la ubicación. Va a la hoja de compartir (o a Descargas) */
+  var view = null, shooting = false;
+  function photo() {
+    var v = view, W = 1080, D = 940, cx = W / 2, cy = 50 + D / 2, k = D / (2 * v.c), cv = document.createElement('canvas'), g, F = 'system-ui, -apple-system, sans-serif', y, now = new Date();
+    cv.width = W; cv.height = 1500; g = cv.getContext('2d');
+    g.fillStyle = '#0b1220'; g.fillRect(0, 0, W, cv.height);
+    g.save(); g.beginPath(); g.arc(cx, cy, D / 2, 0, 7); g.clip(); g.fillStyle = '#05080f'; g.fillRect(0, 0, W, cy + D);
+    if (cam && stream && video.videoWidth) {
+      var z = Math.max(D / video.videoWidth, D / video.videoHeight) * ZOOMS[zi], vw = video.videoWidth * z, vh = video.videoHeight * z;
+      g.drawImage(video, cx - vw / 2, cy - vh / 2, vw, vh);
+    }
+    function line(w1, c1, w2, c2) { g.lineWidth = w1; g.strokeStyle = c1; g.stroke(); g.lineWidth = w2; g.strokeStyle = c2; g.stroke(); }
+    // todo lo que sigue, en píxeles de la pantalla, con el centro en el punto de giro
+    g.translate(cx, cy); g.scale(k, k); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, v.r2, v.a0 * RAD, v.ang * RAD, v.dd < 0); g.closePath(); g.fillStyle = 'rgba(251,191,36,.45)'; g.fill();
+    g.save(); g.rotate(v.roll * RAD);
+    g.beginPath(); g.moveTo(-v.c * 0.776, 0); g.lineTo(v.c * 0.776, 0); line(5, '#fff', 3, '#ef1f1f');
+    if (Math.abs(v.off) >= 2) { var w = Math.sqrt(Math.max(0, v.c * v.c - v.off * v.off)); g.setLineDash([0.1, 9.5]); g.beginPath(); g.moveTo(-w, v.off); g.lineTo(w, v.off); line(3.4, 'rgba(255,255,255,.7)', 2.2, '#ef1f1f'); g.setLineDash([]); }
+    g.restore();
+    // tubos y burbujas, tal como están en pantalla
+    g.save(); g.scale(2 * v.c / 262, 2 * v.c / 262); g.rotate(base * RAD); g.translate(-BC, -BC);
+    var tb = new Path2D(vials.querySelector('.t0').getAttribute('d')), mk = new Path2D(vials.querySelector('.mk').getAttribute('d'));
+    g.lineWidth = 20; g.strokeStyle = '#f5e6c8'; g.stroke(tb); g.lineWidth = 17; g.strokeStyle = '#05080f'; g.stroke(tb);
+    bub.forEach(function (b) { var s = b.classList.contains('ok'); g.beginPath(); g.arc(+b.getAttribute('cx'), +b.getAttribute('cy'), 6.8, 0, 7); g.fillStyle = s ? '#4285F4' : '#c4e9fb'; g.fill(); if (s) { g.lineWidth = 1.6; g.strokeStyle = '#fff'; g.stroke(); } });
+    g.lineCap = 'butt'; g.lineWidth = 2; g.strokeStyle = '#f5e6c8'; g.stroke(mk); g.restore();
+    // regla y punto de giro
+    g.save(); g.rotate(v.ang * RAD); g.fillStyle = 'rgba(251,191,36,.3)'; g.fillRect(-v.half, -7, 2 * v.half, 14); g.beginPath(); g.rect(-v.half + 1, -6, 2 * v.half - 2, 12); line(4, 'rgba(5,8,15,.75)', 2, '#fbbf24'); g.restore();
+    g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fillStyle = '#fbbf24'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#05080f'; g.stroke();
+    g.font = '800 17px ' + F; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgba(5,8,15,.9)'; g.fillStyle = '#fff';
+    var ax = Math.cos(v.mid) * v.rl, ay = Math.sin(v.mid) * v.rl, at = num(v.vis, 1) + '°'; g.strokeText(at, ax, ay); g.fillText(at, ax, ay);
+    g.restore();
+    g.beginPath(); g.arc(cx, cy, D / 2, 0, 7); g.lineWidth = 9; g.strokeStyle = '#fbbf24'; g.stroke();
+    // datos
+    function txt(s, x, yy, font, color, al, mw) { g.font = font + ' ' + F; g.fillStyle = color; g.textAlign = al || 'left'; g.textBaseline = 'alphabetic'; if (mw) g.fillText(s, x, yy, mw); else g.fillText(s, x, yy); }
+    y = cy + D / 2 + 90;
+    txt('Regla', 70, y, '600 34px', '#b5a98f'); txt(v.t.deg, 500, y, '800 64px', '#fbbf24', 'right'); txt(v.t.pct, 1010, y, '800 64px', '#fbbf24', 'right'); y += 72;
+    txt('Nivel', 70, y, '600 34px', '#b5a98f'); txt(v.lt.deg, 500, y, '700 50px', '#ff4d4d', 'right'); txt(v.lt.pct, 1010, y, '700 50px', '#ff4d4d', 'right'); y += 66;
+    txt(v.t.ratio + (v.cor ? (v.t.ratio ? ' · ' : '') + 'pendiente corregida' : ''), 70, y, '600 36px', '#f5e6c8', 'left', 940); y += 34;
+    g.fillStyle = 'rgba(245,230,200,.25)'; g.fillRect(70, y, 940, 2); y += 56;
+    var p2 = function (n) { return String(n).padStart(2, '0'); };
+    txt(p2(now.getDate()) + '/' + p2(now.getMonth() + 1) + '/' + now.getFullYear() + '  ·  ' + p2(now.getHours()) + ':' + p2(now.getMinutes()), 70, y, '600 34px', '#f5e6c8'); y += 50;
+    var ll = typeof userLocMarker !== 'undefined' && userLocMarker ? userLocMarker.getLatLng() : null, old = ll && userLocT ? Math.round((Date.now() - userLocT) / 60000) : 0;
+    txt(ll ? fmtCoord(ll.lat, ll.lng) + (userLocAcc ? '  (±' + fmtAcc(userLocAcc) + ')' : '') + (old >= 5 ? '  · ubicación de hace ' + (old < 90 ? old + ' min' : Math.round(old / 60) + ' h') : '') : 'Sin ubicación', 70, y, '600 34px', '#f5e6c8', 'left', 940); y += 62;
+    txt('Medidor de Terrenos · Estimación, sin valor legal', 70, y, '500 27px', '#b5a98f');
+    var bin = atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new File([arr], 'pendiente_' + now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()) + '_' + p2(now.getHours()) + '-' + p2(now.getMinutes()) + '-' + p2(now.getSeconds()) + '.jpg', { type: 'image/jpeg' });
+  }
+  function say(t) { note = t; noteT = Date.now() + 5000; redraw(); }
+  $('slShot').addEventListener('click', async function (e) {
+    e.stopPropagation(); if (shooting || !view) return;
+    var file; try { file = photo(); } catch (er) { say('No se pudo hacer la foto'); return; }
+    tool.classList.remove('flash'); void tool.offsetWidth; tool.classList.add('flash');
+    shooting = true;
+    try {
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] }) && window.matchMedia('(pointer: coarse)').matches) {   // el archivo se arma sin esperas: el iPhone exige compartir en el mismo toque
+        try { await navigator.share({ files: [file] }); say('Foto lista'); return; } catch (er) { if (er && er.name === 'AbortError') return; }
+      }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); say('Foto en Descargas');
+    } finally { shooting = false; }
+  });
   function redraw() { if (!raf) raf = requestAnimationFrame(draw); }
   function onOri(e) {
     if (typeof e.beta !== 'number' || typeof e.gamma !== 'number' || !isFinite(e.beta) || !isFinite(e.gamma)) return;

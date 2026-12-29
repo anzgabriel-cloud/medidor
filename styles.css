@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-492"; }
+:root { --app-version: "2026.12.25-v2-493"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3228,9 +3228,17 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slopeTool.no-lvl #slMove { display: none; }
 #slHandle2::after { content: ''; position: absolute; inset: -11px; border-radius: 50%; }
 #slHandle::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
-#slFoot { position: absolute; left: calc(var(--fw) / -2); top: calc(var(--r) + 27px); width: var(--fw); display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+#slFoot { position: absolute; left: var(--fl); top: calc(var(--r) + 27px); width: var(--fw); display: grid; grid-template-columns: minmax(0, 1fr) 54px 60px; gap: 8px; align-items: stretch; }
+/* v2-493: foto de la medición */
+#slShot { grid-column: 3; grid-row: 1 / span 2; align-self: center; width: 60px; height: 60px; padding: 0; border-radius: 50%; background: #dc2626; border: 3px solid #fff; color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 1.5px #05080f, 0 4px 14px rgba(0,0,0,.55); touch-action: manipulation; }
+#slShot:active { background: #991b1b; }
+#slShot:disabled { opacity: .45; }
+#slShot svg { width: 30px; height: 30px; }
+#slLens::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#slopeTool.flash #slLens::after { animation: slFlash .35s ease-out; }
+@keyframes slFlash { from { opacity: .85; } to { opacity: 0; } }
 /* v2-484: zoom de la lente */
-#slZoom { flex: 1 1 calc(100% - 62px); min-width: 0; display: flex; justify-content: center; align-items: center; gap: 6px; }
+#slZoom { min-width: 0; display: flex; justify-content: center; align-items: center; gap: 6px; }
 #slopeTool.no-cam #slZoomTxt { opacity: .45; }
 #slCam { flex: none; width: 54px; }   /* v2-487: prender o apagar la cámara */
 #slCam .cam-off { display: none; }
@@ -3260,7 +3268,8 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 /* con nueve herramientas, en pantallas bajas los botones se achican para que entren todos */
 @media (max-height: 680px) { body.ui-min.med2:not(.med-focus) #stripBottom:not(.mcol-closed) [data-mb]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn, #modeSlopeBtn) { height: 35px !important; min-height: 35px !important; } }
 @media (max-height: 625px) { body.ui-min.med2:not(.med-focus) #stripBottom:not(.mcol-closed) [data-mb]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn, #modeSlopeBtn) { height: 27px !important; min-height: 27px !important; } }
-@media (max-width: 345px) { #slPause { width: 46px; } }
+@media (max-width: 365px) { #slFoot { grid-template-columns: minmax(0, 1fr) 46px 50px; gap: 6px; } #slPause, #slCam { width: 46px; } #slShot { width: 50px; height: 50px; } #slShot svg { width: 25px; height: 25px; } #slData { padding: 5px 8px 6px; } .sl-sub, #slHint { font-size: 11px; } #slZoom { gap: 4px; } #slZoomTxt { min-width: 40px; padding: 6px 4px; font-size: 14px; } }
+@media (max-width: 345px) { .sl-sub, #slHint { font-size: 10.5px; } }
 
 /* ===== v2-488: con Escala o Pendientes abiertas no hace falta la barra de escala ===== */
 body.center-tool #mapScale { display: none !important; }

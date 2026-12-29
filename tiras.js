@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-484';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-485';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -557,10 +557,17 @@ window.MedidorPendientes = (function () {
   var sb2 = $('modeScaleBtn'); if (sb2) sb2.addEventListener('click', function () { if (on) setOn(false); }, true);
   pause.addEventListener('click', function (e) { e.stopPropagation(); setLock(!lock); });
   $('slRetry').addEventListener('click', function (e) { e.stopPropagation(); startCam(); });
-  // girar con la manija (igual que la Escala)
-  var drag = false;
-  handle.addEventListener('pointerdown', function (e) { drag = true; try { handle.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); e.stopPropagation(); });
-  handle.addEventListener('pointermove', function (e) { if (!drag) return; ang = Math.atan2(e.clientY - ctr.y, e.clientX - ctr.x) / RAD; redraw(); e.preventDefault(); });
+  /* girar con la manija. v2-485: el giro es relativo (al agarrarla no salta) y depende de la velocidad del dedo: despacio, la regla gira mucho menos que el dedo, para afinar la décima de grado; rápido, lo acompaña. */
+  var drag = false, FINE = 0.12, V0 = 12, V1 = 70, WIN = 150, last = 0, trail = [];   // velocidades en grados por segundo, medidas en los últimos 150 ms
+  function fingerAng(e) { return Math.atan2(e.clientY - ctr.y, e.clientX - ctr.x) / RAD; }
+  function turn(a, t) {
+    var d = ((a - last + 540) % 360) - 180; last = a;
+    trail.push({ t: t, d: d }); while (trail.length && t - trail[0].t > WIN) trail.shift();
+    var v = Math.abs(trail.reduce(function (s, q) { return s + q.d; }, 0)) * 1000 / WIN, k = Math.max(0, Math.min(1, (v - V0) / (V1 - V0)));
+    ang += d * (FINE + (1 - FINE) * k * k * (3 - 2 * k)); redraw();
+  }
+  handle.addEventListener('pointerdown', function (e) { drag = true; last = fingerAng(e); trail = []; try { handle.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); e.stopPropagation(); });
+  handle.addEventListener('pointermove', function (e) { if (!drag) return; turn(fingerAng(e), Date.now()); e.preventDefault(); });
   function end() { drag = false; }
   handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
   handle.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });

@@ -28,9 +28,17 @@ try:
         p.evaluate("document.querySelector('#legalOk')?.click();document.querySelector('#tpMeasure').click();window._o=[90,0];setInterval(()=>window._o&&dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:_o[0],gamma:_o[1]})),30)"); p.wait_for_timeout(400); return p
     V=lambda p:p.evaluate("({deg:slDeg.textContent,pct:slPct.textContent,rel:slRatio.textContent,ayuda:slHint.textContent,on:!slopeTool.hidden,msg:slMsg.hidden?'':slMsg.innerText,vivo:!!(window._s&&_s.active),cams:_cam})")
     def girar(p,a):   # arrastra la manija hasta el ángulo a (positivo = sube hacia la derecha)
-        r=p.evaluate("(()=>{const h=slHandle.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return [h.x+h.width/2,h.y+h.height/2,t.x,t.y]})()")
         import math
-        p.mouse.move(r[0],r[1]); p.mouse.down(); p.mouse.move(r[2]+130*math.cos(math.radians(a)),r[3]-130*math.sin(math.radians(a)),steps=6); p.mouse.up(); p.wait_for_timeout(150)
+        for _ in range(14):   # el giro es relativo y según la velocidad: se repite hasta llegar, como haría una persona
+            r=p.evaluate("(()=>{const h=slHandle.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return [h.x+h.width/2,h.y+h.height/2,t.x,t.y,+slRot.style.transform.match(/rotate\\((.+)deg/)[1]]})()")
+            f=((-a-r[4]+540)%360)-180
+            if abs(f)<.06: break
+            p.mouse.move(r[0],r[1]); p.mouse.down(); g0=math.atan2(r[1]-r[3],r[0]-r[2]); m=math.radians(f if abs(f)>12 else f/.12)
+            for i in range(1,9):
+                if abs(f)<=12: p.wait_for_timeout(max(20,abs(math.degrees(m))/8/9*1000))
+                p.mouse.move(r[2]+130*math.cos(g0+m*i/8),r[3]+130*math.sin(g0+m*i/8))
+            p.mouse.up(); p.wait_for_timeout(60)
+        p.wait_for_timeout(150)
     p=new()
     r=p.evaluate(SIM); ck('cuenta contra la simulacion 3D (error en grados)',r['peor']<0.01 and r['sg']==0 and r['n']>3000,r)
     T=lambda d:p.evaluate("d=>MedidorPendientes.texts(d)",d)
@@ -68,6 +76,13 @@ try:
     if CAPTURA: girar(p,25); p.screenshot(path=CAPTURA.replace('.png','3.png'),clip=dict(x=64,y=190,width=332,height=450))
     p.evaluate("_o=[5,0]"); p.wait_for_timeout(1300); ck('candado con el telefono acostado: el nivel sigue fijo',NIV()==n0 and V(p)['deg']!='—')
     p.evaluate("slPause.click();_o=[84,-90]"); p.wait_for_timeout(1300); ck('al abrirlo, el nivel vuelve a moverse',NIV()!=n0 and V(p)['ayuda']=='Pendiente',V(p)); p.evaluate("_o=[90,0]"); p.wait_for_timeout(1300)
+    girar(p,25); r=p.evaluate("(()=>{const h=slHandle.getBoundingClientRect();return [h.x+h.width/2,h.y+h.height/2]})()"); vis=[]
+    p.mouse.move(*r); p.mouse.down(); p.wait_for_timeout(200); ck('giro fino: al agarrar la manija no salta',V(p)['deg']=='25,0°',V(p)['deg'])
+    for i in range(1,31): p.mouse.move(r[0]-i*.13,r[1]-i*.3); p.wait_for_timeout(50); vis.append(N(V(p)['deg']))
+    p.mouse.up(); ck('giro fino: 10 px despacio pasan por cada decima, sin saltear',25.3<=vis[-1]<=25.7 and max(b-a for a,b in zip([25]+vis,vis))<=.11,vis)
+    r=p.evaluate("(()=>{const h=slHandle.getBoundingClientRect();return [h.x+h.width/2,h.y+h.height/2]})()"); u=N(V(p)['deg']); p.mouse.move(*r); p.mouse.down()
+    for i in range(1,13): p.mouse.move(r[0]-i*4,r[1]-i*8); p.wait_for_timeout(8)
+    p.mouse.up(); p.wait_for_timeout(100); ck('giro rapido: acompana al dedo',N(V(p)['deg'])-u>25,(u,V(p)['deg']))
     Z=lambda:p.evaluate("[slZoomTxt.textContent,slVideo.getBoundingClientRect().width/slArc.getBoundingClientRect().width,slZoomOut.disabled,slZoomIn.disabled]")
     girar(p,25); a=V(p); z0=Z(); p.tap('#slZoomIn'); z1=Z(); p.tap('#slZoomIn'); z2=Z(); ck('zoom: acerca de a un paso',z0==['x1',1,True,False] and z1[0]=='x1,5' and abs(z1[1]-1.5)<.01 and z2[0]=='x2' and abs(z2[1]-2)<.01,(z0,z1,z2))
     ck('zoom: el centro de la imagen sigue en el punto de giro y el angulo no cambia',V(p)['deg']==a['deg'] and p.evaluate("(()=>{const v=slVideo.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return Math.hypot(v.x+v.width/2-t.x,v.y+v.height/2-t.y)<.6})()"))

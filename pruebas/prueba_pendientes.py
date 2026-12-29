@@ -33,11 +33,12 @@ try:
             r=p.evaluate("(()=>{const h=slHandle.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return [h.x+h.width/2,h.y+h.height/2,t.x,t.y,+slRot.style.transform.match(/rotate\\((.+)deg/)[1]]})()")
             f=((-a-r[4]+540)%360)-180
             if abs(f)<.06: break
-            p.mouse.move(r[0],r[1]); p.mouse.down(); g0=math.atan2(r[1]-r[3],r[0]-r[2]); m=math.radians(f if abs(f)>12 else f/.12)
-            for i in range(1,9):
-                if abs(f)<=12: p.wait_for_timeout(max(20,abs(math.degrees(m))/8/9*1000))
-                p.mouse.move(r[2]+130*math.cos(g0+m*i/8),r[3]+130*math.sin(g0+m*i/8))
-            p.mouse.up(); p.wait_for_timeout(60)
+            p.mouse.move(r[0],r[1]); p.mouse.down(); g0=math.atan2(r[1]-r[3],r[0]-r[2]); fino=abs(f)<=2.5
+            m=math.radians(f/.12 if fino else f*(1 if abs(f)>25 else 1.3)); n=max(2,math.ceil(abs(math.degrees(m))/.5)) if fino else 8   # despacio: pasos de medio grado de dedo, a unos 9 grados por segundo
+            for i in range(1,n+1):
+                if fino: p.wait_for_timeout(50)
+                p.mouse.move(r[2]+130*math.cos(g0+m*i/n),r[3]+130*math.sin(g0+m*i/n))
+            p.mouse.up(); p.wait_for_timeout(40)
         p.wait_for_timeout(150)
     p=new()
     r=p.evaluate(SIM); ck('cuenta contra la simulacion 3D (error en grados)',r['peor']<0.01 and r['sg']==0 and r['n']>3000,r)
@@ -91,6 +92,24 @@ try:
         girar(p,g); q=p.evaluate("[slData.getBoundingClientRect().top-slHandle.getBoundingClientRect().bottom,slData.getBoundingClientRect().top-slHandle2.getBoundingClientRect().bottom]"); ck(f'las perillas no pisan la tarjeta a {g}',min(q)>=3,q)
     if CAPTURA:
         for i,g in enumerate((-84,3)): girar(p,g); p.screenshot(path=CAPTURA.replace('.png',f'p{i}.png'))
+    # guia suelta con la doble flecha
+    MV=lambda:p.evaluate("(()=>{const r=slMove.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()")
+    def arr(dx,dy):
+        m=MV(); p.mouse.move(*m); p.mouse.down()
+        for i in range(1,7): p.mouse.move(m[0]+dx*i/6,m[1]+dy*i/6); p.wait_for_timeout(16)
+        p.mouse.up(); p.wait_for_timeout(100); return PAR()['sep']
+    girar(p,20); s0=PAR()['sep']; s1=arr(0,-70); ck('guia: se corre con la doble flecha y cruza el nivel',abs(s1-(s0-70))<1.5 and s1<0,(s0,s1))
+    girar(p,50); ck('guia suelta: no la mueve la regla',abs(PAR()['sep']-s1)<.5,PAR())
+    p.evaluate("_o=[78,-90]"); p.wait_for_timeout(1300); q=PAR(); s2=arr(-20,60); q2=PAR(); ck('guia suelta: paralela al nivel con el telefono ladeado y corre en su perpendicular',abs(q['a1']-12)<.3 and abs(q['sep']-s1)<.5 and abs(q2['a1']-12)<.3 and abs(s2-(s1+60*math.cos(math.radians(12))+20*math.sin(math.radians(12))))<1.5,(q,q2))
+    if CAPTURA: p.screenshot(path=CAPTURA.replace('.png','g.png'))
+    s3=arr(0,400); ck('guia: no se sale de la lente',s3<112 and s3>95,s3); m=MV(); p.mouse.move(*m); p.mouse.down(); p.mouse.up(); p.evaluate("_o=[90,0]"); p.wait_for_timeout(1300); girar(p,20); ck('guia: un toque la vuelve a enganchar a la regla',abs(PAR()['sep']-s0)<.6,PAR())
+    # topes de la regla
+    ANG=lambda:float(p.evaluate("slRot.style.transform.match(/rotate\\((.+)deg/)[1]"))
+    for ini,obj in ((1.5,0),(88.5,90)):
+        girar(p,ini); r=p.evaluate("(()=>{const h=slHandle.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return [h.x+h.width/2,h.y+h.height/2,t.x,t.y]})()"); g0=math.atan2(r[1]-r[3],r[0]-r[2]); sg=1 if obj==0 else -1; vs=[]
+        p.mouse.move(r[0],r[1]); p.mouse.down()
+        for i in range(1,91): p.mouse.move(r[2]+139*math.cos(g0+sg*math.radians(i*.3)),r[3]+139*math.sin(g0+sg*math.radians(i*.3))); p.wait_for_timeout(45); vs.append(round(-ANG(),2))
+        p.mouse.up(); n=sum(abs(x-obj)<.006 for x in vs); des=[x for x in vs if (x-obj)*sg<-.006]; ck(f'tope de la regla en {obj}: se detiene justo y despues sigue desde ahi',n>=15 and des and abs(des[0]-obj)<.1 and max(abs(a-b) for a,b in zip(vs,vs[1:]))<.35,(n,vs[::6]))
     Z=lambda:p.evaluate("[slZoomTxt.textContent,slVideo.getBoundingClientRect().width/slArc.getBoundingClientRect().width,slZoomOut.disabled,slZoomIn.disabled]")
     ROLL=lambda:float(p.evaluate("slLevel.style.transform.match(/rotate\\((.+)deg/)[1]"))
     BURB=lambda:float(p.evaluate("slBubL.getAttribute('cx')"))

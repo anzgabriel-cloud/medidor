@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-492** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: guía punteada que se corre a mano, topes de la regla en 0° y 90°, tubos más cortos y perillas iguales.
 - **v2-491** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: la guía punteada sigue a un extremo de la regla y cruza el nivel; burbujas color aire, azules a nivel. Tarjeta de rumbo: punto del ancho de la flecha.
 - **v2-490** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: tarjeta más chica, regla con tono ámbar, una sola guía punteada más fina, nivel exacto al engancharse y sin consultas del mapa mientras está abierta.
 - **v2-489** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: grados y porcentaje en dos renglones, ámbar la regla y rojo el nivel.

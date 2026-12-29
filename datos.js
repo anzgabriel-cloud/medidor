@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-494';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-495';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -605,6 +605,7 @@ async function wipeEverything() {
   settings = { ...DEFAULT_SETTINGS };
   try { Object.keys(localStorage).filter(k => k.indexOf('medidor_') === 0 && k !== 'medidor_aviso_legal').forEach(k => localStorage.removeItem(k)); } catch (e) {}
   try { sessionStorage.clear(); } catch (e) {}
+  try { await Promise.race([new Promise(r => { const q = indexedDB.deleteDatabase('medidor_fotos_db'); q.onsuccess = q.onerror = q.onblocked = () => r(); }), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
   try { await Promise.race([new Promise(r => { const q = indexedDB.deleteDatabase('medidor_planos_db'); q.onsuccess = q.onerror = q.onblocked = () => r(); }), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
   try { for (const k of Object.keys(TILE_KINDS)) await caches.delete(TILE_KINDS[k].name); } catch (e) {}
   document.getElementById('wipeModal').classList.add('hidden');

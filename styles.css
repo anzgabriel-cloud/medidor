@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-494"; }
+:root { --app-version: "2026.12.25-v2-495"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3273,3 +3273,31 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 
 /* ===== v2-488: con Escala o Pendientes abiertas no hace falta la barra de escala ===== */
 body.center-tool #mapScale { display: none !important; }
+
+/* ===== v2-495: fotos de las mediciones ===== */
+#slPile { grid-column: 1; grid-row: 3; justify-self: start; align-self: center; position: relative; width: 46px; height: 46px; padding: 0; border-radius: 11px; border: 2px solid #f5e6c8; background: #05080f center 12% / 118% auto no-repeat; box-shadow: 0 4px 14px rgba(0,0,0,.55); touch-action: manipulation; }
+#slPile[hidden], #phModal[hidden], #phModal [hidden] { display: none; }
+#slPile.redo { border-color: #ef1f1f; }
+#slPile b { position: absolute; top: -9px; right: -9px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 5px; border-radius: 11px; background: #fbbf24; border: 1.5px solid #05080f; color: #05080f; font: 800 13px/19px system-ui, sans-serif; text-align: center; }
+#slShot { grid-row: 3; }
+#phModal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px calc(env(safe-area-inset-bottom, 0px) + 10px); background: rgba(2,6,23,.8); }
+.ph-card { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 440px; max-height: 100%; box-sizing: border-box; padding: 12px; border-radius: 16px; background: #05080f; border: 1.5px solid #f5e6c8; color: #f5e6c8; }
+.ph-card h2 { margin: 0 40px 10px 2px; font: 700 17px/26px system-ui, sans-serif; }
+.ph-card .x-close { top: 12px; right: 12px; }
+#phGrid { flex: 0 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; }
+.ph-t { position: relative; padding: 0; border: 1px solid rgba(245,230,200,.4); border-radius: 9px; overflow: hidden; background: #0b1220; }
+.ph-t img { display: block; width: 100%; height: auto; aspect-ratio: 1080 / 1500; }
+.ph-t span { position: absolute; left: 4px; top: 4px; min-width: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; background: #fbbf24; color: #05080f; font: 800 12px/20px system-ui, sans-serif; text-align: center; }
+#phOne { position: relative; flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; }
+#phImg { max-width: 100%; max-height: calc(100dvh - 190px); object-fit: contain; border-radius: 10px; }
+#phPrev, #phNext { position: absolute; top: 50%; width: 44px; height: 44px; margin-top: -22px; padding: 0; border-radius: 50%; background: rgba(15,23,42,.75); border: 1.5px solid #f59e0b; color: #fbbf24; display: grid; place-items: center; }
+#phPrev { left: 2px; } #phNext { right: 2px; }
+#phPrev:disabled, #phNext:disabled { opacity: .25; }
+#phPrev svg, #phNext svg { width: 22px; height: 22px; }
+.ph-foot { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.ph-foot button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 6px 8px; border-radius: 12px; background: #0f172a; border: 1px solid #f5e6c8; color: #f5e6c8; font: 700 14px/1.2 system-ui, sans-serif; touch-action: manipulation; }
+.ph-foot button.ph-main { border-color: #f59e0b; }
+.ph-foot svg { flex: none; width: 19px; height: 19px; color: #fbbf24; }
+.ph-foot svg.ph-red { color: #f87171; }
+#phAllDel { grid-column: 1 / -1; }
+#phNote { grid-column: 1 / -1; margin: 0; text-align: center; color: #b5a98f; font: 500 12px/1.35 system-ui, sans-serif; }

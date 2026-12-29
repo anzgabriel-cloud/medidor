@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-489** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: grados y porcentaje en dos renglones, ámbar la regla y rojo el nivel.
 - **v2-488** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: burbujas celestes, línea de nivel con tope en 0° y 90° y línea roja en el candado; barra de escala oculta con Escala o Pendientes.
 - **v2-487** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: botón para prender o apagar la cámara (recuerda la elección); sin mensajes dentro de la lente.
 - **v2-486** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: segunda perilla en el otro extremo de la regla; tarjeta de datos más abajo y con números más chicos.

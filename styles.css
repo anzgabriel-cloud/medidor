@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-488"; }
+:root { --app-version: "2026.12.25-v2-489"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3241,6 +3241,7 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slZoomTxt { min-width: 48px; box-sizing: border-box; padding: 6px 8px; border-radius: 10px; background: rgba(5,8,15,.94); border: 1px solid rgba(245,230,200,.35); text-align: center; color: #fff; font: 800 16px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 #slData { flex: 1; min-width: 0; box-sizing: border-box; padding: 7px 12px 8px; border-radius: 12px; background: rgba(5,8,15,.94); border: 1px solid rgba(245,230,200,.35); box-shadow: 0 4px 14px rgba(0,0,0,.55); color: #f5e6c8; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sl-big { display: flex; justify-content: space-between; align-items: baseline; font: 700 20px/1.15 system-ui, sans-serif; color: #fbbf24; min-height: 23px; }
+.sl-big.sl-lv { color: #ff4d4d; }   /* v2-489: datos del nivel, del color de su línea */
 .sl-sub { margin-top: 2px; font: 700 14px/17px system-ui, sans-serif; }
 .sl-sub span { display: block; min-height: 17px; }
 #slHint { color: #b5a98f; font-weight: 600; font-size: 13px; }

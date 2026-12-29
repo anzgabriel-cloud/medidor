@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-480';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-481';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -430,7 +430,7 @@ window.MedidorPendientes = (function () {
   var $ = function (id) { return document.getElementById(id); };
   var btn = $('modeSlopeBtn'), tool = $('slopeTool'), lens = $('slLens'), rot = $('slRot'), handle = $('slHandle'), video = $('slVideo'), shot = $('slShot'), msg = $('slMsg'), pause = $('slPause');
   if (!btn || !tool || !lens) return null;
-  var RAD = Math.PI / 180, on = false, frozen = false, ang = -20, up = null, upT = 0, stream = null, ask = 0, R = 138, ctr = { x: 0, y: 0 }, raf = 0, snapTxt = '';
+  var RAD = Math.PI / 180, on = false, frozen = false, ang = -20, up = null, upT = 0, stream = null, ask = 0, R = 138, ctr = { x: 0, y: 0 }, raf = 0, base = 0;
   /** Dirección «arriba» en los ejes del teléfono (x derecha, y borde superior, z hacia quien mira) */
   function upVec(beta, gamma) { var b = beta * RAD, g = gamma * RAD; return { x: -Math.cos(b) * Math.sin(g), y: Math.sin(b), z: Math.cos(b) * Math.cos(g) }; }
   function screenAngle() { var a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (+window.orientation || 0); return a; }
@@ -440,26 +440,26 @@ window.MedidorPendientes = (function () {
   function slopeOf(a, lv) { var d = (((lv.roll - a) % 180) + 180) % 180; if (d > 90) d -= 180; return d === 90 ? { deg: 90, sign: 1 } : { deg: Math.abs(Math.atan(Math.tan(d * RAD) / lv.k) / RAD), sign: d < 0 ? -1 : 1 }; }
   function num(v, dec) { return v.toFixed(dec).replace('.', ','); }
   function texts(deg) {
-    var t = Math.tan(deg * RAD), p = t * 100, n = 1 / t;
-    return { deg: num(deg, 1) + '°', pct: deg > 87 ? 'vertical' : num(p, p < 99.95 ? 1 : 0) + ' %', ratio: deg < 0.5 ? 'a nivel' : deg > 87 ? '' : '1 : ' + (n >= 19.95 ? String(Math.round(n)) : num(n, n < 0.995 ? 2 : 1).replace(/,0$/, '')) };
+    var t = Math.tan(deg * RAD), p = t * 100, n = 1 / t, u = typeof isImp === 'function' && isImp() ? 'ft' : 'm';
+    return { deg: num(deg, 1) + '°', pct: deg > 87 ? 'vertical' : num(p, p < 99.95 ? 1 : 0) + ' %', ratio: deg < 0.5 ? 'A nivel' : deg > 87 ? '' : 'Sube 1 ' + u + ' cada ' + (n >= 19.95 ? String(Math.round(n)) : num(n, n < 0.995 ? 2 : 1).replace(/,0$/, '')) + ' ' + u };   // v2-481: la relación, en palabras
   }
   function set(id, s) { var e = $(id); if (e.textContent !== s) e.textContent = s; }
   function layout() {
     var W = window.innerWidth, H = window.innerHeight, sb = $('stripBottom'), q = sb ? sb.getBoundingClientRect() : null, col = $('cmpCol'), c = col ? col.getBoundingClientRect() : null, svg = $('compassSvg'), s = svg ? svg.getBoundingClientRect() : null;
-    var x0 = (q && q.width ? q.right : 60) + 6, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - 96;
+    var x0 = (q && q.width ? q.right : 60) + 6, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - 114;
     R = Math.max(92, Math.min(150, (x1 - x0) / 2, (y1 - y0) / 2));
     ctr.x = (x0 + x1) / 2; ctr.y = Math.max(y0 + R, Math.min(H / 2, y1 - R)); if (y1 - R < y0 + R) ctr.y = Math.max(R + 8, y1 - R);
-    tool.style.left = ctr.x + 'px'; tool.style.top = ctr.y + 'px'; tool.style.setProperty('--r', R + 'px');
+    tool.style.left = ctr.x + 'px'; tool.style.top = ctr.y + 'px'; tool.style.setProperty('--r', R + 'px'); tool.style.setProperty('--fw', Math.max(2 * R, 228) + 'px');
   }
   function draw() {
     raf = 0; if (!on) return;
-    var rad = ang * RAD, L2 = Math.round(2 * R * 0.83);
+    var rad = ang * RAD, L2 = Math.round(2 * (R - 3) * 0.775);   // la regla no llega a los tubos
     rot.style.width = L2 + 'px'; rot.style.transform = 'translate(-50%,-50%) rotate(' + ang.toFixed(2) + 'deg)';
     handle.style.left = Math.cos(rad) * R + 'px'; handle.style.top = Math.sin(rad) * R + 'px';
     var live = up && (frozen || Date.now() - upT < 2500), lv = live ? level(up) : null, ok = !!(lv && lv.k > 0.42);   // casi acostado (más de 65° hacia el piso o el cielo): el nivel no se puede leer
     tool.classList.toggle('no-lvl', !ok);
     pause.disabled = !ok && !frozen;
-    set('slAng', ''); $('slMarks').classList.remove('ok');
+    set('slAng', '');
     if (!ok) { set('slDeg', '—'); set('slPct', ''); set('slRatio', ''); set('slHint', live ? 'Levantá el teléfono' : 'Sin sensor'); return; }
     var sl = slopeOf(ang, lv), t = texts(sl.deg);
     set('slDeg', t.deg); set('slPct', t.pct); set('slRatio', t.ratio); 
@@ -474,7 +474,21 @@ window.MedidorPendientes = (function () {
     else { rl = R * 0.6; mid = (ang + (dd >= 0 ? 1 : -1) * 17) * RAD; }   // poco lugar entre las dos: del otro lado de la regla
     set('slAng', num(vis, 1) + '°'); el.style.left = Math.cos(mid) * rl + 'px'; el.style.top = Math.sin(mid) * rl + 'px';
     set('slHint', Math.abs(vis - sl.deg) >= 0.5 ? 'Pendiente corregida' : 'Pendiente');
-    var q = ((lv.roll % 90) + 90) % 90; $('slMarks').classList.toggle('ok', Math.min(q, 90 - q) <= 0.7);   // teléfono derecho, parado o acostado
+    drawVials(lv.roll, pitchOf(up));
+  }
+  /* v2-481: dos burbujas, como las de un nivel de albañil, en tubos curvos contra el borde. Abajo, el nivel: va hacia el lado más alto. A la izquierda, la plomada: sube si se apunta hacia arriba.
+     El juego gira de a 90° para quedar siempre abajo y a la izquierda, también con el teléfono acostado de costado. */
+  var vials = $('slVials'), bub = [$('slBubL'), $('slBubP')], BUB = 114, BC = 131;   // radio de los tubos y centro, en unidades del dibujo
+  function pitchOf(u) { return -Math.atan2(u.z, Math.sqrt(u.x * u.x + u.y * u.y)) / RAD; }   // + apunta hacia arriba, − hacia abajo
+  function bubble(el, center, tilt, ok) {
+    var a = (center + Math.max(-18, Math.min(18, tilt * 2.1))) * RAD;
+    el.setAttribute('cx', (BC + BUB * Math.cos(a)).toFixed(1)); el.setAttribute('cy', (BC + BUB * Math.sin(a)).toFixed(1)); el.classList.toggle('ok', ok);
+  }
+  function drawVials(roll, pitch) {
+    var d = ((roll - base + 540) % 360) - 180;
+    if (Math.abs(d) > 50) { base = Math.round(roll / 90) * 90; d = roll - base; }   // con margen, para que no salte de un lado al otro cerca de los 45°
+    vials.style.transform = 'rotate(' + base + 'deg)';
+    bubble(bub[0], 90, -d, Math.abs(d) <= 0.7); bubble(bub[1], 180, pitch, Math.abs(pitch) <= 1);
   }
   function redraw() { if (!raf) raf = requestAnimationFrame(draw); }
   function onOri(e) {
@@ -514,7 +528,7 @@ window.MedidorPendientes = (function () {
     var sc = $('modeScaleBtn'); if (v && sc && sc.classList.contains('st-on')) sc.click();   // ocupan el mismo lugar: una por vez
     on = v; tool.hidden = !v; btn.setAttribute('aria-pressed', v ? 'true' : 'false'); btn.classList.toggle('st-on', v);
     if (v) {
-      up = null; say('Abriendo la cámara…', false); setFrozen(false);
+      up = null; base = 0; say('Abriendo la cámara…', false); setFrozen(false);
       window.addEventListener('deviceorientation', onOri);
       try { if (typeof compassNeedsTap === 'function' && compassNeedsTap()) enableCompassSensor(); } catch (e) {}   // iPhone: el permiso del sensor se pide con este mismo toque
       layout(); draw(); startCam();

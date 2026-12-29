@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-491';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-492';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -452,6 +452,7 @@ window.MedidorPendientes = (function () {
     return { deg: num(deg, 1) + '°', pct: deg > 87 ? 'vertical' : num(p, p < 99.95 ? 1 : 0) + ' %', ratio: deg < 0.5 ? 'A nivel' : deg > 87 ? '' : 'Sube 1 ' + u + ' cada ' + (n >= 19.95 ? String(Math.round(n)) : num(n, n < 0.995 ? 2 : 1).replace(/,0$/, '')) + ' ' + u };   // v2-481: la relación, en palabras
   }
   function set(id, s) { var e = $(id); if (e.textContent !== s) e.textContent = s; }
+  var gBtn = $('slMove'), gFree = null, gOff = 0, lvRoll = 0, hold = null;   // guía punteada: suelta (fracción del radio) o null = sigue a la regla; hold = tope de la regla
   var note = '', noteT = 0;   // aviso de la cámara: ocupa unos segundos el último renglón de la tarjeta, nunca la lente
   function hint(s) { var n = note && Date.now() < noteT; set('slHint', n ? note : s); $('slHint').classList.toggle('note', !!n); }
   function layout() {
@@ -472,6 +473,7 @@ window.MedidorPendientes = (function () {
     pause.disabled = !ok && !lock;
     var real = lv ? lv.roll : 0, sn = lock ? lock.snap : ok ? snapOf(real) : null;
     if (sn !== null) lv = { roll: sn, k: lv.k };
+    if (ok) lvRoll = lv.roll;
     set('slAng', '');
     var sl = ok ? slopeOf(ang, lv) : null, t = sl ? texts(sl.deg) : { deg: '—', pct: '', ratio: '' };
     set('slDeg', t.deg); set('slPct', t.pct); set('slRatio', t.ratio);
@@ -487,10 +489,13 @@ window.MedidorPendientes = (function () {
     else { rl = R * 0.6; mid = (ang + (dd >= 0 ? 1 : -1) * 17) * RAD; }   // poco lugar entre las dos: del otro lado de la regla
     set('slAng', num(vis, 1) + '°'); el.style.left = Math.cos(mid) * rl + 'px'; el.style.top = Math.sin(mid) * rl + 'px';
     var cor = Math.abs(vis - sl.deg) >= 0.5; hint(lock ? (cor ? 'Nivel fijo · corregida' : 'Nivel fijo') : cor ? 'Pendiente corregida' : 'Pendiente');
-    // v2-483: guía punteada paralela al nivel; v2-491: una sola, que sigue siempre al mismo extremo de la regla (el de la perilla chica): al girarla cruza la línea roja y pasa al otro lado, toda la vuelta
-    var h = L2 / 2, off = h * Math.sin((lv.roll - ang) * RAD), g = '';
+    // v2-483: guía punteada paralela al nivel; v2-491: una sola, que sigue siempre al mismo extremo de la regla (el de la perilla chica): al girarla cruza la línea roja y pasa al otro lado, toda la vuelta.
+    // v2-492: o suelta (gFree), donde la dejó el dedo con la doble flecha, a esa distancia del nivel
+    var h = L2 / 2, off = gFree !== null ? gFree * c : h * Math.sin((lv.roll - ang) * RAD), g = '', cs = Math.cos(lv.roll * RAD), sn = Math.sin(lv.roll * RAD);
+    var gx = Math.min(0.6 * c, Math.sqrt(Math.max(0, 0.64 * c * c - off * off)));
+    gOff = off; gBtn.style.left = (gx * cs - off * sn).toFixed(1) + 'px'; gBtn.style.top = (gx * sn + off * cs).toFixed(1) + 'px'; gBtn.style.transform = 'rotate(' + lv.roll.toFixed(1) + 'deg)';
     if (Math.abs(off) >= 2) {
-      var o = off, w = Math.sqrt(Math.max(0, c * c - o * o)), cs = Math.cos(lv.roll * RAD), sn = Math.sin(lv.roll * RAD), q = function (x) { return (c + x * cs - o * sn).toFixed(1) + ' ' + (c + x * sn + o * cs).toFixed(1); };
+      var o = off, w = Math.sqrt(Math.max(0, c * c - o * o)), q = function (x) { return (c + x * cs - o * sn).toFixed(1) + ' ' + (c + x * sn + o * cs).toFixed(1); };
       g = 'M' + q(-w) + 'L' + q(w);
     }
     $('slPar0').setAttribute('d', g); $('slPar1').setAttribute('d', g);
@@ -569,7 +574,7 @@ window.MedidorPendientes = (function () {
     var sc = $('modeScaleBtn'); if (v && sc && sc.classList.contains('st-on')) sc.click();   // ocupan el mismo lugar: una por vez
     on = v; tool.hidden = !v; btn.setAttribute('aria-pressed', v ? 'true' : 'false'); btn.classList.toggle('st-on', v);
     if (v) {
-      up = null; base = 0; snap = null; zi = 0; setLock(false);
+      up = null; base = 0; snap = null; gFree = null; hold = null; zi = 0; setLock(false);
       window.addEventListener('deviceorientation', onOri);
       try { if (typeof compassNeedsTap === 'function' && compassNeedsTap()) enableCompassSensor(); } catch (e) {}   // iPhone: el permiso del sensor se pide con este mismo toque
       layout(); draw(); camSet(camLoad());
@@ -590,11 +595,35 @@ window.MedidorPendientes = (function () {
     var d = ((a - last + 540) % 360) - 180; last = a;
     trail.push({ t: t, d: d }); while (trail.length && t - trail[0].t > WIN) trail.shift();
     var v = Math.abs(trail.reduce(function (s, q) { return s + q.d; }, 0)) * 1000 / WIN, k = Math.max(0, Math.min(1, (v - V0) / (V1 - V0)));
-    ang += d * (FINE + (1 - FINE) * k * k * (3 - 2 * k)); redraw();
+    rotBy(d * (FINE + (1 - FINE) * k * k * (3 - 2 * k))); redraw();
   }
+  /* v2-492: topes de la regla a 0, 90, 180 y 270° del nivel. Al llegar se detiene justo ahí y hay que empujarla un poco más para que siga; sigue desde el tope, sin saltear valores */
+  var CATCH = 0.3, HOLD = 0.6;
+  function rel(a) { return ((a - lvRoll + 540) % 360 + 360) % 360 - 180; }
+  function rotBy(s) {
+    if (hold) {
+      hold.a += s; ang = lvRoll + hold.q;
+      if (Math.abs(hold.a) > HOLD) { ang += hold.a - (hold.a > 0 ? HOLD : -HOLD); hold = null; }
+      return;
+    }
+    var r0 = rel(ang), r1 = r0 + s, q = Math.round(r1 / 90) * 90, e0 = r0 - q, e1 = r1 - q;
+    if (Math.abs(e0) > 0.005 && Math.abs(s) < 20 && (e0 * e1 <= 0 || (Math.abs(e1) < CATCH && Math.abs(e1) < Math.abs(e0)))) { hold = { q: q, a: 0 }; ang = lvRoll + q; }
+    else ang += s;
+  }
+  // v2-492: doble flecha de la guía punteada. Arrastrarla la sube o la baja, siempre paralela al nivel; un toque sin mover la vuelve a enganchar a la regla
+  var gPid = null, gX = 0, gY = 0, g0 = 0, gMoved = false;
+  gBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (gPid !== null) return; gPid = e.pointerId; gX = e.clientX; gY = e.clientY; g0 = gOff; gMoved = false; try { gBtn.setPointerCapture(e.pointerId); } catch (er) {} });
+  gBtn.addEventListener('pointermove', function (e) {
+    if (gPid !== e.pointerId) return; e.preventDefault();
+    var dx = e.clientX - gX, dy = e.clientY - gY; if (!gMoved && Math.hypot(dx, dy) < 4) return; gMoved = true;
+    var c = R - 3; gFree = Math.max(-0.76, Math.min(0.76, (g0 - dx * Math.sin(lvRoll * RAD) + dy * Math.cos(lvRoll * RAD)) / c)); redraw();
+  });
+  gBtn.addEventListener('pointerup', function (e) { if (gPid !== e.pointerId) return; gPid = null; if (!gMoved) { gFree = null; redraw(); } });
+  ['pointercancel', 'lostpointercapture'].forEach(function (n) { gBtn.addEventListener(n, function (e) { if (gPid === e.pointerId) gPid = null; }); });
+  gBtn.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
   // v2-486: dos perillas, una en cada extremo; las dos giran la misma regla. Vale un dedo por vez
   [handle, handle2].forEach(function (h) {
-    h.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (drag !== null) return; drag = e.pointerId; last = fingerAng(e); trail = []; try { h.setPointerCapture(e.pointerId); } catch (er) {} });
+    h.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (drag !== null) return; drag = e.pointerId; last = fingerAng(e); trail = []; hold = null; try { h.setPointerCapture(e.pointerId); } catch (er) {} });
     h.addEventListener('pointermove', function (e) { if (drag !== e.pointerId) return; turn(fingerAng(e), Date.now()); e.preventDefault(); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { h.addEventListener(n, function (e) { if (drag === e.pointerId) drag = null; }); });
     h.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });

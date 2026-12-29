@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-487** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: botón para prender o apagar la cámara (recuerda la elección); sin mensajes dentro de la lente.
 - **v2-486** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: segunda perilla en el otro extremo de la regla; tarjeta de datos más abajo y con números más chicos.
 - **v2-485** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: giro fino de la regla, de a una décima de grado moviendo el dedo despacio.
 - **v2-484** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: zoom de la lente con botones − y + (hasta x5); guías de puntos rojos, como la línea de nivel.

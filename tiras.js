@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-486';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-487';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -428,7 +428,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-486';   // versió
 window.MedidorPendientes = (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var btn = $('modeSlopeBtn'), tool = $('slopeTool'), lens = $('slLens'), rot = $('slRot'), handle = $('slHandle'), handle2 = $('slHandle2'), video = $('slVideo'), msg = $('slMsg'), pause = $('slPause');
+  var btn = $('modeSlopeBtn'), tool = $('slopeTool'), lens = $('slLens'), rot = $('slRot'), handle = $('slHandle'), handle2 = $('slHandle2'), video = $('slVideo'), pause = $('slPause');
   if (!btn || !tool || !lens) return null;
   var RAD = Math.PI / 180, on = false, lock = null, ang = -20, up = null, upT = 0, stream = null, ask = 0, R = 138, ctr = { x: 0, y: 0 }, raf = 0, base = 0;
   /** Dirección «arriba» en los ejes del teléfono (x derecha, y borde superior, z hacia quien mira) */
@@ -444,6 +444,8 @@ window.MedidorPendientes = (function () {
     return { deg: num(deg, 1) + '°', pct: deg > 87 ? 'vertical' : num(p, p < 99.95 ? 1 : 0) + ' %', ratio: deg < 0.5 ? 'A nivel' : deg > 87 ? '' : 'Sube 1 ' + u + ' cada ' + (n >= 19.95 ? String(Math.round(n)) : num(n, n < 0.995 ? 2 : 1).replace(/,0$/, '')) + ' ' + u };   // v2-481: la relación, en palabras
   }
   function set(id, s) { var e = $(id); if (e.textContent !== s) e.textContent = s; }
+  var note = '', noteT = 0;   // aviso de la cámara: ocupa unos segundos el último renglón de la tarjeta, nunca la lente
+  function hint(s) { var n = note && Date.now() < noteT; set('slHint', n ? note : s); $('slHint').classList.toggle('note', !!n); }
   function layout() {
     var W = window.innerWidth, H = window.innerHeight, sb = $('stripBottom'), q = sb ? sb.getBoundingClientRect() : null, col = $('cmpCol'), c = col ? col.getBoundingClientRect() : null, svg = $('compassSvg'), s = svg ? svg.getBoundingClientRect() : null;
     var x0 = (q && q.width ? q.right : 60) + 12, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - 176;
@@ -463,7 +465,7 @@ window.MedidorPendientes = (function () {
     set('slAng', '');
     var sl = ok ? slopeOf(ang, lv) : null, t = sl ? texts(sl.deg) : { deg: '—', pct: '', ratio: '' };
     set('slDeg', t.deg); set('slPct', t.pct); set('slRatio', t.ratio);
-    if (!ok) { set('slHint', live ? 'Levantá el teléfono' : 'Sin sensor'); return; }
+    if (!ok) { hint(live ? 'Levantá el teléfono' : 'Sin sensor'); return; }
     $('slLevel').style.transform = 'rotate(' + lv.roll.toFixed(2) + 'deg)';
     // arco entre el nivel y la regla, del lado de la manija
     var c = R - 3, r2 = R * 0.5, d = ((ang - lv.roll + 540) % 360) - 180, a0 = Math.abs(d) > 90 ? lv.roll + 180 : lv.roll, dd = ((ang - a0 + 540) % 360) - 180;
@@ -474,7 +476,7 @@ window.MedidorPendientes = (function () {
     if (vis >= 26) rl = R * 0.7;
     else { rl = R * 0.6; mid = (ang + (dd >= 0 ? 1 : -1) * 17) * RAD; }   // poco lugar entre las dos: del otro lado de la regla
     set('slAng', num(vis, 1) + '°'); el.style.left = Math.cos(mid) * rl + 'px'; el.style.top = Math.sin(mid) * rl + 'px';
-    var cor = Math.abs(vis - sl.deg) >= 0.5; set('slHint', lock ? (cor ? 'Nivel fijo · corregida' : 'Nivel fijo') : cor ? 'Pendiente corregida' : 'Pendiente');
+    var cor = Math.abs(vis - sl.deg) >= 0.5; hint(lock ? (cor ? 'Nivel fijo · corregida' : 'Nivel fijo') : cor ? 'Pendiente corregida' : 'Pendiente');
     // v2-483: dos guías punteadas, paralelas al nivel, por los extremos de la regla: se separan a medida que se inclina
     var h = L2 / 2, off = h * Math.sin(dd * RAD), g = '';
     if (Math.abs(off) >= 3) [off, -off].forEach(function (o) {
@@ -505,24 +507,34 @@ window.MedidorPendientes = (function () {
     up = up ? { x: up.x + (u.x - up.x) * k, y: up.y + (u.y - up.y) * k, z: up.z + (u.z - up.z) * k } : u;
     upT = Date.now(); redraw();
   }
-  function say(t, retry) { msg.hidden = !t; msg.firstElementChild.textContent = t || ''; $('slRetry').hidden = !retry; }
+  /* v2-487: la cámara es opcional. Un botón la prende o la apaga y la app recuerda la última elección; apagada, se mide sobre fondo negro. Los avisos van en la tarjeta de datos. */
+  var CAM_KEY = 'medidor_slope_cam', camBtn = $('slCam'), cam = true;
+  function camLoad() { try { return localStorage.getItem(CAM_KEY) !== '0'; } catch (e) { return true; } }
+  function camSave(v) { try { localStorage.setItem(CAM_KEY, v ? '1' : '0'); } catch (e) {} }
+  function camSet(v) {
+    cam = v; note = ''; tool.classList.toggle('no-cam', !v); video.hidden = !v;
+    camBtn.setAttribute('aria-pressed', v ? 'true' : 'false'); camBtn.title = v ? 'Apagar la cámara' : 'Prender la cámara'; camBtn.setAttribute('aria-label', camBtn.title);
+    setZoom(zi); if (v) startCam(); else stopCam();
+  }
+  function camOff(t) { camSet(false); note = t; noteT = Date.now() + 6000; redraw(); }
   function stopCam() { ask++; if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } try { video.srcObject = null; } catch (e) {} }
   async function startCam() {
     stopCam(); var my = ask;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('Este navegador no permite usar la cámara.', false); return; }
-    say('Abriendo la cámara…', false);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camOff('Cámara no disponible'); return; }
     try {
       var s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } } });
-      if (my !== ask || !on) { s.getTracks().forEach(function (t) { t.stop(); }); return; }   // se cerró mientras se pedía el permiso
-      stream = s; video.srcObject = s; say('');
-      s.getVideoTracks().forEach(function (t) { t.addEventListener('ended', function () { if (stream === s) { stream = null; say('La cámara se detuvo.', true); } }); });
+      if (my !== ask || !on) { s.getTracks().forEach(function (t) { t.stop(); }); return; }   // se cerró o se apagó mientras se pedía el permiso
+      stream = s; video.srcObject = s;
+      s.getVideoTracks().forEach(function (t) { t.addEventListener('ended', function () { if (stream === s) camOff('La cámara se detuvo'); }); });
       try { await video.play(); } catch (e) {}
     } catch (e) {
       if (my !== ask) return;
       var n = e && e.name;
-      say(n === 'NotAllowedError' || n === 'SecurityError' ? 'Sin permiso para usar la cámara. Permitila en los ajustes del navegador para este sitio.' : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No se encontró una cámara.' : 'No se pudo abrir la cámara. Puede estar en uso por otra app.', true);
+      if (n === 'NotAllowedError' || n === 'SecurityError') { camSave(false); camOff('Cámara sin permiso'); }
+      else camOff(n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No hay cámara' : 'Cámara ocupada');
     }
   }
+  camBtn.addEventListener('click', function (e) { e.stopPropagation(); camSave(!cam); camSet(!cam); });
   /* v2-483: candado. Fija solo la línea de nivel y las burbujas, como están en ese momento; la cámara sigue viva y la regla se puede girar. */
   function setLock(v) {
     if (v) { if (!up || level(up).k <= 0.42) return; lock = { x: up.x, y: up.y, z: up.z }; } else lock = null;
@@ -534,7 +546,7 @@ window.MedidorPendientes = (function () {
   function setZoom(i) {
     zi = Math.max(0, Math.min(ZOOMS.length - 1, i));
     video.style.transform = zi ? 'scale(' + ZOOMS[zi] + ')' : ''; set('slZoomTxt', 'x' + String(ZOOMS[zi]).replace('.', ','));
-    $('slZoomOut').disabled = zi === 0; $('slZoomIn').disabled = zi === ZOOMS.length - 1;
+    $('slZoomOut').disabled = !cam || zi === 0; $('slZoomIn').disabled = !cam || zi === ZOOMS.length - 1;
   }
   $('slZoomOut').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zi - 1); });
   $('slZoomIn').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zi + 1); });
@@ -543,12 +555,12 @@ window.MedidorPendientes = (function () {
     var sc = $('modeScaleBtn'); if (v && sc && sc.classList.contains('st-on')) sc.click();   // ocupan el mismo lugar: una por vez
     on = v; tool.hidden = !v; btn.setAttribute('aria-pressed', v ? 'true' : 'false'); btn.classList.toggle('st-on', v);
     if (v) {
-      up = null; base = 0; setZoom(0); say('Abriendo la cámara…', false); setLock(false);
+      up = null; base = 0; zi = 0; setLock(false);
       window.addEventListener('deviceorientation', onOri);
       try { if (typeof compassNeedsTap === 'function' && compassNeedsTap()) enableCompassSensor(); } catch (e) {}   // iPhone: el permiso del sensor se pide con este mismo toque
-      layout(); draw(); startCam();
+      layout(); draw(); camSet(camLoad());
       if (typeof toast === 'function') toast({ type: 'info', title: 'Pendientes y ángulos', message: 'Mirá la pendiente de perfil y girá la regla con la manija hasta apoyarla sobre ella.', duration: 4200 });
-    } else { window.removeEventListener('deviceorientation', onOri); stopCam(); say(''); setLock(false); }
+    } else { window.removeEventListener('deviceorientation', onOri); stopCam(); setLock(false); }
   }
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
@@ -557,7 +569,6 @@ window.MedidorPendientes = (function () {
   });
   var sb2 = $('modeScaleBtn'); if (sb2) sb2.addEventListener('click', function () { if (on) setOn(false); }, true);
   pause.addEventListener('click', function (e) { e.stopPropagation(); setLock(!lock); });
-  $('slRetry').addEventListener('click', function (e) { e.stopPropagation(); startCam(); });
   /* girar con la manija. v2-485: el giro es relativo (al agarrarla no salta) y depende de la velocidad del dedo: despacio, la regla gira mucho menos que el dedo, para afinar la décima de grado; rápido, lo acompaña. */
   var drag = null, FINE = 0.12, V0 = 12, V1 = 70, WIN = 150, last = 0, trail = [];   // velocidades en grados por segundo, medidas en los últimos 150 ms
   function fingerAng(e) { return Math.atan2(e.clientY - ctr.y, e.clientX - ctr.x) / RAD; }
@@ -574,7 +585,7 @@ window.MedidorPendientes = (function () {
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { h.addEventListener(n, function (e) { if (drag === e.pointerId) drag = null; }); });
     h.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
   });
-  document.addEventListener('visibilitychange', function () { if (!on) return; if (document.hidden) stopCam(); else startCam(); });
+  document.addEventListener('visibilitychange', function () { if (!on) return; if (document.hidden) stopCam(); else if (cam) startCam(); });
   function relayout() { if (on) { layout(); redraw(); } }
   window.addEventListener('resize', relayout); window.addEventListener('orientationchange', function () { setTimeout(relayout, 300); });
   // se cierra sola en los mismos casos que la Escala: al medir, navegar, buscar, abrir una lista o plegar el menú de herramientas

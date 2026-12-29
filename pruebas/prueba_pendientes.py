@@ -26,7 +26,7 @@ try:
         p.route('**/*',lambda r:r.continue_() if '127.0.0.1' in r.request.url else r.abort())
         p.goto('http://127.0.0.1:8133/index.html'); p.wait_for_timeout(2300)
         p.evaluate("document.querySelector('#legalOk')?.click();document.querySelector('#tpMeasure').click();window._o=[90,0];setInterval(()=>window._o&&dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:_o[0],gamma:_o[1]})),30)"); p.wait_for_timeout(400); return p
-    V=lambda p:p.evaluate("({deg:slDeg.textContent,pct:slPct.textContent,rel:slRatio.textContent,ayuda:slHint.textContent,on:!slopeTool.hidden,msg:slMsg.hidden?'':slMsg.innerText,vivo:!!(window._s&&_s.active),cams:_cam})")
+    V=lambda p:p.evaluate("({deg:slDeg.textContent,pct:slPct.textContent,rel:slRatio.textContent,ayuda:slHint.textContent,on:!slopeTool.hidden,msg:slHint.classList.contains('note')?slHint.textContent:'',lente:slLens.innerText.trim(),cam:slCam.getAttribute('aria-pressed')=='true',vivo:!!(window._s&&_s.active),cams:_cam})")
     def girar(p,a):   # arrastra la manija hasta el ángulo a (positivo = sube hacia la derecha)
         import math
         for _ in range(14):   # el giro es relativo y según la velocidad: se repite hasta llegar, como haría una persona
@@ -104,11 +104,15 @@ try:
     p.evaluate("modeScaleBtn.click()"); p.wait_for_timeout(300); ck('la Escala la cierra',p.evaluate("!scaleTool.hidden&&slopeTool.hidden")); p.evaluate("modeScaleBtn.click()")
     p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(500); p.evaluate("tpMeasure.click()"); p.wait_for_timeout(900); v=V(p); ck('plegar el menu la cierra',not v['on'] and not v['vivo'],v)
     ck('sin errores',not p.errs,p.errs)
-    p=new(cam=False); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(700); v=V(p); ck('sin permiso de camara: avisa y el nivel sigue',v['msg'].startswith('Sin permiso') and v['deg']!='—',v); ck('sin errores',not p.errs,p.errs)
+    p=new(); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(900); p.evaluate("document.querySelectorAll('.toast').forEach(t=>t.remove())"); p.tap('#slCam'); p.wait_for_timeout(300); v=V(p); ck('boton de camara: la apaga y sigue midiendo',not v['cam'] and not v['vivo'] and v['deg']=='20,0°' and p.evaluate("slVideo.hidden&&slZoomIn.disabled"),v)
+    if CAPTURA: p.screenshot(path=CAPTURA.replace('.png','c.png'))
+    p.evaluate("modeSlopeBtn.click();modeSlopeBtn.click()"); p.wait_for_timeout(500); v=V(p); ck('recuerda la camara apagada',not v['cam'] and v['cams']==1,v)
+    p.tap('#slCam'); p.wait_for_timeout(700); v=V(p); ck('boton de camara: la prende',v['cam'] and v['vivo'] and v['cams']==2 and p.evaluate("!slVideo.hidden&&!slVideo.paused&&!slZoomIn.disabled"),v); ck('sin errores',not p.errs,p.errs)
+    p=new(cam=False); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(700); v=V(p); ck('sin permiso de camara: avisa fuera de la lente y el nivel sigue',v['msg']=='Cámara sin permiso' and v['lente']=='' and not v['cam'] and v['deg']!='—',v); p.evaluate("modeSlopeBtn.click();modeSlopeBtn.click()"); p.wait_for_timeout(6500); ck('el aviso se va solo',V(p)['ayuda']=='Pendiente',V(p)); ck('sin permiso: al reabrir no vuelve a pedirla',V(p)['cams']==1 and not V(p)['cam'],V(p)); ck('sin errores',not p.errs,p.errs)
     for w,h in ((396,714),(375,667),(375,553),(320,568)):
         p=new(w,h); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(600)
-        r=p.evaluate("""(()=>{const q=e=>e.getBoundingClientRect(),l=q(slLens),f=q(slFoot),b=q(modeSlopeBtn),s=q(stripBottom),c=q(cmpCol);const d=q(slFoot);return {pie:d.left-s.right,pieDer:innerWidth-d.right,lente:Math.round(l.width),izq:l.left-s.right,arriba:l.top-c.bottom,abajo:innerHeight-f.bottom,der:innerWidth-l.right,boton:innerHeight-b.bottom,datos:(slRatio.textContent='Sube 1 m cada 0,78 m',slHint.textContent='Pendiente corregida',slData.scrollWidth<=slData.clientWidth)}})()""")
-        ck(f'entra en {w}x{h}',r['izq']>=0 and r['abajo']>=0 and r['der']>=20 and r['boton']>=0 and r['arriba']>=0 and r['pie']>=0 and r['pieDer']>=0 and r['datos'],r)
+        r=p.evaluate("""(()=>{const q=e=>e.getBoundingClientRect(),l=q(slLens),f=q(slFoot),b=q(modeSlopeBtn),s=q(stripBottom),c=q(cmpCol);const d=q(slFoot),k=q(slCam),pz=q(slPause),zi=q(slZoomIn),zo=q(slZoomOut);return {camara:Math.abs(k.right-pz.right)<1&&k.top>pz.bottom&&zi.right<=k.left&&zo.left>=d.left-1&&zi.width>=40,pie:d.left-s.right,pieDer:innerWidth-d.right,lente:Math.round(l.width),izq:l.left-s.right,arriba:l.top-c.bottom,abajo:innerHeight-f.bottom,der:innerWidth-l.right,boton:innerHeight-b.bottom,datos:(slRatio.textContent='Sube 1 m cada 0,78 m',slHint.textContent='Pendiente corregida',slData.scrollWidth<=slData.clientWidth)}})()""")
+        ck(f'entra en {w}x{h}',r['izq']>=0 and r['abajo']>=0 and r['der']>=20 and r['boton']>=0 and r['arriba']>=0 and r['pie']>=0 and r['pieDer']>=0 and r['datos'] and r['camara'],r)
 finally: srv.kill()
 print('FALLAS:',bad)
 sys.exit(1 if bad else 0)

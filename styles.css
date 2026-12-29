@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-481"; }
+:root { --app-version: "2026.12.25-v2-482"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3176,7 +3176,7 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 /* ===== v2-477: tarjetas de rumbo y de la mira con la misma estructura: ícono (de quién es el dato) · números encolumnados · botones.
    Sin franjas ni líneas. La fila de navegación conserva la franja con el color de su destino ===== */
 #fixedCompass #cmpCard #compassCaption { position: relative; padding: 5px 6px 5px 25px; border-left: 0 !important; }
-#compassCaption .cc-me { position: absolute; left: 5px; top: 4px; width: 15px; height: 27px; overflow: visible; color: #4285F4; }
+#compassCaption .cc-me { position: absolute; left: 5px; top: 50%; width: 15px; height: 30px; margin-top: -15px; overflow: visible; color: #4285F4; }
 #compassCaption .cc-row { gap: 5px; }
 #compassCaption .cc-l { gap: 4px; }
 #compassCaption .cc-nm { width: 43px; }
@@ -3203,10 +3203,10 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slopeTool { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 23; --r: 138px; }
 #slopeTool[hidden], #slopeTool [hidden] { display: none !important; }
 #slLens { position: absolute; left: calc(-1 * var(--r)); top: calc(-1 * var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); box-sizing: border-box; border-radius: 50%; overflow: hidden; background: #05080f; border: 3px solid #fbbf24; box-shadow: 0 0 0 2px #05080f, 0 8px 26px rgba(0,0,0,.6); touch-action: none; isolation: isolate; }
-#slVideo, #slShot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#slVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #slArc { position: absolute; inset: 0; width: 100%; height: 100%; }
 #slArc path { fill: #fbbf24; opacity: .45; }
-#slLevel { position: absolute; left: 11.2%; right: 11.2%; top: 50%; height: 4px; margin-top: -2px; background: repeating-linear-gradient(90deg, #fff 0 9px, transparent 9px 15px); background-clip: content-box; border-radius: 2px; filter: drop-shadow(0 0 1px #05080f) drop-shadow(0 0 1px #05080f); padding: 1px 0; box-sizing: border-box; }
+#slLevel { position: absolute; left: 11.2%; right: 11.2%; top: 50%; height: 3px; margin-top: -1.5px; background: #ef1f1f; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 0 3px 1px rgba(5,8,15,.6); }   /* v2-482: llena y roja, con borde blanco para que se vea también sobre tejas o tierra colorada */
 #slopeTool.no-lvl :is(#slLevel, #slArc, #slAng, #slVials circle) { display: none; }
 /* v2-481: burbujas de nivel (abajo) y de plomada (izquierda), pegadas al borde de la lente */
 #slVials { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; }
@@ -3217,7 +3217,10 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slVials circle.ok { fill: #22c55e; }
 #slAng { position: absolute; transform: translate(-50%, -50%); font: 800 17px/1 system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px #05080f, 0 0 3px #05080f, 0 0 5px #05080f, 0 0 8px #05080f; }
 #slRot { position: absolute; left: 0; top: 0; height: 14px; pointer-events: none; }
-#slBar { width: 100%; height: 14px; border: 2px solid #fbbf24; border-radius: 3px; box-sizing: border-box; background: #05080f; box-shadow: 0 0 0 1px rgba(5,8,15,.75); }   /* v2-480: lisa, acá los cuartos no miden nada */
+#slBar { width: 100%; height: 14px; border: 2px solid #fbbf24; border-radius: 3px; box-sizing: border-box; background: rgba(5,8,15,.12); box-shadow: 0 0 0 1px rgba(5,8,15,.75), inset 0 0 0 1px rgba(5,8,15,.55); }   /* v2-482: transparente: se ve la línea de nivel y lo que hay detrás */
+#slRot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; box-sizing: border-box; border-radius: 50%; background: #fbbf24; border: 1.5px solid #05080f; }   /* punto de giro */
+#slopeTool.locked #slHandle { opacity: .4; }
+#slopeTool.locked.no-lvl #slRot { opacity: .25; }
 #slHandle { position: absolute; width: 42px; height: 42px; margin: -21px 0 0 -21px; padding: 0; border-radius: 50%; background: #0f172a; border: 2px solid #f59e0b; color: #f59e0b; display: grid; place-items: center; touch-action: none; }
 #slHandle::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
 #slMsg { position: absolute; left: 14%; right: 14%; bottom: 13%; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font: 600 12.5px/1.3 system-ui, sans-serif; color: #f5e6c8; }

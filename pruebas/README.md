@@ -7,7 +7,7 @@ GitHub las corre solas con cada propuesta (*pull request*) y con cada cambio en 
 - `prueba_buscar.py`: Buscar lugares ordena por cercanía desde Neuquén, Misiones, Madrid, Londres y una frontera, con y sin GPS, y con fallas de conexión. Usa una muestra fija de lugares: no consulta internet.
 - `prueba_ajustes.py`: curvas de nivel (paso elegido, ampliado o reducido), valores viejos guardados y textos de Ajustes.
 - `prueba_tarjetas.py`: tarjetas de rumbo y de la mira: datos completos, números encolumnados, tamaño y botones.
-- `prueba_pendientes.py`: Pendientes y ángulos: la cuenta contra una simulación en 3D, cámara y sensor simulados, pausa, permisos y tamaños de pantalla.
+- `prueba_pendientes.py`: Pendientes y ángulos: la cuenta contra una simulación en 3D, cámara y sensor simulados, candado, permisos y tamaños de pantalla.
 
 No forman parte de la app: la app no las carga. Prueban en un navegador Chromium con tamaño de teléfono; no reemplazan la prueba en un iPhone.
 

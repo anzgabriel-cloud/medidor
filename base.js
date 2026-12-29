@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-476';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-477';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -346,9 +346,8 @@ function updateMapScale() {
   const n = nice(m100); put(n, 'm', n);
 }
 
-/** Declinación en la tarjeta de rumbo: la de tu ubicación (flecha). Sin GPS, la del centro del mapa (mira).
+/** Declinación en la tarjeta de rumbo: la de tu ubicación. Sin GPS, la del centro del mapa (mira).
  *  v2-455: la mira fija en el centro del mapa tiene su propia tarjeta (#miraCard), con las coordenadas y la declinación de ese punto */
-const DECL_IC_ME = '<svg class="dc-ic dc-me" viewBox="0 0 14 14" role="img" aria-label="Tu ubicación"><path d="M7 1l5.2 12L7 10.2 1.8 13z" fill="currentColor"/></svg>';
 const DECL_IC_MAP = '<svg class="dc-ic dc-mira" viewBox="0 0 16 16" fill="none" stroke="currentColor" role="img" aria-label="Centro del mapa"><circle cx="8" cy="8" r="6.7" fill="#fff" stroke="none"/><path d="M8 1.4v13.2M1.4 8h13.2" stroke="#e00000" stroke-width="1.4"/><circle cx="8" cy="8" r="6.6" stroke="#fbbf24" stroke-width="1.7"/></svg>';
 const declNum = (d) => `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1).replace('.', ',')}°`;
 let declLastHtml = '';
@@ -358,8 +357,8 @@ function updateMapDecl() {
   if (!el || typeof map === 'undefined' || !map || typeof magneticDeclination !== 'function') return;
   const me = typeof userLL === 'function' ? userLL() : null, c = map.getCenter();
   const mapTxt = declNum(magneticDeclination(c.lat, c.lng)), meTxt = me ? declNum(magneticDeclination(me.lat, me.lng)) : '';
-  const item = (ic, t) => `<span class="dc-i">${ic}${t}</span>`;
-  const html = '<span>Decl.</span>' + (me ? item(DECL_IC_ME, meTxt) : item(DECL_IC_MAP, mapTxt));
+  // v2-477: la flecha azul («tu ubicación») encabeza la tarjeta; la mira aparece acá solo si no hay GPS y la declinación es la del centro del mapa
+  const html = '<span class="cc-k">Decl.</span>' + (me ? `<span>${meTxt}</span>` : `<span class="dc-i">${DECL_IC_MAP}${mapTxt}</span>`);
   if (html === declLastHtml) return;
   declLastHtml = html; el.innerHTML = html;
 }
@@ -367,12 +366,12 @@ let miraLastTxt = '';
 function updateMiraCard() {
   const box = document.getElementById('miraTxt');
   if (!box || typeof map === 'undefined' || !map || typeof magneticDeclination !== 'function') return;
-  const c = map.getCenter(), l = fmtCoordLines(c.lat, c.lng), d = 'Decl. ' + declNum(magneticDeclination(c.lat, c.lng)), k = l.join('|') + d;
+  const c = map.getCenter(), l = fmtCoordLines(c.lat, c.lng), d = declNum(magneticDeclination(c.lat, c.lng)), k = l.join('|') + d;
   try { updateMiraElev(); } catch (e) {}
   if (k === miraLastTxt) return;
   miraLastTxt = k;
   setTxt(box.children[0], l[0]); setTxt(box.children[1], l[1].replace(/ \(faja \d\)$/, ''));   // en Gauss-Krüger la faja ya es la primera cifra de Y
-  setTxt(box.children[2], d);
+  setTxt(document.getElementById('miraDecl'), d);
 }
 (function () { let t = 0; const h = () => { if (typeof map !== 'undefined' && map && map.on) { map.on('move zoomend', updateMapDecl); updateMapDecl(); } else if (t++ < 100) setTimeout(h, 100); }; h(); })();
 

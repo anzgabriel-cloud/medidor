@@ -6,6 +6,7 @@ GitHub las corre solas con cada propuesta (*pull request*) y con cada cambio en 
 - `prueba_poi.py`: ubicar y editar POI desde modo medición, desde la mira y desde la búsqueda; color y tamaño en vivo, deshacer, guardar.
 - `prueba_buscar.py`: Buscar lugares ordena por cercanía desde Neuquén, Misiones, Madrid, Londres y una frontera, con y sin GPS, y con fallas de conexión. Usa una muestra fija de lugares: no consulta internet.
 - `prueba_ajustes.py`: curvas de nivel (paso elegido, ampliado o reducido), valores viejos guardados y textos de Ajustes.
+- `prueba_tarjetas.py`: tarjetas de rumbo y de la mira: datos completos, números encolumnados, tamaño y botones.
 
 No forman parte de la app: la app no las carga. Prueban en un navegador Chromium con tamaño de teléfono; no reemplazan la prueba en un iPhone.
 

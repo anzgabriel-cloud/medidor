@@ -98,6 +98,11 @@ try:
     e=[lad(88,-90),lad(89.5,-90),lad(89,-90),lad(88.5,-90)]; ck('tope: engancha en 0 y suelta pasado 1,2 grados',abs(e[0]-2)<.1 and e[1]==0 and e[2]==0 and abs(e[3]-1.5)<.1,e)
     lad(89.5,-90); b0=BURB(); r1=lad(89,-90); ck('tope: la burbuja sigue mostrando la inclinacion real',r1==0 and BURB()>b0>131,(b0,BURB()))
     p.evaluate("slPause.click()"); lad(80,-90); ck('tope: el candado conserva la linea enganchada',ROLL()==0,ROLL()); p.evaluate("slPause.click()")
+    L=lambda:p.evaluate("[slLvDeg.textContent,slLvPct.textContent]")
+    r=[]
+    for be,ga in ((90,0),(80,-90),(89.5,-90),(10,-90)): lad(be,ga); r.append(L())
+    ck('renglon rojo: inclinacion real del nivel (derecho, 10 grados, enganchado y de costado)',all(abs(N(x[0])-y)<=.11 and abs(float(x[1][:-2].replace(',','.'))-math.tan(math.radians(y))*100)<=.25 for x,y in zip(r,(0,10,.5,10))),r)
+    if CAPTURA: lad(80,-90); p.screenshot(path=CAPTURA.replace('.png','r.png'))
     ck('tope: tambien a 90',lad(0.5,-90)==90 and abs(lad(3,-90)-87)<.1,ROLL()); lad(90,0); ck('barra de escala oculta',p.evaluate("getComputedStyle(mapScale).display")=='none' and p.evaluate("document.body.classList.contains('center-tool')"))
     girar(p,25); a=V(p); z0=Z(); p.tap('#slZoomIn'); z1=Z(); p.tap('#slZoomIn'); z2=Z(); ck('zoom: acerca de a un paso',z0==['x1',1,True,False] and z1[0]=='x1,5' and abs(z1[1]-1.5)<.01 and z2[0]=='x2' and abs(z2[1]-2)<.01,(z0,z1,z2))
     ck('zoom: el centro de la imagen sigue en el punto de giro y el angulo no cambia',V(p)['deg']==a['deg'] and p.evaluate("(()=>{const v=slVideo.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return Math.hypot(v.x+v.width/2-t.x,v.y+v.height/2-t.y)<.6})()"))

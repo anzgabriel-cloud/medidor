@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-483';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-484';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -446,7 +446,7 @@ window.MedidorPendientes = (function () {
   function set(id, s) { var e = $(id); if (e.textContent !== s) e.textContent = s; }
   function layout() {
     var W = window.innerWidth, H = window.innerHeight, sb = $('stripBottom'), q = sb ? sb.getBoundingClientRect() : null, col = $('cmpCol'), c = col ? col.getBoundingClientRect() : null, svg = $('compassSvg'), s = svg ? svg.getBoundingClientRect() : null;
-    var x0 = (q && q.width ? q.right : 60) + 6, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - 114;
+    var x0 = (q && q.width ? q.right : 60) + 6, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - 166;
     R = Math.max(92, Math.min(150, (x1 - x0) / 2, (y1 - y0) / 2));
     ctr.x = (x0 + x1) / 2; ctr.y = Math.max(y0 + R, Math.min(H / 2, y1 - R)); if (y1 - R < y0 + R) ctr.y = Math.max(R + 8, y1 - R);
     tool.style.left = ctr.x + 'px'; tool.style.top = ctr.y + 'px'; tool.style.setProperty('--r', R + 'px'); tool.style.setProperty('--fw', Math.max(2 * R, 228) + 'px');
@@ -511,7 +511,7 @@ window.MedidorPendientes = (function () {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('Este navegador no permite usar la cámara.', false); return; }
     say('Abriendo la cámara…', false);
     try {
-      var s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } } });
+      var s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } } });
       if (my !== ask || !on) { s.getTracks().forEach(function (t) { t.stop(); }); return; }   // se cerró mientras se pedía el permiso
       stream = s; video.srcObject = s; say('');
       s.getVideoTracks().forEach(function (t) { t.addEventListener('ended', function () { if (stream === s) { stream = null; say('La cámara se detuvo.', true); } }); });
@@ -528,12 +528,21 @@ window.MedidorPendientes = (function () {
     pause.setAttribute('aria-pressed', v ? 'true' : 'false'); pause.setAttribute('aria-label', v ? 'Soltar el nivel' : 'Fijar el nivel'); pause.title = v ? 'Soltar el nivel' : 'Fijar el nivel';
     redraw();
   }
+  /* v2-484: zoom de la lente. Agranda la imagen desde el centro, que es el punto de giro de la regla: los ángulos no cambian. */
+  var ZOOMS = [1, 1.5, 2, 3, 4, 5], zi = 0;
+  function setZoom(i) {
+    zi = Math.max(0, Math.min(ZOOMS.length - 1, i));
+    video.style.transform = zi ? 'scale(' + ZOOMS[zi] + ')' : ''; set('slZoomTxt', 'x' + String(ZOOMS[zi]).replace('.', ','));
+    $('slZoomOut').disabled = zi === 0; $('slZoomIn').disabled = zi === ZOOMS.length - 1;
+  }
+  $('slZoomOut').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zi - 1); });
+  $('slZoomIn').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zi + 1); });
   function setOn(v) {
     if (on === v) return;
     var sc = $('modeScaleBtn'); if (v && sc && sc.classList.contains('st-on')) sc.click();   // ocupan el mismo lugar: una por vez
     on = v; tool.hidden = !v; btn.setAttribute('aria-pressed', v ? 'true' : 'false'); btn.classList.toggle('st-on', v);
     if (v) {
-      up = null; base = 0; say('Abriendo la cámara…', false); setLock(false);
+      up = null; base = 0; setZoom(0); say('Abriendo la cámara…', false); setLock(false);
       window.addEventListener('deviceorientation', onOri);
       try { if (typeof compassNeedsTap === 'function' && compassNeedsTap()) enableCompassSensor(); } catch (e) {}   // iPhone: el permiso del sensor se pide con este mismo toque
       layout(); draw(); startCam();

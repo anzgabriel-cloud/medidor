@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-483"; }
+:root { --app-version: "2026.12.25-v2-484"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3206,8 +3206,8 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #slArc { position: absolute; inset: 0; width: 100%; height: 100%; }
 #slArc path:first-child { fill: #fbbf24; opacity: .45; }
-#slPar0, #slPar1 { fill: none; stroke-linecap: round; stroke-dasharray: .1 7; stroke: #05080f; stroke-width: 3.6; opacity: .45; }   /* guías punteadas suaves */
-#slPar1 { stroke: #fff; stroke-width: 2.1; opacity: .85; }
+#slPar0, #slPar1 { fill: none; stroke-linecap: round; stroke-dasharray: .1 7; stroke: #fff; stroke-width: 4.6; opacity: .8; }   /* guías punteadas: rojas con borde blanco, como la línea de nivel, pero más livianas */
+#slPar1 { stroke: #ef1f1f; stroke-width: 3; opacity: 1; }
 #slLevel { position: absolute; left: 11.2%; right: 11.2%; top: 50%; height: 3px; margin-top: -1.5px; background: #ef1f1f; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 0 3px 1px rgba(5,8,15,.6); }   /* v2-482: llena y roja, con borde blanco para que se vea también sobre tejas o tierra colorada */
 #slopeTool.no-lvl :is(#slLevel, #slArc, #slAng, #slVials circle) { display: none; }
 /* v2-481: burbujas de nivel (abajo) y de plomada (izquierda), pegadas al borde de la lente */
@@ -3225,7 +3225,13 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slHandle::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
 #slMsg { position: absolute; left: 14%; right: 14%; bottom: 13%; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font: 600 12.5px/1.3 system-ui, sans-serif; color: #f5e6c8; }
 #slRetry { height: 36px; padding: 0 14px; border-radius: 11px; background: #1e293b; border: 1px solid #f5e6c8; color: #f5e6c8; font: 700 13px/1 system-ui, sans-serif; }
-#slFoot { position: absolute; left: calc(var(--fw) / -2); top: calc(var(--r) + 12px); width: var(--fw); display: flex; gap: 8px; align-items: stretch; }
+#slFoot { position: absolute; left: calc(var(--fw) / -2); top: calc(var(--r) + 12px); width: var(--fw); display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+/* v2-484: zoom de la lente */
+#slZoom { flex: 0 0 100%; display: flex; justify-content: center; align-items: center; gap: 6px; }
+#slZoom button { width: 54px; height: 44px; border-radius: 14px; background: #1e293b; border: 1px solid #f5e6c8; color: #fbbf24; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,.55); touch-action: manipulation; }
+#slZoom button:disabled { opacity: .45; }
+#slZoom svg { width: 24px; height: 24px; }
+#slZoomTxt { min-width: 54px; box-sizing: border-box; padding: 6px 8px; border-radius: 10px; background: rgba(5,8,15,.94); border: 1px solid rgba(245,230,200,.35); text-align: center; color: #fff; font: 800 16px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 #slData { flex: 1; min-width: 0; box-sizing: border-box; padding: 7px 12px 8px; border-radius: 12px; background: rgba(5,8,15,.94); border: 1px solid rgba(245,230,200,.35); box-shadow: 0 4px 14px rgba(0,0,0,.55); color: #f5e6c8; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sl-big { display: flex; justify-content: space-between; align-items: baseline; font: 800 25px/1.15 system-ui, sans-serif; color: #fbbf24; min-height: 29px; }
 .sl-sub { margin-top: 2px; font: 700 14px/17px system-ui, sans-serif; }

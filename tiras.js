@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-493';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-494';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -457,12 +457,11 @@ window.MedidorPendientes = (function () {
   function hint(s) { var n = note && Date.now() < noteT; set('slHint', n ? note : s); $('slHint').classList.toggle('note', !!n); }
   function layout() {
     var W = window.innerWidth, H = window.innerHeight, sb = $('stripBottom'), q = sb ? sb.getBoundingClientRect() : null, col = $('cmpCol'), c = col ? col.getBoundingClientRect() : null, svg = $('compassSvg'), s = svg ? svg.getBoundingClientRect() : null;
-    var x0 = (q && q.width ? q.right : 60) + 12, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - 182;
+    var x0 = (q && q.width ? q.right : 60) + 12, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - (H < 600 ? 242 : 260);   // abajo: datos, zoom y el botón de foto, sin tapar la atribución del mapa
     R = Math.max(92, Math.min(150, (x1 - x0) / 2, (y1 - y0) / 2));
     ctr.x = (x0 + x1) / 2; ctr.y = Math.max(y0 + R, Math.min(H / 2, y1 - R)); if (y1 - R < y0 + R) ctr.y = Math.max(R + 8, y1 - R);
     tool.style.left = ctr.x + 'px'; tool.style.top = ctr.y + 'px'; tool.style.setProperty('--r', R + 'px'); 
-    var mr = q && q.width ? q.right : 60, fw = Math.min(306, W - 8 - (mr + 4)), fl = Math.max(mr + 4, Math.min(ctr.x - fw / 2, W - 8 - fw)) - ctr.x;   // pie: datos, candado y cámara, y el botón de foto
-    tool.style.setProperty('--fw', fw + 'px'); tool.style.setProperty('--fl', fl + 'px');
+    tool.style.setProperty('--fw', '236px');
   }
   function draw() {
     raf = 0; if (!on) return;

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-492';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-493';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -322,6 +322,7 @@ function cycleLayer() {
 
 function updateUserLocation(lat, lng, accuracy) {
   const ll = L.latLng(lat, lng);
+  userLocAcc = accuracy || null; userLocT = Date.now();
   const acc = Math.max(8, Math.min(accuracy || 40, 200));
   if (!userLocMarker) {
     const icon = L.divIcon({

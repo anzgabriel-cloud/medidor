@@ -143,10 +143,24 @@ try:
     if CAPTURA: p.screenshot(path=CAPTURA.replace('.png','c.png'))
     p.evaluate("modeSlopeBtn.click();modeSlopeBtn.click()"); p.wait_for_timeout(500); v=V(p); ck('recuerda la camara apagada',not v['cam'] and v['cams']==1,v)
     p.tap('#slCam'); p.wait_for_timeout(700); v=V(p); ck('boton de camara: la prende',v['cam'] and v['vivo'] and v['cams']==2 and p.evaluate("!slVideo.hidden&&!slVideo.paused&&!slZoomIn.disabled"),v); ck('sin errores',not p.errs,p.errs)
+    # foto de la medicion
+    import base64
+    p.evaluate("""(()=>{window._f=[];navigator.canShare=()=>true;navigator.share=async d=>{const f=d.files[0];_f.push({n:f.name,t:f.type,b:await new Promise(r=>{const q=new FileReader();q.onload=()=>r(q.result.split(',')[1]);q.readAsDataURL(f)})})}})()""")
+    p.evaluate("updateUserLocation(-40.158,-71.353,6);_o=[82,-90]"); p.wait_for_timeout(1300); girar(p,25)
+    def foto(nom):
+        p.tap('#slShot'); p.wait_for_timeout(700); f=p.evaluate("_f.pop()"); d=base64.b64decode(f['b'])
+        if CAPTURA: open(CAPTURA.replace('.png',nom+'.jpg'),'wb').write(d)
+        return f['n'],f['t'],len(d),d[:3]==b'\xff\xd8\xff',p.evaluate("""async b=>{const i=new Image();i.src='data:image/jpeg;base64,'+b;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const g=c.getContext('2d');g.drawImage(i,0,0);const m=(x,y)=>[...g.getImageData(x,y,1,1).data].slice(0,3);return {w:i.width,h:i.height,centro:m(540,250),dato:[...g.getImageData(60,1030,960,70).data].filter((v,k)=>k%4==0&&v>200).length}}""",f['b'])
+    r=foto('f1'); ck('foto: sale un jpg con la imagen de la camara y los datos',r[0].startswith('pendiente_') and r[0].endswith('.jpg') and r[3] and r[4]['w']==1080 and r[4]['centro'][1]>90 and r[4]['dato']>1500,r)
+    ck('foto: avisa y la camara sigue',V(p)['ayuda']=='Foto lista' and V(p)['vivo'],V(p))
+    p.tap('#slCam'); p.wait_for_timeout(300); r=foto('f2'); ck('foto con la camara apagada: fondo negro',max(r[4]['centro'])<40 and r[4]['dato']>1500,r)
+    p.evaluate("navigator.canShare=()=>false"); 
+    with p.expect_download(timeout=5000) as dl: p.tap('#slShot')
+    ck('foto sin hoja de compartir: se descarga',dl.value.suggested_filename.endswith('.jpg'),dl.value.suggested_filename); p.evaluate("_o=[5,0]"); p.wait_for_timeout(1500); ck('foto: inactiva sin nivel',p.evaluate("slShot.disabled")); ck('sin errores',not p.errs,p.errs)
     p=new(cam=False); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(700); v=V(p); ck('sin permiso de camara: avisa fuera de la lente y el nivel sigue',v['msg']=='Cámara sin permiso' and v['lente']=='' and not v['cam'] and v['deg']!='—',v); p.evaluate("modeSlopeBtn.click();modeSlopeBtn.click()"); p.wait_for_timeout(6500); ck('el aviso se va solo',V(p)['ayuda']=='Pendiente',V(p)); ck('sin permiso: al reabrir no vuelve a pedirla',V(p)['cams']==1 and not V(p)['cam'],V(p)); ck('sin errores',not p.errs,p.errs)
     for w,h in ((396,714),(375,667),(375,553),(320,568)):
         p=new(w,h); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(600)
-        r=p.evaluate("""(()=>{const q=e=>e.getBoundingClientRect(),l=q(slLens),f=q(slFoot),b=q(modeSlopeBtn),s=q(stripBottom),c=q(cmpCol);const d=q(slFoot),k=q(slCam),pz=q(slPause),zi=q(slZoomIn),zo=q(slZoomOut);return {camara:Math.abs(k.right-pz.right)<1&&k.top>pz.bottom&&zi.right<=k.left&&zo.left>=d.left-1&&zi.width>=40,pie:d.left-s.right,pieDer:innerWidth-d.right,lente:Math.round(l.width),izq:l.left-s.right,arriba:l.top-c.bottom,abajo:innerHeight-f.bottom,der:innerWidth-l.right,boton:innerHeight-b.bottom,datos:(slRatio.textContent='Sube 1 m cada 0,78 m',slHint.textContent='Pendiente corregida',slData.scrollWidth<=slData.clientWidth)}})()""")
+        r=p.evaluate("""(()=>{const q=e=>e.getBoundingClientRect(),l=q(slLens),f=q(slFoot),b=q(modeSlopeBtn),s=q(stripBottom),c=q(cmpCol);const d=q(slFoot),k=q(slCam),pz=q(slPause),zi=q(slZoomIn),zo=q(slZoomOut);return {camara:Math.abs(k.right-pz.right)<1&&k.top>pz.bottom&&zi.right<=k.left&&zo.left>=d.left-1&&zi.width>=40&&(x=>x.left>=k.right&&x.width>=46&&Math.abs(x.width-x.height)<1&&x.bottom<=innerHeight)(q(slShot)),pie:d.left-s.right,pieDer:innerWidth-d.right,lente:Math.round(l.width),izq:l.left-s.right,arriba:l.top-c.bottom,abajo:innerHeight-f.bottom,der:innerWidth-l.right,boton:innerHeight-b.bottom,datos:(slData.querySelectorAll('span').forEach(e=>e.style.fontFamily='DejaVu Sans, Verdana, system-ui'),slRatio.textContent='Sube 1 m cada 0,78 m',slHint.textContent='Pendiente corregida',slData.scrollWidth<=slData.clientWidth)}})()""")
         ck(f'entra en {w}x{h}',r['izq']>=0 and r['abajo']>=0 and r['der']>=20 and r['boton']>=0 and r['arriba']>=0 and r['pie']>=0 and r['pieDer']>=0 and r['datos'] and r['camara'],r)
 finally: srv.kill()
 print('FALLAS:',bad)

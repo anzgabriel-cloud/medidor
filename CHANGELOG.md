@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-479** · 2026-12-29 · Gabriel Andrés Anz · Herramienta nueva «Pendientes y ángulos»: cámara en una lente redonda, línea de nivel y regla; grados, porcentaje y relación.
 - **v2-478** · 2026-12-29 · Gabriel Andrés Anz · Punta de las etiquetas del color de la etiqueta; punto azul de GPS con flecha en la tarjeta de rumbo.
 - **v2-477** · 2026-12-29 · Gabriel Andrés Anz · Tarjetas de rumbo y de la mira más limpias: ícono a la izquierda, números encolumnados, sin franjas ni líneas.
 - **v2-476** · 2026-12-29 · Gabriel Andrés Anz · Ajustes: curvas de nivel solo por metros (más 30 y 70 m), textos más claros en brújula y grabación, «Borrar datos» en lugar de «Poner a cero».

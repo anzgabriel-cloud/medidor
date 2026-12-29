@@ -31,3 +31,6 @@ jobs:
       - name: Tarjetas de rumbo y de la mira
         if: ${{ !cancelled() }}
         run: python pruebas/prueba_tarjetas.py
+      - name: Pendientes y ángulos
+        if: ${{ !cancelled() }}
+        run: python pruebas/prueba_pendientes.py

@@ -1,0 +1,60 @@
+"""Prueba: Pendientes y ángulos. La cuenta contra una simulación en 3D, y la herramienta con cámara y sensor simulados."""
+import sys,subprocess,time,os
+from playwright.sync_api import sync_playwright
+RAIZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CAPTURA=sys.argv[1] if len(sys.argv)>1 else ''
+srv=subprocess.Popen([sys.executable,'-m','http.server','8133','--bind','127.0.0.1','-d',RAIZ],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
+bad=0
+def ck(n,c,x=''):
+    global bad; bad+=(not c); print('OK ' if c else 'MAL',n,x)
+# Teléfono en (alfa,beta,gamma) según el estándar W3C, mirando de perfil una línea de pendiente s: ángulo con que se ve en pantalla y pendiente que calcula la app
+SIM="""()=>{const D=Math.PI/180,M=window.MedidorPendientes;let peor=0,n=0,sg=0;
+for(const al of[0,50,200])for(let be=50;be<=130;be+=10)for(let ga=-40;ga<=40;ga+=8)for(let s=-85;s<=85;s+=17){
+ const a=al*D,b=be*D,g=ga*D,cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+ const R=[[cA*cG-sA*sB*sG,-cB*sA,cG*sA*sB+cA*sG],[cG*sA+cA*sB*sG,cA*cB,sA*sG-cA*cG*sB],[-cB*sG,sB,cB*cG]];
+ const mira=[-R[0][2],-R[1][2]],m=Math.hypot(...mira);if(m<.45)continue;const h=mira.map(v=>v/m),lat=[h[1],-h[0],0];
+ const d=[lat[0]*Math.cos(s*D),lat[1]*Math.cos(s*D),Math.sin(s*D)];
+ const x=d[0]*R[0][0]+d[1]*R[1][0]+d[2]*R[2][0],y=d[0]*R[0][1]+d[1]*R[1][1]+d[2]*R[2][1];
+ const r=M.slopeOf(Math.atan2(-y,x)/D,M.level(M.upVec(be,ga)));n++;peor=Math.max(peor,Math.abs(r.deg-Math.abs(s)));if(s&&r.sign!==Math.sign(s))sg++}
+return {n,peor,sg}}"""
+try:
+  with sync_playwright() as pw:
+    b=pw.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
+    def new(w=396,h=714,cam=True):
+        c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2,is_mobile=True,has_touch=True,service_workers='block'); p=c.new_page(); p.errs=[]; p.on('pageerror',lambda e:p.errs.append(str(e)))
+        p.add_init_script("""window._cam=0;const g=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);navigator.mediaDevices.getUserMedia=async(c)=>{window._cam++;%s const s=await g({video:true});window._s=s;return s}"""%('' if cam else "throw new DOMException('no','NotAllowedError');"))
+        p.route('**/*',lambda r:r.continue_() if '127.0.0.1' in r.request.url else r.abort())
+        p.goto('http://127.0.0.1:8133/index.html'); p.wait_for_timeout(2300)
+        p.evaluate("document.querySelector('#legalOk')?.click();document.querySelector('#tpMeasure').click();window._o=[90,0];setInterval(()=>window._o&&dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:_o[0],gamma:_o[1]})),30)"); p.wait_for_timeout(400); return p
+    V=lambda p:p.evaluate("({deg:slDeg.textContent,pct:slPct.textContent,rel:slRatio.textContent,ayuda:slHint.textContent,on:!slopeTool.hidden,msg:slMsg.hidden?'':slMsg.innerText,vivo:!!(window._s&&_s.active),cams:_cam})")
+    def girar(p,a):   # arrastra la manija hasta el ángulo a (positivo = sube hacia la derecha)
+        r=p.evaluate("(()=>{const h=slHandle.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return [h.x+h.width/2,h.y+h.height/2,t.x,t.y]})()")
+        import math
+        p.mouse.move(r[0],r[1]); p.mouse.down(); p.mouse.move(r[2]+130*math.cos(math.radians(a)),r[3]-130*math.sin(math.radians(a)),steps=6); p.mouse.up(); p.wait_for_timeout(150)
+    p=new()
+    r=p.evaluate(SIM); ck('cuenta contra la simulacion 3D (error en grados)',r['peor']<0.01 and r['sg']==0 and r['n']>3000,r)
+    T=lambda d:p.evaluate("d=>MedidorPendientes.texts(d)",d)
+    ck('45 grados = 100 % = 1 : 1',T(45)=={'deg':'45,0°','pct':'100 %','ratio':'1 : 1'},T(45)); ck('18,43 grados = 33,3 % = 1 : 3',T(18.4349)=={'deg':'18,4°','pct':'33,3 %','ratio':'1 : 3'},T(18.4349)); ck('nivelado y vertical',T(0.1)['ratio']=='a nivel' and T(89)['pct']=='vertical')
+    p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(900); v=V(p); ck('abre con camara, una sola vez',v['on'] and v['vivo'] and v['cams']==1 and v['msg']=='',v)
+    girar(p,30); v=V(p); ck('regla a 30 con el telefono derecho',abs(float(v['deg'][:-1].replace(',','.'))-30)<=.3,v)
+    p.evaluate("_o=[55,-60]"); p.wait_for_timeout(100)   # equivale a otra postura: el nivel gira
+    p.evaluate("(()=>{const D=Math.PI/180,roll=12;_o=[Math.asin(Math.cos(roll*D))/D,90*-1]})()"); p.wait_for_timeout(1200)
+    v=V(p); n=float(v['deg'][:-1].replace(',','.')); ck('telefono girado 12: cambia 12 el resultado',abs(abs(n-30)-12)<=.6,v)
+    p.evaluate("_o=[90,0]"); p.wait_for_timeout(1200)
+    if CAPTURA: p.evaluate("document.querySelectorAll('.toast').forEach(t=>t.remove())"); girar(p,18.43); p.screenshot(path=CAPTURA)
+    p.evaluate("slPause.click()"); a=V(p); p.evaluate("_o=[70,30]"); p.wait_for_timeout(600); c=V(p); ck('pausa: el nivel no se mueve',a['deg']==c['deg'] and c['ayuda']=='imagen en pausa' and p.evaluate("!slShot.hidden&&slShot.width>1"),c)
+    girar(p,50); ck('en pausa la regla gira',V(p)['deg']!=a['deg'],V(p)['deg'])
+    p.evaluate("slPause.click();_o=[5,0]"); p.wait_for_timeout(1500); v=V(p); ck('telefono acostado: avisa',v['deg']=='—' and v['ayuda']=='Levantá el teléfono',v)
+    p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(200); v=V(p); ck('al cerrar se apaga la camara',not v['on'] and not v['vivo'],v)
+    p.evaluate("modeScaleBtn.click();modeSlopeBtn.click()"); p.wait_for_timeout(300); ck('abrirla cierra la Escala',p.evaluate("scaleTool.hidden&&!slopeTool.hidden"))
+    p.evaluate("modeScaleBtn.click()"); p.wait_for_timeout(300); ck('la Escala la cierra',p.evaluate("!scaleTool.hidden&&slopeTool.hidden")); p.evaluate("modeScaleBtn.click()")
+    p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(500); p.evaluate("tpMeasure.click()"); p.wait_for_timeout(900); v=V(p); ck('plegar el menu la cierra',not v['on'] and not v['vivo'],v)
+    ck('sin errores',not p.errs,p.errs)
+    p=new(cam=False); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(700); v=V(p); ck('sin permiso de camara: avisa y el nivel sigue',v['msg'].startswith('Sin permiso') and v['deg']!='—',v); ck('sin errores',not p.errs,p.errs)
+    for w,h in ((396,714),(375,667),(375,553),(320,568)):
+        p=new(w,h); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(600)
+        r=p.evaluate("""(()=>{const q=e=>e.getBoundingClientRect(),l=q(slLens),f=q(slFoot),b=q(modeSlopeBtn),s=q(stripBottom),c=q(cmpCol);return {lente:Math.round(l.width),izq:l.left-s.right,arriba:l.top-c.bottom,abajo:innerHeight-f.bottom,der:innerWidth-l.right,boton:innerHeight-b.bottom,datos:slData.scrollWidth<=slData.clientWidth}})()""")
+        ck(f'entra en {w}x{h}',r['izq']>=0 and r['abajo']>=0 and r['der']>=20 and r['boton']>=0 and r['arriba']>=0 and r['datos'],r)
+finally: srv.kill()
+print('FALLAS:',bad)
+sys.exit(1 if bad else 0)

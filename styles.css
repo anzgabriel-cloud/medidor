@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-487"; }
+:root { --app-version: "2026.12.25-v2-488"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3215,7 +3215,7 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slVials .t0 { stroke: #f5e6c8; stroke-width: 20; }
 #slVials .t1 { stroke: #05080f; stroke-width: 17; }
 #slVials .mk { stroke: #f5e6c8; stroke-width: 2; stroke-linecap: butt; }
-#slVials circle { fill: #f5e6c8; }
+#slVials circle { fill: #38bdf8; }
 #slVials circle.ok { fill: #22c55e; }
 #slAng { position: absolute; transform: translate(-50%, -50%); font: 800 17px/1 system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px #05080f, 0 0 3px #05080f, 0 0 5px #05080f, 0 0 8px #05080f; }
 #slRot { position: absolute; left: 0; top: 0; height: 14px; pointer-events: none; }
@@ -3246,7 +3246,9 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slHint { color: #b5a98f; font-weight: 600; font-size: 13px; }
 #slHint.note { color: #fff; }
 #slPause { flex: none; width: 54px; border-radius: 14px; background: #1e293b; border: 1px solid #f5e6c8; color: #fbbf24; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,.55); touch-action: manipulation; }
+#slPause { align-content: center; gap: 7px; }
 #slPause svg { width: 25px; height: 25px; }
+#slPause i { width: 30px; height: 3px; border-radius: 2px; background: #ef1f1f; box-shadow: 0 0 0 1px rgba(255,255,255,.9); }   /* v2-488: la línea de nivel, que es lo que fija el candado */
 #slPause .ic-pl, #slPause[aria-pressed="true"] .ic-pa { display: none; }
 #slPause[aria-pressed="true"] .ic-pl { display: block; }
 #slPause[aria-pressed="true"] { border-color: #05080f; background: #fbbf24; color: #05080f; }
@@ -3255,3 +3257,6 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 @media (max-height: 680px) { body.ui-min.med2:not(.med-focus) #stripBottom:not(.mcol-closed) [data-mb]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn, #modeSlopeBtn) { height: 35px !important; min-height: 35px !important; } }
 @media (max-height: 625px) { body.ui-min.med2:not(.med-focus) #stripBottom:not(.mcol-closed) [data-mb]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn, #modeSlopeBtn) { height: 27px !important; min-height: 27px !important; } }
 @media (max-width: 345px) { #slData { padding: 6px 8px; } .sl-big { font-size: 20px; } .sl-sub { font-size: 11px; gap: 4px; } #slPause { width: 46px; } }
+
+/* ===== v2-488: con Escala o Pendientes abiertas no hace falta la barra de escala ===== */
+body.center-tool #mapScale { display: none !important; }

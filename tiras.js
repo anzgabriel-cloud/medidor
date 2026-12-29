@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-487';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-488';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -436,6 +436,14 @@ window.MedidorPendientes = (function () {
   function screenAngle() { var a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (+window.orientation || 0); return a; }
   /** Giro del nivel en pantalla (grados, horario) y k = coseno de la inclinación de la cámara */
   function level(u) { return { roll: Math.atan2(u.x, u.y) / RAD - screenAngle(), k: Math.sqrt(u.x * u.x + u.y * u.y) }; }
+  /* v2-488: tope suave de la línea de nivel. Con el teléfono derecho, invertido o acostado de costado (0/180 y 90/270), la línea se engancha a menos de 0,7° y se suelta pasados 1,2°, para poder cerrar el candado con el pulso normal.
+     Las burbujas siguen mostrando la inclinación real. */
+  var SNAP_IN = 0.7, SNAP_OUT = 1.2, snap = null;
+  function snapOf(roll) {
+    var q = Math.round(roll / 90) * 90, d = Math.abs(roll - q);
+    snap = d <= SNAP_IN || (snap === q && d <= SNAP_OUT) ? q : null;
+    return snap;
+  }
   /** Pendiente real (0 a 90°) de la regla dibujada en el ángulo a (grados, horario) */
   function slopeOf(a, lv) { var d = (((lv.roll - a) % 180) + 180) % 180; if (d > 90) d -= 180; return d === 90 ? { deg: 90, sign: 1 } : { deg: Math.abs(Math.atan(Math.tan(d * RAD) / lv.k) / RAD), sign: d < 0 ? -1 : 1 }; }
   function num(v, dec) { return v.toFixed(dec).replace('.', ','); }
@@ -462,6 +470,8 @@ window.MedidorPendientes = (function () {
     handle2.style.left = -Math.cos(rad) * (R + 7) + 'px'; handle2.style.top = -Math.sin(rad) * (R + 7) + 'px';   // corrida hacia afuera, para no tapar las burbujas
     tool.classList.toggle('no-lvl', !ok);
     pause.disabled = !ok && !lock;
+    var real = lv ? lv.roll : 0, sn = lock ? lock.snap : ok ? snapOf(real) : null;
+    if (sn !== null) lv = { roll: sn, k: lv.k };
     set('slAng', '');
     var sl = ok ? slopeOf(ang, lv) : null, t = sl ? texts(sl.deg) : { deg: '—', pct: '', ratio: '' };
     set('slDeg', t.deg); set('slPct', t.pct); set('slRatio', t.ratio);
@@ -484,7 +494,7 @@ window.MedidorPendientes = (function () {
       g += 'M' + q(-w) + 'L' + q(w);
     });
     $('slPar0').setAttribute('d', g); $('slPar1').setAttribute('d', g);
-    drawVials(lv.roll, pitchOf(u));
+    drawVials(real, pitchOf(u));
   }
   /* v2-481: dos burbujas, como las de un nivel de albañil, en tubos curvos contra el borde. Abajo, el nivel: va hacia el lado más alto. A la izquierda, la plomada: sube si se apunta hacia arriba.
      El juego gira de a 90° para quedar siempre abajo y a la izquierda, también con el teléfono acostado de costado. */
@@ -537,7 +547,7 @@ window.MedidorPendientes = (function () {
   camBtn.addEventListener('click', function (e) { e.stopPropagation(); camSave(!cam); camSet(!cam); });
   /* v2-483: candado. Fija solo la línea de nivel y las burbujas, como están en ese momento; la cámara sigue viva y la regla se puede girar. */
   function setLock(v) {
-    if (v) { if (!up || level(up).k <= 0.42) return; lock = { x: up.x, y: up.y, z: up.z }; } else lock = null;
+    if (v) { if (!up || level(up).k <= 0.42) return; lock = { x: up.x, y: up.y, z: up.z, snap: snapOf(level(up).roll) }; } else lock = null;
     pause.setAttribute('aria-pressed', v ? 'true' : 'false'); pause.setAttribute('aria-label', v ? 'Soltar el nivel' : 'Fijar el nivel'); pause.title = v ? 'Soltar el nivel' : 'Fijar el nivel';
     redraw();
   }
@@ -555,7 +565,7 @@ window.MedidorPendientes = (function () {
     var sc = $('modeScaleBtn'); if (v && sc && sc.classList.contains('st-on')) sc.click();   // ocupan el mismo lugar: una por vez
     on = v; tool.hidden = !v; btn.setAttribute('aria-pressed', v ? 'true' : 'false'); btn.classList.toggle('st-on', v);
     if (v) {
-      up = null; base = 0; zi = 0; setLock(false);
+      up = null; base = 0; snap = null; zi = 0; setLock(false);
       window.addEventListener('deviceorientation', onOri);
       try { if (typeof compassNeedsTap === 'function' && compassNeedsTap()) enableCompassSensor(); } catch (e) {}   // iPhone: el permiso del sensor se pide con este mismo toque
       layout(); draw(); camSet(camLoad());
@@ -833,8 +843,10 @@ window.MedidorPendientes = (function () {
     if (document.hidden) return;
     try { aimBack(); } catch (e) {}
     var hide = busy(), st = document.getElementById('scaleTool'); document.body.classList.toggle('map-busy', hide);
+    var tool = !!(st && !st.hidden) || !!(window.MedidorPendientes && window.MedidorPendientes.isOn());
+    document.body.classList.toggle('center-tool', tool);   // v2-488: con Escala o Pendientes abiertas, la barra de escala se oculta
     // v2-455: mira del centro del mapa y su tarjeta: solo en Vista con el mapa despejado, sin navegar y sin la regla giratoria (ocupa el mismo lugar)
-    document.body.classList.toggle('mira-on', !hide && settings.showMira !== false && !navPoi && !(st && !st.hidden) && !(window.MedidorPendientes && window.MedidorPendientes.isOn()));
+    document.body.classList.toggle('mira-on', !hide && settings.showMira !== false && !navPoi && !tool);
     try { updateMiraElev(); } catch (e) {}
     if (hide) return;
     var s = document.getElementById('mapScale'), low = document.getElementById('stripBottom');

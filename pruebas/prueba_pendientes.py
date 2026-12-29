@@ -66,9 +66,9 @@ try:
     import math
     girar(p,0); ck('regla a nivel: sin guias',PAR() is None,PAR())
     seps=[]
-    for g in (10,25,-40):
-        girar(p,g); q=PAR(); seps.append(q['sep']); ck(f'una sola guia, paralela al nivel, por el extremo bajo de la regla a {g}',q['n']==1 and abs(q['a1'])<.1 and abs(q['sep']-q['largo']/2*math.sin(math.radians(abs(g))))<1.5,q)
-    ck('mas inclinada, mas separada',seps==sorted(seps),seps)
+    for g in (10,25,-40,-120,150):
+        girar(p,g); q=PAR(); seps.append(q['sep']); ck(f'una sola guia, paralela al nivel, por el extremo de la perilla chica a {g}',q['n']==1 and abs(q['a1'])<.1 and abs(q['sep']-q['largo']/2*math.sin(math.radians(g)))<1.5,q)
+    ck('mas inclinada, mas separada',0<seps[0]<seps[1]<-seps[2],seps); ck('la guia cruza el nivel y da toda la vuelta',[x>0 for x in seps]==[True,True,False,False,True],seps); girar(p,20)
     p.evaluate("_o=[84,-90]"); p.wait_for_timeout(1300); q=PAR(); ck('guia paralela al nivel con el telefono ladeado',abs(q['a1']-6)<.3 and q['sep']>0,q); p.evaluate("_o=[90,0]"); p.wait_for_timeout(1300)
     girar(p,25); p.evaluate("slPause.click()"); p.wait_for_timeout(200); a=V(p); n0=NIV(); ck('candado: camara viva',a['ayuda']=='Nivel fijo' and a['vivo'] and p.evaluate("!slVideo.paused&&slPause.getAttribute('aria-pressed')=='true'"),a)
     p.evaluate("_o=[78,-85]"); p.wait_for_timeout(1300); ck('candado: nivel y burbujas no se mueven',NIV()==n0 and V(p)['deg']==a['deg'],NIV())

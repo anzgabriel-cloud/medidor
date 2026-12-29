@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-490';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-491';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -487,9 +487,9 @@ window.MedidorPendientes = (function () {
     else { rl = R * 0.6; mid = (ang + (dd >= 0 ? 1 : -1) * 17) * RAD; }   // poco lugar entre las dos: del otro lado de la regla
     set('slAng', num(vis, 1) + '°'); el.style.left = Math.cos(mid) * rl + 'px'; el.style.top = Math.sin(mid) * rl + 'px';
     var cor = Math.abs(vis - sl.deg) >= 0.5; hint(lock ? (cor ? 'Nivel fijo · corregida' : 'Nivel fijo') : cor ? 'Pendiente corregida' : 'Pendiente');
-    // v2-483: guía punteada paralela al nivel; v2-490: una sola, por el extremo más bajo de la regla
-    var h = L2 / 2, off = Math.abs(h * Math.sin(dd * RAD)), g = '';
-    if (off >= 3) {
+    // v2-483: guía punteada paralela al nivel; v2-491: una sola, que sigue siempre al mismo extremo de la regla (el de la perilla chica): al girarla cruza la línea roja y pasa al otro lado, toda la vuelta
+    var h = L2 / 2, off = h * Math.sin((lv.roll - ang) * RAD), g = '';
+    if (Math.abs(off) >= 2) {
       var o = off, w = Math.sqrt(Math.max(0, c * c - o * o)), cs = Math.cos(lv.roll * RAD), sn = Math.sin(lv.roll * RAD), q = function (x) { return (c + x * cs - o * sn).toFixed(1) + ' ' + (c + x * sn + o * cs).toFixed(1); };
       g = 'M' + q(-w) + 'L' + q(w);
     }

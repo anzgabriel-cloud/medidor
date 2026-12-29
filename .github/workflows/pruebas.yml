@@ -1,0 +1,27 @@
+name: Pruebas
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Revisar archivos y versión
+        run: python pruebas/revisar_archivos.py
+      - name: Instalar el navegador de prueba
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Ubicar y editar POI
+        run: python pruebas/prueba_poi.py
+      - name: Buscar lugares
+        if: ${{ !cancelled() }}
+        run: python pruebas/prueba_buscar.py

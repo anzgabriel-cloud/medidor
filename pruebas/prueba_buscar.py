@@ -1,0 +1,77 @@
+"""Prueba: Buscar lugares por cercanía en distintas partes del mundo.
+Las respuestas de OpenStreetMap se simulan con una muestra fija: no usa internet."""
+import sys,subprocess,time,json,os
+RAIZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from urllib.parse import urlparse,parse_qs
+from playwright.sync_api import sync_playwright
+srv=subprocess.Popen([sys.executable,'-m','http.server','8124','--bind','127.0.0.1','-d',RAIZ],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
+# nombre, donde, lat, lon, tipo, pais, otros nombres
+D=[('Guatambu','Santa Catarina, Brasil',-27.112,-52.781,'municipality','br',{}),('Paraje Guatambú','Mojón Grande, Misiones, Argentina',-27.718,-55.116,'hamlet','ar',{}),('Paraje Guatambú','Montecarlo, Misiones, Argentina',-26.592,-54.706,'hamlet','ar',{}),
+('Córdoba','Andalucía, España',37.885,-4.776,'city','es',{'name:en':'Córdoba','alt_name:en':'Cordova'}),('Córdoba','Andalucía, España (prov)',37.957,-4.848,'province','es',{}),('Córdoba','Córdoba, Argentina',-31.417,-64.183,'city','ar',{}),('Córdoba','Argentina',-32.1,-63.8,'state','ar',{}),('Córdoba','Veracruz, México',18.884,-96.925,'city','mx',{}),
+('Santa Rosa','La Pampa, Argentina',-36.620,-64.291,'city','ar',{}),('Santa Rosa','California, Estados Unidos',38.440,-122.714,'city','us',{}),('Santa Rosa','Río Grande del Sur, Brasil',-27.864,-54.478,'town','br',{}),('Santa Rosa de Copán','Honduras',14.767,-88.778,'municipality','hn',{}),
+('Londres','Inglaterra, Reino Unido',51.507,-0.128,'city','gb',{'name':'London','name:es':'Londres'}),('Londres','Belén, Catamarca, Argentina',-27.713,-67.136,'village','ar',{}),('London','Ontario, Canadá',42.984,-81.246,'city','ca',{'name':'London'}),
+('Guadalupe','Cáceres, España',39.452,-5.327,'village','es',{}),('Guadalupe','Évora, Portugal',38.568,-8.025,'village','pt',{}),
+('Neuquén','Confluencia, Neuquén, Argentina',-38.952,-68.059,'city','ar',{}),('Neuquén','Argentina',-38.4,-70.1,'state','ar',{}),('Neuquén','Santa Rosa, La Pampa',-36.61,-64.29,'road','ar',{})]
+import unicodedata
+nz=lambda t:''.join(c for c in unicodedata.normalize('NFD',t.lower()) if not unicodedata.combining(c))
+calls=[];mode={'fail':'','cc':'ar'}
+def nom(route):
+    u=urlparse(route.request.url);q={k:v[0] for k,v in parse_qs(u.query).items()};calls.append((u.path,q))
+    if mode['fail'] and mode['fail'] in route.request.url: return route.fulfill(status=500,body='x')
+    H={'Access-Control-Allow-Origin':'*'}
+    if u.path=='/reverse': return route.fulfill(json={'address':{'country_code':mode['cc']}},headers=H)
+    o=[]
+    for i,(n,w,la,lo,t,cc,nd) in enumerate(D):
+        hay=nz(' '.join([n,w]+list(nd.values())))
+        if not all(x in hay.replace(',',' ').split() for x in nz(q['q']).split()): continue
+        if 'countrycodes' in q and cc!=q['countrycodes']: continue
+        if q.get('featureType')=='city' and t in('state','province','road','hamlet'):continue
+        if q.get('featureType')=='settlement' and t in('road','state'):continue
+        if q.get('bounded'):
+            a,b,c,d=map(float,q['viewbox'].split(','))
+            if not(a<=lo<=c and d<=la<=b):continue
+        if t in('hamlet','village') and 'countrycodes' not in q:   # OSM esconde los chicos salvo cerca
+            a,b,c,d=map(float,q['viewbox'].split(','))
+            if not(a<=lo<=c and d<=la<=b):continue
+        o.append({'place_id':i*100+len(calls),'osm_type':'node','osm_id':i,'lat':str(la),'lon':str(lo),'class':'highway' if t=='road' else 'place','addresstype':t,'display_name':n+', '+w,'namedetails':{'name':n,**nd}})
+    route.fulfill(json=o,headers=H)
+bad=0
+def ck(n,c,x=''):
+    global bad; bad+=(not c); print('OK ' if c else 'MAL',n,x)
+try:
+  with sync_playwright() as pw:
+    b=pw.chromium.launch()
+    def new(la,lo,gps=True):
+        c=b.new_context(viewport={'width':396,'height':760},is_mobile=True,has_touch=True,service_workers='block',geolocation={'latitude':la,'longitude':lo,'accuracy':7},permissions=['geolocation'] if gps else [])
+        p=c.new_page();p.errs=[];p.on('pageerror',lambda e:p.errs.append(str(e)))
+        p.route('**/*',lambda r:r.continue_() if '127.0.0.1' in r.request.url else (nom(r) if 'nominatim' in r.request.url else r.abort()))
+        p.goto('http://127.0.0.1:8124/index.html');p.wait_for_timeout(2500)
+        if gps:p.evaluate(f"updateUserLocation({la},{lo},7)")
+        return p
+    def S(p,q):
+        calls.clear();p.evaluate("q=>doSearch(q)",q);p.wait_for_timeout(250)
+        return p.evaluate("[...document.querySelectorAll('#searchResults .res-row')].map(r=>r.querySelector('b').textContent+' | '+r.querySelector('small').textContent)")
+    L=dict(nqn=(-38.95,-68.06,'ar'),mad=(40.4,-3.7,'es'),mis=(-27.4,-55.0,'ar'),lon=(51.5,-0.1,'gb'),badajoz=(38.88,-6.97,'es'))
+    def at(k,gps=True): mode['cc']=L[k][2]; return new(*L[k][:2],gps)
+    p=at('nqn')
+    r=S(p,'Guatambú');ck('NQN guatambu: parajes argentinos primero','Misiones' in r[0] and 'Misiones' in r[1] and 'Brasil' in r[2],r)
+    n1=len(calls);r=S(p,'Córdoba');ck('NQN cordoba',r[0].endswith('Córdoba, Argentina') and r[1].find('México')>0,r);ck('pais consultado una sola vez',n1==5 and len(calls)==4,(n1,len(calls)))
+    r=S(p,'Santa Rosa');ck('NQN santa rosa','La Pampa' in r[0] and 'Brasil' in r[1] and 'Honduras' in r[-1],r)
+    r=S(p,'Neuquén');ck('NQN neuquen ciudad',r[0].startswith('Neuquén | Ciudad'),r)
+    r=S(p,'Neuquén capital');ck('NQN neuquen capital',r and r[0].startswith('Neuquén | Ciudad'),r)
+    r=S(p,'Santa Rosa La Pampa');ck('con provincia','La Pampa' in r[0],r)
+    ck('sin errores',not p.errs,p.errs)
+    p=at('mad');r=S(p,'Cordoba');ck('MADRID cordoba: la de España',r[0].startswith('Córdoba | Ciudad · Andalucía'),r);ck('pais es',any(c[1].get('countrycodes')=='es' for c in calls))
+
+    r=S(p,'guatambu');ck('MADRID guatambu',len(r)>=1,r)
+    p=at('badajoz');r=S(p,'Guadalupe');ck('FRONTERA: la portuguesa, mas cerca, primero','Portugal' in r[0] and 'España' in r[1],r)
+    p=at('lon');r=S(p,'London');ck('LONDRES escrito London','Inglaterra' in r[0] and 'Ontario' in r[1],r)
+    p=at('mis');r=S(p,'Guatambu');ck('MISIONES','Mojón' in r[0] and 'Montecarlo' in r[1] and 'Brasil' in r[2],r)
+    mode['fail']='/reverse';p=at('nqn');r=S(p,'Guatambú');ck('sin respuesta del pais: sigue','Misiones' in r[0],r)
+    mode['fail']='settlement';r=S(p,'Córdoba');ck('fallan poblaciones: sigue',len(r)>0,r)
+    mode['fail']='nominatim';r=S(p,'Córdoba');ck('falla todo: avisa','No se pudo' in p.inner_text('#searchResults'))
+    mode['fail']='';p=at('nqn',False);p.evaluate("map.setView([40.4,-3.7],8,{animate:false})");mode['cc']='es';r=S(p,'Córdoba');ck('sin GPS: centro del mapa','Andalucía' in r[0],r)
+    ck('sin errores',not p.errs,p.errs)
+finally: srv.kill()
+print('FALLAS:',bad)
+sys.exit(1 if bad else 0)

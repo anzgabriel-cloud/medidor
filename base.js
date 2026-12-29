@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-475';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-476';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -220,7 +220,7 @@ const SETTINGS_KEY = 'medidor_settings';
 const GPS_STEPS = [1, 2, 3, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];   // distancia mínima entre puntos al grabar (m)
 const SAT_ZOOMS = ['auto', '16', '17', '18'];
 const POI_SIZES = { s: 0.72, m: 1, l: 1.4 };   // chico / actual / grande
-const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', elevPending: '', contour: 'normal', exportDest: 'downloads', snapAdj: true, dimAfter: 60, planoModo: 'simple', showScale: true, showRecip: true, profSmooth: true, poiParkBox: true, poiHitoBox: true, poiLblZoom: false, poiGroup: true, showMira: true };
+const DEFAULT_SETTINGS = { units: 'metric', coords: 'dec', gpsMaxAcc: 20, gpsMinStep: 3, satZoom: 'auto', poiSize: 'm', elevOffset: 0, elevRefId: '', elevPending: '', contour: 'c10', exportDest: 'downloads', snapAdj: true, dimAfter: 60, planoModo: 'simple', showScale: true, showRecip: true, profSmooth: true, poiParkBox: true, poiHitoBox: true, poiLblZoom: false, poiGroup: true, showMira: true };
 let settings = { ...DEFAULT_SETTINGS };
 function loadSettings() {
   try {

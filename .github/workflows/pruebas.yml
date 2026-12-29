@@ -25,3 +25,6 @@ jobs:
       - name: Buscar lugares
         if: ${{ !cancelled() }}
         run: python pruebas/prueba_buscar.py
+      - name: Ajustes y curvas de nivel
+        if: ${{ !cancelled() }}
+        run: python pruebas/prueba_ajustes.py

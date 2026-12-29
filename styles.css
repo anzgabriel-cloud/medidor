@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-489"; }
+:root { --app-version: "2026.12.25-v2-490"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3206,8 +3206,8 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #slArc { position: absolute; inset: 0; width: 100%; height: 100%; }
 #slArc path:first-child { fill: #fbbf24; opacity: .45; }
-#slPar0, #slPar1 { fill: none; stroke-linecap: round; stroke-dasharray: .1 7; stroke: #fff; stroke-width: 4.6; opacity: .8; }   /* guías punteadas: rojas con borde blanco, como la línea de nivel, pero más livianas */
-#slPar1 { stroke: #ef1f1f; stroke-width: 3; opacity: 1; }
+#slPar0, #slPar1 { fill: none; stroke-linecap: round; stroke-dasharray: .1 9.5; stroke: #fff; stroke-width: 3.4; opacity: .7; }   /* guía punteada: rojas con borde blanco, como la línea de nivel, pero más livianas */
+#slPar1 { stroke: #ef1f1f; stroke-width: 2.2; opacity: 1; }
 #slLevel { position: absolute; left: 11.2%; right: 11.2%; top: 50%; height: 3px; margin-top: -1.5px; background: #ef1f1f; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 0 3px 1px rgba(5,8,15,.6); }   /* v2-482: llena y roja, con borde blanco para que se vea también sobre tejas o tierra colorada */
 #slopeTool.no-lvl :is(#slLevel, #slArc, #slAng, #slVials circle) { display: none; }
 /* v2-481: burbujas de nivel (abajo) y de plomada (izquierda), pegadas al borde de la lente */
@@ -3219,7 +3219,7 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slVials circle.ok { fill: #22c55e; }
 #slAng { position: absolute; transform: translate(-50%, -50%); font: 800 17px/1 system-ui, sans-serif; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px #05080f, 0 0 3px #05080f, 0 0 5px #05080f, 0 0 8px #05080f; }
 #slRot { position: absolute; left: 0; top: 0; height: 14px; pointer-events: none; }
-#slBar { width: 100%; height: 14px; border: 2px solid #fbbf24; border-radius: 3px; box-sizing: border-box; background: rgba(5,8,15,.12); box-shadow: 0 0 0 1px rgba(5,8,15,.75), inset 0 0 0 1px rgba(5,8,15,.55); }   /* v2-482: transparente: se ve la línea de nivel y lo que hay detrás */
+#slBar { width: 100%; height: 14px; border: 2px solid #fbbf24; border-radius: 3px; box-sizing: border-box; background: rgba(251,191,36,.3); box-shadow: 0 0 0 1px rgba(5,8,15,.75), inset 0 0 0 1px rgba(5,8,15,.55); }   /* v2-482: transparente: se ve la línea de nivel y lo que hay detrás */
 #slRot::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; box-sizing: border-box; border-radius: 50%; background: #fbbf24; border: 1.5px solid #05080f; }   /* punto de giro */
 #slHandle { position: absolute; width: 42px; height: 42px; margin: -21px 0 0 -21px; padding: 0; border-radius: 50%; background: #0f172a; border: 2px solid #f59e0b; color: #f59e0b; display: grid; place-items: center; touch-action: none; }
 #slHandle2 { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; padding: 0; border-radius: 50%; background: rgba(15,23,42,.75); border: 2px solid #f59e0b; touch-action: none; }   /* v2-486: segunda perilla, más discreta */
@@ -3239,12 +3239,12 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slZoom button { flex: 0 1 54px; min-width: 0; }
 #slZoom svg, #slCam svg { width: 24px; height: 24px; }
 #slZoomTxt { min-width: 48px; box-sizing: border-box; padding: 6px 8px; border-radius: 10px; background: rgba(5,8,15,.94); border: 1px solid rgba(245,230,200,.35); text-align: center; color: #fff; font: 800 16px/1.2 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-#slData { flex: 1; min-width: 0; box-sizing: border-box; padding: 7px 12px 8px; border-radius: 12px; background: rgba(5,8,15,.94); border: 1px solid rgba(245,230,200,.35); box-shadow: 0 4px 14px rgba(0,0,0,.55); color: #f5e6c8; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sl-big { display: flex; justify-content: space-between; align-items: baseline; font: 700 20px/1.15 system-ui, sans-serif; color: #fbbf24; min-height: 23px; }
+#slData { flex: 1; min-width: 0; box-sizing: border-box; padding: 5px 10px 6px; border-radius: 12px; background: rgba(5,8,15,.94); border: 1px solid rgba(245,230,200,.35); box-shadow: 0 2px 10px rgba(0,0,0,.45); color: #f5e6c8; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sl-big { display: flex; justify-content: space-between; align-items: baseline; font: 700 16px/19px system-ui, sans-serif; color: #fbbf24; min-height: 19px; }
 .sl-big.sl-lv { color: #ff4d4d; }   /* v2-489: datos del nivel, del color de su línea */
-.sl-sub { margin-top: 2px; font: 700 14px/17px system-ui, sans-serif; }
-.sl-sub span { display: block; min-height: 17px; }
-#slHint { color: #b5a98f; font-weight: 600; font-size: 13px; }
+.sl-sub { margin-top: 2px; font: 600 12px/15px system-ui, sans-serif; }
+.sl-sub span { display: block; min-height: 15px; }
+#slHint { color: #b5a98f; font-weight: 600; font-size: 12px; }
 #slHint.note { color: #fff; }
 #slPause { flex: none; width: 54px; border-radius: 14px; background: #1e293b; border: 1px solid #f5e6c8; color: #fbbf24; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,.55); touch-action: manipulation; }
 #slPause { align-content: center; gap: 7px; }
@@ -3257,7 +3257,7 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 /* con nueve herramientas, en pantallas bajas los botones se achican para que entren todos */
 @media (max-height: 680px) { body.ui-min.med2:not(.med-focus) #stripBottom:not(.mcol-closed) [data-mb]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn, #modeSlopeBtn) { height: 35px !important; min-height: 35px !important; } }
 @media (max-height: 625px) { body.ui-min.med2:not(.med-focus) #stripBottom:not(.mcol-closed) [data-mb]:is(#modePoiBtn, #modePolyBtn, #modeLineBtn, #modeTrackBtn, #modeFreeBtn, #modeRingBtn, #modePlanoBtn, #modeScaleBtn, #modeSlopeBtn) { height: 27px !important; min-height: 27px !important; } }
-@media (max-width: 345px) { #slData { padding: 6px 8px; } .sl-big { font-size: 20px; } .sl-sub { font-size: 11px; gap: 4px; } #slPause { width: 46px; } }
+@media (max-width: 345px) { #slPause { width: 46px; } }
 
 /* ===== v2-488: con Escala o Pendientes abiertas no hace falta la barra de escala ===== */
 body.center-tool #mapScale { display: none !important; }

@@ -62,14 +62,14 @@ try:
         p.evaluate("slPause.click();_o=[90,0]"); p.wait_for_timeout(1200)
     N=lambda t:float(t.replace('°','').replace(',','.'))
     NIV=lambda:p.evaluate("[slLevel.style.transform,slBubL.getAttribute('cx'),slBubP.getAttribute('cy')]")
-    PAR=lambda:p.evaluate("(()=>{const m=(slPar1.getAttribute('d')||'').match(/-?[\\d.]+/g);if(!m)return null;const v=m.map(Number),a=t=>Math.atan2(v[t+3]-v[t+1],v[t+2]-v[t])*180/Math.PI;return {a1:a(0),a2:a(4),sep:Math.abs((v[5]-v[1])*Math.cos(a(0)*Math.PI/180)-(v[4]-v[0])*Math.sin(a(0)*Math.PI/180)),largo:parseFloat(slRot.style.width)}})()")
+    PAR=lambda:p.evaluate("(()=>{const m=(slPar1.getAttribute('d')||'').match(/-?[\\d.]+/g);if(!m)return null;const v=m.map(Number),a=Math.atan2(v[3]-v[1],v[2]-v[0]),c=slLens.clientWidth/2,x=(v[0]+v[2])/2-c,y=(v[1]+v[3])/2-c;return {n:v.length/4,a1:a*180/Math.PI,sep:-x*Math.sin(a)+y*Math.cos(a),largo:parseFloat(slRot.style.width)}})()")
     import math
     girar(p,0); ck('regla a nivel: sin guias',PAR() is None,PAR())
     seps=[]
     for g in (10,25,-40):
-        girar(p,g); q=PAR(); seps.append(q['sep']); ck(f'guias paralelas al nivel por los extremos de la regla a {g}',abs(q['a1'])<.1 and abs(q['a2'])<.1 and abs(q['sep']-q['largo']*math.sin(math.radians(abs(g))))<1.5,q)
-    ck('mas inclinada, mas separadas',seps==sorted(seps),seps)
-    p.evaluate("_o=[84,-90]"); p.wait_for_timeout(1300); q=PAR(); ck('guias paralelas al nivel con el telefono ladeado',abs(q['a1']-6)<.3 and abs(q['a2']-6)<.3,q); p.evaluate("_o=[90,0]"); p.wait_for_timeout(1300)
+        girar(p,g); q=PAR(); seps.append(q['sep']); ck(f'una sola guia, paralela al nivel, por el extremo bajo de la regla a {g}',q['n']==1 and abs(q['a1'])<.1 and abs(q['sep']-q['largo']/2*math.sin(math.radians(abs(g))))<1.5,q)
+    ck('mas inclinada, mas separada',seps==sorted(seps),seps)
+    p.evaluate("_o=[84,-90]"); p.wait_for_timeout(1300); q=PAR(); ck('guia paralela al nivel con el telefono ladeado',abs(q['a1']-6)<.3 and q['sep']>0,q); p.evaluate("_o=[90,0]"); p.wait_for_timeout(1300)
     girar(p,25); p.evaluate("slPause.click()"); p.wait_for_timeout(200); a=V(p); n0=NIV(); ck('candado: camara viva',a['ayuda']=='Nivel fijo' and a['vivo'] and p.evaluate("!slVideo.paused&&slPause.getAttribute('aria-pressed')=='true'"),a)
     p.evaluate("_o=[78,-85]"); p.wait_for_timeout(1300); ck('candado: nivel y burbujas no se mueven',NIV()==n0 and V(p)['deg']==a['deg'],NIV())
     girar(p,40); ck('candado: la regla gira y mide contra el nivel fijo',abs(N(V(p)['deg'])-40)<=.3 and NIV()==n0,V(p)['deg'])
@@ -101,8 +101,12 @@ try:
     L=lambda:p.evaluate("[slLvDeg.textContent,slLvPct.textContent]")
     r=[]
     for be,ga in ((90,0),(80,-90),(89.5,-90),(10,-90)): lad(be,ga); r.append(L())
-    ck('renglon rojo: inclinacion real del nivel (derecho, 10 grados, enganchado y de costado)',all(abs(N(x[0])-y)<=.11 and abs(float(x[1][:-2].replace(',','.'))-math.tan(math.radians(y))*100)<=.25 for x,y in zip(r,(0,10,.5,10))),r)
+    ck('renglon rojo: inclinacion del nivel (derecho, 10 grados, enganchado = 0 exacto, de costado)',all(abs(N(x[0])-y)<=.11 and abs(float(x[1][:-2].replace(',','.'))-math.tan(math.radians(y))*100)<=.25 for x,y in zip(r,(0,10,0,10))) and r[2]==['0,0°','0,0 %'],r)
+    lad(89.5,-90); lad(89,-90); p.evaluate("slPause.click()"); lad(84,-90); ck('candado sobre el enganche: nivel exactamente 0',L()==['0,0°','0,0 %'] and ROLL()==0,L()); p.evaluate("slPause.click()")
     if CAPTURA: lad(80,-90); p.screenshot(path=CAPTURA.replace('.png','r.png'))
+    p.evaluate("window._n=0;const q=slopeTool.getBoundingClientRect(),mk=L.marker(map.containerPointToLatLng([215,150])).addTo(map);mk.on('click',()=>_n++)"); p.wait_for_timeout(300)
+    T1=lambda:(p.mouse.click(215,135),p.wait_for_timeout(150),p.evaluate("_n"))[2]
+    n1=T1(); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(300); n2=T1(); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(900); ck('con la herramienta abierta, tocar el mapa no abre consultas; cerrada, si',n1==0 and n2==1,(n1,n2))
     ck('tope: tambien a 90',lad(0.5,-90)==90 and abs(lad(3,-90)-87)<.1,ROLL()); lad(90,0); ck('barra de escala oculta',p.evaluate("getComputedStyle(mapScale).display")=='none' and p.evaluate("document.body.classList.contains('center-tool')"))
     girar(p,25); a=V(p); z0=Z(); p.tap('#slZoomIn'); z1=Z(); p.tap('#slZoomIn'); z2=Z(); ck('zoom: acerca de a un paso',z0==['x1',1,True,False] and z1[0]=='x1,5' and abs(z1[1]-1.5)<.01 and z2[0]=='x2' and abs(z2[1]-2)<.01,(z0,z1,z2))
     ck('zoom: el centro de la imagen sigue en el punto de giro y el angulo no cambia',V(p)['deg']==a['deg'] and p.evaluate("(()=>{const v=slVideo.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return Math.hypot(v.x+v.width/2-t.x,v.y+v.height/2-t.y)<.6})()"))

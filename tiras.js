@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-489';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-490';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -456,10 +456,10 @@ window.MedidorPendientes = (function () {
   function hint(s) { var n = note && Date.now() < noteT; set('slHint', n ? note : s); $('slHint').classList.toggle('note', !!n); }
   function layout() {
     var W = window.innerWidth, H = window.innerHeight, sb = $('stripBottom'), q = sb ? sb.getBoundingClientRect() : null, col = $('cmpCol'), c = col ? col.getBoundingClientRect() : null, svg = $('compassSvg'), s = svg ? svg.getBoundingClientRect() : null;
-    var x0 = (q && q.width ? q.right : 60) + 12, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - 200;
+    var x0 = (q && q.width ? q.right : 60) + 12, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - 182;
     R = Math.max(92, Math.min(150, (x1 - x0) / 2, (y1 - y0) / 2));
     ctr.x = (x0 + x1) / 2; ctr.y = Math.max(y0 + R, Math.min(H / 2, y1 - R)); if (y1 - R < y0 + R) ctr.y = Math.max(R + 8, y1 - R);
-    tool.style.left = ctr.x + 'px'; tool.style.top = ctr.y + 'px'; tool.style.setProperty('--r', R + 'px'); tool.style.setProperty('--fw', Math.max(2 * R, 228, Math.min(266, x1 - x0)) + 'px');
+    tool.style.left = ctr.x + 'px'; tool.style.top = ctr.y + 'px'; tool.style.setProperty('--r', R + 'px'); tool.style.setProperty('--fw', 236 + 'px');
   }
   function draw() {
     raf = 0; if (!on) return;
@@ -487,16 +487,16 @@ window.MedidorPendientes = (function () {
     else { rl = R * 0.6; mid = (ang + (dd >= 0 ? 1 : -1) * 17) * RAD; }   // poco lugar entre las dos: del otro lado de la regla
     set('slAng', num(vis, 1) + '°'); el.style.left = Math.cos(mid) * rl + 'px'; el.style.top = Math.sin(mid) * rl + 'px';
     var cor = Math.abs(vis - sl.deg) >= 0.5; hint(lock ? (cor ? 'Nivel fijo · corregida' : 'Nivel fijo') : cor ? 'Pendiente corregida' : 'Pendiente');
-    // v2-483: dos guías punteadas, paralelas al nivel, por los extremos de la regla: se separan a medida que se inclina
-    var h = L2 / 2, off = h * Math.sin(dd * RAD), g = '';
-    if (Math.abs(off) >= 3) [off, -off].forEach(function (o) {
-      var w = Math.sqrt(Math.max(0, c * c - o * o)), cs = Math.cos(lv.roll * RAD), sn = Math.sin(lv.roll * RAD), q = function (x) { return (c + x * cs - o * sn).toFixed(1) + ' ' + (c + x * sn + o * cs).toFixed(1); };
-      g += 'M' + q(-w) + 'L' + q(w);
-    });
+    // v2-483: guía punteada paralela al nivel; v2-490: una sola, por el extremo más bajo de la regla
+    var h = L2 / 2, off = Math.abs(h * Math.sin(dd * RAD)), g = '';
+    if (off >= 3) {
+      var o = off, w = Math.sqrt(Math.max(0, c * c - o * o)), cs = Math.cos(lv.roll * RAD), sn = Math.sin(lv.roll * RAD), q = function (x) { return (c + x * cs - o * sn).toFixed(1) + ' ' + (c + x * sn + o * cs).toFixed(1); };
+      g = 'M' + q(-w) + 'L' + q(w);
+    }
     $('slPar0').setAttribute('d', g); $('slPar1').setAttribute('d', g);
     drawVials(real, pitchOf(u));
-    // v2-489: inclinación del nivel (línea roja) respecto del teléfono, la real aunque la línea esté enganchada
-    var lt = texts(Math.abs(((real - base + 540) % 360) - 180)); set('slLvDeg', lt.deg); set('slLvPct', lt.pct);
+    // v2-489: inclinación del nivel (línea roja) respecto del teléfono; v2-490: enganchada en 0° o 90° da exactamente 0 (la burbuja sigue mostrando la inclinación real)
+    var lt = texts(Math.abs(((lv.roll - base + 540) % 360) - 180)); set('slLvDeg', lt.deg); set('slLvPct', lt.pct);
   }
   /* v2-481: dos burbujas, como las de un nivel de albañil, en tubos curvos contra el borde. Abajo, el nivel: va hacia el lado más alto. A la izquierda, la plomada: sube si se apunta hacia arriba.
      El juego gira de a 90° para quedar siempre abajo y a la izquierda, también con el teléfono acostado de costado. */
@@ -562,6 +562,8 @@ window.MedidorPendientes = (function () {
   }
   $('slZoomOut').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zi - 1); });
   $('slZoomIn').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zi + 1); });
+  // v2-490: con la herramienta abierta, tocar una medición o un POI del mapa no abre su consulta (el mapa se puede mover igual)
+  $('map').addEventListener('click', function (e) { if (on) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   function setOn(v) {
     if (on === v) return;
     var sc = $('modeScaleBtn'); if (v && sc && sc.classList.contains('st-on')) sc.click();   // ocupan el mismo lugar: una por vez

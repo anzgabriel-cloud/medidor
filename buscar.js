@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-472';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-473';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -106,18 +106,46 @@ function cityQuery(q) {
   const m = t.match(/^(.{2,}?),? (?:capital|ciudad|localidad|pueblo)$/i) || t.match(/^(?:la )?(?:ciudad|capital|localidad|pueblo) (?:de )?(.{2,})$/i);
   return m ? m[1].trim() : '';
 }
+/** v2-473: todos los nombres que el lugar tiene en OpenStreetMap (el que se muestra, el oficial, el local, los de otros idiomas): «London», «Londres» y «Londra» son la misma ciudad */
+function placeNames(it) {
+  const out = [String(it.display_name).split(',')[0]], nd = it.namedetails || {};
+  Object.keys(nd).forEach(k => { if (/^(name|official_name|alt_name|short_name|loc_name|int_name)(:|$)/.test(k)) String(nd[k]).split(';').forEach(n => { if (n.trim()) out.push(n); }); });
+  return out;
+}
 function isCityNamed(it, name) {
-  const a = normTxt(String(it.display_name).split(',')[0]), b = normTxt(name);
-  return a === b || (/^(ciudad|municipio)\b/.test(a) && a.endsWith(' de ' + b));
+  const b = normTxt(name);
+  return isTownAsked(it, name) || placeNames(it).some(n => { const a = normTxt(n); return /^(ciudad|municipio)\b/.test(a) && a.endsWith(' de ' + b); });
 }
 /** v2-462: ¿es la población que se escribió? Compara sin tildes y sin el «Paraje», «Colonia»… que muchas llevan delante en OpenStreetMap («guatambu misiones» = «Paraje Guatambú») */
 function isTownAsked(it, q) {
-  const cut = (t) => normTxt(t).replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(paraje|barrio|colonia|villa|puerto|pueblo|municipio|ciudad|localidad|comuna)( de)? (?=\S)/, '');
-  const a = cut(String(it.display_name).split(',')[0]), b = cut(q);
-  return !!a && (b === a || b.startsWith(a + ' '));
+  const cut = (t) => normTxt(t).replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim().replace(/^(paraje|barrio|colonia|villa|puerto|pueblo|municipio|ciudad|localidad|comuna|caserio|aldea|distrito)( de)? (?=\S)/, '');
+  const b = cut(q);
+  return placeNames(it).some(n => { const a = cut(n); return !!a && (b === a || b.startsWith(a + ' ')); });
+}
+/** v2-473: poblaciones de cualquier tamaño (no países, provincias ni departamentos, ni calles o comercios) */
+const TOWN_TYPES = ['city', 'town', 'village', 'hamlet', 'municipality', 'suburb', 'neighbourhood', 'quarter', 'borough', 'city_district', 'district', 'isolated_dwelling', 'locality', 'croft'];
+const isTown = (it) => TOWN_TYPES.includes(it.addresstype) && /^(place|boundary)$/.test(it.class || 'place');
+/** v2-473: país donde se está (código de dos letras). Se consulta una vez y se recuerda; se vuelve a consultar al alejarse más de 30 km.
+    Sin respuesta: el último conocido y, si nunca hubo, Argentina. La ubicación se envía redondeada (≈1 km). */
+const HOME_CC_KEY = 'medidor_pais';
+async function originCountry(ll, get) {
+  let c = null; try { c = JSON.parse(localStorage.getItem(HOME_CC_KEY) || 'null'); } catch (e) {}
+  const ok = c && /^[a-z]{2}$/.test(c.cc) && isFinite(c.lat) && isFinite(c.lng);
+  if (ok && ll.distanceTo(L.latLng(c.lat, c.lng)) < 30000) return c.cc;
+  try {
+    const p = ll.wrap(), r = await get(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=3&lat=${p.lat.toFixed(2)}&lon=${p.lng.toFixed(2)}`);
+    const cc = r && r.address && r.address.country_code;
+    if (/^[a-z]{2}$/.test(cc || '')) { try { localStorage.setItem(HOME_CC_KEY, JSON.stringify({ cc, lat: +p.lat.toFixed(2), lng: +p.lng.toFixed(2) })); } catch (e) {} return cc; }
+  } catch (e) {}
+  return ok ? c.cc : 'ar';
+}
+/** Recuadro de unos 500 km alrededor de un punto, para que el buscador dé preferencia a lo cercano */
+function nearBox(ll) {
+  const p = ll.wrap(), lon = (v) => Math.max(-180, Math.min(180, v)).toFixed(3), lat = (v) => Math.max(-89, Math.min(89, v)).toFixed(3);
+  return `${lon(p.lng - 6)},${lat(p.lat + 5)},${lon(p.lng + 6)},${lat(p.lat - 5)}`;
 }
 /** Qué es cada resultado (para no confundir la provincia, la ciudad y una calle con el mismo nombre) */
-const PLACE_KIND = { country: 'País', state: 'Provincia', state_district: 'Departamento', county: 'Departamento', municipality: 'Municipio', city: 'Ciudad', town: 'Localidad', village: 'Pueblo', hamlet: 'Paraje', suburb: 'Barrio', neighbourhood: 'Barrio', quarter: 'Barrio', road: 'Calle', residential: 'Calle' };
+const PLACE_KIND = { country: 'País', state: 'Provincia', state_district: 'Departamento', county: 'Departamento', municipality: 'Municipio', city: 'Ciudad', town: 'Localidad', village: 'Pueblo', hamlet: 'Paraje', city_district: 'Distrito', district: 'Distrito', borough: 'Distrito', province: 'Provincia', region: 'Región', locality: 'Paraje', isolated_dwelling: 'Paraje', suburb: 'Barrio', neighbourhood: 'Barrio', quarter: 'Barrio', road: 'Calle', residential: 'Calle' };
 function placeKind(it) {
   const k = PLACE_KIND[it.addresstype] || '';
   return it.addresstype === 'state' && !/argentina\s*$/i.test(String(it.display_name)) ? 'Estado o región' : k;
@@ -132,37 +160,33 @@ async function doSearch(q) {
   const seq = ++searchSeq;
   info('<span class="srch-wait"><svg class="srch-glass" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg><span>Buscando…</span></span>');
   try {
+    const og = await searchOrigin();   // v2-415: distancias desde tu ubicación (v2-473: también decide qué se busca primero)
+    if (seq !== searchSeq) return;
     const ctl = new AbortController();
-    const tm = setTimeout(() => ctl.abort(), 10000);
+    const tm = setTimeout(() => ctl.abort(), 14000);
     let data;
     try {
-      // v2-373: primero lo que está dentro del mapa visible y, además, lugares de todo el mundo (como al principio)
+      // v2-473: el mismo criterio en todo el mundo. OpenStreetMap devuelve lo que considera más importante y se guarda los lugares chicos, así que se pide por partes:
+      //   1) lo que está en el mapa visible · 2) el mundo, con preferencia por lo cercano · 3) poblaciones del país donde estás · 4) poblaciones cercanas aunque sean de otro país
       const b0 = map.getBounds();
-      const vb = `${b0.getWest().toFixed(5)},${b0.getNorth().toFixed(5)},${b0.getEast().toFixed(5)},${b0.getSouth().toFixed(5)}`;
-      const base = `https://nominatim.openstreetmap.org/search?format=json&accept-language=es&q=${encodeURIComponent(q)}`;
+      const vb = `${b0.getWest().toFixed(5)},${b0.getNorth().toFixed(5)},${b0.getEast().toFixed(5)},${b0.getSouth().toFixed(5)}`, nb = nearBox(og.ll);
       const get = async (url) => { const res = await fetch(url, { signal: ctl.signal }); if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); };
-      const getView = () => get(`${base}&limit=12&bounded=1&viewbox=${vb}`), cq = cityQuery(q);
-      const getCity = () => get(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&featureType=city&limit=10&viewbox=${vb}&q=${encodeURIComponent(cq)}`);
-      let [rv, rg] = await Promise.allSettled([cq ? getCity() : getView(), get(`${base}&limit=12&viewbox=${vb}`)]), cities = [];
-      if (cq) {   // si no hay ninguna ciudad con ese nombre («Ciudad Deportiva»), sigue la búsqueda común
-        cities = rv.status === 'fulfilled' ? rv.value.filter(it => isCityNamed(it, cq)) : [];
-        if (cities.length) rv = { status: 'fulfilled', value: [] }; else [rv] = await Promise.allSettled([getView()]);
-      }
+      const cq = cityQuery(q), town = cq || q;
+      const ask = (text, extra) => get(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&namedetails=1&q=${encodeURIComponent(text)}&${extra}`);
+      const val = (r) => (r.status === 'fulfilled' && Array.isArray(r.value)) ? r.value : [];
+      const getView = () => ask(q, `limit=12&bounded=1&viewbox=${vb}`);
+      let [rv, rg] = await Promise.allSettled([cq ? ask(cq, `featureType=city&limit=20&viewbox=${nb}`) : getView(), ask(q, `limit=20&viewbox=${nb}`)]);
+      if (seq !== searchSeq) return;
+      if (cq && !val(rv).some(it => isCityNamed(it, cq))) [rv] = await Promise.allSettled([getView()]);   // no hay ninguna ciudad con ese nombre («Ciudad Deportiva»): sigue la búsqueda común
       if (rv.status === 'rejected' && rg.status === 'rejected') throw rv.reason;
-      // v2-462: OpenStreetMap devuelve solo lo que considera más importante: con «Guatambú» manda la ciudad de Brasil y se guarda los parajes de Misiones.
-      // Por eso se piden aparte las poblaciones de Argentina. Si este pedido falla, queda la búsqueda común.
-      if (!cities.length) {
-        try { cities = (await get(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&featureType=settlement&countrycodes=ar&limit=12&q=${encodeURIComponent(cq || q)}`)).filter(it => isTownAsked(it, cq || q)); } catch (e) { cities = []; }
-      }
-      cities.forEach(it => { it._city = true; });
-      const vis = rv.status === 'fulfilled' ? rv.value : [], glob = rg.status === 'fulfilled' ? rg.value : [];
-      vis.forEach(it => { it._view = true; });
+      const cc = await originCountry(og.ll, get);
+      if (seq !== searchSeq) return;
+      const [rc, rn] = await Promise.allSettled([ask(town, `featureType=settlement&countrycodes=${cc}&limit=40&viewbox=${nb}`), ask(town, `featureType=settlement&limit=40&viewbox=${nb}`)]);   // si fallan, queda la búsqueda común
       const seen = new Set();
-      data = cities.concat(vis, glob).filter(it => { const k = String(it.place_id); if (seen.has(k)) return false; seen.add(k); return true; });
+      data = val(rv).concat(val(rg), val(rc), val(rn)).filter(it => { const k = it.osm_type ? it.osm_type + it.osm_id : String(it.place_id); if (seen.has(k)) return false; seen.add(k); return true; });
+      data.forEach(it => { it._city = isTown(it) && (isTownAsked(it, town) || (!!cq && isCityNamed(it, cq))); });
     } finally { clearTimeout(tm); }
     if (seq !== searchSeq) return; // llegó una respuesta vieja
-    const og = await searchOrigin();   // v2-415: distancias desde tu ubicación
-    if (seq !== searchSeq) return;
     const cat = catMatch(q);
     if (!data.length) {
       if (!cat) return info('Sin resultados. Probá con otro nombre o agregá la ciudad o el país.');
@@ -172,16 +196,8 @@ async function doSearch(q) {
     if (cat) box.appendChild(catRow(cat));
     // v2-428: una sola lista ordenada del más cercano al más lejano respecto de tu ubicación (antes: primero el mapa visible y después el mundo)
     data.forEach(it => { it._d = og.ll.distanceTo(L.latLng(+it.lat, +it.lon)); });
-    data.sort((x, y) => (y._city ? 1 : 0) - (x._city ? 1 : 0) || x._d - y._d);   // primero las poblaciones con ese nombre; después el resto (calles, comercios, otros países). Cada grupo, por distancia
-    let sect = null; const anyView = false;
+    data.sort((x, y) => (y._city ? 1 : 0) - (x._city ? 1 : 0) || x._d - y._d);   // primero las poblaciones con ese nombre, de cualquier país; después el resto (calles, comercios, provincias, nombres parecidos). Cada grupo, por distancia
     data.forEach(item => {
-      const want = item._view ? 'v' : 'g';
-      if (want !== sect && anyView) {
-        const hd = document.createElement('div'); hd.className = 'sh-head'; hd.innerHTML = '<span></span>';
-        hd.firstChild.textContent = want === 'v' ? 'En el mapa visible' : 'En todo el mundo';
-        box.appendChild(hd);
-      }
-      sect = want;
       const div = document.createElement('div');
       div.className = 'sh-row res-row';
       const parts = String(item.display_name).split(','), nm = parts[0].trim() || String(item.display_name), rest = parts.slice(1).join(',').trim();

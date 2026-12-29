@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-484** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: zoom de la lente con botones − y + (hasta x5); guías de puntos rojos, como la línea de nivel.
 - **v2-483** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: el candado fija solo el nivel y las burbujas, la regla gira siempre; guías punteadas paralelas al nivel en los extremos de la regla.
 - **v2-482** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: candado que fija la pendiente con la cámara viva, línea de nivel roja y regla transparente; flecha y punto centrados en la tarjeta de rumbo.
 - **v2-481** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: burbujas de nivel y de plomada en lugar de las flechitas; la relación, en palabras («Sube 1 m cada 3 m»).

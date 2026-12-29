@@ -65,11 +65,10 @@ try:
     NIV=lambda:p.evaluate("[slLevel.style.transform,slBubL.getAttribute('cx'),slBubP.getAttribute('cy')]")
     PAR=lambda:p.evaluate("(()=>{const m=(slPar1.getAttribute('d')||'').match(/-?[\\d.]+/g);if(!m)return null;const v=m.map(Number),a=Math.atan2(v[3]-v[1],v[2]-v[0]),c=slLens.clientWidth/2,x=(v[0]+v[2])/2-c,y=(v[1]+v[3])/2-c;return {n:v.length/4,a1:a*180/Math.PI,sep:-x*Math.sin(a)+y*Math.cos(a),largo:parseFloat(slRot.style.width)}})()")
     import math
-    girar(p,0); ck('regla a nivel: sin guias',PAR() is None,PAR())
+    import math
     seps=[]
-    for g in (10,25,-40,-120,150):
-        girar(p,g); q=PAR(); seps.append(q['sep']); ck(f'una sola guia, paralela al nivel, por el extremo de la perilla chica a {g}',q['n']==1 and abs(q['a1'])<.1 and abs(q['sep']-q['largo']/2*math.sin(math.radians(g)))<1.5,q)
-    ck('mas inclinada, mas separada',0<seps[0]<seps[1]<-seps[2],seps); ck('la guia cruza el nivel y da toda la vuelta',[x>0 for x in seps]==[True,True,False,False,True],seps); girar(p,20)
+    for g in (0,25,-40,150): girar(p,g); q=PAR(); seps.append(round(q['sep'],1)); ck(f'guia: una sola y paralela al nivel con la regla a {g}',q['n']==1 and abs(q['a1'])<.1,q)
+    ck('guia: independiente de la regla desde el arranque',max(seps)-min(seps)<.2 and seps[0]>40,seps); girar(p,20)
     p.evaluate("_o=[84,-90]"); p.wait_for_timeout(1300); q=PAR(); ck('guia paralela al nivel con el telefono ladeado',abs(q['a1']-6)<.3 and q['sep']>0,q); p.evaluate("_o=[90,0]"); p.wait_for_timeout(1300)
     girar(p,25); p.evaluate("slPause.click()"); p.wait_for_timeout(200); a=V(p); n0=NIV(); ck('candado: camara viva',a['ayuda']=='Nivel fijo' and a['vivo'] and p.evaluate("!slVideo.paused&&slPause.getAttribute('aria-pressed')=='true'"),a)
     p.evaluate("_o=[78,-85]"); p.wait_for_timeout(1300); ck('candado: nivel y burbujas no se mueven',NIV()==n0 and V(p)['deg']==a['deg'],NIV())
@@ -102,7 +101,7 @@ try:
     girar(p,50); ck('guia suelta: no la mueve la regla',abs(PAR()['sep']-s1)<.5,PAR())
     p.evaluate("_o=[78,-90]"); p.wait_for_timeout(1300); q=PAR(); s2=arr(-20,60); q2=PAR(); ck('guia suelta: paralela al nivel con el telefono ladeado y corre en su perpendicular',abs(q['a1']-12)<.3 and abs(q['sep']-s1)<.5 and abs(q2['a1']-12)<.3 and abs(s2-(s1+60*math.cos(math.radians(12))+20*math.sin(math.radians(12))))<1.5,(q,q2))
     if CAPTURA: p.screenshot(path=CAPTURA.replace('.png','g.png'))
-    s3=arr(0,400); ck('guia: no se sale de la lente',s3<112 and s3>95,s3); m=MV(); p.mouse.move(*m); p.mouse.down(); p.mouse.up(); p.evaluate("_o=[90,0]"); p.wait_for_timeout(1300); girar(p,20); ck('guia: un toque la vuelve a enganchar a la regla',abs(PAR()['sep']-s0)<.6,PAR())
+    s3=arr(0,400); ck('guia: no se sale de la lente',s3<112 and s3>95,s3); m=MV(); p.mouse.move(*m); p.mouse.down(); p.mouse.up(); p.evaluate("_o=[90,0]"); p.wait_for_timeout(1300); girar(p,20); ck('guia: un toque sin arrastrar no la mueve',abs(PAR()['sep']-s3)<.6,PAR()); arr(0,-50)
     # topes de la regla
     ANG=lambda:float(p.evaluate("slRot.style.transform.match(/rotate\\((.+)deg/)[1]"))
     for ini,obj in ((1.5,0),(88.5,90)):

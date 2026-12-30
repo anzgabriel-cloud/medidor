@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-501';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-502';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Pendientes y ángulos (clinómetro): cámara, nivel, burbujas, regla, candado y foto (MedidorPendientes), y la serie de fotos con su PDF (MedidorFotos).
 
 /* v2-479: Pendientes y ángulos. La cámara en una lente redonda, la línea de nivel (según la gravedad) y una regla que se gira con la manija.
@@ -12,7 +12,13 @@ window.MedidorPendientes = (function () {
   var RAD = Math.PI / 180, on = false, lock = null, ang = -20, up = null, upT = 0, stream = null, ask = 0, R = 138, ctr = { x: 0, y: 0 }, raf = 0, base = 0;
   /** Dirección «arriba» en los ejes del teléfono (x derecha, y borde superior, z hacia quien mira) */
   function upVec(beta, gamma) { var b = beta * RAD, g = gamma * RAD; return { x: -Math.cos(b) * Math.sin(g), y: Math.sin(b), z: Math.cos(b) * Math.cos(g) }; }
-  function screenAngle() { var a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (+window.orientation || 0); return a; }
+  /* Giro de la pantalla respecto de los ejes del sensor. v2-502: el iPad toma el apaisado como posición natural, así que su screen.orientation.angle da 90 estando parado, pero los ejes del sensor son siempre los de parado.
+     Por eso manda window.orientation (0 = parado); si no está, se corrige según el tipo de orientación. */
+  function screenAngle() {
+    if (typeof window.orientation === 'number') return window.orientation;
+    var o = screen.orientation; if (!o || typeof o.angle !== 'number') return 0;
+    return o.angle - (/^portrait/.test(o.type || '') === (o.angle % 180 !== 0) && o.type ? 90 : 0);
+  }
   /** Giro del nivel en pantalla (grados, horario) y k = coseno de la inclinación de la cámara */
   function level(u) { return { roll: Math.atan2(u.x, u.y) / RAD - screenAngle(), k: Math.sqrt(u.x * u.x + u.y * u.y) }; }
   /* v2-488: tope suave de la línea de nivel. Con el teléfono derecho, invertido o acostado de costado (0/180 y 90/270), la línea se engancha a menos de 0,7° y se suelta pasados 1,2°, para poder cerrar el candado con el pulso normal.

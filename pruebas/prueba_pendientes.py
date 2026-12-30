@@ -112,6 +112,13 @@ try:
         for g in (-75,-40,12,40,75):
             girar(p,g); q=p.evaluate("(()=>{const r=slMove.getBoundingClientRect(),a=slAng.getBoundingClientRect(),t=slopeTool.getBoundingClientRect(),x=r.x+12,y=r.y+12;return [Math.hypot(Math.max(a.left-x,0,x-a.right),Math.max(a.top-y,0,y-a.bottom))-12,Math.hypot(x-t.x,y-t.y)-12]})()"); peor=[min(a,b) for a,b in zip(peor,q)]
         ck(f'doble flecha libre del angulo y del centro (guia en {PAR()["sep"]:.0f})',peor[0]>=0 and peor[1]>=8,peor)
+    # v2-502: iPad (la pantalla se considera natural en apaisado; el sensor, siempre parado): el nivel queda horizontal en las cuatro posiciones, con y sin window.orientation
+    p3=new(820,1180); p3.locator('#modeSlopeBtn').click(); p3.wait_for_timeout(600)
+    for wo,an,ty,ori in ((0,90,'portrait-primary',[90,0]),(90,180,'landscape-secondary',[0,-90]),(-90,0,'landscape-primary',[0,90]),(180,270,'portrait-secondary',[-90,0])):
+        for con in (True,False):
+            p3.evaluate("([w,a,t,o])=>{Object.defineProperty(window,'orientation',{value:w===null?undefined:w,configurable:true});Object.defineProperty(screen,'orientation',{value:{angle:a,type:t},configurable:true});_o=o}",[wo if con else None,an,ty,ori]); p3.wait_for_timeout(1200)
+            r=float(p3.evaluate("slLevel.style.transform.match(/rotate\\((.+)deg/)[1]")); r=(r+180)%360-180; ck(f'iPad {ty} (window.orientation {con}): nivel horizontal',min(abs(r),abs(abs(r)-360))<.5,r)
+    ck('iPad: sin errores',not p3.errs,p3.errs); p3.context.close()
     # v2-501: sin vibracion (iPhone), un «tic» de sonido por tope; el audio se suspende al cerrar
     p2=new(); p2.evaluate("(()=>{Object.defineProperty(navigator,'vibrate',{value:undefined,configurable:true});window._t=0;const A=AudioContext.prototype,o=A.createOscillator;A.createOscillator=function(){window._ac=this;_t++;return o.call(this)}})()")
     p2.locator('#modeSlopeBtn').click(); p2.wait_for_timeout(1200); girar(p2,8); t0=p2.evaluate('_t'); girar(p2,-8); girar(p2,-30); t1=p2.evaluate('_t'); ck('tic: suena al llegar al tope',t1>t0,(t0,t1)); ck('tic: audio andando',p2.evaluate("_ac.state")=='running'); girar(p2,-40); ck('tic: lejos de los topes no suena',p2.evaluate('_t')==t1)

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-503';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-504';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Pendientes y ángulos (clinómetro): cámara, nivel, burbujas, regla, candado y foto (MedidorPendientes), y la serie de fotos con su PDF (MedidorFotos).
 
 /* v2-479: Pendientes y ángulos. La cámara en una lente redonda, la línea de nivel (según la gravedad) y una regla que se gira con la manija.
@@ -149,7 +149,7 @@ window.MedidorPendientes = (function () {
     txt(ll ? fmtCoord(ll.lat, ll.lng) + (userLocAcc ? '  (±' + fmtAcc(userLocAcc) + ')' : '') + (old >= 5 ? '  · ubicación de hace ' + (old < 90 ? old + ' min' : Math.round(old / 60) + ' h') : '') : 'Sin ubicación', 70, y, '600 34px', '#f5e6c8', 'left', 940); y += 62;
     txt('Medidor de Terrenos · Estimación, sin valor legal', 70, y, '500 27px', '#b5a98f');
     var bin = atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return { w: W, h: cv.height, buf: arr.buffer, name: 'pendiente_' + now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()) + '_' + p2(now.getHours()) + '-' + p2(now.getMinutes()) + '-' + p2(now.getSeconds()) + '.jpg' };
+    return { w: W, h: cv.height, buf: arr.buffer, deg: v.t.deg, pct: v.t.pct, lat: ll ? ll.lat : null, lng: ll ? ll.lng : null, name: 'pendiente_' + now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()) + '_' + p2(now.getHours()) + '-' + p2(now.getMinutes()) + '-' + p2(now.getSeconds()) + '.jpg' };
   }
   function say(t, ms) { note = t; noteT = Date.now() + (ms || 4000); redraw(); }
   $('slShot').addEventListener('click', function (e) {   // v2-495: se suma a las fotos ya sacadas; se revisan y comparten después, todas juntas
@@ -303,10 +303,16 @@ window.MedidorPendientes = (function () {
 })();
 
 /* ===== v2-495: fotos de las mediciones. Se van juntando mientras se mide (como al escanear hojas) y después se revisan, se borran, se repiten y se comparten todas juntas: fotos sueltas o un PDF.
-   Quedan en el teléfono (IndexedDB) aunque se cierre la app; no viajan en la copia de seguridad ===== */
+   Quedan en el teléfono (IndexedDB) aunque se cierre la app.
+   v2-504: son además una lista más de «Listas», con nombre y nota, y viajan en la copia completa y en una copia aparte. La miniatura de la herramienta junta solo las de hoy; la lista las tiene todas ===== */
 (function () {
-  var $ = function (id) { return document.getElementById(id); }, DBN = 'medidor_fotos_db', MAX = 60;
-  var list = [], db = null, dbBad = false, loading = null, redo = null, cur = null, busy = false;
+  var $ = function (id) { return document.getElementById(id); }, DBN = 'medidor_fotos_db', MAX = 100;
+  var list = [], db = null, dbBad = false, loading = null, loaded = false, known = 0, redo = null, cur = null, busy = false;
+  var pick = null;   // null = panel abierto desde la herramienta (fotos de hoy); si no, los id que mostraba la lista
+  function today(o) { return new Date(o.t).toDateString() === new Date().toDateString(); }
+  function scope() { return pick ? pick.map(function (id) { return list.find(function (o) { return o.id === id; }); }).filter(Boolean) : list.filter(today); }   // desde la lista, en el mismo orden que la lista
+  function count() { return loaded ? list.length : known; }
+  function badge() { $('fmFotoN').textContent = count(); }
   function open() {
     if (db) return Promise.resolve(db);
     return new Promise(function (ok, no) {
@@ -321,58 +327,83 @@ window.MedidorPendientes = (function () {
       .catch(function () { dbBad = true; render(); });
   }
   function item(o) { o.url = URL.createObjectURL(new Blob([o.buf], { type: 'image/jpeg' })); return o; }
-  function rec(o) { return { id: o.id, name: o.name, t: o.t, w: o.w, h: o.h, buf: o.buf }; }
+  function rec(o) { var r = { id: o.id, name: o.name, t: o.t, w: o.w, h: o.h, buf: o.buf }; ['title', 'note', 'deg', 'pct', 'lat', 'lng'].forEach(function (k) { if (o[k] !== undefined && o[k] !== null && o[k] !== '') r[k] = o[k]; }); return r; }
+  function drop(o) { URL.revokeObjectURL(o.url); }
+  function titleOf(o) { return o.title || (o.deg ? 'Pendiente de ' + o.deg : 'Pendiente'); }
+  /* Miniaturas chicas, de a una: con muchas fotos, mostrar las originales agotaría la memoria del teléfono */
+  var thq = Promise.resolve();
+  function thumb(o, im) {
+    if (o.th) { im.src = o.th; return; }
+    thq = thq.then(function () {
+      if (o.th || !im.isConnected) { if (o.th) im.src = o.th; return; }
+      return new Promise(function (ok) {
+        var g = new Image(); g.onerror = ok;
+        g.onload = function () { try { var c = document.createElement('canvas'); c.width = 270; c.height = Math.round(270 * g.naturalHeight / g.naturalWidth); c.getContext('2d').drawImage(g, 0, 0, c.width, c.height); o.th = c.toDataURL('image/jpeg', 0.8); im.src = o.th; } catch (e) {} ok(); };
+        g.src = o.url;
+      });
+    });
+  }
   function load() {
     if (loading) return loading;
     loading = open().then(function (d) { return new Promise(function (ok, no) { var q = d.transaction('f').objectStore('f').getAll(); q.onsuccess = function () { ok(q.result || []); }; q.onerror = function () { no(q.error); }; }); })
       .then(function (a) { list = a.filter(function (x) { return !list.some(function (y) { return y.id === x.id; }); }).map(item).concat(list).sort(function (x, y) { return x.id - y.id; }); })
-      .catch(function () { dbBad = true; }).then(render);
+      .catch(function () { dbBad = true; }).then(function () { loaded = true; render(); });
     return loading;
   }
   /** Suma una foto { name, buf, w, h }; si se estaba repitiendo una, ocupa su lugar. Devuelve el texto del aviso */
   function add(f) {
     var i = redo === null ? -1 : list.findIndex(function (x) { return x.id === redo; }); redo = null;
-    if (i < 0 && list.length >= MAX) return 'Máximo ' + MAX + ' fotos';
-    var o = item({ id: i < 0 ? Math.max(Date.now(), list.length ? list[list.length - 1].id + 1 : 0) : list[i].id, name: f.name, t: Date.now(), w: f.w, h: f.h, buf: f.buf });
-    if (i < 0) list.push(o); else { URL.revokeObjectURL(list[i].url); list[i] = o; }
+    if (i < 0 && list.length >= MAX) return 'Lista llena: ' + MAX + ' fotos';
+    var o = item({ id: i < 0 ? Math.max(Date.now(), list.length ? list[list.length - 1].id + 1 : 0) : list[i].id, name: f.name, t: Date.now(), w: f.w, h: f.h, buf: f.buf, deg: f.deg, pct: f.pct, lat: f.lat, lng: f.lng, title: i < 0 ? '' : list[i].title, note: i < 0 ? '' : list[i].note });
+    if (i < 0) list.push(o); else { drop(list[i]); list[i] = o; }
     store(function (s) { s.put(rec(o)); }); render();
-    return i < 0 ? 'Foto ' + list.length + ' lista' : 'Foto ' + (i + 1) + ' repetida';
+    pick = null; var n = scope().indexOf(o) + 1; return i < 0 ? 'Foto ' + n + ' lista' : 'Foto ' + n + ' repetida';
   }
-  function del(o) { list = list.filter(function (x) { return x !== o; }); URL.revokeObjectURL(o.url); store(function (s) { s.delete(o.id); }); }
+  function del(o) { list = list.filter(function (x) { return x !== o; }); drop(o); store(function (s) { s.delete(o.id); }); }
   function render() {
-    var n = list.length, chip = $('slPile'), last = list[n - 1];
+    var td = list.filter(today), n = td.length, chip = $('slPile'), last = td[n - 1]; badge(); renderList();
     chip.hidden = !n; chip.style.backgroundImage = last ? 'url("' + last.url + '")' : ''; $('slPileN').textContent = n; chip.setAttribute('aria-label', 'Ver las fotos (' + n + ')'); chip.classList.toggle('redo', redo !== null);
     if ($('phModal').hidden) return;
-    if (!n) { close(); return; }
-    var k = cur ? list.indexOf(cur) : -1; if (k < 0) cur = null;
+    var S = scope(); n = S.length; if (!n) { close(); return; }
+    var k = cur ? S.indexOf(cur) : -1; if (k < 0) cur = null;
     $('phTitle').textContent = cur ? 'Foto ' + (k + 1) + ' de ' + n : n === 1 ? '1 foto' : n + ' fotos';
     $('phGrid').hidden = !!cur; $('phOne').hidden = !cur; $('phFootAll').hidden = !!cur; $('phFootOne').hidden = !cur;
-    $('phNote').textContent = dbBad ? 'No se pudieron guardar en el teléfono: compartilas antes de cerrar la app.' : 'Quedan guardadas en la app hasta que las borres.';
+    $('phNote').textContent = dbBad ? 'No se pudieron guardar en el teléfono: compartilas antes de cerrar la app.' : pick ? '' : 'Quedan guardadas en Listas › Pendientes y ángulos.';
+    $('phRedo').hidden = $('phAllDel').hidden = !!pick; $('phAllDelT').textContent = n === 1 ? 'Borrar la de hoy' : 'Borrar las de hoy';
     $('phShareT').textContent = n === 1 ? 'Compartir foto' : 'Compartir fotos';
-    if (cur) { $('phImg').src = cur.url; $('phImg').alt = 'Foto ' + (k + 1); $('phPrev').disabled = k === 0; $('phNext').disabled = k === n - 1; return; }
+    if (cur) { $('phImg').src = cur.url; $('phImg').alt = 'Foto ' + (k + 1); $('phPrev').disabled = k === 0; $('phNext').disabled = k === n - 1;
+      if (document.activeElement !== $('phName')) $('phName').value = cur.title || ''; $('phName').placeholder = titleOf(cur); if (document.activeElement !== $('phTxt')) $('phTxt').value = cur.note || ''; return; }
     var g = $('phGrid'); g.textContent = '';
-    list.forEach(function (o, i) {
+    S.forEach(function (o, i) {
       var b = document.createElement('button'), im = document.createElement('img'), s = document.createElement('span');
-      b.type = 'button'; b.className = 'ph-t'; b.setAttribute('aria-label', 'Ver la foto ' + (i + 1)); im.src = o.url; im.alt = ''; s.textContent = i + 1; b.appendChild(im); b.appendChild(s);
-      b.addEventListener('click', function () { cur = o; render(); }); g.appendChild(b);
+      b.type = 'button'; b.className = 'ph-t'; b.setAttribute('aria-label', 'Ver la foto ' + (i + 1)); im.alt = ''; s.textContent = i + 1; b.appendChild(im); b.appendChild(s);
+      b.addEventListener('click', function () { cur = o; render(); }); g.appendChild(b); thumb(o, im);
     });
   }
-  function show() { redo = null; cur = null; $('phModal').hidden = false; render(); $('phGrid').scrollTop = 1e6; }
-  function close() { $('phModal').hidden = true; cur = null; $('phImg').removeAttribute('src'); }
+  function show(ids, one) { pick = ids || null; redo = null; cur = one || null; $('phModal').hidden = false; render(); $('phGrid').scrollTop = pick ? 0 : 1e6; }
+  function close() { flush(); if ($('phModal').contains(document.activeElement)) document.activeElement.blur(); $('phModal').hidden = true; cur = null; pick = null; $('phImg').removeAttribute('src'); renderList(); }
+  // nombre y nota: se guardan solos, medio segundo después de escribir
+  var dirty = null, dirtyT = 0;
+  function flush() { clearTimeout(dirtyT); var o = dirty; dirty = null; if (o && list.indexOf(o) >= 0) store(function (s) { s.put(rec(o)); }); }
+  function edited() { if (!cur) return; if (dirty && dirty !== cur) flush(); cur.title = $('phName').value.trim().slice(0, 60); cur.note = $('phTxt').value.trim().slice(0, 500); dirty = cur; clearTimeout(dirtyT); dirtyT = setTimeout(flush, 500); }
+  $('phName').addEventListener('input', edited); $('phTxt').addEventListener('input', edited);
+  $('phName').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } });
+  window.addEventListener('pagehide', flush); document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
   function stamp() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes()); }
   /** PDF con una foto por hoja A4 (el JPG va tal cual, sin perder calidad) */
   function pdf() {
+    var S = scope(), lat1 = function (s) { return String(s).replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').replace(/[^\x20-\xff]/g, '?').replace(/[\\()]/g, '\\$&'); };
     var parts = [], len = 0, offs = [], enc = function (s) { var a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 255; return a; };
     function put(x) { var a = typeof x === 'string' ? enc(x) : x; parts.push(a); len += a.length; }
     function obj(n, body) { offs[n] = len; put(n + ' 0 obj\n'); [].concat(body).forEach(put); put('\nendobj\n'); }
-    var N = list.length, W = 595.28, H = 841.89, M = 28, tot = 3 + 3 * N;
+    var N = S.length, W = 595.28, H = 841.89, M = 28, tot = 3 + 3 * N;
     put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
     obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
-    obj(2, '<< /Type /Pages /Count ' + N + ' /Kids [' + list.map(function (_, i) { return (4 + 3 * i) + ' 0 R'; }).join(' ') + '] >>');
-    obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
-    list.forEach(function (o, i) {
+    obj(2, '<< /Type /Pages /Count ' + N + ' /Kids [' + S.map(function (_, i) { return (4 + 3 * i) + ' 0 R'; }).join(' ') + '] >>');
+    obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+    S.forEach(function (o, i) {
       var a = 4 + 3 * i, k = Math.min((W - 2 * M) / o.w, (H - 2 * M - 16) / o.h), w = o.w * k, h = o.h * k, x = (W - w) / 2, y = H - M - h;
-      var c = 'q ' + w.toFixed(2) + ' 0 0 ' + h.toFixed(2) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' cm /I Do Q BT /F 9 Tf 0.35 g ' + (W / 2 - 10).toFixed(2) + ' ' + (M - 6) + ' Td (' + (i + 1) + ' / ' + N + ') Tj ET', b = new Uint8Array(o.buf);
+      var c = 'q ' + w.toFixed(2) + ' 0 0 ' + h.toFixed(2) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' cm /I Do Q BT /F 9 Tf 0.35 g ' + M + ' ' + (M - 6) + ' Td (' + (i + 1) + ' / ' + N + lat1((o.title ? '   ' + o.title : '') + (o.note ? '   ' + (o.note.length > 90 ? o.note.slice(0, 88) + '...' : o.note) : '')) + ') Tj ET', b = new Uint8Array(o.buf);
       obj(a, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /I ' + (a + 2) + ' 0 R >> /Font << /F 3 0 R >> >> /Contents ' + (a + 1) + ' 0 R >>');
       obj(a + 1, '<< /Length ' + c.length + ' >>\nstream\n' + c + '\nendstream');
       obj(a + 2, ['<< /Type /XObject /Subtype /Image /Width ' + o.w + ' /Height ' + o.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + b.length + ' >>\nstream\n', b, '\nendstream']);
@@ -394,20 +425,95 @@ window.MedidorPendientes = (function () {
       $('phNote').textContent = files.length > 1 ? 'Fotos en Descargas.' : 'Archivo en Descargas.';
     } finally { busy = false; }
   }
-  function step(d) { var k = list.indexOf(cur) + d; if (k >= 0 && k < list.length) { cur = list[k]; render(); } }
+  function step(d) { var S = scope(), k = S.indexOf(cur) + d; if (k >= 0 && k < S.length) { flush(); if (document.activeElement) document.activeElement.blur(); cur = S[k]; render(); } }
   $('slPile').addEventListener('click', function (e) { e.stopPropagation(); show(); });
-  $('phX').addEventListener('click', function () { if (cur) { cur = null; render(); } else close(); });
+  $('phX').addEventListener('click', function () { if (cur && !(pick && direct)) { flush(); cur = null; render(); } else close(); });
   $('phPrev').addEventListener('click', function () { step(-1); }); $('phNext').addEventListener('click', function () { step(1); });
   $('phDel').addEventListener('click', async function () {
-    var o = cur; if (!o || !(await window.confirmDelete('la foto ' + (list.indexOf(o) + 1)))) return;
-    var k = list.indexOf(o); if (k < 0) return; del(o); cur = list[Math.min(k, list.length - 1)] || null; render();
+    var o = cur; if (!o || !(await window.confirmDelete(o.title ? '«' + o.title + '»' : 'la foto ' + (scope().indexOf(o) + 1)))) return;
+    var k = scope().indexOf(o); if (k < 0) return; del(o); var S = scope(); cur = S[Math.min(k, S.length - 1)] || null; render();
   });
-  $('phRedo').addEventListener('click', function () { if (!cur) return; var n = list.indexOf(cur) + 1; redo = cur.id; close(); render(); if (window.MedidorPendientes) window.MedidorPendientes.say('Repetí la foto ' + n, 12000); });
+  $('phRedo').addEventListener('click', function () { if (!cur) return; var n = scope().indexOf(cur) + 1; redo = cur.id; close(); render(); if (window.MedidorPendientes) window.MedidorPendientes.say('Repetí la foto ' + n, 12000); });
   $('phAllDel').addEventListener('click', async function () {
-    if (!(await window.confirmDelete(list.length === 1 ? 'la foto' : 'las ' + list.length + ' fotos'))) return;
-    list.forEach(function (o) { URL.revokeObjectURL(o.url); }); list = []; store(function (s) { s.clear(); }); render();
+    var S = list.filter(today); if (!S.length || !(await window.confirmDelete(S.length === 1 ? 'la foto de hoy' : 'las ' + S.length + ' fotos de hoy'))) return;
+    list = list.filter(function (o) { return S.indexOf(o) < 0; }); S.forEach(drop); store(function (s) { S.forEach(function (o) { s.delete(o.id); }); }); render();
   });
-  $('phShare').addEventListener('click', function () { send(list.map(function (o, i) { return new File([o.buf], o.name.replace('.jpg', '_' + String(i + 1).padStart(2, '0') + '.jpg'), { type: 'image/jpeg' }); })); });
+  function file(o, i) {
+    var s = (o.title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+    return new File([o.buf], (s ? s + '_' : '') + (i === undefined ? o.name : o.name.replace('.jpg', '_' + String(i + 1).padStart(2, '0') + '.jpg')), { type: 'image/jpeg' });
+  }
+  $('phShare').addEventListener('click', function () { send(scope().map(file)); });
+  $('phShareOne').addEventListener('click', function () { if (cur) send([file(cur)]); });
   $('phPdf').addEventListener('click', function () { send([pdf()]); });
-  window.MedidorFotos = { load: load, add: add, list: function () { return list; }, cancelRedo: function () { if (redo !== null) { redo = null; render(); } } };
+
+  // ---------- La lista, dentro de «Listas» ----------
+  var L0 = $('fotoList'), box = $('fotoItems'), q = $('fotoSearch'), direct = false;   // direct = se abrió una foto suelta: la X vuelve a la lista
+  function shown() {
+    var f = q.value.trim().toLowerCase();
+    return list.filter(function (o) { return !f || (titleOf(o) + ' ' + (o.note || '')).toLowerCase().indexOf(f) >= 0; }).reverse();
+  }
+  function closeList() { L0.classList.add('hidden'); }
+  function opened() { return !L0.classList.contains('hidden'); }
+  function renderList() {
+    if (!L0 || !opened()) return;
+    var U = window.MVui || {}, P = window.MVprox, ll = P && P.ll(), S = shown(), sc = box.scrollTop; box.textContent = '';
+    $('fotoAll').hidden = !S.length; $('fotoAllT').textContent = S.length === 1 ? 'Ver y compartir la foto' : 'Ver y compartir las ' + S.length + ' juntas';
+    if (!S.length) { var e = document.createElement('p'); e.className = 'text-xs text-slate-500 text-center py-4'; e.textContent = !loaded ? 'Cargando…' : q.value.trim() ? 'Sin resultados.' : 'Todavía no hay mediciones guardadas. Se suman solas al sacar una foto con la herramienta Pendientes.'; box.appendChild(e); return; }
+    S.forEach(function (o) {
+      var card = document.createElement('div'), at = typeof o.lat === 'number' && typeof o.lng === 'number'; card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3';
+      card.innerHTML = '<div class="flex items-center gap-2 ft-open" role="button" tabindex="0"><img data-th alt="" class="ft-th"><div class="flex-1 min-w-0"><div class="font-bold text-xs truncate" data-nm></div><div class="ft-v"></div><div class="text-[10px] text-slate-500" data-sm></div></div></div><div class="flex items-center gap-1.5 mt-2" data-btns></div>';
+      card.querySelector('[data-nm]').textContent = o.title || 'Pendiente'; card.querySelector('.ft-v').textContent = [o.deg, o.pct].filter(Boolean).join(' · ');
+      card.querySelector('[data-sm]').textContent = createdTs(o.t) + (at ? (ll ? ' · ' + P.label({ d: P.path(ll, [{ lat: o.lat, lng: o.lng }, { lat: o.lat, lng: o.lng }]), inside: false }) : '') : ' · sin ubicación');
+      if (o.note) { var nn = document.createElement('div'); nn.className = 'text-[11px] text-slate-300 mt-1 whitespace-pre-wrap'; nn.textContent = o.note; card.querySelector('.flex-1').appendChild(nn); }
+      var op = card.querySelector('.ft-open'), view = function () { direct = true; show(shown().map(function (x) { return x.id; }), o); };
+      op.setAttribute('aria-label', 'Ver ' + titleOf(o)); op.onclick = view; op.onkeydown = function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); view(); } };
+      function mk(cls, label, html, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.style.cssText = U.IB_STYLE; b.title = label; b.setAttribute('aria-label', label); b.innerHTML = html; b.onclick = fn; card.querySelector('[data-btns]').appendChild(b); return b; }
+      var go = mk(U.GO_BTN_CLS, 'Ir', U.ICO.go, function () { closeList(); map.setView([o.lat, o.lng], Math.max(map.getZoom(), 17)); });
+      if (!at) { go.disabled = true; go.style.opacity = .4; }
+      mk(U.EDIT_CLS, 'Editar', U.ICO.edit, function () { view(); $('phName').focus(); });
+      mk(U.EDIT_CLS, 'Compartir', $('phShareOne').querySelector('svg').outerHTML, function () { send([file(o)]); });
+      mk(U.DEL_CLS, 'Borrar', $('phDel').querySelector('svg').outerHTML, async function () { if (await window.confirmDelete('«' + titleOf(o) + '»')) { del(o); render(); } });
+      box.appendChild(card); thumb(o, card.querySelector('[data-th]'));
+    });
+    box.scrollTop = sc;
+  }
+  q.addEventListener('input', renderList);
+  $('fmFoto').onclick = function () {
+    $('folderMenu').classList.add('hidden'); $('tpFolder').setAttribute('aria-expanded', 'false'); document.body.classList.remove('pop-open');
+    ['freeList', 'ringList', 'planoList'].forEach(function (id) { $(id).classList.add('hidden'); });
+    q.value = ''; L0.classList.remove('hidden'); box.scrollTop = 0; renderList(); load();
+  };
+  $('fotoListClose').onclick = function () { closeList(); if (window.reopenFolder) window.reopenFolder(); };
+  $('fotoAll').onclick = function () { direct = false; show(shown().map(function (o) { return o.id; })); };
+  document.addEventListener('pointerdown', function (e) { if (opened() && !e.target.closest('#fotoList, #fmFoto, #phModal, .toast')) closeList(); }, true);
+  ['tpSearch', 'tpFolder', 'modePoiBtn', 'modePolyBtn', 'modeLineBtn', 'modeTrackBtn', 'modeFreeBtn', 'modeRingBtn', 'modePlanoBtn', 'fmPoi', 'fmHito', 'fmPolygon', 'fmLine', 'fmTrack', 'fmFree', 'fmRing', 'fmPlano'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', closeList, true); });
+  // cuántas hay, sin leerlas todas al arrancar
+  setTimeout(function () { if (!loaded) open().then(function (d) { var r = d.transaction('f').objectStore('f').count(); r.onsuccess = function () { known = r.result; badge(); }; }).catch(function () {}); }, 600);
+
+  // ---------- Copia de seguridad ----------
+  function b64(buf) { return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = function () { no(fr.error); }; fr.readAsDataURL(new Blob([buf], { type: 'image/jpeg' })); }); }
+  async function exportAll() {
+    await load(); flush(); var a = [];
+    for (var i = 0; i < list.length; i++) { var r = rec(list[i]); delete r.buf; r.img = await b64(list[i].buf); a.push(r); }
+    return { format: 'medidor-fotos', version: 1, date: new Date().toISOString(), fotos: a };
+  }
+  /** Suma las fotos de una copia; lo que ya está se omite. full = no entraron por el tope de la lista */
+  async function importAll(obj) {
+    await load(); var r = { added: 0, dupes: 0, bad: 0, full: 0 }, nu = [], str = function (v, n) { return typeof v === 'string' ? v.slice(0, n) : ''; }, num = function (v, m) { return typeof v === 'number' && Math.abs(v) <= m ? v : null; };
+    (obj && Array.isArray(obj.fotos) ? obj.fotos : []).forEach(function (x) {
+      var m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(x && x.img || ''), bin, u, i;
+      if (!m || !(x.w > 0 && x.w < 9999) || !(x.h > 0 && x.h < 9999) || !Number.isSafeInteger(x.id) || !(x.t > 0)) { r.bad++; return; }
+      try { bin = atob(m[1]); } catch (e) { r.bad++; return; }
+      if (list.some(function (y) { return y.t === x.t && y.buf.byteLength === bin.length; })) { r.dupes++; return; }
+      if (list.length >= MAX) { r.full++; return; }
+      u = new Uint8Array(bin.length); for (i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      var id = x.id; while (list.some(function (y) { return y.id === id; })) id++;
+      var o = item({ id: id, name: /^[\w-]+\.jpg$/.test(x.name) ? x.name : 'pendiente_' + id + '.jpg', t: x.t, w: x.w, h: x.h, buf: u.buffer, title: str(x.title, 60), note: str(x.note, 500), deg: str(x.deg, 12), pct: str(x.pct, 12), lat: num(x.lat, 90), lng: num(x.lng, 180) });
+      list.push(o); nu.push(o); r.added++;
+    });
+    list.sort(function (a, b) { return a.id - b.id; });
+    if (nu.length) await store(function (s) { nu.forEach(function (o) { s.put(rec(o)); }); });
+    render(); r.lost = nu.length > 0 && dbBad; return r;
+  }
+  window.MedidorFotos = { load: load, add: add, count: count, exportAll: exportAll, importAll: importAll, refreshProx: renderList, list: function () { return list; }, cancelRedo: function () { if (redo !== null) { redo = null; render(); } } };
 })();

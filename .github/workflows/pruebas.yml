@@ -34,3 +34,6 @@ jobs:
       - name: Pendientes y ángulos
         if: ${{ !cancelled() }}
         run: python pruebas/prueba_pendientes.py
+      - name: Lista de pendientes y copias con fotos
+        if: ${{ !cancelled() }}
+        run: python pruebas/prueba_fotos.py

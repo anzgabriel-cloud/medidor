@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="Medidor">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <!-- Versión: debe coincidir con APP_VERSION (app.js) y --app-version (styles.css) -->
-  <meta name="app-version" content="2026.12.25-v2-503">
+  <meta name="app-version" content="2026.12.25-v2-504">
 
   <!-- Librerías locales (en este mismo repo) -->
   <link rel="stylesheet" href="leaflet.css" />
@@ -159,6 +159,7 @@
     <button type="button" id="fmFree" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(20.5 2.4) rotate(45)"><path d="M-2.6 .8a.8.8 0 0 1 .8-.8h3.6a.8.8 0 0 1 .8.8v17L0 22l-2.6-4.2z"/><path d="M0 3.8h2.6M-2.6 17.8c.9-.7 1.8-1 2.6-1s1.7.3 2.6 1"/></g><path d="M3 21.2c1.5-2.2 3-2.2 4.5 0s3 2.2 4.5 0 3-2.2 4.5 0 3 2.2 4.5 0"/></svg><span>Rutas mano alzada</span><b id="fmFreeN">0</b><span class="fm-eye" role="button" tabindex="0" data-kind="free" aria-label="Mostrar u ocultar en el mapa"><svg class="e-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg></span></button>
     <button type="button" id="fmRing" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity=".3"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M13.6 12H22"/></svg><span>Anillos con radio</span><b id="fmRingN">0</b><span class="fm-eye" role="button" tabindex="0" data-kind="ring" aria-label="Mostrar u ocultar en el mapa"><svg class="e-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg></span></button>
     <button type="button" id="fmPlano" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13.2L12 18.4l9-5.2"/><path d="M12 2.6L21 7.8 12 13 3 7.8z" fill="currentColor" fill-opacity=".3"/><circle cx="12" cy="2.6" r="1.5" fill="currentColor"/><circle cx="21" cy="7.8" r="1.5" fill="currentColor"/><circle cx="12" cy="13" r="1.5" fill="currentColor"/><circle cx="3" cy="7.8" r="1.5" fill="currentColor"/></svg><span>Planos superpuestos</span><b id="fmPlanoN">0</b><span class="fm-eye" role="button" tabindex="0" data-kind="plano" aria-label="Mostrar u ocultar en el mapa"><svg class="e-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="e-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M2 2l20 20"/></svg></span></button>
+    <button type="button" id="fmFoto" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4"><path d="M3 20h18V6z"/><path d="M11 20a8 8 0 0 0-1.7-4.9"/></svg><span>Pendientes y ángulos</span><b id="fmFotoN">0</b><span class="fm-noeye" aria-hidden="true"></span></button>
   </div>
 
   <div id="ringList" class="hidden" role="dialog" aria-label="Anillos guardados">
@@ -195,6 +196,25 @@
         class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
     </div>
     <div id="planoItems" class="flex-1 overflow-y-auto mt-3 space-y-2"></div>
+  </div>
+
+  <div id="fotoList" class="hidden" role="dialog" aria-label="Pendientes y ángulos guardados">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+      <div class="flex items-center gap-2">
+        <span class="w-5 h-5" style="color:#ec4899"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-4 h-4"><path d="M3 20h18V6z"/><path d="M11 20a8 8 0 0 0-1.7-4.9"/></svg></span>
+        <div class="leading-tight">
+          <h2 class="font-bold text-base">Pendientes y ángulos</h2>
+          <p class="text-[10px] text-slate-400">Fotos de las mediciones</p>
+        </div>
+      </div>
+      <button type="button" id="fotoListClose" class="x-close" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    </div>
+    <div class="relative mt-3">
+      <input id="fotoSearch" type="search" placeholder="Buscar por nombre o nota" autocomplete="off" autocapitalize="off" spellcheck="false"
+        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-amber-500">
+    </div>
+    <div id="fotoItems" class="flex-1 overflow-y-auto mt-3 space-y-2"></div>
+    <button type="button" id="fotoAll" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span id="fotoAllT"></span></button>
   </div>
 
   <div id="freeList" class="hidden" role="dialog" aria-label="Rutas guardadas">
@@ -578,9 +598,9 @@
       <h2 id="phTitle"></h2>
       <button type="button" id="phX" class="x-close" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
       <div id="phGrid"></div>
-      <div id="phOne" hidden><img id="phImg" alt=""><button type="button" id="phPrev" aria-label="Foto anterior"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="phNext" aria-label="Foto siguiente"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
-      <div id="phFootOne" class="ph-foot" hidden><button type="button" id="phRedo"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg>Sacar de nuevo</button><button type="button" id="phDel"><svg class="ph-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"/></svg>Borrar</button></div>
-      <div id="phFootAll" class="ph-foot"><button type="button" id="phShare" class="ph-main"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span id="phShareT">Compartir fotos</span></button><button type="button" id="phPdf" class="ph-main"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Compartir PDF</button><button type="button" id="phAllDel"><svg class="ph-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"/></svg>Borrar todas</button><p id="phNote"></p></div>
+      <div id="phOne" hidden><div id="phMeta"><input id="phName" type="text" maxlength="60" autocomplete="off" aria-label="Nombre"><textarea id="phTxt" rows="1" maxlength="500" placeholder="Nota (opcional)" aria-label="Nota"></textarea></div><div id="phShot"><img id="phImg" alt=""><button type="button" id="phPrev" aria-label="Foto anterior"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="phNext" aria-label="Foto siguiente"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+      <div id="phFootOne" class="ph-foot" hidden><button type="button" id="phShareOne" class="ph-main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Compartir</button><button type="button" id="phRedo"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg>Sacar de nuevo</button><button type="button" id="phDel"><svg class="ph-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"/></svg>Borrar</button></div>
+      <div id="phFootAll" class="ph-foot"><button type="button" id="phShare" class="ph-main"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span id="phShareT">Compartir fotos</span></button><button type="button" id="phPdf" class="ph-main"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Compartir PDF</button><button type="button" id="phAllDel"><svg class="ph-red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"/></svg><span id="phAllDelT"></span></button><p id="phNote"></p></div>
     </div>
   </div>
   <div id="wipeModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="wipeTitle">
@@ -590,11 +610,11 @@
       <div id="wipeV1">
         <div class="legal-body">
           <p>Se va a dejar la app como recién instalada. Se borra:</p>
-          <ul class="wipe-list"><li>Mediciones, recorridos, POI e hitos</li><li>Anillos y rutas</li><li>Planos superpuestos con sus imágenes</li><li>Fotos de pendientes</li><li>Tus ajustes y preferencias</li><li>Los mapas guardados sin conexión</li></ul>
+          <ul class="wipe-list"><li>Mediciones, recorridos, POI e hitos</li><li>Anillos y rutas</li><li>Planos superpuestos con sus imágenes</li><li>Fotos de pendientes y ángulos</li><li>Tus ajustes y preferencias</li><li>Los mapas guardados sin conexión</li></ul>
           <p id="wipeCount"></p>
         </div>
         <button id="wipeCopy" type="button" class="wipe-btn wipe-main">Hacer copia completa y después borrar</button>
-        <div class="wipe-sub">La copia es un GeoJSON con todo, incluidos ajustes y planos. Se guarda donde esté configurado en Ajustes → Mis datos.</div>
+        <div class="wipe-sub">La copia es un GeoJSON con todo, incluidos ajustes, planos y fotos de pendientes. Se guarda donde esté configurado en Ajustes → Mis datos.</div>
         <button id="wipeNoCopy" type="button" class="wipe-btn wipe-red">Borrar todo SIN copia</button>
         <button id="wipeCancel1" type="button" class="legal-more">Cancelar</button>
       </div>
@@ -839,7 +859,7 @@
         <button id="exportFullBtn" type="button" class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-40">
           <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-400"></i> Exportar copia completa
         </button>
-        <div class="set-note">Un solo archivo GeoJSON con <b>todo</b>: mediciones, recorridos, POI, hitos, anillos, rutas, tus ajustes y los planos con sus imágenes. Es la que sirve para restaurar o pasar todo a otro teléfono.</div>
+        <div class="set-note">Un solo archivo GeoJSON con <b>todo</b>: mediciones, recorridos, POI, hitos, anillos, rutas, tus ajustes, los planos con sus imágenes y las fotos de pendientes. Es la que sirve para restaurar o pasar todo a otro teléfono.</div>
 
         <div class="set-mini">Copia por partes</div>
         <label class="text-[10px] uppercase tracking-wide text-slate-500">Formato</label>
@@ -852,7 +872,7 @@
         <button id="exportBtn" type="button" class="mt-2 w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-40">
           <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-400"></i> Exportar lo seleccionado
         </button>
-        <div class="set-note">Mediciones, recorridos, POI, anillos y rutas, sin tus ajustes ni los planos (eso va en la copia completa).</div>
+        <div class="set-note">Mediciones, recorridos, POI, anillos y rutas, sin tus ajustes, los planos ni las fotos de pendientes (eso va en la copia completa).</div>
 
         <div class="set-mini">Superficies a CAD</div>
         <button id="exportDxfBtn" type="button" class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-40">
@@ -864,26 +884,31 @@
           <i data-lucide="image" class="w-3.5 h-3.5 text-amber-400"></i> Solo planos superpuestos (con imágenes)
         </button>
         <div class="set-note">Copia aparte de los planos, para guardarlos sin el resto.</div>
+        <div class="set-mini">Solo fotos de pendientes</div>
+        <button id="exportFotosBtn" type="button" class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-40">
+          <i data-lucide="camera" class="w-3.5 h-3.5 text-amber-400"></i> Solo fotos de pendientes y ángulos
+        </button>
+        <div class="set-note">Copia aparte de la lista «Pendientes y ángulos», con nombres, notas y ubicación, para volver a importarla en la app. Si querés las imágenes sueltas o un PDF, compartilas desde la lista.</div>
       </div>
 
       <!-- ---- 2 · IMPORTAR ---- -->
       <div class="set-sect sect-imp" id="setSectImp"><span class="sect-n">2</span><div><b>IMPORTAR</b><em>Traer datos a la app desde un archivo</em></div></div>
       <div class="sect-body">
-        <div class="set-note mt-0 mb-1">Se importan las mismas cuatro opciones que se exportan. Lo que ya está en la app se omite, no se duplica, y al terminar un aviso cuenta qué se importó y qué se omitió. <b>Importar nunca borra nada.</b></div>
+        <div class="set-note mt-0 mb-1">Se importan las mismas cinco opciones que se exportan. Lo que ya está en la app se omite, no se duplica, y al terminar un aviso cuenta qué se importó y qué se omitió. <b>Importar nunca borra nada.</b></div>
 
         <div class="set-mini">Copia completa</div>
         <label class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
           <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i> Importar copia completa
           <input type="file" id="importFullInput" accept=".json,.geojson" class="hidden">
         </label>
-        <div class="set-note">El archivo GeoJSON de «Exportar copia completa»: restaura todo, con tus ajustes y los planos. Si trae ajustes, la app se reinicia sola para aplicarlos.</div>
+        <div class="set-note">El archivo GeoJSON de «Exportar copia completa»: restaura todo, con tus ajustes, los planos y las fotos de pendientes. Si trae ajustes, la app se reinicia sola para aplicarlos.</div>
 
         <div class="set-mini">Copia por partes</div>
         <label class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
           <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i> Importar GeoJSON · KML · GPX
           <input type="file" id="importPartsInput" accept=".json,.geojson,.kml,.gpx" class="hidden">
         </label>
-        <div class="set-note">El formato se detecta solo. Trae mediciones, recorridos, POI, anillos y rutas, y no toca tus ajustes ni tus planos aunque el archivo los tenga. También sirve para datos de Google Earth o de un GPS.</div>
+        <div class="set-note">El formato se detecta solo. Trae mediciones, recorridos, POI, anillos y rutas, y no toca tus ajustes, tus planos ni tus fotos aunque el archivo los tenga. También sirve para datos de Google Earth o de un GPS.</div>
 
         <div class="set-mini">Superficies desde CAD</div>
         <label class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
@@ -898,6 +923,13 @@
           <input type="file" id="importPlanosInput" accept=".json" class="hidden">
         </label>
         <div class="set-note">La copia aparte de planos con sus imágenes.</div>
+
+        <div class="set-mini">Solo fotos de pendientes</div>
+        <label class="w-full bg-slate-800 border border-slate-600 text-xs font-semibold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i> Importar fotos de pendientes
+          <input type="file" id="importFotosInput" accept=".json" class="hidden">
+        </label>
+        <div class="set-note">La copia aparte de la lista «Pendientes y ángulos».</div>
       </div>
 
       <!-- ---- 3 · BORRAR DATOS ---- -->
@@ -909,11 +941,11 @@
         <button id="dataResetBtn" type="button" class="w-full py-2 rounded-xl text-xs font-semibold text-red-300 border border-red-500/40 bg-red-500/10 flex items-center justify-center gap-1.5">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Borrar solo mediciones, POI, anillos y rutas
         </button>
-        <div class="set-note">Deja esas listas en cero. Exige haber exportado una copia en los últimos 30 minutos y pide confirmar. <b>No</b> borra los planos, los ajustes ni los mapas guardados.</div>
+        <div class="set-note">Deja esas listas en cero. Exige haber exportado una copia en los últimos 30 minutos y pide confirmar. <b>No</b> borra los planos, las fotos de pendientes, los ajustes ni los mapas guardados.</div>
         <button id="dataWipeBtn" type="button" class="w-full mt-2 py-2 rounded-xl text-xs font-bold text-white bg-red-600 border border-red-400/50 flex items-center justify-center gap-1.5">
           <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Borrar TODO (volver a cero)
         </button>
-        <div class="set-note">Deja la app como recién instalada: borra mediciones, POI, anillos, rutas, planos con sus imágenes, ajustes y mapas guardados sin conexión. Podés hacer antes una copia completa, o borrar sin copia escribiendo BORRAR (en ese caso no se recupera nada).</div>
+        <div class="set-note">Deja la app como recién instalada: borra mediciones, POI, anillos, rutas, planos con sus imágenes, fotos de pendientes, ajustes y mapas guardados sin conexión. Podés hacer antes una copia completa, o borrar sin copia escribiendo BORRAR (en ese caso no se recupera nada).</div>
       </div>
       </div></details>
 
@@ -989,9 +1021,10 @@
         <p><b>Cómo se mide:</b> sostené el teléfono parado, como para sacar una foto, y mirá la pendiente <b>de perfil</b>. Girá la regla con la manija hasta apoyarla sobre la pendiente; es transparente, para que veas la línea de nivel y lo que hay detrás. En el otro extremo hay una <b>segunda perilla</b>, más chica, que hace lo mismo: usá la que te quede más cómoda, sin cruzar el dedo por delante de la imagen. Si movés el dedo <b>rápido</b>, la regla lo acompaña; si lo movés <b>despacio</b>, gira mucho menos, para llegar justo a la décima de grado. Al pasar por 0° y por 90° del nivel se <b>detiene</b> justo ahí, se ilumina y el teléfono da un toque de vibración, o un <b>«tic»</b> de sonido en el iPhone, donde la página no puede vibrar (no suena con el teléfono en silencio); empujala un poco más y sigue. Para buscar un valor exacto, cerrá antes el candado: así el pulso no mueve el número. Al lado de la regla se lee el <b>ángulo</b> entre ella y la línea de nivel, tal como se ve. Abajo hay dos renglones: en <b>rojo</b>, cuánto está inclinado el <b>nivel</b> (la línea roja) respecto del teléfono, que da 0 con el teléfono derecho o enganchado en 0° o 90°; en <b>ámbar</b>, lo que mide la <b>regla</b>: la <b>pendiente</b> en grados, en <b>porcentaje</b> y en palabras: «Sube 1 m cada 3 m» quiere decir que por cada 3 metros de avance horizontal hay 1 metro de altura (45° es 100 %: sube 1 m cada 1 m).</p>
         <p><b>Zoom:</b> los botones <b>−</b> y <b>+</b> acercan la imagen de la cámara hasta 5 veces (x5), sin cambiar los ángulos. Si podés, alejate y usá el zoom: de lejos la perspectiva deforma menos.</p>
         <p><b>Llevar una pendiente a otro lado:</b> el <b>candado</b> cerrado deja fijas la línea roja y las burbujas; la cámara sigue viva y la regla se puede girar. Además hay una <b>línea de puntos rojos</b> paralela al nivel, independiente de la regla: la corrés con su <b>doble flecha</b> y sube o baja, siempre paralela, y queda donde la dejes. Con el teléfono nivelado (burbujas en azul), cerrá el candado, girá la regla hasta la pendiente que buscás y apoyá la punteada, o la roja, sobre algo que ya esté nivelado (un dintel, una viga, una regla): la regla marca la inclinación que va. Si movés el teléfono, volvé a hacerla coincidir. Tocá el candado de nuevo para soltar el nivel.</p>
-        <p><b>Foto de la medición:</b> el botón <b>rojo</b> arma una imagen con lo que ve la lente, los datos de la regla y del nivel, la fecha, la hora y tu ubicación, con su precisión. Podés sacar varias seguidas: se van juntando en la <b>miniatura</b> de la izquierda, que muestra cuántas hay. Tocala para revisarlas: cada una se puede ver en grande, <b>borrar</b> o <b>sacar de nuevo</b>. Al terminar, compartilas todas juntas como <b>fotos</b> separadas o en un <b>PDF</b>, con una por hoja; en el teléfono se abre la hoja de compartir, para guardarlas o enviarlas. Quedan en la app hasta que las borres (hasta 60), pero no van en la copia de seguridad. Las coordenadas quedan escritas en la imagen: tenelo en cuenta antes de mandársela a alguien. Funciona también con la cámara apagada.</p>
+        <p><b>Foto de la medición:</b> el botón <b>rojo</b> arma una imagen con lo que ve la lente, los datos de la regla y del nivel, la fecha, la hora y tu ubicación, con su precisión. Podés sacar varias seguidas: se van juntando en la <b>miniatura</b> de la izquierda, que muestra cuántas hay. Tocala para revisarlas: cada una se puede ver en grande, <b>borrar</b>, <b>sacar de nuevo</b> o llevar un <b>nombre</b> y una <b>nota</b>, que se guardan solos. Al terminar, compartilas todas juntas como <b>fotos</b> separadas o en un <b>PDF</b>, con una por hoja; en el teléfono se abre la hoja de compartir, para guardarlas o enviarlas. La miniatura junta solo las fotos de hoy. Las coordenadas quedan escritas en la imagen: tenelo en cuenta antes de mandársela a alguien. Funciona también con la cámara apagada.</p>
         <p><b>Precisión:</b> es una estimación a ojo, no reemplaza un nivel ni un instrumento de obra. Si mirás la pendiente de frente o en diagonal, el ángulo que se ve no es el real. Apuntá de modo que la pendiente pase por el centro de la lente, donde la imagen se deforma menos. Si apuntás hacia arriba o hacia abajo, la pendiente se ve deformada: la app la corrige y abajo dice «Pendiente corregida», con un valor distinto del ángulo que se ve. Con el teléfono a plomo, los dos coinciden.</p>
-        <p><b>La cámara es opcional:</b> el botón de la <b>lente</b>, debajo del candado, la prende o la apaga (prendida, el vidrio se ve celeste y brillante; apagada, celeste apagado, sin brillo y tachado), y la app recuerda tu elección. Apagada, el nivel, las burbujas y la regla funcionan igual sobre fondo negro, y gasta menos batería. Para prenderla, el teléfono pide permiso; si abajo dice «Cámara sin permiso», permitila en los ajustes del navegador para este sitio y volvé a tocar el botón. La imagen se ve solo en la pantalla: no se guarda ni se envía, salvo que saques una foto. La cámara se apaga al cerrar la herramienta. La medición no queda guardada en la app. Mientras está abierta podés mover el mapa, pero tocar una medición o un POI no abre su consulta.</p>
+        <p><b>Registro de mediciones:</b> todas las fotos, las de hoy y las anteriores, quedan en <b>Listas › Pendientes y ángulos</b>, de la más nueva a la más vieja, con sus grados, porcentaje, fecha y distancia hasta donde estás. Tocá una para verla en grande; <b>Ir</b> centra el mapa donde se sacó. Buscá por nombre o nota, y con el botón de abajo las que quedan a la vista se comparten juntas, como fotos o PDF. Entran hasta 100. Van en la <b>copia completa</b> y también en una copia aparte, «Solo fotos de pendientes».</p>
+        <p><b>La cámara es opcional:</b> el botón de la <b>lente</b>, debajo del candado, la prende o la apaga (prendida, el vidrio se ve celeste y brillante; apagada, celeste apagado, sin brillo y tachado), y la app recuerda tu elección. Apagada, el nivel, las burbujas y la regla funcionan igual sobre fondo negro, y gasta menos batería. Para prenderla, el teléfono pide permiso; si abajo dice «Cámara sin permiso», permitila en los ajustes del navegador para este sitio y volvé a tocar el botón. La imagen se ve solo en la pantalla: no se guarda ni se envía, salvo que saques una foto. La cámara se apaga al cerrar la herramienta. Sin foto, la medición no queda guardada. Mientras está abierta podés mover el mapa, pero tocar una medición o un POI no abre su consulta.</p>
       </div></details>
 
       <div class="set-docgrp">Consultar y editar</div>
@@ -1045,8 +1078,8 @@
         <p>Las confirmaciones (guardado, borrado) son de una línea y aparecen junto al lugar donde ocurrió el evento. Los consejos largos traen «No volver a mostrar»; se reactivan en Ajustes → Pantalla. Las advertencias de peligro y las confirmaciones de borrado no se pueden ocultar.</p>
       </div></details>
       <details class="set-doc"><summary>Copias de seguridad: cómo y cuándo</summary><div class="set-doc-b">
-        <p>En Ajustes → Mis datos hay tres pasos separados: <b>1 Exportar</b> (con «Exportar copia completa» sacás todo en un archivo), <b>2 Importar</b> y <b>3 Borrar datos</b>. Exportar e Importar tienen las mismas cuatro opciones: <b>copia completa</b>, <b>por partes</b> (GeoJSON, KML o GPX), <b>superficies a CAD (DXF)</b> y <b>solo planos</b>. Para restaurar o pasar tus datos a otro teléfono, usá «Importar copia completa».</p>
-        <p><b>GeoJSON</b> es la copia completa: mediciones, recorridos, POI, hitos, anillos y rutas, con color, notas, fecha de creación y qué estaba oculto; la copia completa incluye además tus ajustes y los planos. <b>KML</b> (Google Earth) y <b>GPX</b> (GPS y apps de senderismo) conservan lo geográfico, nombres, colores y notas, pero no lo oculto, la fecha de creación, los ajustes ni los planos. <b>DXF</b> lleva solo las superficies, para CAD, y también se puede importar.</p>
+        <p>En Ajustes → Mis datos hay tres pasos separados: <b>1 Exportar</b> (con «Exportar copia completa» sacás todo en un archivo), <b>2 Importar</b> y <b>3 Borrar datos</b>. Exportar e Importar tienen las mismas cinco opciones: <b>copia completa</b>, <b>por partes</b> (GeoJSON, KML o GPX), <b>superficies a CAD (DXF)</b>, <b>solo planos</b> y <b>solo fotos de pendientes</b>. Para restaurar o pasar tus datos a otro teléfono, usá «Importar copia completa».</p>
+        <p><b>GeoJSON</b> es la copia completa: mediciones, recorridos, POI, hitos, anillos y rutas, con color, notas, fecha de creación y qué estaba oculto; la copia completa incluye además tus ajustes, los planos y las fotos de pendientes. <b>KML</b> (Google Earth) y <b>GPX</b> (GPS y apps de senderismo) conservan lo geográfico, nombres, colores y notas, pero no lo oculto, la fecha de creación, los ajustes, los planos ni las fotos. <b>DXF</b> lleva solo las superficies, para CAD, y también se puede importar.</p>
         <p><b>Dónde se guardan:</b> por defecto en la carpeta Descargas del teléfono (en iPhone, Archivos › Descargas). Si preferís elegir la carpeta, un pendrive o una nube, cambiá «Dónde se guardan los archivos» a «Elegir dónde guardar cada vez».</p>
         <p><b>Borrar todo:</b> en Ajustes → Mis datos → «Borrar TODO (volver a cero)» dejás la app como nueva. Te ofrece hacer antes una copia completa o borrar sin copia; en ese caso no se puede recuperar nada.</p>
         <p>Importar no duplica: lo que ya existe se omite. La app recuerda hacer copias cada 14 días si está instalada en la pantalla de inicio (cada 6 días si se usa desde Safari).</p>
@@ -1117,6 +1150,7 @@
 
       <details class="set-acc" id="setAcc9"><summary><span class="sa-ic"><i data-lucide="sparkles"></i></span><span class="sa-t"><b>Novedades</b><em>Qué cambió en cada versión</em></span></summary><div class="set-acc-b">
       <details class="set-doc"><summary>Qué cambió en cada versión</summary><div class="set-doc-b" id="setNews">
+        <p><b>v2-504</b> · Lista nueva <b>Pendientes y ángulos</b> en Listas: el registro de tus fotos de mediciones, con nombre, nota, fecha y ubicación. Van en la copia completa y en una copia aparte.</p>
         <p><b>v2-503</b> · Pendientes y ángulos: con la cámara apagada, la lente del botón se ve de un celeste apagado, sin brillo.</p>
         <p><b>v2-502</b> · Pendientes y ángulos: en el iPad, la línea de nivel aparecía girada 90°; corregido. El botón de la cámara muestra la lente celeste y brillante cuando está prendida. En la tarjeta de la mira, el ícono queda centrado en el alto, como el de tu ubicación.</p>
         <p><b>v2-501</b> · Pendientes y ángulos: «tic» de sonido en los topes de la regla en el iPhone, que no puede vibrar desde una página; la doble flecha de la línea punteada va por el centro y ya no pisa el ángulo.</p>

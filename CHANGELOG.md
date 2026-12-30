@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-504** · 2026-12-30 · Gabriel Andrés Anz · Lista «Pendientes y ángulos» con las fotos de las mediciones (nombre, nota, ubicación), incluida en la copia completa y en una copia aparte; límite de importación de copias con imágenes, de 25 a 200 MB.
 - **v2-503** · 2026-12-30 · Gabriel Andrés Anz · Pendientes: lente celeste apagado en el botón con la cámara apagada.
 - **v2-502** · 2026-12-30 · Gabriel Andrés Anz · Pendientes: nivel girado 90° en iPad, corregido; lente celeste en el botón de cámara. Mira centrada en su tarjeta.
 - **v2-501** · 2026-12-30 · Gabriel Andrés Anz · Pendientes: «tic» de sonido en los topes de la regla (iPhone); doble flecha de la punteada al centro.

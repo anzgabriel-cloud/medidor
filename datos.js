@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-503';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-504';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -157,7 +157,8 @@ function refreshBackupUI() {
   const bs = document.getElementById('bkSummary');
   if (bs) {
     const pl = (window.MedidorPlanos && window.MedidorPlanos.count && window.MedidorPlanos.count()) || 0;
-    const parts = [[saved.length, 'medición', 'mediciones'], [pois.length, 'POI', 'POI'], [ex0.rings.length, 'anillo', 'anillos'], [ex0.routes.length, 'ruta a mano alzada', 'rutas a mano alzada'], [pl, 'plano', 'planos']]
+    const fo = window.MedidorFotos ? window.MedidorFotos.count() : 0;
+    const parts = [[saved.length, 'medición', 'mediciones'], [pois.length, 'POI', 'POI'], [ex0.rings.length, 'anillo', 'anillos'], [ex0.routes.length, 'ruta a mano alzada', 'rutas a mano alzada'], [pl, 'plano', 'planos'], [fo, 'foto de pendientes', 'fotos de pendientes']]
       .filter(p => p[0]).map(p => p[0] + ' ' + (p[0] === 1 ? p[1] : p[2]));
     bs.textContent = parts.length ? parts.join(' · ') : 'Todavía no hay nada guardado.';
   }
@@ -271,13 +272,18 @@ async function exportBackup(opts) {
   const fmt = full ? 'geojson' : getBackupFmt();
   const poiData = pois.map(p => ({ ...p, active: typeof p.ref === 'number' && settings.elevRefId === p.id, elev: (typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? p.elev : null }));
   const incSet = full, incPl = full && !!(window.MedidorPlanos && window.MedidorPlanos.count());   // ajustes y planos solo viajan en la copia completa
-  let planosN = 0;
-  if (incSet || incPl) {
+  const incFo = full && !!(window.MedidorFotos && window.MedidorFotos.count());
+  let planosN = 0, fotosN = 0;
+  if (incSet || incPl || incFo) {
     ex.meta = { app: APP_VERSION, exportedAt: new Date().toISOString() };
     if (incSet) ex.meta.ajustes = settingsSnapshot();
     if (incPl) {
       try { const pl = await window.MedidorPlanos.exportAll(); ex.meta.planos = pl; planosN = (pl.planos || []).length; }
       catch (e) { toast({ type: 'error', title: 'No se pudieron incluir los planos', message: 'La copia sigue sin ellos.' }); }
+    }
+    if (incFo) {
+      try { const fo = await window.MedidorFotos.exportAll(); ex.meta.fotos = fo; fotosN = fo.fotos.length; }
+      catch (e) { toast({ type: 'error', title: 'No se pudieron incluir las fotos de pendientes', message: 'La copia sigue sin ellas.' }); }
     }
   }
   const out = buildBackup(fmt, saved, poiData, ex);
@@ -286,7 +292,7 @@ async function exportBackup(opts) {
   if (how === 'cancel') { toast({ type: 'info', title: 'Copia no guardada', message: 'Cancelaste el guardado.' }); return false; }
   try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); } catch (e) {}
   updateBackupInfo();
-  const msg0 = `${saved.length} medición(es) y ${pois.length} POI` + extraText(ex) + ' exportados.' + (incSet ? ' Con ajustes.' : '') + (planosN ? ` Con ${planosN} plano(s).` : '');
+  const msg0 = `${saved.length} medición(es) y ${pois.length} POI` + extraText(ex) + ' exportados.' + (incSet ? ' Con ajustes.' : '') + (planosN ? ` Con ${planosN} plano(s).` : '') + (fotosN ? ` Con ${fotosN} foto(s) de pendientes.` : '');
   toast({ type: 'success', title: 'Exportado (' + BACKUP_FORMATS[fmt].label + ')', message: msg0 + whereTxt(how), duration: 6000 });
   return true;
 }
@@ -356,6 +362,26 @@ async function importPlanos(text) {
   } catch (e) { toast({ type: 'error', title: 'Error al importar planos', message: 'El archivo no es una copia de planos válida.' }); }
 }
 
+// Fotos de Pendientes y ángulos: copia aparte (JSON con las imágenes dentro)
+async function exportFotos() {
+  const F = window.MedidorFotos;
+  if (!F || !F.count()) { toast({ type: 'info', title: 'Sin fotos', message: 'Todavía no sacaste fotos con la herramienta Pendientes.' }); return; }
+  try {
+    const obj = await F.exportAll();
+    const how = await deliverFile(new Blob([JSON.stringify(obj)], { type: 'application/json' }), `pendientes_${Date.now()}.json`);
+    if (how === 'cancel') return;
+    toast({ type: 'success', title: 'Fotos exportadas', message: `${obj.fotos.length} foto(s) de pendientes con sus datos. Se importan con «Importar fotos de pendientes».` + whereTxt(how), duration: 6000 });
+  } catch (e) { toast({ type: 'error', title: 'No se pudieron exportar las fotos', message: 'Probá de nuevo.' }); }
+}
+const fotosOmit = (r) => [r.dupes ? `${r.dupes} foto(s) ya existente(s)` : '', r.bad ? `${r.bad} foto(s) inválida(s)` : '', r.full ? `${r.full} foto(s) que no entran en la lista (máximo 100)` : ''].filter(Boolean);
+async function importFotos(text) {
+  try {
+    const r = await window.MedidorFotos.importAll(JSON.parse(text)), om = fotosOmit(r);
+    if (!r.added && !r.dupes && !r.full) throw new Error('vacío');
+    toast({ type: r.bad || r.full || r.lost ? 'warning' : 'success', title: 'Fotos importadas', duration: 6000, message: `${r.added} foto(s) importada(s).` + (om.length ? ` Omitidas: ${om.join(', ')}.` : '') + (r.lost ? ' No se pudieron guardar en el teléfono: puede faltar espacio.' : '') });
+  } catch (e) { toast({ type: 'error', title: 'Error al importar fotos', message: 'El archivo no es una copia de fotos de pendientes válida.' }); }
+}
+
 // Id nuevo; si la copia trae la fecha de creación original (y está libre) se conserva, así «Creado» no cambia
 function newImportId(created) {
   if (Number.isInteger(created) && created > 1e12 && created <= Date.now()) {
@@ -414,13 +440,17 @@ async function applyBackupModel(model, opts) {
   if (model.open) omitted.push(`${model.open} polilínea(s) abierta(s)`);
   if (rr.dupes) omitted.push(`${rr.dupes} anillo(s) ya existente(s)`);
   if (rt.dupes) omitted.push(`${rt.dupes} ruta(s) ya existente(s)`);
-  let planosTxt = '', setChanged = false;
+  let planosTxt = '', fotosTxt = '', setChanged = false;
   if (meta && meta.planos && window.MedidorPlanos) {
     try { const pr = await window.MedidorPlanos.importAll(meta.planos); planosTxt = `${pr.added} plano(s)`; if (pr.dupes) omitted.push(`${pr.dupes} plano(s) ya existente(s)`); if (pr.bad) omitted.push(`${pr.bad} plano(s) inválido(s)`); }
     catch (e) { omitted.push('planos (no se pudieron leer)'); }
   }
+  if (meta && meta.fotos && window.MedidorFotos) {
+    try { const fr = await window.MedidorFotos.importAll(meta.fotos); fotosTxt = fr.added ? `${fr.added} foto(s) de pendientes` : ''; omitted.push(...fotosOmit(fr)); if (fr.lost) omitted.push('fotos que no se pudieron guardar por falta de espacio'); }
+    catch (e) { omitted.push('fotos de pendientes (no se pudieron leer)'); }
+  }
   if (meta && meta.ajustes) setChanged = applySettingsSnapshot(meta.ajustes);
-  const exAdded = [rr.added ? `${rr.added} anillo(s)` : '', rt.added ? `${rt.added} ruta(s)` : '', planosTxt, setChanged ? 'ajustes' : ''].filter(Boolean);
+  const exAdded = [rr.added ? `${rr.added} anillo(s)` : '', rt.added ? `${rt.added} ruta(s)` : '', planosTxt, fotosTxt, setChanged ? 'ajustes' : ''].filter(Boolean);
   toast({
     type: omitted.length ? 'warning' : 'success',
     title: 'Importado',
@@ -506,18 +536,24 @@ async function importDxf(text) {
   await applyBackupModel({ measures, pois: [], rings: [], routes: [], invalid, open, dupPre });
 }
 
-// Un importador por opción (mismas cuatro que se exportan): full · parts · dxf · planos
+// Un importador por opción (mismas cinco que se exportan): full · parts · dxf · planos · fotos
 function importFrom(kind) {
   return (e) => {
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
-    if (file.size > 25 * 1048576) { toast({ type: 'error', title: 'Archivo demasiado grande', message: 'El límite es 25 MB.' }); return; }
+    if (file.size > 200 * 1048576) { toast({ type: 'error', title: 'Archivo demasiado grande', message: 'El límite es 200 MB.' }); return; }   // v2-504: antes 25; las copias con planos y fotos pueden ser mucho más grandes
     const reader = new FileReader();
     reader.onload = async (ev) => {
       try {
         const text = String(ev.target.result || '').replace(/^﻿/, '');
         const isPlanos = /^\s*\{/.test(text.slice(0, 200)) && text.slice(0, 400).includes('medidor-planos');
+        const isFotos = /^\s*\{/.test(text.slice(0, 200)) && text.slice(0, 400).includes('medidor-fotos');
+        if (kind === 'fotos') {
+          if (!isFotos) { toast({ type: 'error', title: 'No es una copia de fotos', message: 'Elegí el archivo que se exportó con «Solo fotos de pendientes».' }); return; }
+          await importFotos(text); return;
+        }
+        if (isFotos) { toast({ type: 'error', title: 'Es una copia de fotos de pendientes', message: 'Importala con la opción «Solo fotos de pendientes».' }); return; }
         if (kind === 'planos') {
           if (!isPlanos) { toast({ type: 'error', title: 'No es una copia de planos', message: 'Elegí el archivo que se exportó con «Solo planos superpuestos».' }); return; }
           await importPlanos(text); return;
@@ -580,8 +616,8 @@ async function resetAllData() {
 
 // ========== BORRAR TODO (volver a cero) ==========
 function wipeOpen() {
-  const ex = extraData(), pl = window.MedidorPlanos ? window.MedidorPlanos.count() : 0;
-  document.getElementById('wipeCount').innerHTML = `Hoy hay: <b>${saved.length}</b> medición(es), <b>${pois.length}</b> POI, <b>${ex.rings.length}</b> anillo(s), <b>${ex.routes.length}</b> ruta(s) y <b>${pl}</b> plano(s).`;
+  const ex = extraData(), pl = window.MedidorPlanos ? window.MedidorPlanos.count() : 0, fo = window.MedidorFotos ? window.MedidorFotos.count() : 0;
+  document.getElementById('wipeCount').innerHTML = `Hoy hay: <b>${saved.length}</b> medición(es), <b>${pois.length}</b> POI, <b>${ex.rings.length}</b> anillo(s), <b>${ex.routes.length}</b> ruta(s), <b>${pl}</b> plano(s) y <b>${fo}</b> foto(s) de pendientes.`;
   try { document.querySelectorAll('#toastContainer .toast').forEach(t => dismissToast(t)); } catch (e) {}   // que ningún aviso tape los botones
   wipeView(1);
   document.getElementById('wipeModal').classList.remove('hidden');
@@ -593,7 +629,7 @@ function wipeView(n, withCopy) {
   inp.value = ''; document.getElementById('wipeTypeBox').classList.toggle('hidden', !!withCopy);
   document.getElementById('wipeWarn').innerHTML = withCopy
     ? '<b>Copia lista.</b> Ahora se borra todo de la app. Para recuperarlo hay que importar esa copia.'
-    : '<b>No se podrá recuperar absolutamente nada</b> de lo que hoy hay en la app: ni mediciones, ni POI, ni planos, ni ajustes. No hay forma de deshacerlo.';
+    : '<b>No se podrá recuperar absolutamente nada</b> de lo que hoy hay en la app: ni mediciones, ni POI, ni planos, ni fotos, ni ajustes. No hay forma de deshacerlo.';
   go.disabled = !withCopy; go.dataset.copy = withCopy ? '1' : '';
 }
 async function wipeEverything() {

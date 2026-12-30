@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-500';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-501';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Pendientes y ángulos (clinómetro): cámara, nivel, burbujas, regla, candado y foto (MedidorPendientes), y la serie de fotos con su PDF (MedidorFotos).
 
 /* v2-479: Pendientes y ángulos. La cámara en una lente redonda, la línea de nivel (según la gravedad) y una regla que se gira con la manija.
@@ -72,7 +72,7 @@ window.MedidorPendientes = (function () {
     var cor = Math.abs(vis - sl.deg) >= 0.5; hint(lock ? (cor ? 'Nivel fijo · corregida' : 'Nivel fijo') : cor ? 'Pendiente corregida' : 'Pendiente');
     // guía punteada, paralela al nivel. v2-496: independiente de la regla desde el arranque; se corre solo con su doble flecha
     var off = gPos * c, g = '', cs = Math.cos(lv.roll * RAD), sn = Math.sin(lv.roll * RAD);
-    var gx = Math.min(0.6 * c, Math.sqrt(Math.max(0, 0.64 * c * c - off * off)));
+    var gx = Math.sqrt(Math.max(0, 676 - off * off)) * (Math.cos(mid - lv.roll * RAD) > 0 ? -1 : 1);   // v2-501: la doble flecha va por el centro, lejos del ángulo; si la guía pasa por el punto de giro, lo rodea a 26 px del lado sin número
     gOff = off; gBtn.style.left = (gx * cs - off * sn).toFixed(1) + 'px'; gBtn.style.top = (gx * sn + off * cs).toFixed(1) + 'px'; gBtn.style.transform = 'rotate(' + lv.roll.toFixed(1) + 'deg)';
     if (Math.abs(off) >= 2) {
       var o = off, w = Math.sqrt(Math.max(0, c * c - o * o)), q = function (x) { return (c + x * cs - o * sn).toFixed(1) + ' ' + (c + x * sn + o * cs).toFixed(1); };
@@ -212,9 +212,9 @@ window.MedidorPendientes = (function () {
       up = null; base = 0; snap = null; hold = null; zi = 0; setLock(false);
       window.addEventListener('deviceorientation', onOri);
       try { if (typeof compassNeedsTap === 'function' && compassNeedsTap()) enableCompassSensor(); } catch (e) {}   // iPhone: el permiso del sensor se pide con este mismo toque
-      layout(); draw(); camSet(camLoad()); window.MedidorFotos.load();
+      audioOn(); layout(); draw(); camSet(camLoad()); window.MedidorFotos.load();
       if (typeof toast === 'function') toast({ type: 'info', title: 'Pendientes y ángulos', message: 'Mirá la pendiente de perfil y girá la regla con la manija hasta apoyarla sobre ella.', duration: 4200 });
-    } else { window.removeEventListener('deviceorientation', onOri); stopCam(); setLock(false); window.MedidorFotos.cancelRedo(); }
+    } else { window.removeEventListener('deviceorientation', onOri); stopCam(); audioOff(); setLock(false); window.MedidorFotos.cancelRedo(); }
   }
   btn.addEventListener('click', function (e) {
     e.stopPropagation();
@@ -232,6 +232,26 @@ window.MedidorPendientes = (function () {
     var v = Math.abs(trail.reduce(function (s, q) { return s + q.d; }, 0)) * 1000 / WIN, k = Math.max(0, Math.min(1, (v - V0) / (V1 - V0)));
     rotBy(d * (FINE + (1 - FINE) * k * k * (3 - 2 * k)), d); redraw();
   }
+  /* v2-501: «tic» de sonido en los topes, donde el navegador no puede vibrar (iPhone). El audio se habilita con un toque y se suspende al cerrar la herramienta; «ambient» no corta la música y respeta el modo silencio. */
+  var ac = null;
+  function audioOn() {
+    if (!on || navigator.vibrate) return;
+    try {
+      if (!ac) { var A = window.AudioContext || window.webkitAudioContext; if (!A) return; if (navigator.audioSession) navigator.audioSession.type = 'ambient'; ac = new A(); }
+      if (ac.state !== 'running') ac.resume().catch(function () {});
+    } catch (e) {}
+  }
+  function audioOff() { if (ac && ac.state === 'running') ac.suspend().catch(function () {}); }
+  function tic() {
+    if (!ac || ac.state !== 'running') return;
+    try {
+      var t = ac.currentTime, o = ac.createOscillator(), v = ac.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(2400, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.03);
+      v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.5, t + 0.002); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+      o.connect(v); v.connect(ac.destination); o.start(t); o.stop(t + 0.05);
+    } catch (e) {}
+  }
+  ['touchend', 'pointerup', 'click'].forEach(function (n) { tool.addEventListener(n, audioOn, true); });
   /* v2-492: topes de la regla a 0, 90, 180 y 270° del nivel. v2-497, más notorios: se engancha desde 0,8°, da un toque de vibración, se ilumina y no sigue hasta que el dedo gira 7° más, vaya rápido o despacio. Sigue desde el tope, así que se puede llegar a cualquier valor */
   var CATCH = 0.8, HOLD = 7;
   function rel(a) { return ((a - lvRoll + 540) % 360 + 360) % 360 - 180; }
@@ -242,7 +262,7 @@ window.MedidorPendientes = (function () {
       return;
     }
     var r0 = rel(ang), r1 = r0 + s, q = Math.round(r1 / 90) * 90, e0 = r0 - q, e1 = r1 - q;
-    if (Math.abs(e0) > 0.005 && Math.abs(s) < 20 && (e0 * e1 <= 0 || (Math.abs(e1) < CATCH && Math.abs(e1) < Math.abs(e0)))) { hold = { q: q, a: 0 }; ang = lvRoll + q; tick(18); }
+    if (Math.abs(e0) > 0.005 && Math.abs(s) < 20 && (e0 * e1 <= 0 || (Math.abs(e1) < CATCH && Math.abs(e1) < Math.abs(e0)))) { hold = { q: q, a: 0 }; ang = lvRoll + q; tick(18); tic(); }
     else ang += s;
   }
   // v2-492: doble flecha de la guía punteada. Arrastrarla la sube o la baja, siempre paralela al nivel
@@ -263,7 +283,7 @@ window.MedidorPendientes = (function () {
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { h.addEventListener(n, function (e) { if (drag === e.pointerId) drag = null; }); });
     h.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
   });
-  document.addEventListener('visibilitychange', function () { if (!on) return; if (document.hidden) stopCam(); else if (cam) startCam(); });
+  document.addEventListener('visibilitychange', function () { if (!on) return; if (document.hidden) { stopCam(); audioOff(); } else { audioOn(); if (cam) startCam(); } });
   function relayout() { if (on) { layout(); redraw(); } }
   window.addEventListener('resize', relayout); window.addEventListener('orientationchange', function () { setTimeout(relayout, 300); });
   // se cierra sola en los mismos casos que la Escala: al medir, navegar, buscar, abrir una lista o plegar el menú de herramientas

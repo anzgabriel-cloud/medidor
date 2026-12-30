@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-501** · 2026-12-30 · Gabriel Andrés Anz · Pendientes: «tic» de sonido en los topes de la regla (iPhone); doble flecha de la punteada al centro.
 - **v2-500** · 2026-12-30 · Gabriel Andrés Anz · Clinómetro en `pendientes.js`; ayuda vieja sin uso quitada; porcentaje siempre con un decimal; ícono de ubicación chico y ámbar en la tarjeta de rumbo.
 - **v2-499** · 2026-12-30 · Gabriel Andrés Anz · Revisión general: corregido un error al guardar en un caso poco común; 100 reglas de estilo sin uso menos; README al día.
 - **v2-498** · 2026-12-30 · Gabriel Andrés Anz · Nueva mira: ámbar con borde oscuro, centro despejado y punto central.

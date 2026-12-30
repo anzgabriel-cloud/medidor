@@ -106,6 +106,16 @@ try:
     p.evaluate("_o=[78,-90]"); p.wait_for_timeout(1300); q=PAR(); s2=arr(-20,60); q2=PAR(); ck('guia suelta: paralela al nivel con el telefono ladeado y corre en su perpendicular',abs(q['a1']-12)<.3 and abs(q['sep']-s1)<.5 and abs(q2['a1']-12)<.3 and abs(s2-(s1+60*math.cos(math.radians(12))+20*math.sin(math.radians(12))))<1.5,(q,q2))
     if CAPTURA: p.screenshot(path=CAPTURA.replace('.png','g.png'))
     s3=arr(0,400); ck('guia: no se sale de la lente',s3<112 and s3>95,s3); m=MV(); p.mouse.move(*m); p.mouse.down(); p.mouse.up(); p.evaluate("_o=[90,0]"); p.wait_for_timeout(1300); girar(p,20); ck('guia: un toque sin arrastrar no la mueve',abs(PAR()['sep']-s3)<.6,PAR()); arr(0,-50)
+    # v2-501: la doble flecha no pisa el angulo ni el punto de giro
+    for y in (0,-50,50):
+        arr(0,y); peor=[99,99]
+        for g in (-75,-40,12,40,75):
+            girar(p,g); q=p.evaluate("(()=>{const r=slMove.getBoundingClientRect(),a=slAng.getBoundingClientRect(),t=slopeTool.getBoundingClientRect(),x=r.x+12,y=r.y+12;return [Math.hypot(Math.max(a.left-x,0,x-a.right),Math.max(a.top-y,0,y-a.bottom))-12,Math.hypot(x-t.x,y-t.y)-12]})()"); peor=[min(a,b) for a,b in zip(peor,q)]
+        ck(f'doble flecha libre del angulo y del centro (guia en {PAR()["sep"]:.0f})',peor[0]>=0 and peor[1]>=8,peor)
+    # v2-501: sin vibracion (iPhone), un «tic» de sonido por tope; el audio se suspende al cerrar
+    p2=new(); p2.evaluate("(()=>{Object.defineProperty(navigator,'vibrate',{value:undefined,configurable:true});window._t=0;const A=AudioContext.prototype,o=A.createOscillator;A.createOscillator=function(){window._ac=this;_t++;return o.call(this)}})()")
+    p2.locator('#modeSlopeBtn').click(); p2.wait_for_timeout(1200); girar(p2,8); t0=p2.evaluate('_t'); girar(p2,-8); girar(p2,-30); t1=p2.evaluate('_t'); ck('tic: suena al llegar al tope',t1>t0,(t0,t1)); ck('tic: audio andando',p2.evaluate("_ac.state")=='running'); girar(p2,-40); ck('tic: lejos de los topes no suena',p2.evaluate('_t')==t1)
+    p2.locator('#modeSlopeBtn').click(); p2.wait_for_timeout(400); ck('tic: el audio se suspende al cerrar',p2.evaluate("_ac.state")=='suspended'); p2.locator('#modeSlopeBtn').click(); p2.wait_for_timeout(500); ck('tic: vuelve al abrir',p2.evaluate("_ac.state")=='running'); ck('tic: sin errores',not p2.errs,p2.errs); p2.context.close()
     # topes de la regla
     ANG=lambda:float(p.evaluate("slRot.style.transform.match(/rotate\\((.+)deg/)[1]"))
     p.evaluate("window._v=[];navigator.vibrate=x=>{_v.push(x);return true}")

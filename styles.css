@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-501"; }
+:root { --app-version: "2026.12.25-v2-502"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3089,7 +3089,7 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #compassCaption .cc-nm { width: 43px; }
 #compassCaption .cc-k, #miraTxt .cc-k { color: #b5a98f; font-weight: 600; }
 #miraCard { gap: 0; padding: 5px 0 5px 6px; background: rgba(5,8,15,.94); }
-#miraCard .dc-mira { width: 15px; height: 15px; margin-right: 4px; }
+#miraCard .dc-mira { width: 15px; height: 15px; margin-right: 4px; align-self: center; }   /* v2-502: centrada en el alto, como el ícono de tu ubicación */
 #miraTxt { flex: none; }
 #miraTxt i { display: flex; justify-content: space-between; gap: 6px; }
 #miraBtns { margin-left: auto; border-left: 0; }

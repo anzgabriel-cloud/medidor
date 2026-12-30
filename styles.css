@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-499"; }
+:root { --app-version: "2026.12.25-v2-500"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3083,7 +3083,7 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 /* ===== v2-477: tarjetas de rumbo y de la mira con la misma estructura: ícono (de quién es el dato) · números encolumnados · botones.
    Sin franjas ni líneas. La fila de navegación conserva la franja con el color de su destino ===== */
 #fixedCompass #cmpCard #compassCaption { position: relative; padding: 5px 6px 5px 25px; border-left: 0 !important; }
-#compassCaption .cc-me { position: absolute; left: 5px; top: 50%; width: 15px; height: 30px; margin-top: -15px; overflow: visible; color: #4285F4; }
+#compassCaption .cc-me { position: absolute; left: 7px; top: 50%; width: 11px; height: 22px; margin-top: -11px; overflow: visible; color: #F5B800; }   /* v2-500: chico y ámbar, como el ícono de la mira */
 #compassCaption .cc-row { gap: 5px; }
 #compassCaption .cc-l { gap: 4px; }
 #compassCaption .cc-nm { width: 43px; }

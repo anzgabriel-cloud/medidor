@@ -1,0 +1,387 @@
+window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-500';   // versión: debe coincidir con app.js (se controla al iniciar)
+// Pendientes y ángulos (clinómetro): cámara, nivel, burbujas, regla, candado y foto (MedidorPendientes), y la serie de fotos con su PDF (MedidorFotos).
+
+/* v2-479: Pendientes y ángulos. La cámara en una lente redonda, la línea de nivel (según la gravedad) y una regla que se gira con la manija.
+   Nivel: con β y γ de «deviceorientation» se obtiene hacia dónde queda «arriba» en los ejes del teléfono: x = −cosβ·senγ, y = senβ, z = cosβ·cosγ.
+   Su proyección en la pantalla da el giro del nivel, y su largo (√(x²+y²) = coseno de la inclinación de la cámara) corrige lo que se achata la pendiente al apuntar hacia arriba o hacia abajo. */
+window.MedidorPendientes = (function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var btn = $('modeSlopeBtn'), tool = $('slopeTool'), lens = $('slLens'), rot = $('slRot'), handle = $('slHandle'), handle2 = $('slHandle2'), video = $('slVideo'), pause = $('slPause');
+  if (!btn || !tool || !lens) return null;
+  var RAD = Math.PI / 180, on = false, lock = null, ang = -20, up = null, upT = 0, stream = null, ask = 0, R = 138, ctr = { x: 0, y: 0 }, raf = 0, base = 0;
+  /** Dirección «arriba» en los ejes del teléfono (x derecha, y borde superior, z hacia quien mira) */
+  function upVec(beta, gamma) { var b = beta * RAD, g = gamma * RAD; return { x: -Math.cos(b) * Math.sin(g), y: Math.sin(b), z: Math.cos(b) * Math.cos(g) }; }
+  function screenAngle() { var a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (+window.orientation || 0); return a; }
+  /** Giro del nivel en pantalla (grados, horario) y k = coseno de la inclinación de la cámara */
+  function level(u) { return { roll: Math.atan2(u.x, u.y) / RAD - screenAngle(), k: Math.sqrt(u.x * u.x + u.y * u.y) }; }
+  /* v2-488: tope suave de la línea de nivel. Con el teléfono derecho, invertido o acostado de costado (0/180 y 90/270), la línea se engancha a menos de 0,7° y se suelta pasados 1,2°, para poder cerrar el candado con el pulso normal.
+     Las burbujas siguen mostrando la inclinación real. */
+  var SNAP_IN = 0.7, SNAP_OUT = 1.2, snap = null, snapT = 0;
+  function snapOf(roll) {
+    var q = Math.round(roll / 90) * 90, d = Math.abs(roll - q);
+    var was = snap; snap = d <= SNAP_IN || (snap === q && d <= SNAP_OUT) ? q : null;
+    if (snap !== null && was === null && Date.now() - snapT > 600) { snapT = Date.now(); tick(10); }   // v2-497: toque suave al engancharse el nivel
+    return snap;
+  }
+  /** Pendiente real (0 a 90°) de la regla dibujada en el ángulo a (grados, horario) */
+  function slopeOf(a, lv) { var d = (((lv.roll - a) % 180) + 180) % 180; if (d > 90) d -= 180; return d === 90 ? { deg: 90, sign: 1 } : { deg: Math.abs(Math.atan(Math.tan(d * RAD) / lv.k) / RAD), sign: d < 0 ? -1 : 1 }; }
+  function num(v, dec) { return v.toFixed(dec).replace('.', ','); }
+  function texts(deg) {
+    var t = Math.tan(deg * RAD), p = t * 100, n = 1 / t, u = typeof isImp === 'function' && isImp() ? 'ft' : 'm';
+    return { deg: num(deg, 1) + '°', pct: deg > 87 ? 'vertical' : num(p, 1) + ' %', ratio: deg < 0.5 ? 'A nivel' : deg > 87 ? '' : 'Sube 1 ' + u + ' cada ' + (n >= 19.95 ? String(Math.round(n)) : num(n, n < 0.995 ? 2 : 1).replace(/,0$/, '')) + ' ' + u };   // v2-481: la relación, en palabras
+  }
+  function set(id, s) { var e = $(id); if (e.textContent !== s) e.textContent = s; }
+  var gBtn = $('slMove'), gPos = 0.4, gOff = 0, lvRoll = 0, hold = null;   // gPos = distancia de la guía punteada al nivel, en fracción del radio (+ abajo, − arriba); hold = tope de la regla
+  var note = '', noteT = 0;   // aviso de la cámara: ocupa unos segundos el último renglón de la tarjeta, nunca la lente
+  function hint(s) { var n = note && Date.now() < noteT; set('slHint', n ? note : s); $('slHint').classList.toggle('note', !!n); }
+  function layout() {
+    var W = window.innerWidth, H = window.innerHeight, sb = $('stripBottom'), q = sb ? sb.getBoundingClientRect() : null, col = $('cmpCol'), c = col ? col.getBoundingClientRect() : null, svg = $('compassSvg'), s = svg ? svg.getBoundingClientRect() : null;
+    var x0 = (q && q.width ? q.right : 60) + 12, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - (H < 600 ? 242 : 260);   // abajo: datos, zoom y el botón de foto, sin tapar la atribución del mapa
+    R = Math.max(92, Math.min(150, (x1 - x0) / 2, (y1 - y0) / 2));
+    ctr.x = (x0 + x1) / 2; ctr.y = Math.max(y0 + R, Math.min(H / 2, y1 - R)); if (y1 - R < y0 + R) ctr.y = Math.max(R + 8, y1 - R);
+    tool.style.left = ctr.x + 'px'; tool.style.top = ctr.y + 'px'; tool.style.setProperty('--r', R + 'px');
+  }
+  function draw() {
+    raf = 0; if (!on) return;
+    var live = up && Date.now() - upT < 2500, u = lock || (live ? up : null), lv = u ? level(u) : null, ok = !!(lv && lv.k > 0.42);   // casi acostado (más de 65° hacia el piso o el cielo): el nivel no se puede leer
+    var rad = ang * RAD, L2 = Math.round(2 * (R - 3) * 0.775);   // la regla no llega a los tubos
+    rot.style.width = L2 + 'px'; rot.style.transform = 'translate(-50%,-50%) rotate(' + ang.toFixed(2) + 'deg)';
+    handle.style.left = Math.cos(rad) * R + 'px'; handle.style.top = Math.sin(rad) * R + 'px';
+    handle2.style.left = -Math.cos(rad) * (R + 7) + 'px'; handle2.style.top = -Math.sin(rad) * (R + 7) + 'px';   // corrida hacia afuera, para no tapar las burbujas
+    tool.classList.toggle('no-lvl', !ok);
+    pause.disabled = !ok && !lock; $('slShot').disabled = !ok; view = null;
+    var real = lv ? lv.roll : 0, sn = lock ? lock.snap : ok ? snapOf(real) : null;
+    if (sn !== null) lv = { roll: sn, k: lv.k };
+    if (ok) lvRoll = lv.roll;
+    var onQ = ok ? rel(ang) : 45; $('slRot').classList.toggle('snap', Math.abs(onQ - Math.round(onQ / 90) * 90) < 0.03);   // justo en 0 o 90: la regla se ilumina
+    set('slAng', '');
+    var sl = ok ? slopeOf(ang, lv) : null, t = sl ? texts(sl.deg) : { deg: '—', pct: '', ratio: '' };
+    set('slDeg', t.deg); set('slPct', t.pct); set('slRatio', t.ratio);
+    if (!ok) { set('slLvDeg', '—'); set('slLvPct', ''); hint(live ? 'Levantá el teléfono' : 'Sin sensor'); return; }
+    $('slLevel').style.transform = 'rotate(' + lv.roll.toFixed(2) + 'deg)';
+    // arco entre el nivel y la regla, del lado de la manija
+    var c = R - 3, r2 = R * 0.5, d = ((ang - lv.roll + 540) % 360) - 180, a0 = Math.abs(d) > 90 ? lv.roll + 180 : lv.roll, dd = ((ang - a0 + 540) % 360) - 180;
+    var p = function (a) { return (c + r2 * Math.cos(a * RAD)).toFixed(1) + ' ' + (c + r2 * Math.sin(a * RAD)).toFixed(1); };
+    $('slArc').firstElementChild.setAttribute('d', 'M' + c + ' ' + c + 'L' + p(a0) + 'A' + r2 + ' ' + r2 + ' 0 0 ' + (dd > 0 ? 1 : 0) + ' ' + p(ang) + 'Z');
+    // v2-480: ángulo entre la regla y la línea de nivel, tal como se ve, dentro del arco; con ángulos chicos se corre hacia afuera del vértice para no pisar la regla ni la línea
+    var vis = Math.abs(dd), mid = (a0 + dd / 2) * RAD, el = $('slAng'), rl;
+    if (vis >= 26) rl = R * 0.7;
+    else { rl = R * 0.6; mid = (ang + (dd >= 0 ? 1 : -1) * 17) * RAD; }   // poco lugar entre las dos: del otro lado de la regla
+    set('slAng', num(vis, 1) + '°'); el.style.left = Math.cos(mid) * rl + 'px'; el.style.top = Math.sin(mid) * rl + 'px';
+    var cor = Math.abs(vis - sl.deg) >= 0.5; hint(lock ? (cor ? 'Nivel fijo · corregida' : 'Nivel fijo') : cor ? 'Pendiente corregida' : 'Pendiente');
+    // guía punteada, paralela al nivel. v2-496: independiente de la regla desde el arranque; se corre solo con su doble flecha
+    var off = gPos * c, g = '', cs = Math.cos(lv.roll * RAD), sn = Math.sin(lv.roll * RAD);
+    var gx = Math.min(0.6 * c, Math.sqrt(Math.max(0, 0.64 * c * c - off * off)));
+    gOff = off; gBtn.style.left = (gx * cs - off * sn).toFixed(1) + 'px'; gBtn.style.top = (gx * sn + off * cs).toFixed(1) + 'px'; gBtn.style.transform = 'rotate(' + lv.roll.toFixed(1) + 'deg)';
+    if (Math.abs(off) >= 2) {
+      var o = off, w = Math.sqrt(Math.max(0, c * c - o * o)), q = function (x) { return (c + x * cs - o * sn).toFixed(1) + ' ' + (c + x * sn + o * cs).toFixed(1); };
+      g = 'M' + q(-w) + 'L' + q(w);
+    }
+    $('slPar0').setAttribute('d', g); $('slPar1').setAttribute('d', g);
+    drawVials(real, pitchOf(u));
+    // v2-489: inclinación del nivel (línea roja) respecto del teléfono; v2-490: enganchada en 0° o 90° da exactamente 0 (la burbuja sigue mostrando la inclinación real)
+    var lt = texts(Math.abs(((lv.roll - base + 540) % 360) - 180)); set('slLvDeg', lt.deg); set('slLvPct', lt.pct);
+    view = { c: c, ang: ang, roll: lv.roll, off: off, half: L2 / 2, a0: a0, dd: dd, r2: r2, vis: vis, mid: mid, rl: rl, t: t, lt: lt, cor: cor };   // lo que se está viendo, para la foto
+  }
+  /* v2-481: dos burbujas, como las de un nivel de albañil, en tubos curvos contra el borde. Abajo, el nivel: va hacia el lado más alto. A la izquierda, la plomada: sube si se apunta hacia arriba.
+     El juego gira de a 90° para quedar siempre abajo y a la izquierda, también con el teléfono acostado de costado. */
+  var vials = $('slVials'), bub = [$('slBubL'), $('slBubP')], BUB = 114, BC = 131;   // radio de los tubos y centro, en unidades del dibujo
+  function pitchOf(u) { return -Math.atan2(u.z, Math.sqrt(u.x * u.x + u.y * u.y)) / RAD; }   // + apunta hacia arriba, − hacia abajo
+  function bubble(el, center, tilt, ok) {
+    var a = (center + Math.max(-18, Math.min(18, tilt * 2.1))) * RAD;
+    el.setAttribute('cx', (BC + BUB * Math.cos(a)).toFixed(1)); el.setAttribute('cy', (BC + BUB * Math.sin(a)).toFixed(1)); el.classList.toggle('ok', ok);
+  }
+  function drawVials(roll, pitch) {
+    var d = ((roll - base + 540) % 360) - 180;
+    if (Math.abs(d) > 50) { base = Math.round(roll / 90) * 90; d = roll - base; }   // con margen, para que no salte de un lado al otro cerca de los 45°
+    vials.style.transform = 'rotate(' + base + 'deg)';
+    bubble(bub[0], 90, -d, Math.abs(d) <= 0.7); bubble(bub[1], 180, pitch, Math.abs(pitch) <= 1);
+  }
+  /* v2-493: foto de la medición. La página no puede capturar la pantalla, así que dibuja la imagen: lo que ve la lente, los datos, la fecha y la ubicación. */
+  var view = null;
+  function photo() {
+    var v = view, W = 1080, D = 940, cx = W / 2, cy = 50 + D / 2, k = D / (2 * v.c), cv = document.createElement('canvas'), g, F = 'system-ui, -apple-system, sans-serif', y, now = new Date();
+    cv.width = W; cv.height = 1500; g = cv.getContext('2d');
+    g.fillStyle = '#0b1220'; g.fillRect(0, 0, W, cv.height);
+    g.save(); g.beginPath(); g.arc(cx, cy, D / 2, 0, 7); g.clip(); g.fillStyle = '#05080f'; g.fillRect(0, 0, W, cy + D);
+    if (cam && stream && video.videoWidth) {
+      var z = Math.max(D / video.videoWidth, D / video.videoHeight) * ZOOMS[zi], vw = video.videoWidth * z, vh = video.videoHeight * z;
+      g.drawImage(video, cx - vw / 2, cy - vh / 2, vw, vh);
+    }
+    function line(w1, c1, w2, c2) { g.lineWidth = w1; g.strokeStyle = c1; g.stroke(); g.lineWidth = w2; g.strokeStyle = c2; g.stroke(); }
+    // todo lo que sigue, en píxeles de la pantalla, con el centro en el punto de giro
+    g.translate(cx, cy); g.scale(k, k); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, v.r2, v.a0 * RAD, v.ang * RAD, v.dd < 0); g.closePath(); g.fillStyle = 'rgba(251,191,36,.45)'; g.fill();
+    g.save(); g.rotate(v.roll * RAD);
+    g.beginPath(); g.moveTo(-v.c * 0.776, 0); g.lineTo(v.c * 0.776, 0); line(5, '#fff', 3, '#ef1f1f');
+    if (Math.abs(v.off) >= 2) { var w = Math.sqrt(Math.max(0, v.c * v.c - v.off * v.off)); g.setLineDash([0.1, 9.5]); g.beginPath(); g.moveTo(-w, v.off); g.lineTo(w, v.off); line(3.4, 'rgba(255,255,255,.7)', 2.2, '#ef1f1f'); g.setLineDash([]); }
+    g.restore();
+    // tubos y burbujas, tal como están en pantalla
+    g.save(); g.scale(2 * v.c / 262, 2 * v.c / 262); g.rotate(base * RAD); g.translate(-BC, -BC);
+    var tb = new Path2D(vials.querySelector('.t0').getAttribute('d')), mk = new Path2D(vials.querySelector('.mk').getAttribute('d'));
+    g.lineWidth = 20; g.strokeStyle = '#f5e6c8'; g.stroke(tb); g.lineWidth = 17; g.strokeStyle = '#05080f'; g.stroke(tb);
+    bub.forEach(function (b) { var s = b.classList.contains('ok'); g.beginPath(); g.arc(+b.getAttribute('cx'), +b.getAttribute('cy'), 6.8, 0, 7); g.fillStyle = s ? '#4285F4' : '#c4e9fb'; g.fill(); if (s) { g.lineWidth = 1.6; g.strokeStyle = '#fff'; g.stroke(); } });
+    g.lineCap = 'butt'; g.lineWidth = 2; g.strokeStyle = '#f5e6c8'; g.stroke(mk); g.restore();
+    // regla y punto de giro
+    g.save(); g.rotate(v.ang * RAD); g.fillStyle = 'rgba(251,191,36,.3)'; g.fillRect(-v.half, -7, 2 * v.half, 14); g.beginPath(); g.rect(-v.half + 1, -6, 2 * v.half - 2, 12); line(4, 'rgba(5,8,15,.75)', 2, '#fbbf24'); g.restore();
+    g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fillStyle = '#fbbf24'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#05080f'; g.stroke();
+    g.font = '800 17px ' + F; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = 'rgba(5,8,15,.9)'; g.fillStyle = '#fff';
+    var ax = Math.cos(v.mid) * v.rl, ay = Math.sin(v.mid) * v.rl, at = num(v.vis, 1) + '°'; g.strokeText(at, ax, ay); g.fillText(at, ax, ay);
+    g.restore();
+    g.beginPath(); g.arc(cx, cy, D / 2, 0, 7); g.lineWidth = 9; g.strokeStyle = '#fbbf24'; g.stroke();
+    // datos
+    function txt(s, x, yy, font, color, al, mw) { g.font = font + ' ' + F; g.fillStyle = color; g.textAlign = al || 'left'; g.textBaseline = 'alphabetic'; if (mw) g.fillText(s, x, yy, mw); else g.fillText(s, x, yy); }
+    y = cy + D / 2 + 90;
+    txt('Regla', 70, y, '600 34px', '#b5a98f'); txt(v.t.deg, 500, y, '800 64px', '#fbbf24', 'right'); txt(v.t.pct, 1010, y, '800 64px', '#fbbf24', 'right'); y += 72;
+    txt('Nivel', 70, y, '600 34px', '#b5a98f'); txt(v.lt.deg, 500, y, '700 50px', '#ff4d4d', 'right'); txt(v.lt.pct, 1010, y, '700 50px', '#ff4d4d', 'right'); y += 66;
+    txt(v.t.ratio + (v.cor ? (v.t.ratio ? ' · ' : '') + 'pendiente corregida' : ''), 70, y, '600 36px', '#f5e6c8', 'left', 940); y += 34;
+    g.fillStyle = 'rgba(245,230,200,.25)'; g.fillRect(70, y, 940, 2); y += 56;
+    var p2 = function (n) { return String(n).padStart(2, '0'); };
+    txt(p2(now.getDate()) + '/' + p2(now.getMonth() + 1) + '/' + now.getFullYear() + '  ·  ' + p2(now.getHours()) + ':' + p2(now.getMinutes()), 70, y, '600 34px', '#f5e6c8'); y += 50;
+    var ll = typeof userLocMarker !== 'undefined' && userLocMarker ? userLocMarker.getLatLng() : null, old = ll && userLocT ? Math.round((Date.now() - userLocT) / 60000) : 0;
+    txt(ll ? fmtCoord(ll.lat, ll.lng) + (userLocAcc ? '  (±' + fmtAcc(userLocAcc) + ')' : '') + (old >= 5 ? '  · ubicación de hace ' + (old < 90 ? old + ' min' : Math.round(old / 60) + ' h') : '') : 'Sin ubicación', 70, y, '600 34px', '#f5e6c8', 'left', 940); y += 62;
+    txt('Medidor de Terrenos · Estimación, sin valor legal', 70, y, '500 27px', '#b5a98f');
+    var bin = atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return { w: W, h: cv.height, buf: arr.buffer, name: 'pendiente_' + now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()) + '_' + p2(now.getHours()) + '-' + p2(now.getMinutes()) + '-' + p2(now.getSeconds()) + '.jpg' };
+  }
+  function say(t, ms) { note = t; noteT = Date.now() + (ms || 4000); redraw(); }
+  $('slShot').addEventListener('click', function (e) {   // v2-495: se suma a las fotos ya sacadas; se revisan y comparten después, todas juntas
+    e.stopPropagation(); if (!view) return;
+    var f; try { f = photo(); } catch (er) { say('No se pudo hacer la foto'); return; }
+    tool.classList.remove('flash'); void tool.offsetWidth; tool.classList.add('flash');
+    say(window.MedidorFotos.add(f));
+  });
+  function redraw() { if (!raf) raf = requestAnimationFrame(draw); }
+  function onOri(e) {
+    if (typeof e.beta !== 'number' || typeof e.gamma !== 'number' || !isFinite(e.beta) || !isFinite(e.gamma)) return;
+    var u = upVec(e.beta, e.gamma), k = up && Date.now() - upT < 500 ? 0.18 : 1;   // suaviza el temblor de la mano
+    up = up ? { x: up.x + (u.x - up.x) * k, y: up.y + (u.y - up.y) * k, z: up.z + (u.z - up.z) * k } : u;
+    upT = Date.now(); redraw();
+  }
+  /* v2-487: la cámara es opcional. Un botón la prende o la apaga y la app recuerda la última elección; apagada, se mide sobre fondo negro. Los avisos van en la tarjeta de datos. */
+  var CAM_KEY = 'medidor_slope_cam', camBtn = $('slCam'), cam = true;
+  function camLoad() { try { return localStorage.getItem(CAM_KEY) !== '0'; } catch (e) { return true; } }
+  function camSave(v) { try { localStorage.setItem(CAM_KEY, v ? '1' : '0'); } catch (e) {} }
+  function camSet(v) {
+    cam = v; note = ''; tool.classList.toggle('no-cam', !v); video.hidden = !v;
+    camBtn.setAttribute('aria-pressed', v ? 'true' : 'false'); camBtn.title = v ? 'Apagar la cámara' : 'Prender la cámara'; camBtn.setAttribute('aria-label', camBtn.title);
+    setZoom(zi); if (v) startCam(); else stopCam();
+  }
+  function camOff(t) { camSet(false); note = t; noteT = Date.now() + 6000; redraw(); }
+  function stopCam() { ask++; if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } try { video.srcObject = null; } catch (e) {} }
+  async function startCam() {
+    stopCam(); var my = ask;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camOff('Cámara no disponible'); return; }
+    try {
+      var s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } } });
+      if (my !== ask || !on) { s.getTracks().forEach(function (t) { t.stop(); }); return; }   // se cerró o se apagó mientras se pedía el permiso
+      stream = s; video.srcObject = s;
+      s.getVideoTracks().forEach(function (t) { t.addEventListener('ended', function () { if (stream === s) camOff('La cámara se detuvo'); }); });
+      try { await video.play(); } catch (e) {}
+    } catch (e) {
+      if (my !== ask) return;
+      var n = e && e.name;
+      if (n === 'NotAllowedError' || n === 'SecurityError') { camSave(false); camOff('Cámara sin permiso'); }
+      else camOff(n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No hay cámara' : 'Cámara ocupada');
+    }
+  }
+  camBtn.addEventListener('click', function (e) { e.stopPropagation(); camSave(!cam); camSet(!cam); });
+  /* v2-483: candado. Fija solo la línea de nivel y las burbujas, como están en ese momento; la cámara sigue viva y la regla se puede girar. */
+  function setLock(v) {
+    if (v) { if (!up || level(up).k <= 0.42) return; lock = { x: up.x, y: up.y, z: up.z, snap: snapOf(level(up).roll) }; } else lock = null;
+    pause.setAttribute('aria-pressed', v ? 'true' : 'false'); pause.setAttribute('aria-label', v ? 'Soltar el nivel' : 'Fijar el nivel'); pause.title = v ? 'Soltar el nivel' : 'Fijar el nivel';
+    redraw();
+  }
+  /* v2-484: zoom de la lente. Agranda la imagen desde el centro, que es el punto de giro de la regla: los ángulos no cambian. */
+  var ZOOMS = [1, 1.5, 2, 3, 4, 5], zi = 0;
+  function setZoom(i) {
+    zi = Math.max(0, Math.min(ZOOMS.length - 1, i));
+    video.style.transform = zi ? 'scale(' + ZOOMS[zi] + ')' : ''; set('slZoomTxt', 'x' + String(ZOOMS[zi]).replace('.', ','));
+    $('slZoomOut').disabled = !cam || zi === 0; $('slZoomIn').disabled = !cam || zi === ZOOMS.length - 1;
+  }
+  $('slZoomOut').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zi - 1); });
+  $('slZoomIn').addEventListener('click', function (e) { e.stopPropagation(); setZoom(zi + 1); });
+  // v2-490: con la herramienta abierta, tocar una medición o un POI del mapa no abre su consulta (el mapa se puede mover igual)
+  $('map').addEventListener('click', function (e) { if (on) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  function setOn(v) {
+    if (on === v) return;
+    var sc = $('modeScaleBtn'); if (v && sc && sc.classList.contains('st-on')) sc.click();   // ocupan el mismo lugar: una por vez
+    on = v; tool.hidden = !v; btn.setAttribute('aria-pressed', v ? 'true' : 'false'); btn.classList.toggle('st-on', v);
+    if (v) {
+      up = null; base = 0; snap = null; hold = null; zi = 0; setLock(false);
+      window.addEventListener('deviceorientation', onOri);
+      try { if (typeof compassNeedsTap === 'function' && compassNeedsTap()) enableCompassSensor(); } catch (e) {}   // iPhone: el permiso del sensor se pide con este mismo toque
+      layout(); draw(); camSet(camLoad()); window.MedidorFotos.load();
+      if (typeof toast === 'function') toast({ type: 'info', title: 'Pendientes y ángulos', message: 'Mirá la pendiente de perfil y girá la regla con la manija hasta apoyarla sobre ella.', duration: 4200 });
+    } else { window.removeEventListener('deviceorientation', onOri); stopCam(); setLock(false); window.MedidorFotos.cancelRedo(); }
+  }
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if ($('viewMedirBtn') && $('viewMedirBtn').getAttribute('aria-pressed') === 'true') return;
+    setOn(!on);
+  });
+  var sb2 = $('modeScaleBtn'); if (sb2) sb2.addEventListener('click', function () { if (on) setOn(false); }, true);
+  pause.addEventListener('click', function (e) { e.stopPropagation(); setLock(!lock); });
+  /* girar con la manija. v2-485: el giro es relativo (al agarrarla no salta) y depende de la velocidad del dedo: despacio, la regla gira mucho menos que el dedo, para afinar la décima de grado; rápido, lo acompaña. */
+  var drag = null, FINE = 0.12, V0 = 12, V1 = 70, WIN = 150, last = 0, trail = [];   // velocidades en grados por segundo, medidas en los últimos 150 ms
+  function fingerAng(e) { return Math.atan2(e.clientY - ctr.y, e.clientX - ctr.x) / RAD; }
+  function turn(a, t) {
+    var d = ((a - last + 540) % 360) - 180; last = a;
+    trail.push({ t: t, d: d }); while (trail.length && t - trail[0].t > WIN) trail.shift();
+    var v = Math.abs(trail.reduce(function (s, q) { return s + q.d; }, 0)) * 1000 / WIN, k = Math.max(0, Math.min(1, (v - V0) / (V1 - V0)));
+    rotBy(d * (FINE + (1 - FINE) * k * k * (3 - 2 * k)), d); redraw();
+  }
+  /* v2-492: topes de la regla a 0, 90, 180 y 270° del nivel. v2-497, más notorios: se engancha desde 0,8°, da un toque de vibración, se ilumina y no sigue hasta que el dedo gira 7° más, vaya rápido o despacio. Sigue desde el tope, así que se puede llegar a cualquier valor */
+  var CATCH = 0.8, HOLD = 7;
+  function rel(a) { return ((a - lvRoll + 540) % 360 + 360) % 360 - 180; }
+  function rotBy(s, d) {   // s = giro de la regla; d = giro del dedo
+    if (hold) {
+      hold.a += d; ang = lvRoll + hold.q;
+      if (Math.abs(hold.a) > HOLD) hold = null;
+      return;
+    }
+    var r0 = rel(ang), r1 = r0 + s, q = Math.round(r1 / 90) * 90, e0 = r0 - q, e1 = r1 - q;
+    if (Math.abs(e0) > 0.005 && Math.abs(s) < 20 && (e0 * e1 <= 0 || (Math.abs(e1) < CATCH && Math.abs(e1) < Math.abs(e0)))) { hold = { q: q, a: 0 }; ang = lvRoll + q; tick(18); }
+    else ang += s;
+  }
+  // v2-492: doble flecha de la guía punteada. Arrastrarla la sube o la baja, siempre paralela al nivel
+  var gPid = null, gX = 0, gY = 0, g0 = 0, gMoved = false;
+  gBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (gPid !== null) return; gPid = e.pointerId; gX = e.clientX; gY = e.clientY; g0 = gOff; gMoved = false; try { gBtn.setPointerCapture(e.pointerId); } catch (er) {} });
+  gBtn.addEventListener('pointermove', function (e) {
+    if (gPid !== e.pointerId) return; e.preventDefault();
+    var dx = e.clientX - gX, dy = e.clientY - gY; if (!gMoved && Math.hypot(dx, dy) < 4) return; gMoved = true;
+    var c = R - 3; gPos = Math.max(-0.76, Math.min(0.76, (g0 - dx * Math.sin(lvRoll * RAD) + dy * Math.cos(lvRoll * RAD)) / c)); redraw();
+  });
+  gBtn.addEventListener('pointerup', function (e) { if (gPid !== e.pointerId) return; gPid = null; });
+  ['pointercancel', 'lostpointercapture'].forEach(function (n) { gBtn.addEventListener(n, function (e) { if (gPid === e.pointerId) gPid = null; }); });
+  gBtn.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+  // v2-486: dos perillas, una en cada extremo; las dos giran la misma regla. Vale un dedo por vez
+  [handle, handle2].forEach(function (h) {
+    h.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (drag !== null) return; drag = e.pointerId; last = fingerAng(e); trail = []; hold = null; try { h.setPointerCapture(e.pointerId); } catch (er) {} });
+    h.addEventListener('pointermove', function (e) { if (drag !== e.pointerId) return; turn(fingerAng(e), Date.now()); e.preventDefault(); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { h.addEventListener(n, function (e) { if (drag === e.pointerId) drag = null; }); });
+    h.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+  });
+  document.addEventListener('visibilitychange', function () { if (!on) return; if (document.hidden) stopCam(); else if (cam) startCam(); });
+  function relayout() { if (on) { layout(); redraw(); } }
+  window.addEventListener('resize', relayout); window.addEventListener('orientationchange', function () { setTimeout(relayout, 300); });
+  // se cierra sola en los mismos casos que la Escala: al medir, navegar, buscar, abrir una lista o plegar el menú de herramientas
+  setInterval(function () {
+    if (!on) return;
+    var medir = $('viewMedirBtn') && $('viewMedirBtn').getAttribute('aria-pressed') === 'true', pil = $('stripBottom'), fm = $('folderMenu');
+    if (medir || document.body.classList.contains('search-open') || (fm && !fm.classList.contains('hidden')) || (pil && (pil.classList.contains('mcol-closed') || pil.classList.contains('mcol-nav')))) { setOn(false); return; }
+    redraw();
+  }, 300);
+  return { say: say, upVec: upVec, level: level, slopeOf: slopeOf, texts: texts, isOn: function () { return on; } };
+})();
+
+/* ===== v2-495: fotos de las mediciones. Se van juntando mientras se mide (como al escanear hojas) y después se revisan, se borran, se repiten y se comparten todas juntas: fotos sueltas o un PDF.
+   Quedan en el teléfono (IndexedDB) aunque se cierre la app; no viajan en la copia de seguridad ===== */
+(function () {
+  var $ = function (id) { return document.getElementById(id); }, DBN = 'medidor_fotos_db', MAX = 60;
+  var list = [], db = null, dbBad = false, loading = null, redo = null, cur = null, busy = false;
+  function open() {
+    if (db) return Promise.resolve(db);
+    return new Promise(function (ok, no) {
+      var r = indexedDB.open(DBN, 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('f', { keyPath: 'id' }); };
+      r.onsuccess = function () { db = r.result; db.onversionchange = function () { db.close(); db = null; }; db.onclose = function () { db = null; }; ok(db); };
+      r.onerror = r.onblocked = function () { no(r.error || new Error('blocked')); };
+    });
+  }
+  function store(fn) {   // fn(almacén) dentro de una transacción de escritura; si falla, las fotos siguen en memoria y se avisa
+    return open().then(function (d) { return new Promise(function (ok, no) { var t = d.transaction('f', 'readwrite'); fn(t.objectStore('f')); t.oncomplete = ok; t.onerror = t.onabort = function () { no(t.error); }; }); })
+      .catch(function () { dbBad = true; render(); });
+  }
+  function item(o) { o.url = URL.createObjectURL(new Blob([o.buf], { type: 'image/jpeg' })); return o; }
+  function rec(o) { return { id: o.id, name: o.name, t: o.t, w: o.w, h: o.h, buf: o.buf }; }
+  function load() {
+    if (loading) return loading;
+    loading = open().then(function (d) { return new Promise(function (ok, no) { var q = d.transaction('f').objectStore('f').getAll(); q.onsuccess = function () { ok(q.result || []); }; q.onerror = function () { no(q.error); }; }); })
+      .then(function (a) { list = a.filter(function (x) { return !list.some(function (y) { return y.id === x.id; }); }).map(item).concat(list).sort(function (x, y) { return x.id - y.id; }); })
+      .catch(function () { dbBad = true; }).then(render);
+    return loading;
+  }
+  /** Suma una foto { name, buf, w, h }; si se estaba repitiendo una, ocupa su lugar. Devuelve el texto del aviso */
+  function add(f) {
+    var i = redo === null ? -1 : list.findIndex(function (x) { return x.id === redo; }); redo = null;
+    if (i < 0 && list.length >= MAX) return 'Máximo ' + MAX + ' fotos';
+    var o = item({ id: i < 0 ? Math.max(Date.now(), list.length ? list[list.length - 1].id + 1 : 0) : list[i].id, name: f.name, t: Date.now(), w: f.w, h: f.h, buf: f.buf });
+    if (i < 0) list.push(o); else { URL.revokeObjectURL(list[i].url); list[i] = o; }
+    store(function (s) { s.put(rec(o)); }); render();
+    return i < 0 ? 'Foto ' + list.length + ' lista' : 'Foto ' + (i + 1) + ' repetida';
+  }
+  function del(o) { list = list.filter(function (x) { return x !== o; }); URL.revokeObjectURL(o.url); store(function (s) { s.delete(o.id); }); }
+  function render() {
+    var n = list.length, chip = $('slPile'), last = list[n - 1];
+    chip.hidden = !n; chip.style.backgroundImage = last ? 'url("' + last.url + '")' : ''; $('slPileN').textContent = n; chip.setAttribute('aria-label', 'Ver las fotos (' + n + ')'); chip.classList.toggle('redo', redo !== null);
+    if ($('phModal').hidden) return;
+    if (!n) { close(); return; }
+    var k = cur ? list.indexOf(cur) : -1; if (k < 0) cur = null;
+    $('phTitle').textContent = cur ? 'Foto ' + (k + 1) + ' de ' + n : n === 1 ? '1 foto' : n + ' fotos';
+    $('phGrid').hidden = !!cur; $('phOne').hidden = !cur; $('phFootAll').hidden = !!cur; $('phFootOne').hidden = !cur;
+    $('phNote').textContent = dbBad ? 'No se pudieron guardar en el teléfono: compartilas antes de cerrar la app.' : 'Quedan guardadas en la app hasta que las borres.';
+    $('phShareT').textContent = n === 1 ? 'Compartir foto' : 'Compartir fotos';
+    if (cur) { $('phImg').src = cur.url; $('phImg').alt = 'Foto ' + (k + 1); $('phPrev').disabled = k === 0; $('phNext').disabled = k === n - 1; return; }
+    var g = $('phGrid'); g.textContent = '';
+    list.forEach(function (o, i) {
+      var b = document.createElement('button'), im = document.createElement('img'), s = document.createElement('span');
+      b.type = 'button'; b.className = 'ph-t'; b.setAttribute('aria-label', 'Ver la foto ' + (i + 1)); im.src = o.url; im.alt = ''; s.textContent = i + 1; b.appendChild(im); b.appendChild(s);
+      b.addEventListener('click', function () { cur = o; render(); }); g.appendChild(b);
+    });
+  }
+  function show() { redo = null; cur = null; $('phModal').hidden = false; render(); $('phGrid').scrollTop = 1e6; }
+  function close() { $('phModal').hidden = true; cur = null; $('phImg').removeAttribute('src'); }
+  function stamp() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes()); }
+  /** PDF con una foto por hoja A4 (el JPG va tal cual, sin perder calidad) */
+  function pdf() {
+    var parts = [], len = 0, offs = [], enc = function (s) { var a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 255; return a; };
+    function put(x) { var a = typeof x === 'string' ? enc(x) : x; parts.push(a); len += a.length; }
+    function obj(n, body) { offs[n] = len; put(n + ' 0 obj\n'); [].concat(body).forEach(put); put('\nendobj\n'); }
+    var N = list.length, W = 595.28, H = 841.89, M = 28, tot = 3 + 3 * N;
+    put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Count ' + N + ' /Kids [' + list.map(function (_, i) { return (4 + 3 * i) + ' 0 R'; }).join(' ') + '] >>');
+    obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+    list.forEach(function (o, i) {
+      var a = 4 + 3 * i, k = Math.min((W - 2 * M) / o.w, (H - 2 * M - 16) / o.h), w = o.w * k, h = o.h * k, x = (W - w) / 2, y = H - M - h;
+      var c = 'q ' + w.toFixed(2) + ' 0 0 ' + h.toFixed(2) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' cm /I Do Q BT /F 9 Tf 0.35 g ' + (W / 2 - 10).toFixed(2) + ' ' + (M - 6) + ' Td (' + (i + 1) + ' / ' + N + ') Tj ET', b = new Uint8Array(o.buf);
+      obj(a, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /I ' + (a + 2) + ' 0 R >> /Font << /F 3 0 R >> >> /Contents ' + (a + 1) + ' 0 R >>');
+      obj(a + 1, '<< /Length ' + c.length + ' >>\nstream\n' + c + '\nendstream');
+      obj(a + 2, ['<< /Type /XObject /Subtype /Image /Width ' + o.w + ' /Height ' + o.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + b.length + ' >>\nstream\n', b, '\nendstream']);
+    });
+    var x0 = len; put('xref\n0 ' + (tot + 1) + '\n0000000000 65535 f \n' + offs.slice(1).map(function (o) { return String(o).padStart(10, '0') + ' 00000 n \n'; }).join('') + 'trailer\n<< /Size ' + (tot + 1) + ' /Root 1 0 R >>\nstartxref\n' + x0 + '\n%%EOF\n');
+    return new File(parts, 'pendientes_' + stamp() + '.pdf', { type: 'application/pdf' });
+  }
+  /** Hoja de compartir del teléfono; donde no hay, descarga. Los archivos llegan ya armados: el iPhone exige compartir en el mismo toque */
+  async function send(files) {
+    if (busy) return; busy = true;
+    try {
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: files }) && window.matchMedia('(pointer: coarse)').matches) {
+        try { await navigator.share({ files: files }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      for (var i = 0; i < files.length; i++) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(files[i]); a.download = files[i].name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(URL.revokeObjectURL, 8000, a.href); if (i < files.length - 1) await new Promise(function (r) { setTimeout(r, 350); });
+      }
+      $('phNote').textContent = files.length > 1 ? 'Fotos en Descargas.' : 'Archivo en Descargas.';
+    } finally { busy = false; }
+  }
+  function step(d) { var k = list.indexOf(cur) + d; if (k >= 0 && k < list.length) { cur = list[k]; render(); } }
+  $('slPile').addEventListener('click', function (e) { e.stopPropagation(); show(); });
+  $('phX').addEventListener('click', function () { if (cur) { cur = null; render(); } else close(); });
+  $('phPrev').addEventListener('click', function () { step(-1); }); $('phNext').addEventListener('click', function () { step(1); });
+  $('phDel').addEventListener('click', async function () {
+    var o = cur; if (!o || !(await window.confirmDelete('la foto ' + (list.indexOf(o) + 1)))) return;
+    var k = list.indexOf(o); if (k < 0) return; del(o); cur = list[Math.min(k, list.length - 1)] || null; render();
+  });
+  $('phRedo').addEventListener('click', function () { if (!cur) return; var n = list.indexOf(cur) + 1; redo = cur.id; close(); render(); if (window.MedidorPendientes) window.MedidorPendientes.say('Repetí la foto ' + n, 12000); });
+  $('phAllDel').addEventListener('click', async function () {
+    if (!(await window.confirmDelete(list.length === 1 ? 'la foto' : 'las ' + list.length + ' fotos'))) return;
+    list.forEach(function (o) { URL.revokeObjectURL(o.url); }); list = []; store(function (s) { s.clear(); }); render();
+  });
+  $('phShare').addEventListener('click', function () { send(list.map(function (o, i) { return new File([o.buf], o.name.replace('.jpg', '_' + String(i + 1).padStart(2, '0') + '.jpg'), { type: 'image/jpeg' }); })); });
+  $('phPdf').addEventListener('click', function () { send([pdf()]); });
+  window.MedidorFotos = { load: load, add: add, list: function () { return list; }, cancelRedo: function () { if (redo !== null) { redo = null; render(); } } };
+})();

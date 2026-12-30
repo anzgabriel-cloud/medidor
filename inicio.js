@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-499';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-500';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -381,11 +381,8 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
   document.getElementById('confirmSaveBtn').onclick = confirmSave;
   document.getElementById('editNoteInput').addEventListener('input', growEditNote);
 
-  {   // v2-336: ayuda del panel; textos automáticos ya seleccionados para editarlos de una; mira que sube si el panel crece
-    const mc = document.getElementById('mainControls'), hb = document.getElementById('editHelpBtn'), hp = document.getElementById('editHelp');
-    const setHelp = (on) => { if (on) mc.setAttribute('data-help', '1'); else mc.removeAttribute('data-help'); if (hb) hb.setAttribute('aria-expanded', on ? 'true' : 'false'); };
-    if (hb) hb.onclick = (e) => { e.stopPropagation(); setHelp(mc.getAttribute('data-help') !== '1'); };
-    if (hp) hp.onclick = () => setHelp(false);
+  {   // v2-336: textos automáticos ya seleccionados para editarlos de una; mira que sube si el panel crece
+    const mc = document.getElementById('mainControls');
     const ni = document.getElementById('editNameInput'), rh = document.getElementById('editPoiRefH');
     const selAuto = (el, test) => {   // iOS coloca el cursor después de tocar: se vuelve a seleccionar todo mientras no se haya escrito nada
       let t0 = 0, fresh = false;
@@ -627,7 +624,7 @@ function checkAppVersion() {
     if (css !== APP_VERSION) bad.push('styles.css');
     if (typeof BACKUP_VERSION === 'undefined' || BACKUP_VERSION !== APP_VERSION) bad.push('backup.js');
     if (typeof wmmDeclination !== 'function') bad.push('wmm.js');
-    ['base', 'inicio', 'medir', 'brujula', 'mapa', 'buscar', 'pois', 'guardado', 'datos', 'altitud', 'gps', 'tiras', 'solluna', 'rutas', 'anillos', 'tarjetas', 'planos', 'informe'].forEach(n => { if (!window.MV || window.MV[n] !== APP_VERSION) bad.push(n + '.js'); });
+    ['base', 'inicio', 'medir', 'brujula', 'mapa', 'buscar', 'pois', 'guardado', 'datos', 'altitud', 'gps', 'tiras', 'pendientes', 'solluna', 'rutas', 'anillos', 'tarjetas', 'planos', 'informe'].forEach(n => { if (!window.MV || window.MV[n] !== APP_VERSION) bad.push(n + '.js'); });
     if (bad.length) {
       toast({ type: 'warning', title: 'Actualización incompleta', message: `Falta actualizar ${bad.join(' y ')} (la app es ${APP_VERSION}). Subí todos los archivos de la app juntos y recargá.`, duration: 15000 });
     }

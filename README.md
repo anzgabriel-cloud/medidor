@@ -25,7 +25,8 @@ Estructura de archivos (los `.js` se cargan desde `index.html` en este orden; co
 - **datos.js** — Exportar / importar copias, borrar todo.
 - **altitud.js** — Altitud (modelo de terreno), perfil, suavizado y curvas de nivel.
 - **gps.js** — GPS y recorridos.
-- **tiras.js** — Barras de íconos (Ajustes/Capas/GPS, Buscar/Medir/Carpeta, herramientas), toque largo, selector de colores, Escala, Pendientes y ángulos (`MedidorPendientes`) y sus fotos (`MedidorFotos`).
+- **tiras.js** — Barras de íconos (Ajustes/Capas/GPS, Buscar/Medir/Carpeta, herramientas), toque largo, selector de colores, Escala.
+- **pendientes.js** — Pendientes y ángulos, el clinómetro (`MedidorPendientes`), y sus fotos (`MedidorFotos`).
 - **solluna.js** — Sol y Luna.
 - **anillos.js** — Anillos con radio (crear, editar, consulta).
 - **rutas.js** — Rutas/senderos a mano alzada.
@@ -65,7 +66,6 @@ Safari → Compartir → **Añadir a pantalla de inicio**. La app instalada guar
 ## Notas
 
 - El código está repartido por tema (ver la lista de arriba); cada archivo empieza con un comentario que dice qué contiene.
-- Hay texto de ayuda guardado en `brujula.js` (`HELP_TXT`) que hoy no se muestra: queda como material para la nueva ayuda.
 
 ## Dónde guarda los datos
 

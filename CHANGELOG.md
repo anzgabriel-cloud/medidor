@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-499** · 2026-12-30 · Gabriel Andrés Anz · Revisión general: corregido un error al guardar en un caso poco común; 100 reglas de estilo sin uso menos; README al día.
 - **v2-498** · 2026-12-30 · Gabriel Andrés Anz · Nueva mira: ámbar con borde oscuro, centro despejado y punto central.
 - **v2-497** · 2026-12-29 · Gabriel Andrés Anz · Buscar cualquier texto solo en el mapa visible; topes de la regla más notorios, con vibración.
 - **v2-496** · 2026-12-29 · Gabriel Andrés Anz · Pendientes: guía punteada independiente de la regla desde el arranque; ícono de triángulo rectángulo.

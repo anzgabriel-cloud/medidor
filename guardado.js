@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.25-v2-498';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.25-v2-499';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -67,7 +67,7 @@ function confirmSave() {
   }
   if (points.length < 2) return toast({ type: 'warning', title: 'Muy pocos puntos', message: 'Agregá al menos 2 puntos.' });
   const prev = editingId ? saved.find(s => s.id === editingId) : null;
-  const name = document.getElementById('saveNameInput').value.trim() || (prev ? prev.name : nextSavedName(isTrack ? 'track' : mode));
+  const name = document.getElementById('saveNameInput').value.trim() || (prev ? prev.name : nextSavedName(trackMode ? 'track' : mode));
   document.getElementById('saveModal').classList.add('hidden');
   const noteEl = document.getElementById('saveNoteInput');
   commitSave(name, noteEl ? noteEl.value.trim() : '');

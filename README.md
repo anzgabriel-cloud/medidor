@@ -19,13 +19,13 @@ Estructura de archivos (los `.js` se cargan desde `index.html` en este orden; co
 - **medir.js** — Arrastre de puntos, etiquetas en vivo, rumbos, historial, dibujo y tarjeta de medidas.
 - **brujula.js** — Brújula, navegación, consulta de mediciones (Puntos, Lados, Rumbos, Ángulos, Coord.), diagnóstico de brújula.
 - **mapa.js** — Mapa, capas, ubicación y buscador (campo y paneles).
-- **buscar.js** — Búsqueda de lugares, coordenadas y rubros, historial de búsquedas.
+- **buscar.js** — Búsqueda de lugares, coordenadas, rubros y texto libre en el mapa visible; historial de búsquedas.
 - **pois.js** — Puntos de interés, hitos de altitud y navegación hacia un POI.
 - **guardado.js** — Listas, guardado y carga de mediciones.
 - **datos.js** — Exportar / importar copias, borrar todo.
 - **altitud.js** — Altitud (modelo de terreno), perfil, suavizado y curvas de nivel.
 - **gps.js** — GPS y recorridos.
-- **tiras.js** — Barras de íconos (Ajustes/Capas/GPS, Buscar/Medir/Carpeta, herramientas), toque largo, selector de colores.
+- **tiras.js** — Barras de íconos (Ajustes/Capas/GPS, Buscar/Medir/Carpeta, herramientas), toque largo, selector de colores, Escala, Pendientes y ángulos (`MedidorPendientes`) y sus fotos (`MedidorFotos`).
 - **solluna.js** — Sol y Luna.
 - **anillos.js** — Anillos con radio (crear, editar, consulta).
 - **rutas.js** — Rutas/senderos a mano alzada.
@@ -36,7 +36,7 @@ Estructura de archivos (los `.js` se cargan desde `index.html` en este orden; co
 - **tailwind-3.4.16.js**, **leaflet.js/css**, **turf.min.js**, **lucide.min.js** — Librerías locales.
 - **sw.js** — Service worker: guarda la app y permite usarla sin conexión.
 - **manifest.webmanifest** e **icon-*.png** — Hacen que la app se pueda instalar (pantalla completa en el iPhone).
-- **prueba-altitud.html**, **cargar.js** — Material de desarrollo, la app no los usa (`cargar.js` apunta a un `app.js` que ya no tiene código).
+- **pruebas/** — Pruebas automáticas (ver [pruebas/README.md](pruebas/README.md)); la app no las usa. GitHub las corre solas en cada propuesta.
 
 ## Versión (para no mezclar archivos)
 
@@ -48,7 +48,7 @@ La versión está escrita en varios lugares y deben coincidir; si no, la app avi
 - `backup.js` → `const BACKUP_VERSION = '…';`
 - el resto de los `.js` de la app → primera línea `window.MV.<nombre> = '…';`
 
-Al publicar cambios de versión, subir siempre todos los archivos de la app juntos (todo el contenido de la carpeta `app`). `sw.js` y `manifest.webmanifest` solo se suben si cambian. Si se agrega un `.js` nuevo a la app, hay que sumarlo también a `CORE_FILES` en `sw.js` (sin cambiar `VERSION`).
+Al publicar cambios de versión, subir siempre todos los archivos de la app juntos. `sw.js` y `manifest.webmanifest` solo se suben si cambian. Si se agrega un `.js` nuevo a la app, hay que sumarlo también a `CORE_FILES` en `sw.js` (sin cambiar `VERSION`).
 
 ## Instalar en el iPhone (pantalla completa)
 
@@ -67,9 +67,13 @@ Safari → Compartir → **Añadir a pantalla de inicio**. La app instalada guar
 - El código está repartido por tema (ver la lista de arriba); cada archivo empieza con un comentario que dice qué contiene.
 - Hay texto de ayuda guardado en `brujula.js` (`HELP_TXT`) que hoy no se muestra: queda como material para la nueva ayuda.
 
-## Tests (solo desarrollo)
+## Dónde guarda los datos
 
-La carpeta `tests/` mencionada en versiones anteriores ya no está en el repositorio.
+Todo queda en el navegador del teléfono, nada se sube a un servidor:
+
+- **localStorage** (claves `medidor_…`): mediciones, POI, ajustes, borrador e historial de búsquedas.
+- **IndexedDB**: `medidor_planos_db` (planos superpuestos) y `medidor_fotos_db` (fotos de Pendientes; no van en la copia de seguridad).
+- **Caché del service worker**: la app y los mosaicos del mapa.
 
 ## Altitud (s.n.m.) y perfil
 

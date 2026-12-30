@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-498';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-499';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -461,8 +461,7 @@ window.MedidorPendientes = (function () {
     var x0 = (q && q.width ? q.right : 60) + 12, x1 = W - 25, y0 = Math.max(c && c.height ? c.bottom : 0, s && s.height ? s.bottom : 0) + 14, y1 = H - (H < 600 ? 242 : 260);   // abajo: datos, zoom y el botón de foto, sin tapar la atribución del mapa
     R = Math.max(92, Math.min(150, (x1 - x0) / 2, (y1 - y0) / 2));
     ctr.x = (x0 + x1) / 2; ctr.y = Math.max(y0 + R, Math.min(H / 2, y1 - R)); if (y1 - R < y0 + R) ctr.y = Math.max(R + 8, y1 - R);
-    tool.style.left = ctr.x + 'px'; tool.style.top = ctr.y + 'px'; tool.style.setProperty('--r', R + 'px'); 
-    tool.style.setProperty('--fw', '236px');
+    tool.style.left = ctr.x + 'px'; tool.style.top = ctr.y + 'px'; tool.style.setProperty('--r', R + 'px');
   }
   function draw() {
     raf = 0; if (!on) return;

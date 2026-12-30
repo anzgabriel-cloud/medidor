@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-498';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-499';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -386,7 +386,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-498';   // versi
         closeList();
       });
       mk(U.EDIT_CLS || (U.IB + 'text-slate-200'), 'Editar', U.ICO.edit || '<i data-lucide="pencil" class="w-5 h-5"></i>', function () { editRing(r, function () { renderList(); }); });
-      var del = mk((U.DEL_CLS || (U.IB + 'text-red-500')), 'Borrar', '<i data-lucide="trash-2" class="w-5 h-5"></i>', function () {
+      mk((U.DEL_CLS || (U.IB + 'text-red-500')), 'Borrar', '<i data-lucide="trash-2" class="w-5 h-5"></i>', function () {
         var msg = r.name && r.name.trim() ? '«' + r.name.trim() + '»' : 'el anillo de ' + fmt(r.r, r.u);
         var run = function () { rings = rings.filter(function (x) { return x.id !== r.id; }); persist(); renderSaved(); renderList(); };
         if (typeof window.confirmDelete === 'function') window.confirmDelete(msg).then(function (ok) { if (ok) run(); });

@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-503** · 2026-12-30 · Gabriel Andrés Anz · Pendientes: lente celeste apagado en el botón con la cámara apagada.
 - **v2-502** · 2026-12-30 · Gabriel Andrés Anz · Pendientes: nivel girado 90° en iPad, corregido; lente celeste en el botón de cámara. Mira centrada en su tarjeta.
 - **v2-501** · 2026-12-30 · Gabriel Andrés Anz · Pendientes: «tic» de sonido en los topes de la regla (iPhone); doble flecha de la punteada al centro.
 - **v2-500** · 2026-12-30 · Gabriel Andrés Anz · Clinómetro en `pendientes.js`; ayuda vieja sin uso quitada; porcentaje siempre con un decimal; ícono de ubicación chico y ámbar en la tarjeta de rumbo.

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-496';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-497';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -899,3 +899,18 @@ function confirmToast({ title, message = '', confirmLabel = 'Confirmar', cancelL
   });
 }
 
+/* v2-497: toque de vibración. Android: navigator.vibrate. iPhone: Safari no lo tiene, pero su interruptor nativo (input switch, iOS 18+) da un toque al cambiar; se usa uno oculto.
+   En el iPhone depende de que Safari lo acepte en ese momento (pide un toque reciente de la persona), así que puede no sentirse siempre. */
+let tickEl = null;
+function tick(ms) {
+  try {
+    if (navigator.vibrate) { navigator.vibrate(ms || 12); return; }
+    if (!('switch' in HTMLInputElement.prototype)) return;
+    if (!tickEl) {
+      tickEl = document.createElement('label'); tickEl.setAttribute('aria-hidden', 'true'); tickEl.style.display = 'none';
+      const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('switch', ''); i.tabIndex = -1; tickEl.appendChild(i);
+      tickEl.addEventListener('click', (e) => e.stopPropagation()); document.body.appendChild(tickEl);
+    }
+    tickEl.click();
+  } catch (e) {}
+}

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-496';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-497';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -438,10 +438,11 @@ window.MedidorPendientes = (function () {
   function level(u) { return { roll: Math.atan2(u.x, u.y) / RAD - screenAngle(), k: Math.sqrt(u.x * u.x + u.y * u.y) }; }
   /* v2-488: tope suave de la línea de nivel. Con el teléfono derecho, invertido o acostado de costado (0/180 y 90/270), la línea se engancha a menos de 0,7° y se suelta pasados 1,2°, para poder cerrar el candado con el pulso normal.
      Las burbujas siguen mostrando la inclinación real. */
-  var SNAP_IN = 0.7, SNAP_OUT = 1.2, snap = null;
+  var SNAP_IN = 0.7, SNAP_OUT = 1.2, snap = null, snapT = 0;
   function snapOf(roll) {
     var q = Math.round(roll / 90) * 90, d = Math.abs(roll - q);
-    snap = d <= SNAP_IN || (snap === q && d <= SNAP_OUT) ? q : null;
+    var was = snap; snap = d <= SNAP_IN || (snap === q && d <= SNAP_OUT) ? q : null;
+    if (snap !== null && was === null && Date.now() - snapT > 600) { snapT = Date.now(); tick(10); }   // v2-497: toque suave al engancharse el nivel
     return snap;
   }
   /** Pendiente real (0 a 90°) de la regla dibujada en el ángulo a (grados, horario) */
@@ -475,6 +476,7 @@ window.MedidorPendientes = (function () {
     var real = lv ? lv.roll : 0, sn = lock ? lock.snap : ok ? snapOf(real) : null;
     if (sn !== null) lv = { roll: sn, k: lv.k };
     if (ok) lvRoll = lv.roll;
+    var onQ = ok ? rel(ang) : 45; $('slRot').classList.toggle('snap', Math.abs(onQ - Math.round(onQ / 90) * 90) < 0.03);   // justo en 0 o 90: la regla se ilumina
     set('slAng', '');
     var sl = ok ? slopeOf(ang, lv) : null, t = sl ? texts(sl.deg) : { deg: '—', pct: '', ratio: '' };
     set('slDeg', t.deg); set('slPct', t.pct); set('slRatio', t.ratio);
@@ -650,19 +652,19 @@ window.MedidorPendientes = (function () {
     var d = ((a - last + 540) % 360) - 180; last = a;
     trail.push({ t: t, d: d }); while (trail.length && t - trail[0].t > WIN) trail.shift();
     var v = Math.abs(trail.reduce(function (s, q) { return s + q.d; }, 0)) * 1000 / WIN, k = Math.max(0, Math.min(1, (v - V0) / (V1 - V0)));
-    rotBy(d * (FINE + (1 - FINE) * k * k * (3 - 2 * k))); redraw();
+    rotBy(d * (FINE + (1 - FINE) * k * k * (3 - 2 * k)), d); redraw();
   }
-  /* v2-492: topes de la regla a 0, 90, 180 y 270° del nivel. Al llegar se detiene justo ahí y hay que empujarla un poco más para que siga; sigue desde el tope, sin saltear valores */
-  var CATCH = 0.3, HOLD = 0.6;
+  /* v2-492: topes de la regla a 0, 90, 180 y 270° del nivel. v2-497, más notorios: se engancha desde 0,8°, da un toque de vibración, se ilumina y no sigue hasta que el dedo gira 7° más, vaya rápido o despacio. Sigue desde el tope, así que se puede llegar a cualquier valor */
+  var CATCH = 0.8, HOLD = 7;
   function rel(a) { return ((a - lvRoll + 540) % 360 + 360) % 360 - 180; }
-  function rotBy(s) {
+  function rotBy(s, d) {   // s = giro de la regla; d = giro del dedo
     if (hold) {
-      hold.a += s; ang = lvRoll + hold.q;
-      if (Math.abs(hold.a) > HOLD) { ang += hold.a - (hold.a > 0 ? HOLD : -HOLD); hold = null; }
+      hold.a += d; ang = lvRoll + hold.q;
+      if (Math.abs(hold.a) > HOLD) hold = null;
       return;
     }
     var r0 = rel(ang), r1 = r0 + s, q = Math.round(r1 / 90) * 90, e0 = r0 - q, e1 = r1 - q;
-    if (Math.abs(e0) > 0.005 && Math.abs(s) < 20 && (e0 * e1 <= 0 || (Math.abs(e1) < CATCH && Math.abs(e1) < Math.abs(e0)))) { hold = { q: q, a: 0 }; ang = lvRoll + q; }
+    if (Math.abs(e0) > 0.005 && Math.abs(s) < 20 && (e0 * e1 <= 0 || (Math.abs(e1) < CATCH && Math.abs(e1) < Math.abs(e0)))) { hold = { q: q, a: 0 }; ang = lvRoll + q; tick(18); }
     else ang += s;
   }
   // v2-492: doble flecha de la guía punteada. Arrastrarla la sube o la baja, siempre paralela al nivel

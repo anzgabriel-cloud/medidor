@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-496';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-497';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -153,7 +153,8 @@ function placeKind(it) {
 async function doSearch(q) {
   sizeSearchPanel();
   const box = document.getElementById('searchResults'); box.dataset.view = '';
-  const info = (html) => { box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">${html}</div>`; box.classList.remove('hidden'); };
+  const here = noAccent(q).length >= 3 ? catRow(catMatch(q) || textCat(q)) : null;   // v2-497: siempre a mano, buscar lo escrito solo en el mapa visible
+  const info = (html) => { box.innerHTML = `<div class="p-3 text-xs text-slate-400 text-center">${html}</div>`; if (here && navigator.onLine !== false) { box.prepend(here); try { lucide.createIcons(); } catch (e) {} } box.classList.remove('hidden'); };
   const pc = parseSearchCoords(q);
   if (pc) { showCoordResult(pc); return; }
   if (navigator.onLine === false) return info('Sin conexión: la búsqueda de lugares necesita internet.');
@@ -187,13 +188,9 @@ async function doSearch(q) {
       data.forEach(it => { it._city = isTown(it) && (isTownAsked(it, town) || (!!cq && isCityNamed(it, cq))); });
     } finally { clearTimeout(tm); }
     if (seq !== searchSeq) return; // llegó una respuesta vieja
-    const cat = catMatch(q);
-    if (!data.length) {
-      if (!cat) return info('Sin resultados. Probá con otro nombre o agregá la ciudad o el país.');
-      box.innerHTML = ''; box.appendChild(catRow(cat)); lucide.createIcons(); box.classList.remove('hidden'); return;
-    }
+    if (!data.length) return info('Sin resultados por nombre. Probá en el mapa visible, con otro nombre o agregando la ciudad o el país.');
     box.innerHTML = '';
-    if (cat) box.appendChild(catRow(cat));
+    if (here) box.appendChild(here);
     // v2-428: una sola lista ordenada del más cercano al más lejano respecto de tu ubicación (antes: primero el mapa visible y después el mundo)
     data.forEach(it => { it._d = og.ll.distanceTo(L.latLng(+it.lat, +it.lon)); });
     data.sort((x, y) => (y._city ? 1 : 0) - (x._city ? 1 : 0) || x._d - y._d);   // primero las poblaciones con ese nombre, de cualquier país; después el resto (calles, comercios, provincias, nombres parecidos). Cada grupo, por distancia
@@ -239,7 +236,30 @@ const CAT_SEARCH = [
   { id: 'muni', label: 'Municipalidad', one: 'Municipalidad', tags: ['amenity=townhall'], kw: ['municipalidad', 'municipalidades', 'municipio', 'intendencia', 'comuna', 'ayuntamiento'] }
 ];
 const noAccent = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-function catMatch(q) { const n = noAccent(q); if (!n) return null; return CAT_SEARCH.find(c => c.kw.indexOf(n) >= 0) || null; }
+/** Palabras clave sin artículos ni plurales: «estaciones de tren» = «estación de tren» */
+const kwNorm = (s) => noAccent(s).split(' ').filter(w => w && !/^(de|del|la|el|los|las|un|una|y)$/.test(w)).map(w => w.length > 4 && /[^aeiou]es$/.test(w) ? w.slice(0, -2) : w.length > 3 && /s$/.test(w) ? w.slice(0, -1) : w).join(' ');
+const kwFind = (list, q) => { const n = kwNorm(q); return n ? list.find(c => c.kw.some(k => kwNorm(k) === n)) || null : null; };
+function catMatch(q) { return kwFind(CAT_SEARCH, q); }
+// v2-497: tipos de lugar que no tienen botón de rubro, pero se entienden al escribirlos (qué es en español -> cómo está cargado en OpenStreetMap)
+const TEXT_KINDS = [
+  ['Aeropuerto', 'aeroway=aerodrome|airstrip', 'aeropuerto,aerodromo,aeroparque,pista de aterrizaje,aeroclub'], ['Helipuerto', 'aeroway=helipad|heliport', 'helipuerto'],
+  ['Estación de tren', 'railway=station|halt', 'estacion de tren,tren,trenes,ferrocarril,estacion de ferrocarril,estacion ferroviaria,estacion de trenes'], ['Estación de subte', 'station=subway', 'subte,estacion de subte,metro'],
+  ['Terminal de ómnibus', 'amenity=bus_station', 'omnibus,terminal de omnibus,terminal,colectivo,micro,estacion de omnibus,estacion de autobuses,estacion de micros,terminal de micros,terminal de colectivos,bus,buses,autobus'], ['Parada de colectivo', 'highway=bus_stop', 'parada,parada de colectivo,parada de omnibus,parada de bus,parada de micro'],
+  ['Taxi / remís', 'amenity=taxi', 'taxi,remis,parada de taxi,remiseria'], ['Puerto / muelle', 'man_made=pier;amenity=ferry_terminal;leisure=marina;industrial=port', 'puerto,muelle,embarcadero,ferry,marina'], ['Peaje', 'barrier=toll_booth', 'peaje'], ['Aduana / paso fronterizo', 'barrier=border_control;government=customs', 'aduana,paso fronterizo,frontera,migraciones'],
+  ['Escuela', 'amenity=school|kindergarten|college', 'escuela,colegio,jardin de infantes,secundario'], ['Universidad', 'amenity=university', 'universidad,facultad'], ['Templo', 'amenity=place_of_worship', 'iglesia,templo,capilla,parroquia,catedral'], ['Cementerio', 'landuse=cemetery;amenity=grave_yard', 'cementerio'],
+  ['Parque / plaza', 'leisure=park|playground;place=square', 'plaza,parque,plazoleta,juegos infantiles'], ['Baño público', 'amenity=toilets', 'bano,bano publico,sanitarios'], ['Agua potable', 'amenity=drinking_water', 'agua potable,agua,canilla'], ['Correo', 'amenity=post_office', 'correo,correo argentino,oficina de correo'],
+  ['Museo', 'tourism=museum', 'museo'], ['Mirador', 'tourism=viewpoint', 'mirador'], ['Información turística', 'tourism=information', 'informacion turistica,oficina de turismo,turismo'], ['Biblioteca', 'amenity=library', 'biblioteca'], ['Cine / teatro', 'amenity=cinema|theatre', 'cine,teatro'], ['Casino', 'amenity=casino', 'casino'], ['Juzgado', 'amenity=courthouse', 'juzgado,tribunales,tribunal'], ['Consulado', 'office=diplomatic', 'consulado,embajada'],
+  ['Kiosco', 'shop=kiosk|newsagent', 'kiosco,quiosco'], ['Librería', 'shop=books|stationery', 'libreria'], ['Carnicería', 'shop=butcher', 'carniceria'], ['Heladería', 'amenity=ice_cream;shop=ice_cream', 'heladeria'], ['Shopping', 'shop=mall|department_store', 'shopping,centro comercial'], ['Ropa', 'shop=clothes', 'ropa,indumentaria'], ['Óptica', 'shop=optician', 'optica'], ['Bicicletería', 'shop=bicycle', 'bicicleteria,bicicletas'], ['Vivero', 'shop=garden_centre;landuse=plant_nursery', 'vivero'], ['Aserradero', 'craft=sawmill;industrial=sawmill', 'aserradero'],
+  ['Peluquería', 'shop=hairdresser', 'peluqueria,barberia'], ['Lavadero de autos', 'amenity=car_wash', 'lavadero,lavadero de autos'], ['Lavandería', 'shop=laundry|dry_cleaning', 'lavanderia,laverap,tintoreria'], ['Cargador eléctrico', 'amenity=charging_station', 'cargador,cargador electrico,carga electrica'], ['Alquiler de autos', 'amenity=car_rental', 'alquiler de autos,rentacar,rent a car'], ['Concesionaria', 'shop=car', 'concesionaria,agencia de autos'], ['Repuestos', 'shop=car_parts', 'repuestos,repuestos de autos'], ['Inmobiliaria', 'office=estate_agent', 'inmobiliaria'], ['Dentista', 'amenity=dentist', 'dentista,odontologo'], ['Laboratorio', 'healthcare=laboratory', 'laboratorio,analisis clinicos'],
+  ['Gimnasio', 'leisure=fitness_centre', 'gimnasio'], ['Club / polideportivo', 'leisure=sports_centre|stadium', 'club,polideportivo,estadio'], ['Cancha', 'leisure=pitch', 'cancha,cancha de futbol'], ['Pileta', 'leisure=swimming_pool|water_park', 'pileta,natatorio,piscina'],
+  ['Cascada', 'waterway=waterfall', 'cascada,salto de agua'], ['Refugio', 'tourism=alpine_hut|wilderness_hut;amenity=shelter', 'refugio'], ['Cerro', 'natural=peak|volcano', 'cerro,volcan,pico,cumbre'], ['Playa', 'natural=beach', 'playa,balneario'], ['Vertiente', 'natural=spring', 'vertiente,manantial'], ['Vado', 'ford=yes', 'vado']
+].map(k => ({ one: k[0], tags: k[1].split(';'), kw: k[2].split(',') }));
+/** Búsqueda de un texto cualquiera dentro del mapa visible: por tipo de lugar (si se reconoce) y por nombre, con o sin acentos */
+function textCat(q) {
+  const t = String(q).trim().slice(0, 60), k = kwFind(TEXT_KINDS, t), V = { a: '[aáàâãÁ]', e: '[eéèêÉ]', i: '[iíìîÍ]', o: '[oóòôõÓ]', u: '[uúùûüÚ]', n: '[nñÑ]' };
+  const re = noAccent(t).split('').map(c => V[c] || (c === ' ' ? '.{1,3}' : c)).join('');
+  return { id: 'txt', label: '«' + t + '»', one: k ? k.one : 'Lugar', tags: k ? k.tags : [], name: re, text: t, typed: !!k };
+}
 // ----- v2-415: rubros con ícono, orden por uso, pestañas y distancia desde tu ubicación -----
 /** v2-426: Estacionamientos = círculo con la «E» (dibujada con el mismo trazo que los íconos lucide); los demás rubros usan su ícono lucide */
 const E_ICON = '<svg class="e-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M15.5 7.5H9.5v9h6M9.5 12h4.5"/></svg>';
@@ -282,9 +302,10 @@ function resDistHtml(r) { return '<span class="rd-n">' + escapeHtml(r.txt) + '</
 function catRow(cat) {
   const div = document.createElement('div');
   div.className = 'sh-row res-row';
-  div.innerHTML = '<span class="res-ic">' + catIconHtml(cat.id) + '</span><span class="sh-txt"><b></b></span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 flex-shrink-0"></i>';
-  div.querySelector('b').textContent = 'Ver ' + cat.label.toLowerCase() + ' en el mapa visible';
-  div.onclick = () => searchCategory(cat);
+  div.innerHTML = '<span class="res-ic">' + catIconHtml(cat.id) + '</span><span class="sh-txt"><b></b><small>Solo en el mapa visible</small></span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 flex-shrink-0"></i>';
+  div.querySelector('b').textContent = cat.id === 'txt' ? 'Buscar ' + cat.label : 'Ver ' + cat.label.toLowerCase();
+  div.classList.add('res-here');
+  div.onclick = () => { const si = document.getElementById('searchInput'); if (si) si.blur(); setTyping(false); searchCategory(cat); };
   return div;
 }
 /** Pestañas: Lugares (esta pantalla) · Mediciones (las listas de mediciones) */
@@ -319,7 +340,7 @@ function catChips() {
 /** Rubro elegido: una sola línea; tocarla vuelve a los rubros para cambiar */
 function catStrip(active) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'cat-sel';
-  b.innerHTML = '' + catIconHtml(active.id) + '<span class="cs-t"></span><span class="cs-c">Cambiar rubro</span><i data-lucide="chevron-down"></i>';
+  b.innerHTML = '' + catIconHtml(active.id) + '<span class="cs-t"></span><span class="cs-c">' + (active.id === 'txt' ? 'Ver rubros' : 'Cambiar rubro') + '</span><i data-lucide="chevron-down"></i>';
   b.querySelector('.cs-t').textContent = (CAT_SHORT[active.id] || active.label).replace(/\u00AD/g, '');
   b.onclick = (e) => { e.stopPropagation(); showSearchHist(); };
   return b;
@@ -416,16 +437,17 @@ async function fetchJsonTo(url, opts, ms) {
 async function searchCategory(cat) {
   sizeSearchPanel();
   const box = document.getElementById('searchResults'); box.dataset.view = 'cat';   // v2-393: la X de esta lista vuelve a los rubros
-  bumpCatUse(cat.id); clearCatPins();
+  const txt = cat.id === 'txt'; if (!txt) bumpCatUse(cat.id); clearCatPins();
   const info = (html) => { box.innerHTML = ''; renderSrTop(); setSrCats(catStrip(cat)); const d = document.createElement('div'); d.className = 'p-3 text-xs text-slate-400 text-center'; d.innerHTML = html; box.appendChild(d); box.classList.remove('hidden'); try { lucide.createIcons(); } catch (e) {} centerCatStrip(box); };
   if (navigator.onLine === false) return info('Sin conexión: esta búsqueda necesita internet.');
-  if (map.getZoom() < 11) return info('Acercá el mapa (zoom) a la zona donde querés buscar: la búsqueda se hace dentro de lo que ves.');
+  if (map.getZoom() < (txt ? 9 : 11)) return info('Acercá el mapa (zoom) a la zona donde querés buscar: la búsqueda se hace dentro de lo que ves.');
   const seq = ++searchSeq;
   info('<span class="srch-wait"><svg class="srch-glass" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg><span>Buscando ' + escapeHtml(cat.label.toLowerCase()) + ' en el mapa visible…</span></span>');
   const b = map.getBounds(), ctr = map.getCenter();
   const bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(x => x.toFixed(5)).join(',');
   const parts = [];
   cat.tags.forEach(t => { const [k, v] = t.split('='); parts.push(`nwr["${k}"~"^(${v})$"](${bb});`); });
+  if (txt) parts.push(`nwr["name"~"${cat.name}",i](${bb});`);
   const ql = `[out:json][timeout:15];(${parts.join('')});out center 120;`;
   let elements = null, via = '', lastErr = '';
   for (const ep of OVERPASS) {   // 1) Overpass (consulta por rubro exacta)
@@ -438,7 +460,7 @@ async function searchCategory(cat) {
   }
   if (elements === null) {   // 2) respaldo: buscador de lugares (Nominatim) limitado al mapa visible
     const vb = `${b.getWest().toFixed(5)},${b.getNorth().toFixed(5)},${b.getEast().toFixed(5)},${b.getSouth().toFixed(5)}`;
-    const terms = CAT_NOM[cat.id] || [];
+    const terms = txt ? [cat.text] : CAT_NOM[cat.id] || [];
     try {
       const lists = await Promise.all(terms.map(t => fetchJsonTo(`https://nominatim.openstreetmap.org/search?format=json&accept-language=es&limit=40&bounded=1&viewbox=${vb}&q=${encodeURIComponent(t)}`, {}, 10000).catch(() => null)));
       if (lists.some(l => Array.isArray(l))) {
@@ -459,11 +481,13 @@ async function searchCategory(cat) {
     const lat = e.lat != null ? e.lat : (e.center && e.center.lat), lon = e.lon != null ? e.lon : (e.center && e.center.lon), tg = e.tags || {};
     if (lat == null || lon == null) return null;
     if (cat.id === 'park' && (tg.access === 'private' || tg.access === 'no')) return null;   // estacionamientos privados: no sirven
+    const road = !!tg.highway && tg.highway !== 'bus_stop'; if (txt && road && cat.typed) return null;   // «Calle del Aeropuerto» no es un aeropuerto
     const name = tg.name || tg.brand || tg.operator || '';
     const addr = [tg['addr:street'], tg['addr:housenumber']].filter(Boolean).join(' ');
-    return { lat, lon, name: name || cat.one, named: !!name, addr, ...resDist(og, lat, lon) };
-  }).filter(r => { if (!r) return false; const k = r.lat.toFixed(4) + r.lon.toFixed(4) + r.name; if (seen[k]) return false; seen[k] = 1; return true; });
+    return { lat, lon, name: name || cat.one, named: !!name, road, addr, ...resDist(og, lat, lon) };
+  }).filter(r => { if (!r) return false; const k = r.road ? 'calle ' + r.name : r.lat.toFixed(4) + r.lon.toFixed(4) + r.name; if (seen[k]) return false; seen[k] = 1; return true; });
   rows.sort((x, y) => (x.d - y.d));
+  if (!rows.length && txt) return info('No se encontró ' + escapeHtml(cat.label) + ' en el mapa visible. Alejá un poco el mapa o probá con otra palabra.');
   if (!rows.length) return info('No hay ' + escapeHtml(cat.label.toLowerCase()) + ' cargados en OpenStreetMap dentro de esta zona. Probá alejando un poco el mapa.');
   box.innerHTML = '';
   renderSrTop(); setSrCats(catStrip(cat));
@@ -481,7 +505,7 @@ async function searchCategory(cat) {
     div.className = 'sh-row res-row';
     div.innerHTML = '<span class="res-ic">' + catIconHtml(cat.id) + '</span><span class="sh-txt"><b></b><small></small></span><span class="res-d">' + resDistHtml(r) + '</span>';
     div.querySelector('b').textContent = r.name;
-    div.querySelector('small').textContent = r.addr || (r.named ? cat.one : 'Sin nombre en el mapa');
+    div.querySelector('small').textContent = r.addr || (r.named ? (r.road ? 'Calle o camino' : cat.one) : 'Sin nombre en el mapa');
     div.onclick = () => {
       closeSearchCard();
       showGotoMarker(r.lat, r.lon, r.name, { place: true, ask: true });

@@ -72,7 +72,7 @@ Safari → Compartir → **Añadir a pantalla de inicio**. La app instalada guar
 Todo queda en el navegador del teléfono, nada se sube a un servidor:
 
 - **localStorage** (claves `medidor_…`): mediciones, POI, ajustes, borrador e historial de búsquedas.
-- **IndexedDB**: `medidor_planos_db` (planos superpuestos) y `medidor_fotos_db` (fotos de Pendientes; no van en la copia de seguridad).
+- **IndexedDB**: `medidor_planos_db` (planos superpuestos) y `medidor_fotos_db` (fotos de Pendientes; van en la copia completa y en una copia aparte).
 - **Caché del service worker**: la app y los mosaicos del mapa.
 
 ## Altitud (s.n.m.) y perfil

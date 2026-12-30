@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-503';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-504';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -119,7 +119,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-503';   // versió
     // Buscar abierto: las mediciones y las listas quedan inactivas hasta cerrarlo. Una lista abierta: Buscar y las mediciones quedan inactivos hasta cerrarla
     var searching = body.classList.contains('search-open');
     var menuOpen = !$('folderMenu').classList.contains('hidden');   // menú de listas abierto: igual que Buscar, deja las mediciones inactivas
-    var listing = ['savedDrawer', 'poiDrawer', 'ringList', 'planoList', 'freeList'].some(function (id) { var e = $(id); return e && !e.classList.contains('hidden'); });
+    var listing = ['savedDrawer', 'poiDrawer', 'ringList', 'planoList', 'freeList', 'fotoList'].some(function (id) { var e = $(id); return e && !e.classList.contains('hidden'); });
     lockEl('tpSearch', lb || dl || nv || busy || listing || medir); lockEl('tpSun', nv || busy || medir);   // Buscar y Sol y Luna: inactivos al navegar y al medir
     lockEl('tpFolder', lb || dl || nv || busy);   // Buscar y Listas se alternan libremente; al navegar, Carpeta también queda inactiva
     lockEl('modeScaleBtn', (searching || listing || menuOpen) && !($('modeScaleBtn') && $('modeScaleBtn').classList.contains('st-on')));   // Escala: inactiva con Buscar o una lista abierta
@@ -633,7 +633,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-503';   // versió
     var b = document.body.classList, mc = document.getElementById('mainControls');
     if (b.contains('med-focus') || b.contains('pop-open') || b.contains('search-open')) return true;
     if (mc && !mc.classList.contains('view-only')) return true;
-    if (['savedDrawer', 'poiDrawer', 'ringList', 'planoList', 'freeList'].some(function (id) { var e = document.getElementById(id); return e && !e.classList.contains('hidden'); })) return true;
+    if (['savedDrawer', 'poiDrawer', 'ringList', 'planoList', 'freeList', 'fotoList'].some(function (id) { var e = document.getElementById(id); return e && !e.classList.contains('hidden'); })) return true;
     // cualquier otro panel apoyado abajo (consultas, ediciones, avisos): se mira qué hay en la franja inferior; si no es el mapa ni los menús de la izquierda, está ocupada
     var m = document.getElementById('map'), W = window.innerWidth, H = window.innerHeight;
     for (var x = 0.2; x < 1; x += 0.2) for (var y = 20; y <= 60; y += 20) {

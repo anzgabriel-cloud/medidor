@@ -1,0 +1,63 @@
+"""Prueba: lista «Pendientes y ángulos»: nombre, nota, búsqueda, borrar, copia completa y copia aparte (exportar, vaciar, importar)."""
+import sys,subprocess,time,os,json
+from playwright.sync_api import sync_playwright
+RAIZ=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CAPTURA=sys.argv[1] if len(sys.argv)>1 else ''
+srv=subprocess.Popen([sys.executable,'-m','http.server','8139','--bind','127.0.0.1','-d',RAIZ],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
+bad=0
+def ck(n,c,x=''):
+    global bad; bad+=(not c); print('OK ' if c else 'MAL',n,'' if c else x)
+# fotos de mentira: [día (0 = hoy), color, grados, porcentaje, lat, lng]
+SEMBRAR="""async(L)=>{for(let i=0;i<L.length;i++){const [dia,col,deg,pct,lat,lng]=L[i],c=document.createElement('canvas');c.width=1080;c.height=1500;const g=c.getContext('2d');g.fillStyle='#05080f';g.fillRect(0,0,1080,1500);g.fillStyle=col;g.beginPath();g.arc(540,520,470,0,7);g.fill();g.fillStyle='#fff';g.font='90px sans-serif';g.fillText('foto '+i,400,1200);
+ const im=c.toDataURL('image/jpeg',.9),t=Date.now()-dia*864e5+i;const r={id:t,name:'pendiente_'+i+'.jpg',t,w:1080,h:1500,img:im};if(deg){r.deg=deg;r.pct=pct}if(lat!==null){r.lat=lat;r.lng=lng}await MedidorFotos.importAll({fotos:[r]})}}"""
+try:
+  with sync_playwright() as pw:
+    b=pw.chromium.launch()
+    def new(w=396,h=760):
+        c=b.new_context(viewport={'width':w,'height':h},device_scale_factor=2,is_mobile=True,has_touch=True,service_workers='block',accept_downloads=True); p=c.new_page(); p.errs=[]; p.on('pageerror',lambda e:p.errs.append(str(e)))
+        p.route('**/*',lambda r:r.continue_() if '127.0.0.1' in r.request.url else r.abort()); p.goto('http://127.0.0.1:8139/index.html'); p.wait_for_timeout(2500); p.evaluate("document.querySelector('#legalOk')?.click()"); p.wait_for_timeout(400); return p
+    def lista(p): p.tap('#tpFolder'); p.wait_for_timeout(300); p.tap('#fmFoto'); p.wait_for_timeout(700)
+    T=lambda p:p.evaluate("[...document.querySelectorAll('#fotoItems [data-nm]')].map(e=>e.textContent)")
+    N=lambda p:p.evaluate("MedidorFotos.list().length")
+    borrar=lambda p:(p.wait_for_timeout(300),p.evaluate("[...document.querySelectorAll('.toast button')].find(b=>b.textContent.trim()=='Borrar').click()"),p.wait_for_timeout(500))
+    p=new(); lista(p); ck('lista vacia: lo explica',p.evaluate("fotoItems.textContent.includes('Todavía no hay')&&fotoAll.hidden")); p.tap('#fotoListClose'); p.wait_for_timeout(300); ck('cerrar vuelve a Listas',p.evaluate("fotoList.classList.contains('hidden')&&!folderMenu.classList.contains('hidden')")); p.tap('#fmClose')
+    p.evaluate(SEMBRAR,[[3,'#446','',None,None,None],[2,'#844','25,3°','47,3 %',-40.1,-71.2],[0,'#484','12,0°','21,3 %',-38.95,-68.06],[0,'#a83','82,1°','720,7 %',-38.96,-68.07]])
+    p.evaluate("folderMenu.classList.contains('hidden')&&0"); p.tap('#tpFolder'); p.wait_for_timeout(300); ck('Listas: cuenta',p.evaluate("fmFotoN.textContent")=='4')
+    if CAPTURA: p.screenshot(path=CAPTURA.replace('.png','0.png'))
+    r=p.evaluate("['fmPlanoN','fmFotoN'].map(i=>Math.round(document.getElementById(i).getBoundingClientRect().right))"); ck('Listas: numeros encolumnados',abs(r[0]-r[1])<=1,r)
+    p.tap('#fmFoto'); p.wait_for_timeout(1200); ck('lista: de la mas nueva a la mas vieja',p.evaluate("[...document.querySelectorAll('#fotoItems .ft-v')].map(e=>e.textContent)")==['82,1° · 720,7 %','12,0° · 21,3 %','25,3° · 47,3 %',''],T(p))
+    ck('lista: miniaturas chicas cargadas',p.evaluate("[...document.querySelectorAll('.ft-th')].every(i=>i.naturalWidth==270)")); ck('sin ubicacion: Ir apagado',p.evaluate("[...document.querySelectorAll('#fotoItems button[aria-label=Ir]')].map(b=>b.disabled)")==[False,False,False,True])
+    if CAPTURA: p.screenshot(path=CAPTURA.replace('.png','1.png'))
+    # nombre y nota
+    p.tap('#fotoItems > div:nth-child(3) .ft-open'); p.wait_for_timeout(400); ck('ver: abre esa foto, sin repetir ni borrar todas',p.evaluate("[phTitle.textContent,phRedo.hidden,phFootAll.hidden]")==['Foto 3 de 4',True,True],p.evaluate("phTitle.textContent"))
+    p.fill('#phName','Techo del galpón'); p.fill('#phTxt','Chapa nueva (lado norte)'); p.wait_for_timeout(200)
+    r=p.evaluate("(()=>{const c=document.querySelector('.ph-card').getBoundingClientRect(),i=phImg.getBoundingClientRect(),f=phFootOne.getBoundingClientRect(),m=phMeta.getBoundingClientRect();return [c.top,innerHeight-c.bottom,i.top-m.bottom,f.top-i.bottom,c.bottom-f.bottom,i.height-200]})()"); ck('ver: todo entra en la pantalla',min(r)>=0,r)
+    if CAPTURA: p.screenshot(path=CAPTURA.replace('.png','2.png'))
+    p.tap('#phNext'); p.wait_for_timeout(200); ck('al pasar a otra, los campos son los de la otra',p.evaluate("[phName.value,phTxt.value,phName.placeholder]")==['','','Pendiente'],p.evaluate("phName.value")); p.tap('#phX'); p.wait_for_timeout(400)
+    ck('la X vuelve a la lista, con el nombre nuevo',p.evaluate("phModal.hidden&&!fotoList.classList.contains('hidden')") and T(p)[2]=='Techo del galpón',T(p))
+    p.fill('#fotoSearch','norte'); p.wait_for_timeout(300); ck('buscar en la nota',T(p)==['Techo del galpón'] and p.evaluate("fotoAllT.textContent")=='Ver y compartir la foto',T(p))
+    p.fill('#fotoSearch','pendiente'); p.wait_for_timeout(300); p.tap('#fotoAll'); p.wait_for_timeout(500); ck('compartir juntas: solo las que se ven',p.evaluate("[phTitle.textContent,phGrid.children.length,phAllDel.hidden]")==['3 fotos',3,True])
+    with p.expect_download(timeout=6000) as dl: p.tap('#phPdf')
+    d=open(dl.value.path(),'rb').read(); ck('PDF de las que se ven',d.count(b'/Type /Page ')==3,d.count(b'/Type /Page ')); p.tap('#phX'); p.wait_for_timeout(200); p.fill('#fotoSearch',''); p.wait_for_timeout(300)
+    # ir
+    p.tap('#fotoItems > div:nth-child(3) button[aria-label=Ir]'); p.wait_for_timeout(900); r=p.evaluate("[map.getCenter().lat,map.getCenter().lng,fotoList.classList.contains('hidden')]"); ck('Ir: centra el mapa y cierra',abs(r[0]+40.1)<1e-3 and abs(r[1]+71.2)<1e-3 and r[2],r)
+    # siguen al recargar; la herramienta junta solo las de hoy
+    p.reload(); p.wait_for_timeout(3300); ck('cuenta al arrancar sin leerlas',p.evaluate("fmFotoN.textContent")=='4' and N(p)==0,p.evaluate("fmFotoN.textContent")); lista(p); ck('nombre y nota siguen',p.evaluate("(x=>[x.title,x.note])(MedidorFotos.list()[1])")==['Techo del galpón','Chapa nueva (lado norte)']); p.tap('#fotoListClose'); p.tap('#fmClose')
+    ck('miniatura de la herramienta: solo las de hoy',p.evaluate("slPileN.textContent")=='2'); p.evaluate("slPile.click()"); p.wait_for_timeout(300); ck('panel de hoy',p.evaluate("[phTitle.textContent,phAllDel.hidden]")==['2 fotos',False])
+    # copia completa y copia aparte
+    p.tap('#phX')
+    with p.expect_download(timeout=8000) as dl: p.evaluate("exportBackup({full:true})")
+    F1='/tmp/_copia.geojson'; dl.value.save_as(F1); J=json.load(open(F1)); ck('copia completa: lleva las cuatro',len(J['medidor']['fotos']['fotos'])==4)
+    with p.expect_download(timeout=8000) as dl: p.evaluate("exportFotos()")
+    F2='/tmp/_fotos.json'; dl.value.save_as(F2); ck('copia aparte',json.load(open(F2))['format']=='medidor-fotos')
+    FOTO="MedidorFotos.list().map(x=>[x.title||'',x.note||'',x.deg||'',x.pct||'',x.lat,x.t,x.buf.byteLength].join('|'))"; a0=p.evaluate(FOTO)
+    p.set_input_files('#importFotosInput',F2); p.wait_for_timeout(1500); ck('importar de nuevo: no duplica',N(p)==4,N(p))
+    q=new(); q.set_input_files('#importFotosInput',F2); q.wait_for_timeout(1800); a1=q.evaluate(FOTO); ck('otro telefono, copia aparte: identicas',a1==a0,(a0,a1)); q.reload(); q.wait_for_timeout(2500); q.evaluate("MedidorFotos.load()"); q.wait_for_timeout(500); ck('y quedan guardadas',q.evaluate(FOTO)==a0); ck('sin errores (2)',not q.errs,q.errs); q.context.close()
+    q=new(); q.set_input_files('#importFullInput',F1); q.wait_for_timeout(5000); q.evaluate("MedidorFotos.load()"); q.wait_for_timeout(600); ck('otro telefono, copia completa: identicas',q.evaluate(FOTO)==a0,q.evaluate(FOTO)); q.set_input_files('#importPartsInput',F2); q.wait_for_timeout(500); ck('archivo de fotos en otra opcion: avisa',q.evaluate("[...document.querySelectorAll('.toast')].some(t=>t.textContent.includes('copia de fotos'))")); ck('sin errores (3)',not q.errs,q.errs); q.context.close()
+    r=p.evaluate("MedidorFotos.importAll({fotos:[{},{id:1,t:1,w:5,h:5,img:'data:text/html;base64,AAAA'},{id:'x',t:1,w:5,h:5,img:'data:image/jpeg;base64,AAAA'}]})"); ck('copia rota: no entra nada',r['bad']==3 and r['added']==0,r)
+    # borrar
+    lista(p); p.tap('#fotoItems > div:nth-child(4) button[aria-label=Borrar]'); borrar(p); ck('borrar desde la lista',N(p)==3 and len(T(p))==3 and p.evaluate("fmFotoN.textContent")=='3',(N(p),T(p))); p.tap('#fotoListClose'); p.tap('#fmClose'); p.evaluate("slPile.click()"); p.wait_for_timeout(300); p.tap('#phAllDel'); borrar(p); ck('borrar las de hoy: deja las anteriores',N(p)==1 and p.evaluate("MedidorFotos.list()[0].title")=='Techo del galpón',N(p))
+    ck('sin errores',not p.errs,p.errs)
+    b.close()
+finally: srv.kill()
+print('FALLAS:',bad); sys.exit(1 if bad else 0)

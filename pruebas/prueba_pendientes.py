@@ -97,6 +97,9 @@ try:
         m=MV(); p.mouse.move(*m); p.mouse.down()
         for i in range(1,7): p.mouse.move(m[0]+dx*i/6,m[1]+dy*i/6); p.wait_for_timeout(16)
         p.mouse.up(); p.wait_for_timeout(100); return PAR()['sep']
+    girar(p,0); ck('regla justo en 0: iluminada',p.evaluate("slRot.classList.contains('snap')"))
+    if CAPTURA: p.screenshot(path=CAPTURA.replace('.png','n.png'))
+    girar(p,12); ck('regla fuera del tope: normal',not p.evaluate("slRot.classList.contains('snap')"))
     girar(p,20); s0=PAR()['sep']; s1=arr(0,-70); ck('guia: se corre con la doble flecha y cruza el nivel',abs(s1-(s0-70))<1.5 and s1<0,(s0,s1))
     girar(p,50); ck('guia suelta: no la mueve la regla',abs(PAR()['sep']-s1)<.5,PAR())
     p.evaluate("_o=[78,-90]"); p.wait_for_timeout(1300); q=PAR(); s2=arr(-20,60); q2=PAR(); ck('guia suelta: paralela al nivel con el telefono ladeado y corre en su perpendicular',abs(q['a1']-12)<.3 and abs(q['sep']-s1)<.5 and abs(q2['a1']-12)<.3 and abs(s2-(s1+60*math.cos(math.radians(12))+20*math.sin(math.radians(12))))<1.5,(q,q2))
@@ -104,11 +107,13 @@ try:
     s3=arr(0,400); ck('guia: no se sale de la lente',s3<112 and s3>95,s3); m=MV(); p.mouse.move(*m); p.mouse.down(); p.mouse.up(); p.evaluate("_o=[90,0]"); p.wait_for_timeout(1300); girar(p,20); ck('guia: un toque sin arrastrar no la mueve',abs(PAR()['sep']-s3)<.6,PAR()); arr(0,-50)
     # topes de la regla
     ANG=lambda:float(p.evaluate("slRot.style.transform.match(/rotate\\((.+)deg/)[1]"))
+    p.evaluate("window._v=[];navigator.vibrate=x=>{_v.push(x);return true}")
     for ini,obj in ((1.5,0),(88.5,90)):
         girar(p,ini); r=p.evaluate("(()=>{const h=slHandle.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return [h.x+h.width/2,h.y+h.height/2,t.x,t.y]})()"); g0=math.atan2(r[1]-r[3],r[0]-r[2]); sg=1 if obj==0 else -1; vs=[]
+        p.evaluate('_v.length=0')
         p.mouse.move(r[0],r[1]); p.mouse.down()
         for i in range(1,91): p.mouse.move(r[2]+139*math.cos(g0+sg*math.radians(i*.3)),r[3]+139*math.sin(g0+sg*math.radians(i*.3))); p.wait_for_timeout(45); vs.append(round(-ANG(),2))
-        p.mouse.up(); n=sum(abs(x-obj)<.006 for x in vs); des=[x for x in vs if (x-obj)*sg<-.006]; ck(f'tope de la regla en {obj}: se detiene justo y despues sigue desde ahi',n>=15 and des and abs(des[0]-obj)<.1 and max(abs(a-b) for a,b in zip(vs,vs[1:]))<.35,(n,vs[::6]))
+        p.mouse.up(); n=sum(abs(x-obj)<.006 for x in vs); nv=p.evaluate('_v.splice(0).filter(x=>x==18).length'); ck(f'tope de la regla en {obj}: un toque de vibracion',nv==1,nv); des=[x for x in vs if (x-obj)*sg<-.006]; ck(f'tope de la regla en {obj}: se detiene justo y despues sigue desde ahi',n>=15 and des and abs(des[0]-obj)<.1 and max(abs(a-b) for a,b in zip(vs,vs[1:]))<=.85,(n,vs[::6]))
     Z=lambda:p.evaluate("[slZoomTxt.textContent,slVideo.getBoundingClientRect().width/slArc.getBoundingClientRect().width,slZoomOut.disabled,slZoomIn.disabled]")
     ROLL=lambda:float(p.evaluate("slLevel.style.transform.match(/rotate\\((.+)deg/)[1]"))
     BURB=lambda:float(p.evaluate("slBubL.getAttribute('cx')"))

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-496"; }
+:root { --app-version: "2026.12.25-v2-497"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3301,3 +3301,9 @@ body.center-tool #mapScale { display: none !important; }
 .ph-foot svg.ph-red { color: #f87171; }
 #phAllDel { grid-column: 1 / -1; }
 #phNote { grid-column: 1 / -1; margin: 0; text-align: center; color: #b5a98f; font: 500 12px/1.35 system-ui, sans-serif; }
+
+/* v2-497: regla justo en 0 o 90 del nivel */
+#slBar { transition: background .15s, box-shadow .15s; }
+#slRot.snap #slBar { background: rgba(251,191,36,.55); box-shadow: 0 0 0 1px rgba(5,8,15,.75), 0 0 0 4px rgba(251,191,36,.35); }
+.res-here { background: rgba(217,119,6,.14); }
+.res-here .sh-txt b { white-space: normal; }

@@ -35,6 +35,18 @@ def nom(route):
             if not(a<=lo<=c and d<=la<=b):continue
         o.append({'place_id':i*100+len(calls),'osm_type':'node','osm_id':i,'lat':str(la),'lon':str(lo),'class':'highway' if t=='road' else 'place','addresstype':t,'display_name':n+', '+w,'namedetails':{'name':n,**nd}})
     route.fulfill(json=o,headers=H)
+import re
+OV=[dict(type='way',id=1,center=dict(lat=-38.949,lon=-68.155),tags={'aeroway':'aerodrome','name':'Aeropuerto Presidente Perón'}),dict(type='way',id=2,center=dict(lat=-38.95,lon=-68.14),tags={'highway':'residential','name':'Calle del Aeropuerto'}),
+dict(type='node',id=3,lat=-38.957,lon=-68.06,tags={'railway':'station','name':'Neuquén'}),dict(type='node',id=4,lat=-38.96,lon=-68.10,tags={'amenity':'bus_station'}),dict(type='node',id=5,lat=-38.95,lon=-68.05,tags={'shop':'gift','name':'Artesanías Ñandú'}),
+dict(type='way',id=6,center=dict(lat=-38.951,lon=-68.05),tags={'highway':'residential','name':'Los Ñandúes'}),dict(type='way',id=7,center=dict(lat=-38.952,lon=-68.051),tags={'highway':'residential','name':'Los Ñandúes'})]
+qls=[]
+def over(route):   # imita Overpass: etiqueta con lista de valores, o nombre por expresión regular
+    ql=parse_qs(route.request.post_data)['data'][0]; qls.append(ql); o=[]
+    for e in OV:
+        for k,op,v in re.findall(r'nwr\["(\w+)"~"((?:\^\()?)([^"]+?)(?:\)\$)?"(?:,i)?\]',ql):
+            t=e['tags'].get(k)
+            if t and (t in v.split('|') if op else re.search(v,t,re.I)): o.append(e); break
+    route.fulfill(json={'elements':o},headers={'Access-Control-Allow-Origin':'*'})
 bad=0
 def ck(n,c,x=''):
     global bad; bad+=(not c); print('OK ' if c else 'MAL',n,x)
@@ -44,13 +56,13 @@ try:
     def new(la,lo,gps=True):
         c=b.new_context(viewport={'width':396,'height':760},is_mobile=True,has_touch=True,service_workers='block',geolocation={'latitude':la,'longitude':lo,'accuracy':7},permissions=['geolocation'] if gps else [])
         p=c.new_page();p.errs=[];p.on('pageerror',lambda e:p.errs.append(str(e)))
-        p.route('**/*',lambda r:r.continue_() if '127.0.0.1' in r.request.url else (nom(r) if 'nominatim' in r.request.url else r.abort()))
+        p.route('**/*',lambda r:r.continue_() if '127.0.0.1' in r.request.url else (nom(r) if 'nominatim' in r.request.url else over(r) if 'interpreter' in r.request.url else r.abort()))
         p.goto('http://127.0.0.1:8124/index.html');p.wait_for_timeout(2500)
         if gps:p.evaluate(f"updateUserLocation({la},{lo},7)")
         return p
     def S(p,q):
         calls.clear();p.evaluate("q=>doSearch(q)",q);p.wait_for_timeout(250)
-        return p.evaluate("[...document.querySelectorAll('#searchResults .res-row')].map(r=>r.querySelector('b').textContent+' | '+r.querySelector('small').textContent)")
+        return p.evaluate("[...document.querySelectorAll('#searchResults .res-row:not(.res-here)')].map(r=>r.querySelector('b').textContent+' | '+r.querySelector('small').textContent)")
     L=dict(nqn=(-38.95,-68.06,'ar'),mad=(40.4,-3.7,'es'),mis=(-27.4,-55.0,'ar'),lon=(51.5,-0.1,'gb'),badajoz=(38.88,-6.97,'es'))
     def at(k,gps=True): mode['cc']=L[k][2]; return new(*L[k][:2],gps)
     p=at('nqn')
@@ -60,6 +72,18 @@ try:
     r=S(p,'Neuquén');ck('NQN neuquen ciudad',r[0].startswith('Neuquén | Ciudad'),r)
     r=S(p,'Neuquén capital');ck('NQN neuquen capital',r and r[0].startswith('Neuquén | Ciudad'),r)
     r=S(p,'Santa Rosa La Pampa');ck('con provincia','La Pampa' in r[0],r)
+    ck('sin errores',not p.errs,p.errs)
+    p.evaluate("map.setView([-38.95,-68.09],12,{animate:false})")
+    def T(q):
+        r=S(p,q); t=p.evaluate("(document.querySelector('#searchResults .res-here')||{}).textContent||''").strip(); p.evaluate("document.querySelector('#searchResults .res-here').click()"); p.wait_for_timeout(500)
+        return t,p.evaluate("[...document.querySelectorAll('#searchResults .res-row')].map(r=>r.querySelector('b').textContent+' | '+r.querySelector('small').textContent)")
+    t,r=T('aeropuerto');ck('texto en el mapa visible: aeropuerto, sin la calle',t=='Buscar «aeropuerto»Solo en el mapa visible' and r==['Aeropuerto Presidente Perón | Aeropuerto'],(t,r))
+    for q in ('estación de tren','Estaciones de trenes','tren'): t,r=T(q);ck('texto: '+q,r==['Neuquén | Estación de tren'],r)
+    for q in ('ómnibus','terminal de omnibus','micros'): t,r=T(q);ck('texto: '+q,r==['Terminal de ómnibus | Sin nombre en el mapa'],r)
+    t,r=T('nandu');ck('texto por nombre, sin acentos ni enie; una sola vez cada calle',len(r)==2 and any('Artesanías' in x for x in r) and any(x=='Los Ñandúes | Calle o camino' for x in r),r)
+    t,r=T('zapallo');ck('texto sin resultados: avisa',r==[] and 'No se encontró «zapallo»' in p.inner_text('#searchResults'))
+    t,r=T('farmacias');ck('un rubro escrito sigue siendo el rubro',t=='Ver farmaciasSolo en el mapa visible',t)
+    S(p,'a"](1);x\\');ql0=p.evaluate("textCat('a\\\"](1);x').name");ck('texto con signos: no rompe la consulta',not re.search(r'["\\();]',ql0),ql0)
     ck('sin errores',not p.errs,p.errs)
     p=at('mad');r=S(p,'Cordoba');ck('MADRID cordoba: la de España',r[0].startswith('Córdoba | Ciudad · Andalucía'),r);ck('pais es',any(c[1].get('countrycodes')=='es' for c in calls))
 

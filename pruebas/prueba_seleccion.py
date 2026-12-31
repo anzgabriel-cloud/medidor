@@ -83,6 +83,15 @@ try:
     abrir('fmFoto'); nm,d=bajar('fmFoto','pdf'); ck('fotos en PDF: 2 hojas',d.count('/Type /Page ')==2,nm); cerrar('fmFoto')
     # buscar y elegir; lo elegido no se pierde al cambiar la busqueda
     abrir('fmPoi'); p.tap('#poiDrawerPanel .sel-go'); p.fill('#poiSearch','estaciona'); p.wait_for_timeout(400); p.locator('#poiDrawerPanel .sel-head [data-a=all]').tap(); ck('todos: solo los de la busqueda',tit('fmPoi')=='2 elegidos',tit('fmPoi')); p.fill('#poiSearch','pozo'); p.wait_for_timeout(400); ck('avisa lo que no se ve',tit('fmPoi')=='2 elegidos (2 fuera de la búsqueda)',tit('fmPoi')); cerrar('fmPoi'); abrir('fmHito'); ck('cerrar termina la seleccion, y la busqueda vieja no queda',not modo('fmHito') and p.evaluate("poiList.querySelectorAll(':scope > [data-sid]').length")==2); cerrar('fmHito')
+    # v2-511: el ojo del menu segun lo que se ve en el mapa
+    OJO="k=>{const b=document.getElementById(k),e=b.querySelector('.fm-eye');return [e.classList.contains('off')?'cerrado':'abierto',b.classList.contains('has-item-hidden')]}"
+    ocultar=lambda k,i:(abrir(k),p.evaluate("([b,i])=>document.querySelectorAll('#'+b+' > [data-sid]')[i].querySelector('[aria-label=Ocultar],[aria-label=Mostrar]').click()",[L[k][2],i]),p.wait_for_timeout(250),p.evaluate("k=>document.querySelector('#'+k+' .x-close').click()",L[k][1]),p.wait_for_timeout(300))
+    toque=lambda k:(p.evaluate("k=>document.querySelector('#'+k+' .fm-eye').click()",k),p.wait_for_timeout(300)); ver=lambda k:p.evaluate(OJO,k)
+    for k in L:
+        if k=='fmFoto': continue
+        n=L[k][3]; e0=ver(k); ocultar(k,0); e1=ver(k); [ocultar(k,i) for i in range(1,n)]; e2=ver(k); ck(f'ojo {L[k][4]}: todo a la vista, algunos y ninguno',(e0,e1,e2)==(['abierto',False],['abierto',True],['cerrado',False]),(e0,e1,e2))
+        toque(k); e3=ver(k); ocultar(k,0); toque(k); e4=ver(k); toque(k); e5=ver(k); ck(f'ojo {L[k][4]}: abrirlo muestra todos; con uno oculto, cerrar y abrir lo respeta',(e3,e4,e5)==(['abierto',False],['cerrado',False],['abierto',True]),(e3,e4,e5)); ocultar(k,0); ck(f'ojo {L[k][4]}: vuelve a todo visible',ver(k)==['abierto',False],ver(k))
+    p.evaluate("folderMenu.classList.contains('hidden')||fmClose.click()"); ck('mapa: se dibuja todo de nuevo',p.evaluate("lockedLayers.length")==7,p.evaluate("lockedLayers.length"))
     # hito de referencia: borrar y deshacer conserva la calibracion
     p.evaluate("(()=>{const h=pois.find(x=>x.name=='Hito 0');settings.elevRefId=h.id;settings.elevOffset=12.5;saveSettings()})()"); abrir('fmHito'); p.tap('#poiDrawerPanel .sel-go'); p.locator('#poiDrawerPanel .sel-head [data-a=all]').tap(); acc('fmHito','del').tap(); p.wait_for_timeout(300); toast('Borrar 2'); r0=p.evaluate("[settings.elevOffset,settings.elevRefId]"); toast('Deshacer'); r1=p.evaluate("[settings.elevOffset,!!settings.elevRefId]"); ck('hito de referencia: la calibracion se va y vuelve',r0==[0,''] and r1==[12.5,True],(r0,r1)); cerrar('fmHito')
     # la copia de lo elegido se importa en otro telefono

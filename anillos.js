@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-510';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-511';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -198,11 +198,12 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-510';   // versi
   window.MedidorAnillos = {
     refresh: function () { renderSaved(); },
     defaultName: function () { try { return nextName('Anillo', rings); } catch (e) { return 'Anillo'; } },   // v2-393: «Anillo N» como en las demás mediciones
+    totalN: function () { return rings.length; },
     hiddenN: function () { return rings.filter(function (a) { return a.hidden; }).length; },
     busy: function () { return !!(ringMode && draft); },
     /** v2-508: quita varios de una vez; devuelve la función que los repone en su lugar */
     isHidden: function (id) { return rings.some(function (x) { return x.id === id && x.hidden; }); },
-    setHidden: function (ids, v) { rings.forEach(function (x) { if (ids.indexOf(x.id) >= 0) x.hidden = v; }); persist(); renderSaved(); renderList(); },
+    setHidden: function (ids, v) { rings.forEach(function (x) { if (!ids || ids.indexOf(x.id) >= 0) x.hidden = v; }); persist(); renderSaved(); renderList(); },
     remove: function (ids) { var old = rings; rings = old.filter(function (x) { return ids.indexOf(x.id) < 0; }); persist(); renderSaved(); renderList(); return function () { rings = MVrestore(old, rings, ids); persist(); renderSaved(); renderList(); }; },
     list: function (ids) { return rings.filter(function (r) { return !ids || ids.indexOf(r.id) >= 0; }).map(function (a) { return { lat: a.lat, lng: a.lng, r: a.r, color: a.color, ang: a.ang, name: a.name, note: a.note || '', hidden: !!a.hidden, created: a.ts }; }); },
     add: function (items) {

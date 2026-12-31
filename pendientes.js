@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-509';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-510';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Pendientes y ángulos (clinómetro): cámara, nivel, burbujas, regla, candado y foto (MedidorPendientes), y la serie de fotos con su PDF (MedidorFotos).
 
 /* v2-479: Pendientes y ángulos. La cámara en una lente redonda, la línea de nivel (según la gravedad) y una regla que se gira con la manija.
@@ -398,6 +398,7 @@ window.MedidorPendientes = (function () {
     ['phShare', 'phPdf', 'phAllDel', 'phAllSave'].forEach(function (id) { $(id).disabled = !m; });
     $('phSel').hidden = !!cur || n < 2; $('phSel').textContent = sel ? 'Cancelar' : 'Seleccionar';
     if (cur) { $('phImg').src = cur.url; $('phImg').alt = 'Foto ' + (k + 1); $('phPrev').disabled = k === 0; $('phNext').disabled = k === n - 1;
+      var kt = cur.pos ? '' : kindTxt(cur); $('phKind').textContent = kt; $('phKind').hidden = !kt;   // v2-510: las fotos anteriores a v2-509 no lo llevan escrito en la imagen
       fill(cur); return; }
     var g = $('phGrid'); g.textContent = '';
     S.forEach(function (o, i) {

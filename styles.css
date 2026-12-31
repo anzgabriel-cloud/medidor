@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-508"; }
+:root { --app-version: "2026.12.25-v2-509"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3290,3 +3290,8 @@ body.center-tool #mapScale { display: none !important; }
 .ph-pk span { width: 24px; height: 24px; padding: 0; line-height: 21px; border-radius: 50%; border: 2px solid #f5e6c8; background: rgba(5,8,15,.6); }
 .ph-pk[aria-pressed="true"] { border-color: #fbbf24; outline: 3px solid #fbbf24; outline-offset: -3px; }
 .ph-pk[aria-pressed="true"] span { background: #fbbf24; border-color: #fbbf24; }
+
+/* v2-509: cuatro acciones: ícono arriba y texto abajo */
+.sel-bar.sel-col button { flex: 1 1 0; flex-direction: column; gap: 3px; min-height: 52px; padding: 5px 2px; font-size: 12px; }
+.sel-bar button[data-a="vis"] svg { color: #f5e6c8; }
+#fotoItems .ft-k { font: 600 12px/1.35 system-ui, sans-serif; color: #f5e6c8; }

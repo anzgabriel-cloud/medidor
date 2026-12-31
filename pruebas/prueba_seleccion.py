@@ -52,6 +52,13 @@ try:
         # copia
         with p.expect_download(timeout=8000) as dl: acc(k,'copy').tap()
         C=f'/tmp/_sel_{k}.json'; dl.value.save_as(C); J=json.load(open(C)); m=len(J.get('features') or J.get('planos') or J.get('fotos') or []); ck(f'{w}: copia con solo los 2 elegidos',m==2,(m,dl.value.suggested_filename)); p.wait_for_timeout(300); ck(f'{w}: al terminar vuelve al modo normal',not modo(k))
+        # ocultar y mostrar
+        if k!='fmFoto':
+            VIS="[...saved,...pois].filter(x=>x.visible===false).length+MedidorAnillos.list().filter(x=>x.hidden).length+MedidorRutas.list().filter(x=>x.hidden).length"
+            hid=lambda:p.evaluate("MedidorPlanos.exportAll().then(o=>o.planos.filter(x=>x.hidden).length+"+VIS+")"); vis=lambda:acc(k,'vis').text_content().strip()
+            capas=lambda:p.evaluate("lockedLayers.length") if root=='savedDrawer' else 0; c0=capas()
+            limpiar(); p.tap(f'#{panel} .sel-go'); p.tap(card(k,0)); p.tap(card(k,1)); e1=vis(); acc(k,'vis').tap(); p.wait_for_timeout(500); h1=hid(); c1=capas(); limpiar(); p.tap(f'#{panel} .sel-go'); p.tap(card(k,0)); p.tap(card(k,1)); e2=vis(); acc(k,'vis').tap(); p.wait_for_timeout(500); h2=hid()
+            ck(f'{w}: ocultar 2 y volver a mostrar',(e1,h1,e2,h2)==('Ocultar',2,'Mostrar',0) and capas()==c0 and (root!='savedDrawer' or c1==c0-2),(e1,h1,e2,h2,c0,c1)); a0=p.evaluate(TODO); pl0=p.evaluate("MedidorPlanos.exportAll().then(o=>JSON.stringify(o.planos))")
         # borrar y deshacer
         limpiar(); p.tap(f'#{panel} .sel-go'); p.tap(card(k,0)); p.tap(card(k,1)); acc(k,'del').tap(); p.wait_for_timeout(400); t=p.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join()"); ck(f'{w}: pregunta con la cantidad',f'¿Borrar 2 {w}?' in t,t)
         if CAPTURA and k=='fmPolygon': p.screenshot(path=CAPTURA.replace('.png','borrar.png'))

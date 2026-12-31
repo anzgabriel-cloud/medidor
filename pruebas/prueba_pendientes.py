@@ -136,6 +136,7 @@ try:
     ROLL=lambda:float(p.evaluate("slLevel.style.transform.match(/rotate\\((.+)deg/)[1]"))
     BURB=lambda:float(p.evaluate("slBubL.getAttribute('cx')"))
     def lad(b,g,t=1300): p.evaluate(f"_o=[{b},{g}]"); p.wait_for_timeout(t); return ROLL()
+    lad(86,-90); a=p.evaluate("slLevel.classList.contains('snap')"); lad(89.8,-90); ck('nivel enganchado: la linea se destaca',not a and p.evaluate("slLevel.classList.contains('snap')")); p.wait_for_timeout(200); ck('linea mas gruesa y centrada',p.evaluate("[slLevel.offsetHeight,getComputedStyle(slLevel).marginTop]")==[5,'-2.5px'])
     e=[lad(88,-90),lad(89.5,-90),lad(89,-90),lad(88.5,-90)]; ck('tope: engancha en 0 y suelta pasado 1,2 grados',abs(e[0]-2)<.1 and e[1]==0 and e[2]==0 and abs(e[3]-1.5)<.1,e)
     lad(89.5,-90); b0=BURB(); r1=lad(89,-90); ck('tope: la burbuja sigue mostrando la inclinacion real',r1==0 and BURB()>b0>131,(b0,BURB()))
     p.evaluate("slPause.click()"); lad(80,-90); ck('tope: el candado conserva la linea enganchada',ROLL()==0,ROLL()); p.evaluate("slPause.click()")

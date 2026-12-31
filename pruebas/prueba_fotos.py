@@ -47,6 +47,9 @@ try:
     # siguen al recargar; la herramienta junta solo las de hoy
     p.reload(); p.wait_for_timeout(3300); ck('cuenta al arrancar sin leerlas',p.evaluate("fmFotoN.textContent")=='4' and N(p)==0,p.evaluate("fmFotoN.textContent")); lista(p); ck('nombre y nota siguen',p.evaluate("(x=>[x.title,x.note])(MedidorFotos.list()[1])")==['Techo del galpón','Chapa nueva (lado norte)']); p.tap('#fotoListClose'); p.tap('#fmClose')
     ck('miniatura de la herramienta: solo las de hoy',p.evaluate("slPileN.textContent")=='2'); p.evaluate("slPile.click()"); p.wait_for_timeout(300); ck('panel de hoy',p.evaluate("[phTitle.textContent,phAllDel.hidden]")==['2 fotos',False])
+    p.tap('#phGrid button'); p.wait_for_timeout(300); r=p.evaluate("[...phFootOne.children].filter(b=>!b.hidden).map(b=>[b.id,b.scrollWidth<=b.clientWidth,getComputedStyle(b).borderColor,Math.round(b.getBoundingClientRect().top)])"); ck('fila de acciones: disquete primero, mismo borde, mismo renglon y nada cortado',[x[0] for x in r]==['phSave','phShareOne','phRedo','phDel'] and all(x[1] for x in r) and len({(x[2],x[3]) for x in r})==1,r)
+    if CAPTURA: p.screenshot(path=CAPTURA.replace('.png','3.png'))
+    p.tap('#phX'); p.wait_for_timeout(300)
     # copia completa y copia aparte
     p.tap('#phX')
     with p.expect_download(timeout=8000) as dl: p.evaluate("exportBackup({full:true})")

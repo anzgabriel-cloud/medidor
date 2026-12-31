@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-509"; }
+:root { --app-version: "2026.12.25-v2-510"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3168,7 +3168,8 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slHint { color: #b5a98f; font-weight: 600; font-size: 12px; }
 #slHint.note { color: #fff; }
 #slPause { flex: none; width: 54px; border-radius: 14px; background: #1e293b; border: 1px solid #f5e6c8; color: #fbbf24; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,.55); touch-action: manipulation; }
-#slPause { align-content: center; gap: 7px; }
+#slPause { align-content: center; gap: 6px; }
+#slPause svg.ic-nv { width: 32px; height: 13px; }   /* v2-510: el candado fija la línea roja y las burbujas */
 #slPause svg { width: 25px; height: 25px; }
 #slPause i { width: 30px; height: 3px; border-radius: 2px; background: #ef1f1f; box-shadow: 0 0 0 1px rgba(255,255,255,.9); }   /* v2-488: la línea de nivel, que es lo que fija el candado */
 #slPause .ic-pl, #slPause[aria-pressed="true"] .ic-pa { display: none; }
@@ -3254,7 +3255,11 @@ body.center-tool #mapScale { display: none !important; }
 #phMeta :is(input, textarea):focus { border-color: #fbbf24; outline: none; }
 #phMeta ::placeholder { color: #b5a98f; }
 #phImg { max-height: calc(100dvh - 300px); }
-#phMeta.note-open + #phShot #phImg { max-height: calc(100dvh - 372px); }
+#phKind { flex: none; margin: 0 2px 8px; font: 700 15px/1.3 system-ui, sans-serif; color: #f5e6c8; }
+#phKind[hidden] { display: none; }
+#phKind:not([hidden]) + #phShot #phImg { max-height: calc(100dvh - 328px); }
+#phMeta.note-open ~ #phShot #phImg { max-height: calc(100dvh - 372px); }
+#phMeta.note-open + #phKind:not([hidden]) + #phShot #phImg { max-height: calc(100dvh - 400px); }
 #phNote:empty { display: none; }
 
 /* v2-507: bandeja transitoria: guardar primero, borrar al final */

@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-514** · 2026-12-31 · Gabriel Andrés Anz · Aviso al llegar al 90 % y al tope de los mapas guardados; estado en Ajustes.
 - **v2-513** · 2026-12-31 · Gabriel Andrés Anz · Escala: perilla igual a las de Pendientes y ángulos, sin conector; candado con márgenes parejos.
 - **v2-512** · 2026-12-31 · Gabriel Andrés Anz · Brújula: giróscopo + sensor, sin atraso ni saltos; corrección aprendida solo desde 5°; rumbo con pantalla apaisada; prueba con un iPhone simulado.
 - **v2-511** · 2026-12-31 · Gabriel Andrés Anz · Listas: el ojo del menú refleja si están todos ocultos; punto de color con borde claro.

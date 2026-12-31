@@ -29,6 +29,19 @@ try:
     r=p.evaluate(CURVAS,['c50',812,814]); ck('casi plano: no dibuja',r['plano'],r)
     ck('sin errores',not p.errs,p.errs)
     clave=p.evaluate("SETTINGS_KEY"); ck('clave de ajustes',clave=='medidor_settings',clave)
+    # v2-514: aviso del tope de mapas guardados
+    p=new(); p.evaluate("legalOk?.click();localStorage.setItem('medidor_last_backup',Date.now())"); p.wait_for_timeout(300)
+    def mapas(**n):
+        p.evaluate("n=>{document.querySelectorAll('.toast').forEach(t=>t.remove());window.tileCount=async x=>n[x.split('-').pop()]||0}",n); p.wait_for_function("!document.body.classList.contains('map-busy')"); p.evaluate("checkTileLimit()"); p.wait_for_timeout(200); return p.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join('|')")
+    t=mapas(sat=2600,osm=100); ck('mapas: con lugar no avisa',t=='',t)
+    t=mapas(sat=2700,osm=100); ck('mapas: al 90 % avisa',('casi al tope' in t) and 'Satélite' in t and 'OpenStreetMap' not in t,t)
+    if len(sys.argv)>1: p.screenshot(path=sys.argv[1])
+    t=mapas(sat=2800,osm=100); ck('mapas: no repite',t=='',t)
+    t=mapas(sat=3000,osm=2300,dem=380); ck('mapas: lleno, y los otros casi, en un solo aviso','tope alcanzado' in t and 'Satélite: al bajar' in t and 'OpenStreetMap y Terreno (altitud): pasó el 90 %' in t and '|' not in t,t)
+    p.locator('.toast-btn',has_text='Ver mapas guardados').click(); p.wait_for_timeout(900); r=p.evaluate("[settingsModal.classList.contains('hidden'),setAcc5.open,tileInfoSat.textContent,tileInfoSat.getBoundingClientRect().top]"); ck('mapas: el boton lleva a Ajustes',not r[0] and r[1] and 'Tope alcanzado' in r[2] and 0<r[3]<760,r)
+    p.evaluate("settingsModal.classList.add('hidden')"); p.wait_for_timeout(500); t=mapas(sat=3050,osm=2300,dem=380); ck('mapas: lleno, no repite',t=='',t)
+    mapas(sat=10); t=mapas(sat=2750); ck('mapas: despues de borrar vuelve a avisar','casi al tope' in t,t)
+    p.evaluate("navPoi={}"); p.evaluate("localStorage.removeItem('medidor_aviso_mapas')"); t=mapas(sat=3000); ck('mapas: navegando no interrumpe',t=='',t); p.evaluate("navPoi=null"); t=mapas(sat=3000); ck('mapas: avisa al terminar','tope alcanzado' in t,t); ck('mapas: sin errores',not p.errs,p.errs)
     p=new('muchas'); ck('valor viejo «muchas» pasa a 10 m',p.evaluate("settings.contour")=='c10',p.evaluate("settings.contour"))
     p=new('c50'); ck('se respeta 50 m guardado',p.evaluate("settings.contour")=='c50')
     t=p.evaluate("(()=>{const c=document.getElementById('settingsModal').cloneNode(true);c.querySelectorAll('p').forEach(e=>{if(/^v2-\\d+/.test(e.textContent.trim()))e.remove()});return c.textContent})()")   # sin las Novedades

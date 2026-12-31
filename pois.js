@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-507';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-508';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -865,7 +865,7 @@ function openPoiDrawer(kind) {
   if ($q('poiDrawerTitle')) $q('poiDrawerTitle').textContent = h ? 'Altitud (hitos)' : 'Puntos de interés';
   if ($q('poiDrawerSub')) $q('poiDrawerSub').textContent = h ? 'Puntos de altura conocida' : 'Ordenados por cercanía a tu ubicación (GPS)';
   if ($q('poiDrawerHint')) $q('poiDrawerHint').textContent = h ? 'Elegí con ✓ el hito que usás como referencia: todas las alturas se ajustan a él. Podés tener varios, a distintas alturas, y cambiar de referencia cuando quieras.' : 'Tocá POI y después el mapa para agregar. Tocá un pin o Editar para cambiar nombre, ver coordenadas o eliminar. Los POI complementan las mediciones.';
-  if ($q('poiSearch')) $q('poiSearch').placeholder = h ? 'Buscar hito por nombre' : 'Buscar POI por nombre';
+  if ($q('poiSearch')) { $q('poiSearch').placeholder = 'Buscar por nombre'; $q('poiSearch').value = ''; poiFilter = ''; const c = $q('poiSearchClear'); if (c) c.classList.add('hidden'); }   // v2-508: POI e hitos comparten el buscador; una búsqueda vieja dejaba vacía la otra lista
   const ic = $q('poiDrawerIcon'); if (ic) { ic.innerHTML = `<i data-lucide="${h ? 'triangle' : 'map-pin'}" class="w-5 h-5 text-amber-400"></i>`; lucide.createIcons(); }
   renderPoiList();
   document.getElementById('poiDrawer').classList.remove('hidden');

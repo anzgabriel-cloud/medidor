@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-507';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-508';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -975,14 +975,24 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-507';   // versi�
     busy: function () { return !!(planoMode && ed); },
     count: function () { return planos.length; },
     // Copia de seguridad: metadatos + imagen (data URL) de cada plano; se importa con el mismo botón «Importar»
-    exportAll: function () {
+    /** v2-508: quita varios (con sus imágenes); devuelve la función que los repone */
+    remove: function (ids) {
+      return Promise.all(ids.map(function (id) { return idb('readonly', function (st) { return st.get(id); }).catch(function () { return null; }); })).then(function (im) {
+        var old = planos; planos = old.filter(function (x) { return ids.indexOf(x.id) < 0; }); persist();
+        ids.forEach(function (id) { delImg(id); forgetUrl(id); if (barId === id) closeBar(); }); renderSaved(); renderList();
+        return function () {
+          return Promise.all(ids.map(function (id, i) { return im[i] ? idb('readwrite', function (st) { return st.put(im[i], id); }) : null; })).then(function () { planos = MVrestore(old, planos, ids); persist(); renderSaved(); renderList(); });
+        };
+      });
+    },
+    exportAll: function (ids) {
       function dataUrlOf(id) {
         return idb('readonly', function (st) { return st.get(id); }).then(function (v) {
           if (!v || !v.buf) return null;
           return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { rej(fr.error); }; fr.readAsDataURL(new Blob([v.buf], { type: v.type || 'image/jpeg' })); });
         });
       }
-      return Promise.all(planos.map(function (p) { return dataUrlOf(p.id).then(function (u) { return u ? Object.assign({}, p, { img: u }) : null; }); })).then(function (a) {
+      return Promise.all(planos.filter(function (p) { return !ids || ids.indexOf(p.id) >= 0; }).map(function (p) { return dataUrlOf(p.id).then(function (u) { return u ? Object.assign({}, p, { img: u }) : null; }); })).then(function (a) {
         return { format: 'medidor-planos', version: 1, date: new Date().toISOString(), planos: a.filter(Boolean) };
       });
     },
@@ -1172,7 +1182,7 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-507';   // versi�
   $('planoListClose').onclick = function () { closeList(); if (window.reopenFolder) window.reopenFolder(); };
   document.addEventListener('pointerdown', function (e) {
     var l = $('planoList');
-    if (l && !l.classList.contains('hidden') && !e.target.closest('#planoList, #fmPlano')) closeList();
+    if (l && !l.classList.contains('hidden') && !e.target.closest('#planoList, #fmPlano, .toast')) closeList();
   }, true);
   ['tpSearch', 'tpFolder', 'modePoiBtn', 'modePolyBtn', 'modeLineBtn', 'modeTrackBtn', 'modeFreeBtn', 'modeRingBtn', 'modePlanoBtn'].forEach(function (id) {
     var b = $(id); if (b) b.addEventListener('click', function () { closeList(); if (id !== 'modePlanoBtn') closeBar(); }, true);

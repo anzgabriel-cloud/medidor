@@ -9,6 +9,7 @@ GitHub las corre solas con cada propuesta (*pull request*) y con cada cambio en 
 - `prueba_tarjetas.py`: tarjetas de rumbo y de la mira: datos completos, números encolumnados, tamaño y botones.
 - `prueba_pendientes.py`: Pendientes y ángulos: la cuenta contra una simulación en 3D, cámara y sensor simulados, candado, permisos y tamaños de pantalla.
 - `prueba_fotos.py`: lista «Pendientes y ángulos»: nombre, nota, buscar, borrar, y copia completa y aparte (exportar e importar en otro teléfono).
+- `prueba_seleccion.py`: selección múltiple en las ocho listas: elegir, compartir en cada formato, copia, borrar y deshacer.
 
 No forman parte de la app: la app no las carga. Prueban en un navegador Chromium con tamaño de teléfono; no reemplazan la prueba en un iPhone.
 

@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-508** · 2026-12-31 · Gabriel Andrés Anz · Selección múltiple en las listas y en la bandeja de Pendientes: compartir, copiar y borrar (con deshacer).
 - **v2-507** · 2026-12-31 · Gabriel Andrés Anz · Pendientes: bandeja transitoria para las fotos; a la Lista pasan solo las guardadas con el disquete, con aviso al cerrar sin guardar.
 - **v2-506** · 2026-12-31 · Gabriel Andrés Anz · Pendientes: enganche del nivel más evidente; fotos: disquete en la fila de acciones y botones con el estilo general.
 - **v2-505** · 2026-12-30 · Gabriel Andrés Anz · Fotos de pendientes: disquete para guardar nombre y nota, nota plegada con su botón; línea punteada completa en Listas.

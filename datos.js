@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-507';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-508';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -262,6 +262,7 @@ async function deliverFile(blob, name) {
 const DL_HINT = ' Queda en la carpeta Descargas (iPhone: Archivos › Descargas).';
 const whereTxt = (how) => how === 'download' ? DL_HINT : how === 'picked' ? ' Guardado donde elegiste.' : '';
 
+const poiForExport = (p) => ({ ...p, active: typeof p.ref === 'number' && settings.elevRefId === p.id, elev: (typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? p.elev : null });
 async function exportBackup(opts) {
   const full = !!(opts && opts.full === true);
   const ex = extraData();
@@ -270,7 +271,7 @@ async function exportBackup(opts) {
     return false;
   }
   const fmt = full ? 'geojson' : getBackupFmt();
-  const poiData = pois.map(p => ({ ...p, active: typeof p.ref === 'number' && settings.elevRefId === p.id, elev: (typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? p.elev : null }));
+  const poiData = pois.map(poiForExport);
   const incSet = full, incPl = full && !!(window.MedidorPlanos && window.MedidorPlanos.count());   // ajustes y planos solo viajan en la copia completa
   const incFo = full && !!(window.MedidorFotos && window.MedidorFotos.count());
   let planosN = 0, fotosN = 0;
@@ -711,3 +712,135 @@ async function clearTileCache(kind) {
   refreshTileInfo();
 }
 
+/* ===== v2-508: SELECCIÓN MÚLTIPLE. Una lista por vez: «Seleccionar» pone círculos a la izquierda, tocar un renglón lo elige, y abajo quedan Compartir, Copia y Borrar para lo elegido.
+   Funciona igual en las ocho listas: cada una solo dice cómo se llama lo suyo, cómo se exporta y cómo se quita. ===== */
+/** Repone lo quitado en el lugar que tenía (old = lista de antes, now = la actual), sin tocar lo que haya cambiado después */
+function MVrestore(old, now, ids) { return old.filter(x => ids.indexOf(x.id) >= 0 || now.indexOf(x) >= 0).concat(now.filter(x => old.indexOf(x) < 0)); }
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    share: svg('<path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'),
+    copy: svg('<path d="M12 3v12M8 11l4 4 4-4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>'),
+    del: svg('<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1L5 6M10 11v6M14 11v6"/>'),
+    back: svg('<path d="M15 5l-7 7 7 7"/>')
+  };
+  // [singular, plural, femenino]
+  const N = { polygon: ['superficie', 'superficies', 1], line: ['distancia', 'distancias', 1], track: ['recorrido', 'recorridos', 0], poi: ['POI', 'POI', 0], hito: ['hito de altitud', 'hitos de altitud', 0], free: ['ruta', 'rutas', 1], ring: ['anillo', 'anillos', 0], plano: ['plano', 'planos', 0], foto: ['foto', 'fotos', 1] };
+  const none = { saved: [], pois: [], ex: {} };
+  const LISTS = [
+    { root: 'savedDrawer', panel: 'savedDrawerPanel', box: 'savedList', find: 'savedSearch', kind: () => savedKind, geo: (ids) => ({ ...none, saved: saved.filter(s => ids.includes(s.id)) }), name: (id) => (saved.find(s => s.id === id) || {}).name, remove: removeSaved },
+    { root: 'poiDrawer', panel: 'poiDrawerPanel', box: 'poiList', find: 'poiSearch', kind: () => poiListKind, geo: (ids) => ({ ...none, pois: pois.filter(p => ids.includes(p.id)).map(poiForExport) }), name: (id) => (pois.find(p => p.id === id) || {}).name, remove: removePois },
+    { root: 'freeList', box: 'freeItems', find: 'freeSearch', kind: () => 'free', geo: (ids) => ({ ...none, ex: { routes: MedidorRutas.list(ids) } }), remove: (ids) => MedidorRutas.remove(ids) },
+    { root: 'ringList', box: 'ringItems', find: 'ringSearch', kind: () => 'ring', geo: (ids) => ({ ...none, ex: { rings: MedidorAnillos.list(ids) } }), remove: (ids) => MedidorAnillos.remove(ids) },
+    { root: 'planoList', box: 'planoItems', find: 'planoSearch', kind: () => 'plano', json: (ids) => MedidorPlanos.exportAll(ids), remove: (ids) => MedidorPlanos.remove(ids) },
+    { root: 'fotoList', box: 'fotoItems', find: 'fotoSearch', kind: () => 'foto', json: (ids) => MedidorFotos.exportAll(ids), remove: (ids) => MedidorFotos.remove(ids) }
+  ];
+  function removeSaved(ids) {
+    const old = saved, gone = saved.filter(s => ids.includes(s.id));
+    gone.forEach(it => { removeLockedLayer(it.id); if (navPoi && navPoi.id === 'm:' + it.id) stopNav(); if (inspectItem && inspectItem.id === it.id) hideMeasurementInfo(); if (editingId === it.id) editingId = null; });
+    saved = saved.filter(s => !ids.includes(s.id)); persist(); renderSaved();
+    return () => { saved = MVrestore(old, saved, ids); persist(); gone.forEach(it => { if (it.visible !== false) addLockedLayer(it); }); renderSaved(); };
+  }
+  function removePois(ids) {
+    const old = pois, cal = ids.includes(settings.elevRefId) ? { elevOffset: settings.elevOffset, elevRefId: settings.elevRefId } : null;
+    if (inspectPoi && ids.includes(inspectPoi.id)) hideMeasurementInfo();
+    if (navPoi && ids.includes(navPoi.id)) stopNav();
+    pois = pois.filter(p => !ids.includes(p.id)); if (cal) clearElevCalibration();
+    persistPois(); renderPois(); renderPoiList();
+    return () => { pois = MVrestore(old, pois, ids); if (cal) { Object.assign(settings, cal); saveSettings(); try { refreshOpenElev(); } catch (e) {} } persistPois(); renderPois(); renderPoiList(); };
+  }
+  const slug = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40).toLowerCase();
+  function fileName(Li, ids, ext) {
+    const k = N[Li.kind()], one = ids.length === 1 ? slug(nameOf(Li, ids[0])) : '', d = new Date(), z = (n) => String(n).padStart(2, '0');
+    return (one || slug(ids.length === 1 ? k[0] : k[1]) + '-' + ids.length) + '_' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '.' + ext;
+  }
+  /** Hoja de compartir del teléfono; donde no hay, o si no acepta el archivo, descarga */
+  async function shareFile(text, mime, name) {
+    if (navigator.share && navigator.canShare && matchMedia('(pointer: coarse)').matches) {
+      let f = new File([text], name, { type: mime }); if (!navigator.canShare({ files: [f] })) f = new File([text], name, { type: 'application/octet-stream' });
+      if (navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; } }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    return 'download';
+  }
+  const cardOf = (Li, id) => [...$(Li.box).children].find(c => c.dataset && c.dataset.sid === String(id));
+  function nameOf(Li, id) { const n = Li.name && Li.name(id); if (n) return n; const c = cardOf(Li, id), e = c && c.querySelector('[data-nm]'); return e ? e.textContent : ''; }
+
+  LISTS.forEach(Li => {
+    const root = $(Li.root), panel = $(Li.panel || Li.root), box = $(Li.box); if (!root || !box) return;
+    let sel = null, menu = false, ids = [];   // sel = Set de id elegidos (null = modo normal); ids = los que muestra la lista, en orden
+    // botón «Seleccionar», a la derecha del buscador
+    const sw = $(Li.find).parentElement, row = document.createElement('div'); row.className = 'sel-row'; sw.before(row); row.appendChild(sw);
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'sel-go'; go.textContent = 'Seleccionar'; row.appendChild(go);
+    const head = document.createElement('div'); head.className = 'sel-head'; head.innerHTML = '<b aria-live="polite"></b><button type="button" data-a="all"></button><button type="button" data-a="no">Cancelar</button>'; row.after(head);
+    const bar = document.createElement('div'); bar.className = 'sel-bar'; panel.appendChild(bar);
+    const k = () => N[Li.kind()], word = (n) => n === 1 ? k()[0] : k()[1];
+    function sync() {
+      // cada renglón queda marcado con el id de lo suyo (las listas se vuelven a armar solas al buscar, borrar o moverse)
+      ids = [];
+      [...box.children].forEach(c => {
+        const d = c.querySelector('[data-del]'), raw = c.dataset.id || (d && d.dataset.del); if (!raw) return;
+        const id = Li.root === 'savedDrawer' ? (saved.find(s => String(s.id) === raw) || {}).id : Li.root === 'poiDrawer' ? (pois.find(p => String(p.id) === raw) || {}).id : Li.root === 'fotoList' ? +raw : raw; if (id === undefined) return;
+        c.dataset.sid = raw; ids.push(id); c._sid = id;
+        if (sel) { c.setAttribute('role', 'checkbox'); c.tabIndex = 0; c.setAttribute('aria-checked', sel.has(id)); } else if (c.getAttribute('role') === 'checkbox') { c.removeAttribute('role'); c.removeAttribute('aria-checked'); c.removeAttribute('tabindex'); }
+      });
+      go.hidden = !ids.length; panel.classList.toggle('sel-on', !!sel); if (!sel) return;
+      const n = sel.size, out = [...sel].filter(i => !ids.includes(i)).length, fem = k()[2];
+      head.firstChild.textContent = !n ? 'Tocá para elegir' : n + (fem ? ' elegida' : ' elegido') + (n > 1 ? 's' : '') + (out ? ` (${out} fuera de la búsqueda)` : '');
+      const all = ids.length > 0 && ids.every(i => sel.has(i)); head.children[1].textContent = all ? (fem ? 'Ninguna' : 'Ninguno') : (fem ? 'Todas' : 'Todos'); head.children[1].disabled = !ids.length;
+      if (!n) menu = false;
+      const B = (a, html, txt) => `<button type="button" data-a="${a}"${n ? '' : ' disabled'}>${html}<span>${txt}</span></button>`;
+      bar.innerHTML = menu
+        ? `<button type="button" data-a="back" class="sel-ic" aria-label="Volver">${IC.back}</button>` + (Li.geo ? B('kml', '', 'Google Earth') + B('gpx', '', 'GPX') + (Li.kind() === 'polygon' ? B('dxf', '', 'CAD') : '') + B('geojson', '', 'GeoJSON') : B('jpg', '', n === 1 ? 'Foto' : 'Fotos') + B('pdf', '', 'PDF'))
+        : (Li.root === 'planoList' ? '' : B('share', IC.share, 'Compartir')) + B('copy', IC.copy, 'Copia') + B('del', IC.del, 'Borrar');
+    }
+    function end() { if (!sel) return; sel = null; menu = false; sync(); }
+    go.addEventListener('click', () => { sel = new Set(); menu = false; if (document.activeElement) document.activeElement.blur(); sync(); });
+    // eligiendo, un toque en el renglón lo marca y no llega a sus botones
+    function pick(e) {
+      if (!sel) return; const c = e.target.closest('[data-sid]'); if (!c || !box.contains(c)) return;
+      if (e.type === 'keydown' && e.key !== ' ' && e.key !== 'Enter') return;
+      e.preventDefault(); e.stopImmediatePropagation(); if (sel.has(c._sid)) sel.delete(c._sid); else sel.add(c._sid); sync();
+    }
+    box.addEventListener('click', pick, true); box.addEventListener('keydown', pick, true);
+    head.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || !sel) return; if (b.dataset.a === 'no') { end(); return; }
+      const all = ids.every(i => sel.has(i)); ids.forEach(i => { if (all) sel.delete(i); else sel.add(i); }); sync();
+    });
+    async function toShare(fmt) {
+      const L = [...sel], n = L.length;
+      if (fmt === 'jpg' || fmt === 'pdf') { await MedidorFotos.share(L, fmt === 'pdf'); end(); return; }
+      const g = Li.geo(L); let text, mime, ext;
+      if (fmt === 'dxf') { const P = g.saved.filter(s => s.points.length >= 3); if (!P.length) return; text = buildDxf(P).text; mime = 'application/dxf'; ext = 'dxf'; }
+      else { const o = buildBackup(fmt, g.saved, g.pois, g.ex); text = o.text; mime = o.mime; ext = o.ext; }
+      const how = await shareFile(text, mime, fileName(Li, L, ext)); if (how === 'cancel') return;
+      if (how === 'download') toast({ type: 'success', title: 'Archivo listo', message: `${n} ${word(n)} en ${ext.toUpperCase()}.` + DL_HINT, duration: 6000 });
+      end();
+    }
+    async function toCopy() {
+      const L = [...sel], n = L.length;
+      try {
+        const g = Li.geo && Li.geo(L), text = g ? buildBackup('geojson', g.saved, g.pois, g.ex).text : JSON.stringify(await Li.json(L));
+        const how = await deliverFile(new Blob([text], { type: g ? 'application/geo+json' : 'application/json' }), 'copia_' + fileName(Li, L, g ? 'geojson' : 'json')); if (how === 'cancel') return;
+        const where = g ? 'Importar GeoJSON · KML · GPX' : Li.kind() === 'plano' ? 'Importar planos superpuestos' : 'Importar fotos de pendientes';
+        toast({ type: 'success', title: 'Copia lista', message: `${n} ${word(n)}, sin perder datos. Se recupera desde Ajustes › Mis datos, con «${where}».` + whereTxt(how), duration: 7000 }); end();
+      } catch (e) { toast({ type: 'error', title: 'No se pudo hacer la copia', message: 'Probá de nuevo.' }); }
+    }
+    async function toDel() {
+      const L = [...sel], n = L.length, w = word(n), names = L.slice(0, 3).map(i => nameOf(Li, i)).filter(Boolean).map(s => '«' + s + '»');
+      const ok = await confirmToast({ title: `¿Borrar ${n} ${w}?`, message: names.join(', ') + (n > names.length && names.length ? ` y ${n - names.length} más` : '') + '. Vas a poder deshacerlo durante 10 segundos.', confirmLabel: 'Borrar ' + n, confirmIcon: 'trash-2', danger: true });
+      if (!ok) return;
+      let undo; try { undo = await Li.remove(L); } catch (e) { toast({ type: 'error', title: 'No se pudo borrar', message: 'Probá de nuevo.' }); return; }
+      end();
+      toast({ type: 'success', title: `${n} ${w} ${(k()[2] ? 'borrada' : 'borrado') + (n > 1 ? 's' : '')}`, duration: 10000, autoClose: true, actions: [{ label: 'Deshacer', style: 'primary', onClick: async () => { try { await undo(); toast({ type: 'info', title: 'Listo, están de vuelta', duration: 1600 }); } catch (e) { toast({ type: 'error', title: 'No se pudo deshacer', message: 'Probá recuperarlo desde una copia.' }); } } }] });
+    }
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('button'), a = b && b.dataset.a; if (!a || b.disabled || !sel) return;
+      if (a === 'share') { menu = true; sync(); } else if (a === 'back') { menu = false; sync(); } else if (a === 'copy') toCopy(); else if (a === 'del') toDel(); else toShare(a);
+    });
+    new MutationObserver(sync).observe(box, { childList: true });
+    new MutationObserver(() => { if (root.classList.contains('hidden')) end(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+    sync();
+  });
+})();

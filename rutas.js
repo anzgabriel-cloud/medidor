@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-507';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-508';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -304,7 +304,9 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-507';   // versió
     defaultName: function () { return nextName('Ruta', saved); },
     hiddenN: function () { return saved.filter(function (r) { return r.hidden; }).length; },
     busy: function () { return !!(active && (strokes.length || drawing)); },
-    list: function () { return saved.map(function (r) { return { pts: r.pts, name: r.name || '', note: r.note || '', style: normStyle(r.style), color: r.color, date: r.date || new Date(r.ts || Date.now()).toLocaleDateString('es-AR'), dist: r.dist || 0, hidden: !!r.hidden, created: r.ts }; }); },
+    /** v2-508: quita varios de una vez; devuelve la función que los repone en su lugar */
+    remove: function (ids) { var old = saved; saved = old.filter(function (x) { return ids.indexOf(x.id) < 0; }); persist(); renderSaved(); renderList(); return function () { saved = MVrestore(old, saved, ids); persist(); renderSaved(); renderList(); }; },
+    list: function (ids) { return saved.filter(function (r) { return !ids || ids.indexOf(r.id) >= 0; }).map(function (r) { return { pts: r.pts, name: r.name || '', note: r.note || '', style: normStyle(r.style), color: r.color, date: r.date || new Date(r.ts || Date.now()).toLocaleDateString('es-AR'), dist: r.dist || 0, hidden: !!r.hidden, created: r.ts }; }); },
     add: function (items) {
       var n = 0, d = 0, have = {}; saved.forEach(function (r) { have[sig(r)] = 1; });
       items.forEach(function (it) {
@@ -579,7 +581,7 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-507';   // versió
   $('freeListClose').onclick = function () { closeList(); if (window.reopenFolder) window.reopenFolder(); };
   document.addEventListener('pointerdown', function (e) {
     var l = $('freeList');
-    if (l && !l.classList.contains('hidden') && !e.target.closest('#freeList, #fmFree')) closeList();
+    if (l && !l.classList.contains('hidden') && !e.target.closest('#freeList, #fmFree, .toast')) closeList();
   }, true);
   ['tpSearch', 'tpFolder', 'modePoiBtn', 'modePolyBtn', 'modeLineBtn', 'modeTrackBtn', 'modeFreeBtn', 'modeRingBtn', 'modePlanoBtn'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', closeList, true); });
   var n0 = $('fmFreeN'); if (n0) n0.textContent = String(saved.length);

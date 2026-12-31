@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-507';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-508';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Anillos con radio: círculo alrededor de un punto (1 m a 100 km o más), solo visual.
    Flujo: herramienta anillo → mira en el centro del mapa → [+] deja caer el anillo → se escribe el radio → [guardar].
    Se guarda aparte (localStorage 'medidor_anillos'); la lista está en Guardados > Anillos. */
@@ -200,7 +200,9 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-507';   // versi
     defaultName: function () { try { return nextName('Anillo', rings); } catch (e) { return 'Anillo'; } },   // v2-393: «Anillo N» como en las demás mediciones
     hiddenN: function () { return rings.filter(function (a) { return a.hidden; }).length; },
     busy: function () { return !!(ringMode && draft); },
-    list: function () { return rings.map(function (a) { return { lat: a.lat, lng: a.lng, r: a.r, color: a.color, ang: a.ang, name: a.name, note: a.note || '', hidden: !!a.hidden, created: a.ts }; }); },
+    /** v2-508: quita varios de una vez; devuelve la función que los repone en su lugar */
+    remove: function (ids) { var old = rings; rings = old.filter(function (x) { return ids.indexOf(x.id) < 0; }); persist(); renderSaved(); renderList(); return function () { rings = MVrestore(old, rings, ids); persist(); renderSaved(); renderList(); }; },
+    list: function (ids) { return rings.filter(function (r) { return !ids || ids.indexOf(r.id) >= 0; }).map(function (a) { return { lat: a.lat, lng: a.lng, r: a.r, color: a.color, ang: a.ang, name: a.name, note: a.note || '', hidden: !!a.hidden, created: a.ts }; }); },
     add: function (items) {
       var n = 0, d = 0, have = {}; rings.forEach(function (a) { have[sig(a)] = 1; });
       items.forEach(function (it) {
@@ -420,7 +422,7 @@ window.MV = window.MV || {}; window.MV.anillos = '2026.12.25-v2-507';   // versi
   $('ringListClose').onclick = function () { closeList(); if (window.reopenFolder) window.reopenFolder(); };
   document.addEventListener('pointerdown', function (e) {
     var l = $('ringList');
-    if (l && !l.classList.contains('hidden') && !e.target.closest('#ringList, #fmRing')) closeList();
+    if (l && !l.classList.contains('hidden') && !e.target.closest('#ringList, #fmRing, .toast')) closeList();
   }, true);
   // Abrir buscar / carpeta / medir cierra la lista
   ['tpSearch', 'tpFolder', 'modePoiBtn', 'modePolyBtn', 'modeLineBtn', 'modeTrackBtn', 'modeFreeBtn', 'modeRingBtn', 'modePlanoBtn'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', closeList, true); });

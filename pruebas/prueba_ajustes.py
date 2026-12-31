@@ -32,7 +32,7 @@ try:
     # v2-514: aviso del tope de mapas guardados
     p=new(); p.evaluate("legalOk?.click();localStorage.setItem('medidor_last_backup',Date.now())"); p.wait_for_timeout(300)
     def mapas(**n):
-        p.evaluate("n=>{document.querySelectorAll('.toast').forEach(t=>t.remove());window.tileCount=async x=>n[x.split('-').pop()]||0}",n); p.evaluate("checkTileLimit()"); p.wait_for_timeout(200); return p.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join('|')")
+        p.evaluate("n=>{document.querySelectorAll('.toast').forEach(t=>t.remove());window.tileCount=async x=>n[x.split('-').pop()]||0}",n); p.wait_for_function("!document.body.classList.contains('map-busy')"); p.evaluate("checkTileLimit()"); p.wait_for_timeout(200); return p.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join('|')")
     t=mapas(sat=2600,osm=100); ck('mapas: con lugar no avisa',t=='',t)
     t=mapas(sat=2700,osm=100); ck('mapas: al 90 % avisa',('casi al tope' in t) and 'Satélite' in t and 'OpenStreetMap' not in t,t)
     if len(sys.argv)>1: p.screenshot(path=sys.argv[1])

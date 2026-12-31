@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-505"; }
+:root { --app-version: "2026.12.25-v2-506"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3116,6 +3116,8 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slPar0, #slPar1 { fill: none; stroke-linecap: round; stroke-dasharray: .1 9.5; stroke: #fff; stroke-width: 3.4; opacity: .7; }   /* guía punteada: rojas con borde blanco, como la línea de nivel, pero más livianas */
 #slPar1 { stroke: #ef1f1f; stroke-width: 2.2; opacity: 1; }
 #slLevel { position: absolute; left: 11.2%; right: 11.2%; top: 50%; height: 3px; margin-top: -1.5px; background: #ef1f1f; border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 0 3px 1px rgba(5,8,15,.6); }   /* v2-482: llena y roja, con borde blanco para que se vea también sobre tejas o tierra colorada */
+#slLevel { transition: height .12s, margin .12s, box-shadow .12s; }
+#slLevel.snap { height: 5px; margin-top: -2.5px; border-radius: 3px; background: #ff2d2d; box-shadow: 0 0 0 1.5px #fff, 0 0 9px 3px rgba(255,60,60,.75); }   /* v2-506: enganchada en 0° o 90° */
 #slopeTool.no-lvl :is(#slLevel, #slArc, #slAng, #slVials circle) { display: none; }
 /* v2-481: burbujas de nivel (abajo) y de plomada (izquierda), pegadas al borde de la lente */
 #slVials { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; }
@@ -3202,8 +3204,15 @@ body.center-tool #mapScale { display: none !important; }
 #phPrev:disabled, #phNext:disabled { opacity: .25; }
 #phPrev svg, #phNext svg { width: 22px; height: 22px; }
 .ph-foot { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.ph-foot button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 6px 8px; border-radius: 12px; background: #0f172a; border: 1px solid #f5e6c8; color: #f5e6c8; font: 700 14px/1.2 system-ui, sans-serif; touch-action: manipulation; }
-.ph-foot button.ph-main { border-color: #f59e0b; }
+#phFootOne { display: flex; }   /* v2-506: disquete primero y solo con ícono, como en los paneles de edición */
+#phFootOne button { flex: 1 1 0; min-width: 0; }
+#phFootOne:has(#phRedo:not([hidden])) { gap: 6px; }
+#phFootOne:has(#phRedo:not([hidden])) button { gap: 4px; padding: 6px 3px; font-size: 13px; }
+#phFootOne:has(#phRedo:not([hidden])) svg { width: 17px; height: 17px; }
+#phFootOne #phSave { flex: none; width: 46px; padding: 0; }
+#phFootOne #phSave svg { width: 22px; height: 22px; }
+#phFootOne #phSave:disabled { opacity: .4; }
+.ph-foot button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 6px 8px; border-radius: 8px; background: #1e293b; border: 1px solid #f5e6c8; color: #f5e6c8; font: 700 14px/1.2 system-ui, sans-serif; touch-action: manipulation; }
 .ph-foot svg { flex: none; width: 19px; height: 19px; color: #fbbf24; }
 .ph-foot svg.ph-red { color: #f87171; }
 #phAllDel { grid-column: 1 / -1; }
@@ -3225,26 +3234,23 @@ body.center-tool #mapScale { display: none !important; }
 #fotoItems .ft-v { font: 700 14px/1.35 system-ui, sans-serif; color: #fbbf24; }
 #fotoItems [data-btns] svg { width: 20px; height: 20px; }
 #fotoItems button[aria-label="Compartir"] { color: #fbbf24; }
-#fotoAll { flex: none; display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 10px; min-height: 44px; border-radius: 12px; background: #0f172a; border: 1px solid #f59e0b; color: #f5e6c8; font: 700 14px/1.2 system-ui, sans-serif; touch-action: manipulation; }
+#fotoAll { flex: none; display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 10px; min-height: 44px; border-radius: 8px; background: #1e293b; border: 1px solid #f5e6c8; color: #f5e6c8; font: 700 14px/1.2 system-ui, sans-serif; touch-action: manipulation; }
 #fotoAll[hidden], .ph-foot button[hidden] { display: none; }
 #fotoAll svg { width: 19px; height: 19px; color: #fbbf24; }
 #phMeta { flex: none; margin-bottom: 8px; }   /* v2-505: nombre, botón de nota y disquete, como los paneles de edición */
 .ph-row { display: flex; align-items: center; gap: 8px; }
 .ph-row #phName { flex: 1 1 auto; min-width: 0; }
-.ph-row button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 8px; background: #1e293b; border: 1px solid #f5e6c8; color: #fbbf24; touch-action: manipulation; }
-.ph-row button svg { width: 22px; height: 22px; }
-.ph-row button:disabled { opacity: .4; }
+.ph-row button { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 8px; background: #1e293b; border: 1px solid #f5e6c8; color: #fbbf24; touch-action: manipulation; }
+.ph-row button svg { width: 18px; height: 18px; }
 #phMeta.note-open #phNoteBtn { background: #334155; }
 #phMeta #phTxt { display: none; }
 #phMeta.note-open #phTxt { display: block; height: 64px; margin-top: 8px; }
 #phOne { flex-direction: column; }
 #phShot { position: relative; min-height: 0; display: flex; justify-content: center; }
 #phMeta input, #phMeta textarea { width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 10px; border: 1px solid #f5e6c8; background: #000; color: #f5e6c8; font: 600 16px/1.25 system-ui, sans-serif; resize: none; }
-#phMeta input { height: 44px; }
+#phMeta input { height: 36px; }
 #phMeta :is(input, textarea):focus { border-color: #fbbf24; outline: none; }
 #phMeta ::placeholder { color: #b5a98f; }
 #phImg { max-height: calc(100dvh - 300px); }
 #phMeta.note-open + #phShot #phImg { max-height: calc(100dvh - 372px); }
-#phFootOne #phDel { grid-column: 1 / -1; }
-#phFootOne #phRedo[hidden] + #phDel { grid-column: auto; }
 #phNote:empty { display: none; }

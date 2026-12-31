@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-505';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-506';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Pendientes y ángulos (clinómetro): cámara, nivel, burbujas, regla, candado y foto (MedidorPendientes), y la serie de fotos con su PDF (MedidorFotos).
 
 /* v2-479: Pendientes y ángulos. La cámara en una lente redonda, la línea de nivel (según la gravedad) y una regla que se gira con la manija.
@@ -23,11 +23,12 @@ window.MedidorPendientes = (function () {
   function level(u) { return { roll: Math.atan2(u.x, u.y) / RAD - screenAngle(), k: Math.sqrt(u.x * u.x + u.y * u.y) }; }
   /* v2-488: tope suave de la línea de nivel. Con el teléfono derecho, invertido o acostado de costado (0/180 y 90/270), la línea se engancha a menos de 0,7° y se suelta pasados 1,2°, para poder cerrar el candado con el pulso normal.
      Las burbujas siguen mostrando la inclinación real. */
-  var SNAP_IN = 0.7, SNAP_OUT = 1.2, snap = null, snapT = 0;
+  var SNAP_IN = 0.7, SNAP_OUT = 1.2, snap = null, armed = true;
   function snapOf(roll) {
     var q = Math.round(roll / 90) * 90, d = Math.abs(roll - q);
     var was = snap; snap = d <= SNAP_IN || (snap === q && d <= SNAP_OUT) ? q : null;
-    if (snap !== null && was === null && Date.now() - snapT > 600) { snapT = Date.now(); tick(10); }   // v2-497: toque suave al engancharse el nivel
+    if (snap === null && d > 3) armed = true;   // v2-506: avisa una vez por pasada; hay que alejarse 3° para que vuelva a avisar, así no repica con el pulso
+    if (snap !== null && was === null && armed) { armed = false; tick(14); tic(0.22); }
     return snap;
   }
   /** Pendiente real (0 a 90°) de la regla dibujada en el ángulo a (grados, horario) */
@@ -58,6 +59,7 @@ window.MedidorPendientes = (function () {
     tool.classList.toggle('no-lvl', !ok);
     pause.disabled = !ok && !lock; $('slShot').disabled = !ok; view = null;
     var real = lv ? lv.roll : 0, sn = lock ? lock.snap : ok ? snapOf(real) : null;
+    $('slLevel').classList.toggle('snap', sn !== null);   // v2-506: enganchada, la línea se engrosa y brilla
     if (sn !== null) lv = { roll: sn, k: lv.k };
     if (ok) lvRoll = lv.roll;
     var onQ = ok ? rel(ang) : 45; $('slRot').classList.toggle('snap', Math.abs(onQ - Math.round(onQ / 90) * 90) < 0.03);   // justo en 0 o 90: la regla se ilumina
@@ -248,12 +250,12 @@ window.MedidorPendientes = (function () {
     } catch (e) {}
   }
   function audioOff() { if (ac && ac.state === 'running') ac.suspend().catch(function () {}); }
-  function tic() {
+  function tic(vol) {
     if (!ac || ac.state !== 'running') return;
     try {
       var t = ac.currentTime, o = ac.createOscillator(), v = ac.createGain();
       o.type = 'triangle'; o.frequency.setValueAtTime(2400, t); o.frequency.exponentialRampToValueAtTime(900, t + 0.03);
-      v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(0.5, t + 0.002); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+      v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(vol || 0.5, t + 0.002); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
       o.connect(v); v.connect(ac.destination); o.start(t); o.stop(t + 0.05);
     } catch (e) {}
   }

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-504';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-505';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Pendientes y ángulos (clinómetro): cámara, nivel, burbujas, regla, candado y foto (MedidorPendientes), y la serie de fotos con su PDF (MedidorFotos).
 
 /* v2-479: Pendientes y ángulos. La cámara en una lente redonda, la línea de nivel (según la gravedad) y una regla que se gira con la manija.
@@ -372,7 +372,7 @@ window.MedidorPendientes = (function () {
     $('phRedo').hidden = $('phAllDel').hidden = !!pick; $('phAllDelT').textContent = n === 1 ? 'Borrar la de hoy' : 'Borrar las de hoy';
     $('phShareT').textContent = n === 1 ? 'Compartir foto' : 'Compartir fotos';
     if (cur) { $('phImg').src = cur.url; $('phImg').alt = 'Foto ' + (k + 1); $('phPrev').disabled = k === 0; $('phNext').disabled = k === n - 1;
-      if (document.activeElement !== $('phName')) $('phName').value = cur.title || ''; $('phName').placeholder = titleOf(cur); if (document.activeElement !== $('phTxt')) $('phTxt').value = cur.note || ''; return; }
+      fill(cur); return; }
     var g = $('phGrid'); g.textContent = '';
     S.forEach(function (o, i) {
       var b = document.createElement('button'), im = document.createElement('img'), s = document.createElement('span');
@@ -381,14 +381,31 @@ window.MedidorPendientes = (function () {
     });
   }
   function show(ids, one) { pick = ids || null; redo = null; cur = one || null; $('phModal').hidden = false; render(); $('phGrid').scrollTop = pick ? 0 : 1e6; }
-  function close() { flush(); if ($('phModal').contains(document.activeElement)) document.activeElement.blur(); $('phModal').hidden = true; cur = null; pick = null; $('phImg').removeAttribute('src'); renderList(); }
-  // nombre y nota: se guardan solos, medio segundo después de escribir
-  var dirty = null, dirtyT = 0;
-  function flush() { clearTimeout(dirtyT); var o = dirty; dirty = null; if (o && list.indexOf(o) >= 0) store(function (s) { s.put(rec(o)); }); }
-  function edited() { if (!cur) return; if (dirty && dirty !== cur) flush(); cur.title = $('phName').value.trim().slice(0, 60); cur.note = $('phTxt').value.trim().slice(0, 500); dirty = cur; clearTimeout(dirtyT); dirtyT = setTimeout(flush, 500); }
-  $('phName').addEventListener('input', edited); $('phTxt').addEventListener('input', edited);
+  function close() { form = null; if ($('phModal').contains(document.activeElement)) document.activeElement.blur(); $('phModal').hidden = true; cur = null; pick = null; $('phImg').removeAttribute('src'); renderList(); }
+  // v2-505: nombre y nota con el criterio de la app: la nota se abre con su botón y nada cambia hasta tocar el disquete
+  var form = null;   // la foto cuyos datos están en los campos
+  function vals() { return { title: $('phName').value.trim().slice(0, 60), note: $('phTxt').value.trim().slice(0, 500) }; }
+  function changed() { var v = vals(); return !!form && (v.title !== (form.title || '') || v.note !== (form.note || '')); }
+  function syncSave() { $('phSave').disabled = !changed(); }
+  function noteOpen(v) { $('phMeta').classList.toggle('note-open', v); $('phNoteBtn').setAttribute('aria-expanded', v); $('phNoteBtn').setAttribute('aria-label', v ? 'Ocultar la nota' : 'Agregar una nota'); }
+  function fill(o) { if (form === o) return; form = o; $('phName').value = o.title || ''; $('phName').placeholder = titleOf(o); $('phTxt').value = o.note || ''; noteOpen(!!o.note); syncSave(); }
+  /** true si se puede dejar la foto: no hay cambios, o los descarta */
+  async function leave() {
+    if (!changed()) return true;
+    if (document.activeElement) document.activeElement.blur();
+    if (!(await confirmToast({ title: '¿Salir sin guardar?', message: 'Se descartan los cambios en el nombre o la nota.', confirmLabel: 'Descartar', danger: true }))) return false;
+    form = null; return true;
+  }
+  function save() {
+    if (!cur || !changed()) return;
+    var v = vals(); cur.title = v.title; cur.note = v.note; var o = cur; store(function (s) { s.put(rec(o)); });
+    if (document.activeElement) document.activeElement.blur();
+    if (pick && direct) { close(); return; }   // vino de la lista: guardar vuelve a la lista, con el nombre nuevo
+    form = null; render(); toast({ type: 'success', title: 'Guardado', duration: 1500 });
+  }
+  $('phName').addEventListener('input', syncSave); $('phTxt').addEventListener('input', syncSave); $('phSave').addEventListener('click', save);
+  $('phNoteBtn').addEventListener('click', function () { var v = !$('phMeta').classList.contains('note-open'); noteOpen(v); if (v) $('phTxt').focus(); });
   $('phName').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } });
-  window.addEventListener('pagehide', flush); document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); });
   function stamp() { var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes()); }
   /** PDF con una foto por hoja A4 (el JPG va tal cual, sin perder calidad) */
   function pdf() {
@@ -425,15 +442,15 @@ window.MedidorPendientes = (function () {
       $('phNote').textContent = files.length > 1 ? 'Fotos en Descargas.' : 'Archivo en Descargas.';
     } finally { busy = false; }
   }
-  function step(d) { var S = scope(), k = S.indexOf(cur) + d; if (k >= 0 && k < S.length) { flush(); if (document.activeElement) document.activeElement.blur(); cur = S[k]; render(); } }
+  async function step(d) { if (!(await leave()) || !cur) return; var S = scope(), k = S.indexOf(cur) + d; if (k >= 0 && k < S.length) { cur = S[k]; render(); } }
   $('slPile').addEventListener('click', function (e) { e.stopPropagation(); show(); });
-  $('phX').addEventListener('click', function () { if (cur && !(pick && direct)) { flush(); cur = null; render(); } else close(); });
+  $('phX').addEventListener('click', async function () { if (cur && !(await leave())) return; if (cur && !(pick && direct)) { cur = form = null; render(); } else close(); });
   $('phPrev').addEventListener('click', function () { step(-1); }); $('phNext').addEventListener('click', function () { step(1); });
   $('phDel').addEventListener('click', async function () {
     var o = cur; if (!o || !(await window.confirmDelete(o.title ? '«' + o.title + '»' : 'la foto ' + (scope().indexOf(o) + 1)))) return;
     var k = scope().indexOf(o); if (k < 0) return; del(o); var S = scope(); cur = S[Math.min(k, S.length - 1)] || null; render();
   });
-  $('phRedo').addEventListener('click', function () { if (!cur) return; var n = scope().indexOf(cur) + 1; redo = cur.id; close(); render(); if (window.MedidorPendientes) window.MedidorPendientes.say('Repetí la foto ' + n, 12000); });
+  $('phRedo').addEventListener('click', async function () { if (!cur || !(await leave())) return; var n = scope().indexOf(cur) + 1; redo = cur.id; close(); render(); if (window.MedidorPendientes) window.MedidorPendientes.say('Repetí la foto ' + n, 12000); });
   $('phAllDel').addEventListener('click', async function () {
     var S = list.filter(today); if (!S.length || !(await window.confirmDelete(S.length === 1 ? 'la foto de hoy' : 'las ' + S.length + ' fotos de hoy'))) return;
     list = list.filter(function (o) { return S.indexOf(o) < 0; }); S.forEach(drop); store(function (s) { S.forEach(function (o) { s.delete(o.id); }); }); render();
@@ -493,7 +510,7 @@ window.MedidorPendientes = (function () {
   // ---------- Copia de seguridad ----------
   function b64(buf) { return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = function () { no(fr.error); }; fr.readAsDataURL(new Blob([buf], { type: 'image/jpeg' })); }); }
   async function exportAll() {
-    await load(); flush(); var a = [];
+    await load(); var a = [];
     for (var i = 0; i < list.length; i++) { var r = rec(list[i]); delete r.buf; r.img = await b64(list[i].buf); a.push(r); }
     return { format: 'medidor-fotos', version: 1, date: new Date().toISOString(), fotos: a };
   }

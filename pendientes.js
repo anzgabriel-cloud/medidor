@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-508';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-509';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Pendientes y ángulos (clinómetro): cámara, nivel, burbujas, regla, candado y foto (MedidorPendientes), y la serie de fotos con su PDF (MedidorFotos).
 
 /* v2-479: Pendientes y ángulos. La cámara en una lente redonda, la línea de nivel (según la gravedad) y una regla que se gira con la manija.
@@ -33,6 +33,9 @@ window.MedidorPendientes = (function () {
   }
   /** Pendiente real (0 a 90°) de la regla dibujada en el ángulo a (grados, horario) */
   function slopeOf(a, lv) { var d = (((lv.roll - a) % 180) + 180) % 180; if (d > 90) d -= 180; return d === 90 ? { deg: 90, sign: 1 } : { deg: Math.abs(Math.atan(Math.tan(d * RAD) / lv.k) / RAD), sign: d < 0 ? -1 : 1 }; }
+  /* v2-509: qué se midió. La foto muestra la regla como se veía en la pantalla, y con el teléfono apaisado un camino queda parado: hay que decirlo con palabras.
+     Hasta 60° es algo que sube o baja (camino, techo, ladera: se mide desde el nivel); más, algo parado (pared, poste: interesa cuánto se aparta de la plomada). */
+  function kindOf(deg) { return deg > 60 ? 'vertical' : 'horizontal'; }
   function num(v, dec) { return v.toFixed(dec).replace('.', ','); }
   function texts(deg) {
     var t = Math.tan(deg * RAD), p = t * 100, n = 1 / t, u = typeof isImp === 'function' && isImp() ? 'ft' : 'm';
@@ -77,7 +80,7 @@ window.MedidorPendientes = (function () {
     if (vis >= 26) rl = R * 0.7;
     else { rl = R * 0.6; mid = (ang + (dd >= 0 ? 1 : -1) * 17) * RAD; }   // poco lugar entre las dos: del otro lado de la regla
     set('slAng', num(vis, 1) + '°'); el.style.left = Math.cos(mid) * rl + 'px'; el.style.top = Math.sin(mid) * rl + 'px';
-    var cor = Math.abs(vis - sl.deg) >= 0.5; hint(lock ? (cor ? 'Nivel fijo · corregida' : 'Nivel fijo') : cor ? 'Pendiente corregida' : 'Pendiente');
+    var cor = Math.abs(vis - sl.deg) >= 0.5; hint(lock ? (cor ? 'Nivel fijo · corregida' : 'Nivel fijo') : cor ? (kindOf(sl.deg) === 'vertical' ? 'Vertical' : 'Horizontal') + ' · corregida' : 'Medición ' + kindOf(sl.deg));
     // guía punteada, paralela al nivel. v2-496: independiente de la regla desde el arranque; se corre solo con su doble flecha
     var off = gPos * c, g = '', cs = Math.cos(lv.roll * RAD), sn = Math.sin(lv.roll * RAD);
     var gx = Math.sqrt(Math.max(0, 676 - off * off)) * (Math.cos(mid - lv.roll * RAD) > 0 ? -1 : 1);   // v2-501: la doble flecha va por el centro, lejos del ángulo; si la guía pasa por el punto de giro, lo rodea a 26 px del lado sin número
@@ -90,7 +93,7 @@ window.MedidorPendientes = (function () {
     drawVials(real, pitchOf(u));
     // v2-489: inclinación del nivel (línea roja) respecto del teléfono; v2-490: enganchada en 0° o 90° da exactamente 0 (la burbuja sigue mostrando la inclinación real)
     var lt = texts(Math.abs(((lv.roll - base + 540) % 360) - 180)); set('slLvDeg', lt.deg); set('slLvPct', lt.pct);
-    view = { c: c, ang: ang, roll: lv.roll, off: off, half: L2 / 2, a0: a0, dd: dd, r2: r2, vis: vis, mid: mid, rl: rl, t: t, lt: lt, cor: cor };   // lo que se está viendo, para la foto
+    view = { c: c, ang: ang, roll: lv.roll, off: off, half: L2 / 2, a0: a0, dd: dd, r2: r2, vis: vis, mid: mid, rl: rl, t: t, lt: lt, cor: cor, kind: kindOf(sl.deg), plumb: 90 - sl.deg, pos: Math.abs(u.x) > Math.abs(u.y) ? 'apaisado' : 'parado' };   // lo que se está viendo, para la foto
   }
   /* v2-481: dos burbujas, como las de un nivel de albañil, en tubos curvos contra el borde. Abajo, el nivel: va hacia el lado más alto. A la izquierda, la plomada: sube si se apunta hacia arriba.
      El juego gira de a 90° para quedar siempre abajo y a la izquierda, también con el teléfono acostado de costado. */
@@ -140,10 +143,11 @@ window.MedidorPendientes = (function () {
     g.beginPath(); g.arc(cx, cy, D / 2, 0, 7); g.lineWidth = 9; g.strokeStyle = '#fbbf24'; g.stroke();
     // datos
     function txt(s, x, yy, font, color, al, mw) { g.font = font + ' ' + F; g.fillStyle = color; g.textAlign = al || 'left'; g.textBaseline = 'alphabetic'; if (mw) g.fillText(s, x, yy, mw); else g.fillText(s, x, yy); }
-    y = cy + D / 2 + 90;
+    y = cy + D / 2 + 84;
     txt('Regla', 70, y, '600 34px', '#b5a98f'); txt(v.t.deg, 500, y, '800 64px', '#fbbf24', 'right'); txt(v.t.pct, 1010, y, '800 64px', '#fbbf24', 'right'); y += 72;
     txt('Nivel', 70, y, '600 34px', '#b5a98f'); txt(v.lt.deg, 500, y, '700 50px', '#ff4d4d', 'right'); txt(v.lt.pct, 1010, y, '700 50px', '#ff4d4d', 'right'); y += 66;
-    txt(v.t.ratio + (v.cor ? (v.t.ratio ? ' · ' : '') + 'pendiente corregida' : ''), 70, y, '600 36px', '#f5e6c8', 'left', 940); y += 34;
+    txt('Medición ' + v.kind + ' · teléfono ' + v.pos, 70, y, '800 40px', '#ffffff', 'left', 940); y += 50;
+    txt([v.kind === 'vertical' ? (v.plumb < 0.05 ? 'A plomo' : 'A ' + num(v.plumb, 1) + '° de la plomada') : '', v.t.ratio, v.cor ? 'pendiente corregida' : ''].filter(Boolean).join(' · '), 70, y, '600 36px', '#f5e6c8', 'left', 940); y += 30;
     g.fillStyle = 'rgba(245,230,200,.25)'; g.fillRect(70, y, 940, 2); y += 56;
     var p2 = function (n) { return String(n).padStart(2, '0'); };
     txt(p2(now.getDate()) + '/' + p2(now.getMonth() + 1) + '/' + now.getFullYear() + '  ·  ' + p2(now.getHours()) + ':' + p2(now.getMinutes()), 70, y, '600 34px', '#f5e6c8'); y += 50;
@@ -151,7 +155,7 @@ window.MedidorPendientes = (function () {
     txt(ll ? fmtCoord(ll.lat, ll.lng) + (userLocAcc ? '  (±' + fmtAcc(userLocAcc) + ')' : '') + (old >= 5 ? '  · ubicación de hace ' + (old < 90 ? old + ' min' : Math.round(old / 60) + ' h') : '') : 'Sin ubicación', 70, y, '600 34px', '#f5e6c8', 'left', 940); y += 62;
     txt('Medidor de Terrenos · Estimación, sin valor legal', 70, y, '500 27px', '#b5a98f');
     var bin = atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]), arr = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return { w: W, h: cv.height, buf: arr.buffer, deg: v.t.deg, pct: v.t.pct, lat: ll ? ll.lat : null, lng: ll ? ll.lng : null, name: 'pendiente_' + now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()) + '_' + p2(now.getHours()) + '-' + p2(now.getMinutes()) + '-' + p2(now.getSeconds()) + '.jpg' };
+    return { w: W, h: cv.height, buf: arr.buffer, deg: v.t.deg, pct: v.t.pct, pos: v.pos, lat: ll ? ll.lat : null, lng: ll ? ll.lng : null, name: 'pendiente_' + now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate()) + '_' + p2(now.getHours()) + '-' + p2(now.getMinutes()) + '-' + p2(now.getSeconds()) + '.jpg' };
   }
   function say(t, ms) { note = t; noteT = Date.now() + (ms || 4000); redraw(); }
   $('slShot').addEventListener('click', function (e) {   // v2-495: se suma a las fotos ya sacadas; se revisan y comparten después, todas juntas
@@ -335,8 +339,9 @@ window.MedidorPendientes = (function () {
       .catch(function () { dbBad = true; render(); });
   }
   function item(o) { o.url = URL.createObjectURL(new Blob([o.buf], { type: 'image/jpeg' })); return o; }
-  function rec(o) { var r = { id: o.id, name: o.name, t: o.t, w: o.w, h: o.h, buf: o.buf }; ['title', 'note', 'deg', 'pct', 'lat', 'lng'].forEach(function (k) { if (o[k] !== undefined && o[k] !== null && o[k] !== '') r[k] = o[k]; }); return r; }
+  function rec(o) { var r = { id: o.id, name: o.name, t: o.t, w: o.w, h: o.h, buf: o.buf }; ['title', 'note', 'deg', 'pct', 'pos', 'lat', 'lng'].forEach(function (k) { if (o[k] !== undefined && o[k] !== null && o[k] !== '') r[k] = o[k]; }); return r; }
   function drop(o) { URL.revokeObjectURL(o.url); }
+  function kindTxt(o) { var d = parseFloat(String(o.deg || '').replace(',', '.')); return isFinite(d) ? 'Medición ' + (d > 60 ? 'vertical' : 'horizontal') + (o.pos ? ' · teléfono ' + o.pos : '') : ''; }
   function titleOf(o) { return o.title || (o.deg ? 'Pendiente de ' + o.deg : 'Pendiente'); }
   /* Miniaturas chicas, de a una: con muchas fotos, mostrar las originales agotaría la memoria del teléfono */
   var thq = Promise.resolve();
@@ -362,7 +367,7 @@ window.MedidorPendientes = (function () {
   function add(f) {
     var i = redo === null ? -1 : list.findIndex(function (x) { return x.id === redo; }); redo = null;
     var T = tray(); if (i < 0 && T.length >= MAXT) return 'Bandeja llena: ' + MAXT + ' fotos';
-    var o = item({ id: i < 0 ? Math.max(TMP + Date.now(), T.length ? T[T.length - 1].id + 1 : 0) : list[i].id, name: f.name, t: Date.now(), w: f.w, h: f.h, buf: f.buf, deg: f.deg, pct: f.pct, lat: f.lat, lng: f.lng, title: i < 0 ? '' : list[i].title, note: i < 0 ? '' : list[i].note });
+    var o = item({ id: i < 0 ? Math.max(TMP + Date.now(), T.length ? T[T.length - 1].id + 1 : 0) : list[i].id, name: f.name, t: Date.now(), w: f.w, h: f.h, buf: f.buf, deg: f.deg, pct: f.pct, pos: f.pos, lat: f.lat, lng: f.lng, title: i < 0 ? '' : list[i].title, note: i < 0 ? '' : list[i].note });
     if (i < 0) list.push(o); else { drop(list[i]); list[i] = o; }
     store(function (s) { s.put(rec(o)); }); render();
     pick = null; var n = scope().indexOf(o) + 1; return i < 0 ? 'Foto ' + n + ' lista' : 'Foto ' + n + ' repetida';
@@ -514,7 +519,7 @@ window.MedidorPendientes = (function () {
   var L0 = $('fotoList'), box = $('fotoItems'), q = $('fotoSearch'), direct = false;   // direct = se abrió una foto suelta: la X vuelve a la lista
   function shown() {
     var f = q.value.trim().toLowerCase();
-    return kept().filter(function (o) { return !f || (titleOf(o) + ' ' + (o.note || '')).toLowerCase().indexOf(f) >= 0; }).reverse();
+    return kept().filter(function (o) { return !f || (titleOf(o) + ' ' + (o.note || '') + ' ' + kindTxt(o)).toLowerCase().indexOf(f) >= 0; }).reverse();
   }
   function closeList() { L0.classList.add('hidden'); }
   function opened() { return !L0.classList.contains('hidden'); }
@@ -525,8 +530,9 @@ window.MedidorPendientes = (function () {
     if (!S.length) { var e = document.createElement('p'); e.className = 'text-xs text-slate-500 text-center py-4'; e.textContent = !loaded ? 'Cargando…' : q.value.trim() ? 'Sin resultados.' : 'Todavía no hay mediciones guardadas. Sacá una foto con la herramienta Pendientes y guardala con el disquete.'; box.appendChild(e); return; }
     S.forEach(function (o) {
       var card = document.createElement('div'), at = typeof o.lat === 'number' && typeof o.lng === 'number'; card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3'; card.dataset.id = o.id;
-      card.innerHTML = '<div class="flex items-center gap-2 ft-open" role="button" tabindex="0"><img data-th alt="" class="ft-th"><div class="flex-1 min-w-0"><div class="font-bold text-xs truncate" data-nm></div><div class="ft-v"></div><div class="text-[10px] text-slate-500" data-sm></div></div></div><div class="flex items-center gap-1.5 mt-2" data-btns></div>';
+      card.innerHTML = '<div class="flex items-center gap-2 ft-open" role="button" tabindex="0"><img data-th alt="" class="ft-th"><div class="flex-1 min-w-0"><div class="font-bold text-xs truncate" data-nm></div><div class="ft-v"></div><div class="ft-k"></div><div class="text-[10px] text-slate-500" data-sm></div></div></div><div class="flex items-center gap-1.5 mt-2" data-btns></div>';
       card.querySelector('[data-nm]').textContent = o.title || 'Pendiente'; card.querySelector('.ft-v').textContent = [o.deg, o.pct].filter(Boolean).join(' · ');
+      card.querySelector('.ft-k').textContent = kindTxt(o);
       card.querySelector('[data-sm]').textContent = createdTs(o.t) + (at ? (ll ? ' · ' + P.label({ d: P.path(ll, [{ lat: o.lat, lng: o.lng }, { lat: o.lat, lng: o.lng }]), inside: false }) : '') : ' · sin ubicación');
       if (o.note) { var nn = document.createElement('div'); nn.className = 'text-[11px] text-slate-300 mt-1 whitespace-pre-wrap'; nn.textContent = o.note; card.querySelector('.flex-1').appendChild(nn); }
       var op = card.querySelector('.ft-open'), view = function () { direct = true; show(shown().map(function (x) { return x.id; }), o); };
@@ -572,7 +578,7 @@ window.MedidorPendientes = (function () {
       if (kept().length >= MAX) { r.full++; return; }
       u = new Uint8Array(bin.length); for (i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
       var id = x.id; while (list.some(function (y) { return y.id === id; })) id++;
-      var o = item({ id: id, name: /^[\w-]+\.jpg$/.test(x.name) ? x.name : 'pendiente_' + id + '.jpg', t: x.t, w: x.w, h: x.h, buf: u.buffer, title: str(x.title, 60), note: str(x.note, 500), deg: str(x.deg, 12), pct: str(x.pct, 12), lat: num(x.lat, 90), lng: num(x.lng, 180) });
+      var o = item({ id: id, name: /^[\w-]+\.jpg$/.test(x.name) ? x.name : 'pendiente_' + id + '.jpg', t: x.t, w: x.w, h: x.h, buf: u.buffer, title: str(x.title, 60), note: str(x.note, 500), deg: str(x.deg, 12), pct: str(x.pct, 12), pos: x.pos === 'apaisado' || x.pos === 'parado' ? x.pos : '', lat: num(x.lat, 90), lng: num(x.lng, 180) });
       list.push(o); nu.push(o); r.added++;
     });
     list.sort(function (a, b) { return a.id - b.id; });

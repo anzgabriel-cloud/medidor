@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-508';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-509';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -712,7 +712,7 @@ async function clearTileCache(kind) {
   refreshTileInfo();
 }
 
-/* ===== v2-508: SELECCIÓN MÚLTIPLE. Una lista por vez: «Seleccionar» pone círculos a la izquierda, tocar un renglón lo elige, y abajo quedan Compartir, Copia y Borrar para lo elegido.
+/* ===== v2-508: SELECCIÓN MÚLTIPLE. Una lista por vez: «Seleccionar» pone círculos a la izquierda, tocar un renglón lo elige, y abajo quedan Compartir, Copia, Ocultar y Borrar para lo elegido.
    Funciona igual en las ocho listas: cada una solo dice cómo se llama lo suyo, cómo se exporta y cómo se quita. ===== */
 /** Repone lo quitado en el lugar que tenía (old = lista de antes, now = la actual), sin tocar lo que haya cambiado después */
 function MVrestore(old, now, ids) { return old.filter(x => ids.indexOf(x.id) >= 0 || now.indexOf(x) >= 0).concat(now.filter(x => old.indexOf(x) < 0)); }
@@ -729,11 +729,13 @@ function MVrestore(old, now, ids) { return old.filter(x => ids.indexOf(x.id) >= 
   const N = { polygon: ['superficie', 'superficies', 1], line: ['distancia', 'distancias', 1], track: ['recorrido', 'recorridos', 0], poi: ['POI', 'POI', 0], hito: ['hito de altitud', 'hitos de altitud', 0], free: ['ruta', 'rutas', 1], ring: ['anillo', 'anillos', 0], plano: ['plano', 'planos', 0], foto: ['foto', 'fotos', 1] };
   const none = { saved: [], pois: [], ex: {} };
   const LISTS = [
-    { root: 'savedDrawer', panel: 'savedDrawerPanel', box: 'savedList', find: 'savedSearch', kind: () => savedKind, geo: (ids) => ({ ...none, saved: saved.filter(s => ids.includes(s.id)) }), name: (id) => (saved.find(s => s.id === id) || {}).name, remove: removeSaved },
-    { root: 'poiDrawer', panel: 'poiDrawerPanel', box: 'poiList', find: 'poiSearch', kind: () => poiListKind, geo: (ids) => ({ ...none, pois: pois.filter(p => ids.includes(p.id)).map(poiForExport) }), name: (id) => (pois.find(p => p.id === id) || {}).name, remove: removePois },
-    { root: 'freeList', box: 'freeItems', find: 'freeSearch', kind: () => 'free', geo: (ids) => ({ ...none, ex: { routes: MedidorRutas.list(ids) } }), remove: (ids) => MedidorRutas.remove(ids) },
-    { root: 'ringList', box: 'ringItems', find: 'ringSearch', kind: () => 'ring', geo: (ids) => ({ ...none, ex: { rings: MedidorAnillos.list(ids) } }), remove: (ids) => MedidorAnillos.remove(ids) },
-    { root: 'planoList', box: 'planoItems', find: 'planoSearch', kind: () => 'plano', json: (ids) => MedidorPlanos.exportAll(ids), remove: (ids) => MedidorPlanos.remove(ids) },
+    { root: 'savedDrawer', panel: 'savedDrawerPanel', box: 'savedList', find: 'savedSearch', kind: () => savedKind, geo: (ids) => ({ ...none, saved: saved.filter(s => ids.includes(s.id)) }), name: (id) => (saved.find(s => s.id === id) || {}).name, remove: removeSaved,
+      isHidden: (id) => (saved.find(s => s.id === id) || {}).visible === false, setHidden: (ids, v) => { saved.forEach(s => { if (!ids.includes(s.id) || (s.visible === false) === v) return; s.visible = !v; if (v) removeLockedLayer(s.id); else addLockedLayer(s); }); persist(); renderSaved(); } },
+    { root: 'poiDrawer', panel: 'poiDrawerPanel', box: 'poiList', find: 'poiSearch', kind: () => poiListKind, geo: (ids) => ({ ...none, pois: pois.filter(p => ids.includes(p.id)).map(poiForExport) }), name: (id) => (pois.find(p => p.id === id) || {}).name, remove: removePois,
+      isHidden: (id) => (pois.find(p => p.id === id) || {}).visible === false, setHidden: (ids, v) => { pois.forEach(p => { if (ids.includes(p.id)) p.visible = !v; }); persistPois(); renderPois(); renderPoiList(); } },
+    { root: 'freeList', box: 'freeItems', find: 'freeSearch', kind: () => 'free', geo: (ids) => ({ ...none, ex: { routes: MedidorRutas.list(ids) } }), remove: (ids) => MedidorRutas.remove(ids), isHidden: (id) => MedidorRutas.isHidden(id), setHidden: (ids, v) => MedidorRutas.setHidden(ids, v) },
+    { root: 'ringList', box: 'ringItems', find: 'ringSearch', kind: () => 'ring', geo: (ids) => ({ ...none, ex: { rings: MedidorAnillos.list(ids) } }), remove: (ids) => MedidorAnillos.remove(ids), isHidden: (id) => MedidorAnillos.isHidden(id), setHidden: (ids, v) => MedidorAnillos.setHidden(ids, v) },
+    { root: 'planoList', box: 'planoItems', find: 'planoSearch', kind: () => 'plano', json: (ids) => MedidorPlanos.exportAll(ids), remove: (ids) => MedidorPlanos.remove(ids), isHidden: (id) => MedidorPlanos.isHidden(id), setHidden: (ids, v) => MedidorPlanos.setHidden(ids, v) },
     { root: 'fotoList', box: 'fotoItems', find: 'fotoSearch', kind: () => 'foto', json: (ids) => MedidorFotos.exportAll(ids), remove: (ids) => MedidorFotos.remove(ids) }
   ];
   function removeSaved(ids) {
@@ -792,8 +794,16 @@ function MVrestore(old, now, ids) { return old.filter(x => ids.indexOf(x.id) >= 
       if (!n) menu = false;
       const B = (a, html, txt) => `<button type="button" data-a="${a}"${n ? '' : ' disabled'}>${html}<span>${txt}</span></button>`;
       bar.innerHTML = menu
-        ? `<button type="button" data-a="back" class="sel-ic" aria-label="Volver">${IC.back}</button>` + (Li.geo ? B('kml', '', 'Google Earth') + B('gpx', '', 'GPX') + (Li.kind() === 'polygon' ? B('dxf', '', 'CAD') : '') + B('geojson', '', 'GeoJSON') : B('jpg', '', n === 1 ? 'Foto' : 'Fotos') + B('pdf', '', 'PDF'))
-        : (Li.root === 'planoList' ? '' : B('share', IC.share, 'Compartir')) + B('copy', IC.copy, 'Copia') + B('del', IC.del, 'Borrar');
+        ? `<button type="button" data-a="back" class="sel-ic" aria-label="Volver">${IC.back}</button>` + (Li.geo ? B('kml', '', 'KML') + B('gpx', '', 'GPX') + (Li.kind() === 'polygon' ? B('dxf', '', 'CAD') : '') + B('geojson', '', 'GeoJSON') : B('jpg', '', n === 1 ? 'Foto' : 'Fotos') + B('pdf', '', 'PDF'))
+        : (Li.root === 'planoList' ? '' : B('share', IC.share, 'Compartir')) + B('copy', IC.copy, 'Copia') + (Li.setHidden ? B('vis', allHid() ? ICO.eye : ICO.eyeOff, allHid() ? 'Mostrar' : 'Ocultar') : '') + B('del', IC.del, 'Borrar');
+      bar.classList.toggle('sel-col', !menu);
+    }
+    // v2-509: ocultar en el mapa todo lo elegido; si ya estaba todo oculto, el botón pasa a «Mostrar»
+    function allHid() { return !!sel && sel.size > 0 && [...sel].every(i => Li.isHidden(i)); }
+    function toHide() {
+      const L = [...sel], n = L.length, v = !allHid(), fem = k()[2], pl = n > 1 ? 's' : ''; Li.setHidden(L, v);
+      const off = !v && hiddenKinds.has(Li.kind()); end();
+      toast({ type: off ? 'warning' : 'success', title: `${n} ${word(n)} ${v ? (fem ? 'oculta' : 'oculto') + pl : 'a la vista'}`, message: off ? 'Pero el ojo de toda la lista está cerrado: abrilo en el menú de Listas para verlo en el mapa.' : '', duration: off ? 6000 : 1800 });
     }
     function end() { if (!sel) return; sel = null; menu = false; sync(); }
     go.addEventListener('click', () => { sel = new Set(); menu = false; if (document.activeElement) document.activeElement.blur(); sync(); });
@@ -837,7 +847,7 @@ function MVrestore(old, now, ids) { return old.filter(x => ids.indexOf(x.id) >= 
     }
     bar.addEventListener('click', e => {
       const b = e.target.closest('button'), a = b && b.dataset.a; if (!a || b.disabled || !sel) return;
-      if (a === 'share') { menu = true; sync(); } else if (a === 'back') { menu = false; sync(); } else if (a === 'copy') toCopy(); else if (a === 'del') toDel(); else toShare(a);
+      if (a === 'share') { menu = true; sync(); } else if (a === 'back') { menu = false; sync(); } else if (a === 'copy') toCopy(); else if (a === 'vis') toHide(); else if (a === 'del') toDel(); else toShare(a);
     });
     new MutationObserver(sync).observe(box, { childList: true });
     new MutationObserver(() => { if (root.classList.contains('hidden')) end(); }).observe(root, { attributes: true, attributeFilter: ['class'] });

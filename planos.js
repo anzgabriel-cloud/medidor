@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-508';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-509';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Plano georreferenciado: una imagen (plano de mensura, folleto de un parque, croquis) pegada sobre el mapa satelital.
    Flujo: herramienta Plano → subir imagen → etapa 1: la imagen flota fija en pantalla y se acomoda con 1 o 2 dedos (o se mueve el mapa) →
    candado: la imagen queda fija en el mapa → ajuste fino con la mira (✥ mover, ↔ escala, ⟲ giro, 📌 clavo) y los 4 puntos de las esquinas →
@@ -976,6 +976,8 @@ window.MV = window.MV || {}; window.MV.planos = '2026.12.25-v2-508';   // versi�
     count: function () { return planos.length; },
     // Copia de seguridad: metadatos + imagen (data URL) de cada plano; se importa con el mismo botón «Importar»
     /** v2-508: quita varios (con sus imágenes); devuelve la función que los repone */
+    isHidden: function (id) { return planos.some(function (x) { return x.id === id && x.hidden; }); },
+    setHidden: function (ids, v) { planos.forEach(function (x) { if (ids.indexOf(x.id) >= 0) x.hidden = v; }); persist(); renderSaved(); renderList(); },
     remove: function (ids) {
       return Promise.all(ids.map(function (id) { return idb('readonly', function (st) { return st.get(id); }).catch(function () { return null; }); })).then(function (im) {
         var old = planos; planos = old.filter(function (x) { return ids.indexOf(x.id) < 0; }); persist();

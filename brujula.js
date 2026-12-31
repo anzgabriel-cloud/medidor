@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-511';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-512';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -35,7 +35,7 @@ function syncNorthUI() {
 }
 let compassSensor = { h: null, t: 0, acc: null };     // rumbo verdadero según el sensor
 let compassGps = { h: null, speed: 0, t: 0 };
-let compassShown = 0, compassSeeded = false, compassTimer = null, compassOn = false, compassLastTxt = '';
+let compassShown = 0, compassNum = null, compassDrawT = 0, compassSeeded = false, compassTimer = null, compassOn = false, compassLastTxt = '';
 const wrap360 = (d) => ((d % 360) + 360) % 360;
 const shortDiff = (from, to) => { let d = wrap360(to - from); if (d > 180) d -= 360; return d; };
 
@@ -71,16 +71,64 @@ function noteGpsHeading(c) {
   try { learnCompass({ speed: (typeof c.speed === 'number' && isFinite(c.speed)) ? c.speed : null, heading: h, accuracy: c.accuracy }); } catch (e) {}
 }
 let compassRaw = null;   // última lectura cruda del sensor (para el diagnóstico)
+/** Giro de la pantalla respecto de los ejes del sensor (0 = parado, 90 / −90 = apaisado). v2-502: el iPad toma el apaisado como posición natural, así que su
+ *  screen.orientation.angle da 90 estando parado, pero los ejes del sensor son siempre los de parado. Por eso manda window.orientation; si no está, se corrige según el tipo de orientación. */
+function screenTurn() {
+  if (typeof window.orientation === 'number') return window.orientation;
+  const o = screen.orientation; if (!o || typeof o.angle !== 'number') return 0;
+  return o.angle - (/^portrait/.test(o.type || '') === (o.angle % 180 !== 0) && o.type ? 90 : 0);
+}
+let declC = { t: 0, v: 0 };
+/** Declinación donde estás, para la brújula: se recalcula cada 2 s y no en cada lectura del sensor (60 por segundo) */
+function compassDecl() {
+  const now = Date.now();
+  if (now - declC.t > 2000 || now < declC.t) { const ll = userLL() || (map && map.getCenter ? map.getCenter() : { lat: -34.6, lng: -58.4 }); declC = { t: now, v: magneticDeclination(ll.lat, ll.lng) }; }
+  return declC.v;
+}
+/* v2-512: brújula + giróscopo (iPhone y iPad). La brújula del teléfono dice dónde está el norte, pero a veces se queda dura y después pega un salto, y desde iOS 26, en marcha,
+   puede repetir el rumbo de desplazamiento en lugar de hacia dónde apunta. El giróscopo (alpha) no sabe dónde está el norte, pero sigue cada giro al instante.
+   La aguja se mueve con el giróscopo, y la brújula corrige de a poco la diferencia entre los dos (off):
+   · diferencia chica: se corrige suave, y más lento mientras girás;
+   · giraste y la brújula no acompañó: está dura; se la espera hasta 15 s si no se movió nada, o 6 s si quedó en otro valor (en marcha, mientras repita el rumbo del GPS);
+   · la brújula cambió sola, con el teléfono quieto: es un imán que pasa o se recalibró; se le cree si dura más de 1 s. */
+const gyro = { y: null, off: null, turn: 0, t: 0, t0: 0, big: 0, stuck: false, rate: 0, adopt: false, ref: null };
+function gyroReset() { gyro.y = gyro.off = null; gyro.ref = null; gyro.adopt = false; gyro.big = 0; gyro.rate = 0; }
+/** c = brújula (° magnéticos, null si no hay dato) → rumbo magnético a usar, o null */
+function fuseHeading(e, c, acc) {
+  const now = Date.now(), g = gyro, cb = typeof e.beta === 'number' ? Math.cos(e.beta * Math.PI / 180) : 1;
+  if (typeof e.alpha !== 'number' || !isFinite(e.alpha) || Math.abs(cb) < 0.17) { gyroReset(); return c; }   // sin giróscopo, o teléfono casi vertical: ahí el giro no se puede leer
+  const y = wrap360(-e.alpha + (cb < 0 ? 180 : 0)), dt = now - g.t; g.t = now;
+  if (g.y === null || dt > 1000 || dt < 0) { gyroReset(); g.y = y; g.t0 = now; if (c !== null) g.off = shortDiff(y, c); return c; }
+  const dy = shortDiff(g.y, y); g.y = y;
+  if (g.off === null) { if (c !== null) { g.off = shortDiff(y, c); g.t0 = now; } return c; }
+  if (Math.abs(dy) > 30 && dt < 200) g.off -= dy;   // el giróscopo se reinició: se empalma sin salto
+  else { g.turn += dy; g.rate += (Math.abs(dy) * 1000 / Math.max(dt, 10) - g.rate) * Math.min(1, dt / 200); }
+  if (c !== null && !(acc !== null && acc < 0)) {
+    const inn = shortDiff(y + g.off, c); let tau = 0;
+    if (Math.abs(inn) < 10 || !g.ref) g.ref = { turn: g.turn, c };   // última vez que coincidieron: desde ahí se ve cuál de los dos se movió
+    if (Math.abs(inn) <= 20) { g.big = 0; tau = now - g.t0 < 3000 ? 300 : 1500 * (1 + g.rate / 6); if (g.adopt) { tau = 400; if (Math.abs(inn) < 2) g.adopt = false; } }
+    else {
+      if (!g.big) { g.big = now; g.stuck = Math.abs(g.turn - g.ref.turn) > Math.abs(shortDiff(g.ref.c, c)); }
+      const course = compassGps.h !== null && now - compassGps.t < 5000 && Math.max(compassGps.speed || 0, navSpeed() || 0) >= 0.8 && Math.abs(shortDiff(compassGps.h, c + compassDecl())) < 12;
+      if (g.stuck && course) g.big = now;   // en marcha y la brújula repite el rumbo del GPS: no dice hacia dónde apunta el teléfono
+      else if (now - g.big > (!g.stuck ? 1000 : Math.abs(shortDiff(g.ref.c, c)) < 3 ? 15000 : 6000)) { tau = 400; g.adopt = true; }
+    }
+    if (tau) g.off += inn * (1 - Math.exp(-dt / tau));
+  }
+  return wrap360(y + g.off);
+}
 function onDeviceOrientation(e) {
   compassRaw = { wk: (typeof e.webkitCompassHeading === 'number' && isFinite(e.webkitCompassHeading)) ? e.webkitCompassHeading : null, a: e.alpha, b: e.beta, g: e.gamma, abs: e.absolute === true, acc: (typeof e.webkitCompassAccuracy === 'number') ? e.webkitCompassAccuracy : null };
   let h = null;
   if (typeof e.webkitCompassHeading === 'number' && isFinite(e.webkitCompassHeading)) h = e.webkitCompassHeading;   // iOS (norte magnético)
   else if (e.absolute === true && typeof e.alpha === 'number') h = wrap360(360 - e.alpha);                          // Android (norte magnético)
   if (h === null) return;
-  const ll = userLL() || (map && map.getCenter ? map.getCenter() : { lat: -34.6, lng: -58.4 });
   const acc = (typeof e.webkitCompassAccuracy === 'number') ? e.webkitCompassAccuracy : null;   // iOS: error estimado en grados (-1 = sin calibrar)
   const beta = (typeof e.beta === 'number' && isFinite(e.beta)) ? e.beta : null;   // inclinación: 0 = plano boca arriba, 90 = vertical
-  compassSensor = { h: wrap360(h + magneticDeclination(ll.lat, ll.lng)), t: Date.now(), acc, beta };   // verdadero = magnético + declinación (Este +)
+  if (typeof e.webkitCompassHeading === 'number') { h = fuseHeading(e, acc !== null && acc < 0 && h === 0 ? null : h, acc); if (h === null) return; }   // 0 y sin calibrar = el iPhone todavía no tiene rumbo (no es el norte)
+  compassSensor = { h: wrap360(h + compassDecl() + screenTurn()), t: Date.now(), acc, beta };   // verdadero = magnético + declinación (Este +); apaisado, cuenta la parte de arriba de la pantalla
+  // al girar se dibuja más seguido (hasta 30 por segundo); quieto alcanza con el refresco normal
+  if (compassTimer && lastSrc === 'sensor' && Date.now() - compassDrawT >= 33 && Math.abs(shortDiff(compassShown, compassSensor.h + corrNow())) > 1) renderCompass();
 }
 // Sensor dudoso: sin calibrar, o teléfono en una posición donde el iPhone puede dar el rumbo invertido (pantalla hacia abajo / boca abajo)
 const sensorPoor = () => (compassSensor.acc !== null && (compassSensor.acc < 0 || compassSensor.acc > 40)) ||
@@ -140,9 +188,8 @@ function corrStats() {
 /** Grados a sumar al sensor (0 si está desactivada o todavía no aprendió nada confiable) */
 function corrNow() {
   if (!corrOn) return 0;
-  const st = corrStats();
-  if (st && st.n >= 15 && st.r >= 0.85) return st.c;
-  return corrSaved ? corrSaved.c : 0;
+  const st = corrStats(), c = st && st.n >= 15 && st.r >= 0.85 ? st.c : corrSaved ? corrSaved.c : 0;
+  return Math.abs(shortDiff(0, c)) < 5 ? 0 : c;   // v2-512: menos de 5° es la imprecisión del GPS al caminar o la forma de agarrar el teléfono; antes se sumaba igual y corría el norte
 }
 function learnCompass(c) {
   if (!corrOn) return;
@@ -177,7 +224,8 @@ function corrStatusText() {
   const st = corrStats(), live = st && st.n >= 15 && st.r >= 0.85;
   const sg = (v) => { const x = v > 180 ? v - 360 : v; return (x >= 0 ? '+' : '−') + Math.abs(Math.round(x)) + '°'; };
   if (live) return Math.abs(shortDiff(0, st.c)) < 5 ? 'El sensor coincide con el GPS: no hace falta corregir.' : `Corrigiendo ${sg(st.c)} (aprendido caminando, confianza ${Math.round(st.r * 100)} %).`;
-  if (corrSaved && Math.abs(shortDiff(0, corrSaved.c)) >= 5) return `Corrigiendo ${sg(corrSaved.c)} (lo aprendido la última vez; se actualiza al caminar).`;
+  if (corrSaved && Math.abs(shortDiff(0, corrSaved.c)) < 5) return 'El sensor coincide con el GPS: no hace falta corregir.';
+  if (corrSaved) return `Corrigiendo ${sg(corrSaved.c)} (lo aprendido la última vez; se actualiza al caminar).`;
   return st && st.n ? `Aprendiendo… ${st.n}/15 muestras. Caminá derecho con el teléfono en la mano, siempre igual.` : 'Todavía sin datos: caminá derecho unos 30 s con el teléfono en la mano, siempre igual.';
 }
 (function () {
@@ -193,6 +241,7 @@ function corrStatusText() {
 })();
 /** Rumbo a mostrar: el sensor del teléfono; el GPS solo como respaldo si el sensor no da datos */
 let fastGps = false;
+let lastSrc = null, walkRef = null, walkOv = null;   // walkRef: última vez que sensor y GPS coincidieron; walkOv: rumbo del GPS + lo que gira el teléfono
 let walkGps = false, walkOverride = false, walkBadSince = 0, walkGoodSince = 0;   // caminando: el GPS corrige un sensor que contradice la marcha
 function pickHeading() {
   const now = Date.now();
@@ -214,15 +263,26 @@ function pickHeading() {
     if (spd >= 0.8) walkGps = true; else if (spd < 0.5) walkGps = false;
   } else walkGps = false;
   if (walkGps) {
-    const diff = Math.abs(shortDiff(wrap360(compassSensor.h + corrNow()), compassGps.h));
+    const side = shortDiff(compassGps.h, wrap360(compassSensor.h + corrNow())), diff = Math.abs(side), gy = gyro.y !== null;
+    if (diff < 25) walkRef = gy ? { turn: gyro.turn, h: compassGps.h, t: now } : null;
+    // v2-512: si venían coincidiendo y la diferencia es lo que giraste el teléfono, no hay error: estás apuntando a un costado
+    const turned = gy && walkRef && now - walkRef.t < 60000 && Math.abs(shortDiff(gyro.turn - walkRef.turn - shortDiff(walkRef.h, compassGps.h), side)) < 35;
     if (!walkOverride) {
-      if (diff > 50) { if (!walkBadSince) walkBadSince = now; if (now - walkBadSince >= 1500) { walkOverride = true; walkGoodSince = 0; } } else walkBadSince = 0;
+      if (diff > 50 && !turned) { if (!walkBadSince) walkBadSince = now; if (now - walkBadSince >= 1500) { walkOverride = true; walkGoodSince = 0; } } else walkBadSince = 0;
     } else if (diff < 25) {
       if (!walkGoodSince) walkGoodSince = now;
       if (now - walkGoodSince >= 2500) { walkOverride = false; walkBadSince = 0; }
     } else walkGoodSince = 0;
-  } else { walkOverride = false; walkBadSince = 0; walkGoodSince = 0; }
-  if (walkOverride) return { h: compassGps.h, src: 'GPS' };
+  } else { walkOverride = false; walkBadSince = 0; walkGoodSince = 0; walkRef = null; }
+  if (!walkOverride) walkOv = null;
+  else {
+    if (gyro.y === null) return { h: compassGps.h, src: 'GPS' };
+    // el rumbo del GPS llega una vez por segundo: entre medio, la aguja acompaña lo que gira el teléfono
+    if (!walkOv) walkOv = { h: compassGps.h, turn: gyro.turn, t: compassGps.t };
+    walkOv.h = wrap360(walkOv.h + gyro.turn - walkOv.turn); walkOv.turn = gyro.turn;
+    if (walkOv.t !== compassGps.t) { walkOv.t = compassGps.t; walkOv.h = wrap360(walkOv.h + shortDiff(walkOv.h, compassGps.h) * 0.3); }
+    return { h: walkOv.h, src: 'GPS' };
+  }
   if (senOk) { return { h: wrap360(compassSensor.h + corrNow()), src: 'sensor', poor: sensorPoor() }; }
   if (gpsOk && compassGps.speed >= 1) { return { h: compassGps.h, src: 'GPS' }; }
   return null;
@@ -240,18 +300,19 @@ function renderCompass() {
   let key;
   if (p) {
     if (!compassSeeded) { compassShown = p.h; compassSeeded = true; }   // la primera vez, directo al rumbo (sin giro de arranque)
-    const ll = userLL() || (map && map.getCenter ? map.getCenter() : { lat: -34.6, lng: -58.4 });
-    const mag = magneticBearing(p.h, magneticDeclination(ll.lat, ll.lng));
-    const target = compassNorth === 'M' ? mag : p.h;   // la rosa gira según el norte elegido
-    compassShown = wrap360(compassShown + shortDiff(compassShown, target) * 0.3);   // suaviza el temblor
-    rose.setAttribute('transform', `rotate(${(-compassShown).toFixed(1)} 32 32)`);
+    // v2-512: un solo rumbo suavizado (verdadero) para la aguja, el número y la flecha del mapa, así dicen siempre lo mismo. Con giróscopo casi no hace falta suavizar
+    const dtD = Math.min(1000, Math.max(0, Date.now() - compassDrawT)); lastSrc = p.src;
+    compassShown = wrap360(compassShown + shortDiff(compassShown, p.h) * (1 - Math.exp(-dtD / (p.src === 'sensor' && gyro.y !== null ? 60 : 180))));
+    const val = compassNorth === 'M' ? magneticBearing(compassShown, compassDecl()) : compassShown;   // la rosa gira según el norte elegido
+    rose.setAttribute('transform', `rotate(${(-val).toFixed(1)} 32 32)`);
+    if (compassNum === null || Math.abs(shortDiff(compassNum, val)) > 0.7) compassNum = Math.round(val) % 360;   // en el límite entre dos grados no va y viene
     // v2-355: una sola cifra (la del norte elegido, V o M) y debajo, más chica, la recíproca
-    const val = compassNorth === 'M' ? mag : p.h;
-    key = `${brg0(val)}|${bearingCardinal(p.h)}|${p.src}`;
+    const card = bearingCardinal(compassNorth === 'M' ? wrap360(compassNum + compassDecl()) : compassNum);
+    key = `${compassNum}|${card}|${p.src}`;
     if (key !== compassLastTxt) {
-      setTxt($c('ccBrg'), `${brg0(val)}°`);
-      if (p.src !== 'GPS') setTxt($c('ccCard'), bearingCardinal(p.h)); else $c('ccCard').innerHTML = bearingCardinal(p.h) + (p.src === 'GPS' ? ' <span class="gps-live">GPS</span>' : '');
-      { const rc = $c('ccRec'), tx = ` ${brg0(wrap360(val + 180))}°`; if (rc.childNodes.length === 2 && rc.lastChild.nodeType === 3) rc.lastChild.nodeValue = tx; else rc.innerHTML = `<span class="cc-ar">↓</span>${tx}`; }
+      setTxt($c('ccBrg'), `${compassNum}°`);
+      if (p.src !== 'GPS') setTxt($c('ccCard'), card); else $c('ccCard').innerHTML = card + (p.src === 'GPS' ? ' <span class="gps-live">GPS</span>' : '');
+      { const rc = $c('ccRec'), tx = ` ${brg0(compassNum + 180)}°`; if (rc.childNodes.length === 2 && rc.lastChild.nodeType === 3) rc.lastChild.nodeValue = tx; else rc.innerHTML = `<span class="cc-ar">↓</span>${tx}`; }
       compassLastTxt = key;
     }
     setCls(cap, 'has-h', true); setCls(cap, 'no-h', false);
@@ -267,7 +328,7 @@ function renderCompass() {
     const g = $c('compassPoi'), fa = $c('compassFixedArrow');
     if (g && fa) {
       if (p && typeof navPoi !== 'undefined' && navPoi && typeof navBrg !== 'undefined' && navBrg !== null) {
-        const col = navColor(), dk = window.legibleOnDark(col) !== col, rel = shortDiff(p.h, navBrg), al = Math.abs(rel) <= 10;
+        const col = navColor(), dk = window.legibleOnDark(col) !== col, rel = shortDiff(compassShown, navBrg), al = Math.abs(rel) <= 10;
         g.style.display = al ? 'none' : '';
         g.setAttribute('transform', `rotate(${rel.toFixed(1)} 32 44)`);
         g.firstElementChild.setAttribute('fill', col);
@@ -277,12 +338,13 @@ function renderCompass() {
     }
   } catch (e) {}
   try { updateCompassSettle(); } catch (e) {}
+  compassDrawT = Date.now();
   updateNavArrow();   // la flecha de rumbo está siempre (con GPS y rumbo disponibles), no solo al navegar
 }
 /** Enciende o apaga el sensor y el refresco (solo mientras la brújula está en modo rumbo y a la vista) */
 function compassActive(on) {
   if (on === compassOn) return;
-  compassOn = on;
+  compassOn = on; gyroReset();
   if (on) {
     window.addEventListener('deviceorientation', onDeviceOrientation);
     window.addEventListener('deviceorientationabsolute', onDeviceOrientation);
@@ -1194,6 +1256,7 @@ function updateModeTheme() {
       `Corrección ${(() => { const k = corrNow(); const x = k > 180 ? k - 360 : k; return corrOn ? (x >= 0 ? '+' : '−') + Math.abs(Math.round(x)) + '°' : 'apagada'; })()}  (${corrWin.length} muestras)`,
       `Usa: ${p ? (p.src === 'GPS' ? (walkOverride ? 'GPS (corrige al sensor)' : 'GPS') : 'sensor') : 'ninguno'}`,
       `Inclinación β ${r && r.b !== null && r.b !== undefined ? Math.round(r.b) : '—'}° γ ${r && r.g !== null && r.g !== undefined ? Math.round(r.g) : '—'}°`,
+      `Giróscopo ${gyro.off === null ? 'sin uso' : gyro.big ? (gyro.stuck ? 'manda (brújula dura)' : 'manda (brújula saltó)') : 'en uso'}`,
       `Error del sensor ${s.acc === null || s.acc === undefined ? '—' : s.acc < 0 ? 'sin calibrar' : '±' + Math.round(s.acc) + '°'}`,
       `Declinación ${(dec >= 0 ? '+' : '−') + Math.abs(dec).toFixed(1).replace('.', ',')}°${getDeclOverride() !== null ? ' (manual)' : ' (auto)'}`
     ];

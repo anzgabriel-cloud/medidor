@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-513';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-514';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -674,6 +674,31 @@ async function tileCount(name) {
   if (!(await caches.has(name))) return 0;
   return (await (await caches.open(name)).keys()).length;
 }
+/* v2-514: aviso del tope de mapas guardados. El service worker descarta solo los primeros mosaicos que se bajaron cuando se pasa el tope; acá se lo cuenta, una vez al llegar al 90 % y otra al llenarse.
+   Si después se borran y baja del 80 %, vuelve a avisar en la próxima vuelta. */
+const TILE_WARN_KEY = 'medidor_aviso_mapas';
+const tileStage = (n, max) => n >= max ? 2 : n >= max * 0.9 ? 1 : 0;
+async function checkTileLimit() {
+  if (!('caches' in window) || document.hidden || navPoi || gpsWatchId !== null || document.body.classList.contains('map-busy') || document.querySelector('#toastContainer .toast-act') || !document.getElementById('settingsModal').classList.contains('hidden')) return;   // se espera a que el mapa esté despejado
+  let told = {}; try { told = JSON.parse(localStorage.getItem(TILE_WARN_KEY) || '{}') || {}; } catch (e) {}
+  const near = [], full = [];
+  try {
+    for (const k of Object.keys(TILE_KINDS)) {
+      const t = TILE_KINDS[k], n = await tileCount(t.name), st = tileStage(n, t.max);
+      if (n < t.max * 0.8) delete told[k];
+      if (st > (told[k] || 0)) { (st === 2 ? full : near).push(t.label); told[k] = st; }
+    }
+  } catch (e) { return; }
+  try { localStorage.setItem(TILE_WARN_KEY, JSON.stringify(told)); } catch (e) {}
+  if (!near.length && !full.length) return;
+  const y = (a) => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0];
+  toast({
+    type: 'info', title: full.length ? 'Mapas guardados: tope alcanzado' : 'Mapas guardados: casi al tope',
+    message: (full.length ? `${y(full)}: al bajar zonas nuevas, se van reemplazando las que se bajaron primero. ` : '') + (near.length ? `${y(near)}: pasó el 90 % del tope. Cuando se llene, se van a ir reemplazando las zonas que se bajaron primero. ` : '') + 'Si vas a un lugar sin señal, antes recorrelo en el mapa con internet. Tus mediciones y POI no se tocan.',
+    actions: [{ label: 'Ver mapas guardados', icon: 'map', onClick: () => { openSettings(); const d = document.getElementById('setAcc5'); if (d) { d.open = true; setTimeout(() => document.getElementById('tileInfoSat').scrollIntoView({ block: 'center' }), 350); } } }, { label: 'Entendido', style: 'secondary' }]
+  });
+}
+setTimeout(checkTileLimit, 25000); setInterval(checkTileLimit, 180000);
 async function refreshTileInfo() {
   for (const k of Object.keys(TILE_KINDS)) {
     const t = TILE_KINDS[k], el = document.getElementById(t.info), btn = document.getElementById(t.btn);
@@ -681,7 +706,7 @@ async function refreshTileInfo() {
     try {
       if (!('caches' in window)) { el.textContent = 'Este navegador no permite caché de mosaicos.'; if (btn) btn.disabled = true; continue; }
       const n = await tileCount(t.name);
-      el.textContent = `${t.label}: ${n ? n + ' mosaico(s) guardado(s)' : 'sin mosaicos guardados'} (tope ${t.max}).`;
+      el.textContent = `${t.label}: ${n ? n + ' mosaico(s) guardado(s)' : 'sin mosaicos guardados'} (tope ${t.max}).${['', ' Casi al tope.', ' Tope alcanzado: al bajar zonas nuevas se reemplazan las que se bajaron primero.'][tileStage(n, t.max)]}`;
       if (btn) btn.disabled = !n;
     } catch (e) { el.textContent = ''; }
   }

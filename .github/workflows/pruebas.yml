@@ -8,7 +8,7 @@ permissions:
 jobs:
   pruebas:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,3 +40,6 @@ jobs:
       - name: Selección múltiple en las listas
         if: ${{ !cancelled() }}
         run: python pruebas/prueba_seleccion.py
+      - name: Brújula con un iPhone simulado
+        if: ${{ !cancelled() }}
+        run: python pruebas/prueba_brujula.py

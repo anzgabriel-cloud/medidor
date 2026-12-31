@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-511';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pois = '2026.12.25-v2-512';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [pois.js] POI: marcas, pines, hitos de altitud, lista. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== POIs ==========
 const POI_DEFAULT_COLOR = '#f59e0b';
@@ -629,9 +629,9 @@ function updateNavArrow() {
   const el = navArrow.getElement(); if (!el) return;
   el.style.display = '';
   const box = el.querySelector('.nav-arrow');
-  // suavizado: camina por el camino más corto (350° → 10° no da la vuelta entera) y filtra el temblor del sensor
-  if (arrowRot === null) arrowRot = p.h;
-  arrowRot += shortDiff(wrap360(arrowRot), p.h) * (p.src === 'GPS' ? 0.6 : 0.3);
+  // mismo rumbo, ya suavizado, que la aguja de la brújula; camina por el camino más corto (350° → 10° no da la vuelta entera)
+  if (arrowRot === null) arrowRot = compassShown;
+  arrowRot += shortDiff(wrap360(arrowRot), compassShown);
   box.style.transform = `translate(-50%,-50%) rotate(${arrowRot.toFixed(1)}deg)`;
   box.classList.toggle('poor', !!p.poor);   // brújula del teléfono sin calibrar: la flecha se ve apagada
   if (p.poor && Date.now() - poorToastT > 300000) {

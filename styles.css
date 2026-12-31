@@ -3207,7 +3207,9 @@ body.center-tool #mapScale { display: none !important; }
 #phFootOne { display: flex; }   /* v2-506: disquete primero y solo con ícono, como en los paneles de edición */
 #phFootOne button { flex: 1 1 0; min-width: 0; }
 #phFootOne:has(#phRedo:not([hidden])) { gap: 6px; }
-#phFootOne:has(#phRedo:not([hidden])) button { gap: 4px; padding: 6px 3px; font-size: 13px; }
+#phFootOne:has(#phRedo:not([hidden])) button { flex: 1 1 auto; gap: 4px; padding: 6px 3px; font-size: 13px; }   /* cada uno según su texto, para que entren con cualquier tipografía */
+#phFootOne:has(#phRedo:not([hidden])) #phSave { flex: none; width: 42px; }
+@media (max-width: 374px) { #phFootOne:has(#phRedo:not([hidden])) button:not(#phSave) { font-size: 12px; } #phFootOne:has(#phRedo:not([hidden])) button:not(#phSave) svg { display: none; } }
 #phFootOne:has(#phRedo:not([hidden])) svg { width: 17px; height: 17px; }
 #phFootOne #phSave { flex: none; width: 46px; padding: 0; }
 #phFootOne #phSave svg { width: 22px; height: 22px; }

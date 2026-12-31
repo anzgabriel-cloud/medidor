@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-506';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-507';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Pendientes y ángulos (clinómetro): cámara, nivel, burbujas, regla, candado y foto (MedidorPendientes), y la serie de fotos con su PDF (MedidorFotos).
 
 /* v2-479: Pendientes y ángulos. La cámara en una lente redonda, la línea de nivel (según la gravedad) y una regla que se gira con la manija.
@@ -306,14 +306,18 @@ window.MedidorPendientes = (function () {
 
 /* ===== v2-495: fotos de las mediciones. Se van juntando mientras se mide (como al escanear hojas) y después se revisan, se borran, se repiten y se comparten todas juntas: fotos sueltas o un PDF.
    Quedan en el teléfono (IndexedDB) aunque se cierre la app.
-   v2-504: son además una lista más de «Listas», con nombre y nota, y viajan en la copia completa y en una copia aparte. La miniatura de la herramienta junta solo las de hoy; la lista las tiene todas ===== */
+   v2-507: dos lugares separados. La BANDEJA TRANSITORIA (la miniatura de la herramienta) recibe todo lo que se saca: ahí se mira, se repite, se comparte y se borra. A la LISTA («Listas › Pendientes y ángulos», la que va en las copias de seguridad)
+   pasa solo lo que se guarda con el disquete, y sale de la bandeja. Al cerrar la herramienta con fotos sin guardar se avisa, y si se confirma se pierden. Si la app se cierra sola (llamada, falta de memoria) la bandeja sigue ahí.
+   En la base, las de la bandeja llevan el id corrido en TMP: así se cuentan las de la lista sin leer las fotos ===== */
 (function () {
-  var $ = function (id) { return document.getElementById(id); }, DBN = 'medidor_fotos_db', MAX = 100;
+  var $ = function (id) { return document.getElementById(id); }, DBN = 'medidor_fotos_db', MAX = 100, MAXT = 60, TMP = 1e15;
   var list = [], db = null, dbBad = false, loading = null, loaded = false, known = 0, redo = null, cur = null, busy = false;
-  var pick = null;   // null = panel abierto desde la herramienta (fotos de hoy); si no, los id que mostraba la lista
-  function today(o) { return new Date(o.t).toDateString() === new Date().toDateString(); }
-  function scope() { return pick ? pick.map(function (id) { return list.find(function (o) { return o.id === id; }); }).filter(Boolean) : list.filter(today); }   // desde la lista, en el mismo orden que la lista
-  function count() { return loaded ? list.length : known; }
+  var pick = null;   // null = bandeja transitoria; si no, los id que mostraba la lista
+  function isTmp(o) { return o.id >= TMP; }
+  function tray() { return list.filter(isTmp); }
+  function kept() { return list.filter(function (o) { return !isTmp(o); }); }
+  function scope() { return pick ? pick.map(function (id) { return list.find(function (o) { return o.id === id; }); }).filter(Boolean) : tray(); }   // desde la lista, en el mismo orden que la lista
+  function count() { return loaded ? kept().length : known; }
   function badge() { $('fmFotoN').textContent = count(); }
   function open() {
     if (db) return Promise.resolve(db);
@@ -352,26 +356,35 @@ window.MedidorPendientes = (function () {
       .catch(function () { dbBad = true; }).then(function () { loaded = true; render(); });
     return loading;
   }
-  /** Suma una foto { name, buf, w, h }; si se estaba repitiendo una, ocupa su lugar. Devuelve el texto del aviso */
+  /** Suma una foto { name, buf, w, h } a la bandeja; si se estaba repitiendo una, ocupa su lugar. Devuelve el texto del aviso */
   function add(f) {
     var i = redo === null ? -1 : list.findIndex(function (x) { return x.id === redo; }); redo = null;
-    if (i < 0 && list.length >= MAX) return 'Lista llena: ' + MAX + ' fotos';
-    var o = item({ id: i < 0 ? Math.max(Date.now(), list.length ? list[list.length - 1].id + 1 : 0) : list[i].id, name: f.name, t: Date.now(), w: f.w, h: f.h, buf: f.buf, deg: f.deg, pct: f.pct, lat: f.lat, lng: f.lng, title: i < 0 ? '' : list[i].title, note: i < 0 ? '' : list[i].note });
+    var T = tray(); if (i < 0 && T.length >= MAXT) return 'Bandeja llena: ' + MAXT + ' fotos';
+    var o = item({ id: i < 0 ? Math.max(TMP + Date.now(), T.length ? T[T.length - 1].id + 1 : 0) : list[i].id, name: f.name, t: Date.now(), w: f.w, h: f.h, buf: f.buf, deg: f.deg, pct: f.pct, lat: f.lat, lng: f.lng, title: i < 0 ? '' : list[i].title, note: i < 0 ? '' : list[i].note });
     if (i < 0) list.push(o); else { drop(list[i]); list[i] = o; }
     store(function (s) { s.put(rec(o)); }); render();
     pick = null; var n = scope().indexOf(o) + 1; return i < 0 ? 'Foto ' + n + ' lista' : 'Foto ' + n + ' repetida';
   }
   function del(o) { list = list.filter(function (x) { return x !== o; }); drop(o); store(function (s) { s.delete(o.id); }); }
+  /** De la bandeja a la lista: cambia de lugar, no se copia */
+  function keep(L) {
+    var old = L.map(function (o) { return o.id; });
+    L.forEach(function (o) { var id = o.id - TMP; while (list.some(function (y) { return y.id === id; })) id++; o.id = id; });
+    list.sort(function (a, b) { return a.id - b.id; });
+    return store(function (s) { old.forEach(function (id) { s.delete(id); }); L.forEach(function (o) { s.put(rec(o)); }); });
+  }
+  function full(n) { if (kept().length + n <= MAX) return false; toast({ type: 'warning', title: 'La Lista está llena', message: 'Entran ' + MAX + ' fotos y hay ' + kept().length + '. Borrá alguna de la Lista, o compartí estas.', duration: 6000 }); return true; }
   function render() {
-    var td = list.filter(today), n = td.length, chip = $('slPile'), last = td[n - 1]; badge(); renderList();
-    chip.hidden = !n; chip.style.backgroundImage = last ? 'url("' + last.url + '")' : ''; $('slPileN').textContent = n; chip.setAttribute('aria-label', 'Ver las fotos (' + n + ')'); chip.classList.toggle('redo', redo !== null);
+    var td = tray(), n = td.length, chip = $('slPile'), last = td[n - 1]; badge(); renderList();
+    chip.hidden = !n; chip.style.backgroundImage = last ? 'url("' + last.url + '")' : ''; $('slPileN').textContent = n; chip.setAttribute('aria-label', 'Ver la bandeja transitoria (' + n + ')'); chip.classList.toggle('redo', redo !== null);
     if ($('phModal').hidden) return;
     var S = scope(); n = S.length; if (!n) { close(); return; }
     var k = cur ? S.indexOf(cur) : -1; if (k < 0) cur = null;
-    $('phTitle').textContent = cur ? 'Foto ' + (k + 1) + ' de ' + n : n === 1 ? '1 foto' : n + ' fotos';
+    $('phTitle').textContent = cur ? 'Foto ' + (k + 1) + ' de ' + n : !pick ? 'Bandeja transitoria' : n === 1 ? '1 foto' : n + ' fotos';
     $('phGrid').hidden = !!cur; $('phOne').hidden = !cur; $('phFootAll').hidden = !!cur; $('phFootOne').hidden = !cur;
-    $('phNote').textContent = dbBad ? 'No se pudieron guardar en el teléfono: compartilas antes de cerrar la app.' : pick ? '' : 'Quedan guardadas en Listas › Pendientes y ángulos.';
-    $('phRedo').hidden = $('phAllDel').hidden = !!pick; $('phAllDelT').textContent = n === 1 ? 'Borrar la de hoy' : 'Borrar las de hoy';
+    $('phNote').textContent = dbBad ? 'No se pudieron guardar en el teléfono: compartilas antes de cerrar la app.' : pick ? '' : (n === 1 ? 'Hay 1 foto sin guardar. Si cerrás la herramienta, se pierde.' : 'Hay ' + n + ' fotos sin guardar. Si cerrás la herramienta, se pierden.');
+    $('phRedo').hidden = $('phAllDel').hidden = $('phAllSave').hidden = !!pick; $('phAllDelT').textContent = n === 1 ? 'Borrar' : 'Borrar todas'; $('phAllSaveT').textContent = n === 1 ? 'Guardar' : 'Guardar todas';
+    $('phSave').title = pick ? 'Guardar' : 'Guardar en la Lista'; $('phSave').setAttribute('aria-label', pick ? 'Guardar nombre y nota' : 'Guardar en la Lista');
     $('phShareT').textContent = n === 1 ? 'Compartir foto' : 'Compartir fotos';
     if (cur) { $('phImg').src = cur.url; $('phImg').alt = 'Foto ' + (k + 1); $('phPrev').disabled = k === 0; $('phNext').disabled = k === n - 1;
       fill(cur); return; }
@@ -388,7 +401,7 @@ window.MedidorPendientes = (function () {
   var form = null;   // la foto cuyos datos están en los campos
   function vals() { return { title: $('phName').value.trim().slice(0, 60), note: $('phTxt').value.trim().slice(0, 500) }; }
   function changed() { var v = vals(); return !!form && (v.title !== (form.title || '') || v.note !== (form.note || '')); }
-  function syncSave() { $('phSave').disabled = !changed(); }
+  function syncSave() { $('phSave').disabled = !(form && isTmp(form)) && !changed(); }   // en la bandeja siempre está activo: guardar es pasarla a la Lista
   function noteOpen(v) { $('phMeta').classList.toggle('note-open', v); $('phNoteBtn').setAttribute('aria-expanded', v); $('phNoteBtn').setAttribute('aria-label', v ? 'Ocultar la nota' : 'Agregar una nota'); }
   function fill(o) { if (form === o) return; form = o; $('phName').value = o.title || ''; $('phName').placeholder = titleOf(o); $('phTxt').value = o.note || ''; noteOpen(!!o.note); syncSave(); }
   /** true si se puede dejar la foto: no hay cambios, o los descarta */
@@ -399,7 +412,14 @@ window.MedidorPendientes = (function () {
     form = null; return true;
   }
   function save() {
-    if (!cur || !changed()) return;
+    if (!cur) return;
+    if (isTmp(cur)) {
+      if (full(1)) return;
+      var w = vals(), c = cur, k = tray().indexOf(c); c.title = w.title; c.note = w.note; keep([c]);
+      if (document.activeElement) document.activeElement.blur();
+      var T = tray(); form = null; cur = T[Math.min(k, T.length - 1)] || null; render(); toast({ type: 'success', title: 'Guardada en la Lista', duration: 1600 }); return;
+    }
+    if (!changed()) return;
     var v = vals(); cur.title = v.title; cur.note = v.note; var o = cur; store(function (s) { s.put(rec(o)); });
     if (document.activeElement) document.activeElement.blur();
     if (pick && direct) { close(); return; }   // vino de la lista: guardar vuelve a la lista, con el nombre nuevo
@@ -454,9 +474,26 @@ window.MedidorPendientes = (function () {
   });
   $('phRedo').addEventListener('click', async function () { if (!cur || !(await leave())) return; var n = scope().indexOf(cur) + 1; redo = cur.id; close(); render(); if (window.MedidorPendientes) window.MedidorPendientes.say('Repetí la foto ' + n, 12000); });
   $('phAllDel').addEventListener('click', async function () {
-    var S = list.filter(today); if (!S.length || !(await window.confirmDelete(S.length === 1 ? 'la foto de hoy' : 'las ' + S.length + ' fotos de hoy'))) return;
-    list = list.filter(function (o) { return S.indexOf(o) < 0; }); S.forEach(drop); store(function (s) { S.forEach(function (o) { s.delete(o.id); }); }); render();
+    var S = tray(); if (S.length && await window.confirmDelete(S.length === 1 ? 'la foto de la bandeja' : 'las ' + S.length + ' fotos de la bandeja')) discard();
   });
+  function discard() { var S = tray(); list = kept(); S.forEach(drop); store(function (s) { S.forEach(function (o) { s.delete(o.id); }); }); render(); }
+  $('phAllSave').addEventListener('click', function () {
+    var S = tray(); if (!S.length || full(S.length)) return;
+    keep(S); render(); toast({ type: 'success', title: S.length === 1 ? 'Guardada en la Lista' : S.length + ' fotos guardadas en la Lista', duration: 2000 });
+  });
+  /* Cerrar la herramienta con fotos en la bandeja: se avisa antes. La cierran su propio botón y todo lo que la reemplaza (otra herramienta, Listas, Buscar, plegar el menú): se frena ese toque y, si se confirma, se repite. */
+  var pass = false, asking = null;
+  window.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest && e.target.closest('#stripBottom button, #tpSearch, #tpFolder'), n;
+    if (pass || !t || t.disabled || !(window.MedidorPendientes && window.MedidorPendientes.isOn()) || !(n = tray().length)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (asking && asking.isConnected) return;
+    asking = toast({ type: 'warning', title: n === 1 ? 'Hay 1 foto sin guardar' : 'Hay ' + n + ' fotos sin guardar', message: n === 1 ? 'Está en la bandeja transitoria. Si cerrás, se pierde.' : 'Están en la bandeja transitoria. Si cerrás, se pierden.', duration: 0, actions: [
+      { label: 'Cancelar', style: 'secondary' },
+      { label: 'Ver bandeja', style: 'primary', onClick: function () { show(); } },
+      { label: 'Cerrar y perderlas'.replace('perderlas', n === 1 ? 'perderla' : 'perderlas'), style: 'danger', onClick: function () { discard(); pass = true; try { t.click(); } finally { pass = false; } } }] });
+    asking.style.cssText += ';position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom, 0px) + 10px);z-index:90;width:auto;box-sizing:border-box'; document.body.appendChild(asking);
+  }, true);
   function file(o, i) {
     var s = (o.title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
     return new File([o.buf], (s ? s + '_' : '') + (i === undefined ? o.name : o.name.replace('.jpg', '_' + String(i + 1).padStart(2, '0') + '.jpg')), { type: 'image/jpeg' });
@@ -469,7 +506,7 @@ window.MedidorPendientes = (function () {
   var L0 = $('fotoList'), box = $('fotoItems'), q = $('fotoSearch'), direct = false;   // direct = se abrió una foto suelta: la X vuelve a la lista
   function shown() {
     var f = q.value.trim().toLowerCase();
-    return list.filter(function (o) { return !f || (titleOf(o) + ' ' + (o.note || '')).toLowerCase().indexOf(f) >= 0; }).reverse();
+    return kept().filter(function (o) { return !f || (titleOf(o) + ' ' + (o.note || '')).toLowerCase().indexOf(f) >= 0; }).reverse();
   }
   function closeList() { L0.classList.add('hidden'); }
   function opened() { return !L0.classList.contains('hidden'); }
@@ -477,7 +514,7 @@ window.MedidorPendientes = (function () {
     if (!L0 || !opened()) return;
     var U = window.MVui || {}, P = window.MVprox, ll = P && P.ll(), S = shown(), sc = box.scrollTop; box.textContent = '';
     $('fotoAll').hidden = !S.length; $('fotoAllT').textContent = S.length === 1 ? 'Ver y compartir la foto' : 'Ver y compartir las ' + S.length + ' juntas';
-    if (!S.length) { var e = document.createElement('p'); e.className = 'text-xs text-slate-500 text-center py-4'; e.textContent = !loaded ? 'Cargando…' : q.value.trim() ? 'Sin resultados.' : 'Todavía no hay mediciones guardadas. Se suman solas al sacar una foto con la herramienta Pendientes.'; box.appendChild(e); return; }
+    if (!S.length) { var e = document.createElement('p'); e.className = 'text-xs text-slate-500 text-center py-4'; e.textContent = !loaded ? 'Cargando…' : q.value.trim() ? 'Sin resultados.' : 'Todavía no hay mediciones guardadas. Sacá una foto con la herramienta Pendientes y guardala con el disquete.'; box.appendChild(e); return; }
     S.forEach(function (o) {
       var card = document.createElement('div'), at = typeof o.lat === 'number' && typeof o.lng === 'number'; card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3';
       card.innerHTML = '<div class="flex items-center gap-2 ft-open" role="button" tabindex="0"><img data-th alt="" class="ft-th"><div class="flex-1 min-w-0"><div class="font-bold text-xs truncate" data-nm></div><div class="ft-v"></div><div class="text-[10px] text-slate-500" data-sm></div></div></div><div class="flex items-center gap-1.5 mt-2" data-btns></div>';
@@ -507,13 +544,13 @@ window.MedidorPendientes = (function () {
   document.addEventListener('pointerdown', function (e) { if (opened() && !e.target.closest('#fotoList, #fmFoto, #phModal, .toast')) closeList(); }, true);
   ['tpSearch', 'tpFolder', 'modePoiBtn', 'modePolyBtn', 'modeLineBtn', 'modeTrackBtn', 'modeFreeBtn', 'modeRingBtn', 'modePlanoBtn', 'fmPoi', 'fmHito', 'fmPolygon', 'fmLine', 'fmTrack', 'fmFree', 'fmRing', 'fmPlano'].forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', closeList, true); });
   // cuántas hay, sin leerlas todas al arrancar
-  setTimeout(function () { if (!loaded) open().then(function (d) { var r = d.transaction('f').objectStore('f').count(); r.onsuccess = function () { known = r.result; badge(); }; }).catch(function () {}); }, 600);
+  setTimeout(function () { if (!loaded) open().then(function (d) { var r = d.transaction('f').objectStore('f').count(IDBKeyRange.upperBound(TMP, true)); r.onsuccess = function () { known = r.result; badge(); }; }).catch(function () {}); }, 600);
 
   // ---------- Copia de seguridad ----------
   function b64(buf) { return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = function () { no(fr.error); }; fr.readAsDataURL(new Blob([buf], { type: 'image/jpeg' })); }); }
   async function exportAll() {
-    await load(); var a = [];
-    for (var i = 0; i < list.length; i++) { var r = rec(list[i]); delete r.buf; r.img = await b64(list[i].buf); a.push(r); }
+    await load(); var a = [], K = kept();   // solo la lista: la bandeja es transitoria
+    for (var i = 0; i < K.length; i++) { var r = rec(K[i]); delete r.buf; r.img = await b64(K[i].buf); a.push(r); }
     return { format: 'medidor-fotos', version: 1, date: new Date().toISOString(), fotos: a };
   }
   /** Suma las fotos de una copia; lo que ya está se omite. full = no entraron por el tope de la lista */
@@ -521,10 +558,10 @@ window.MedidorPendientes = (function () {
     await load(); var r = { added: 0, dupes: 0, bad: 0, full: 0 }, nu = [], str = function (v, n) { return typeof v === 'string' ? v.slice(0, n) : ''; }, num = function (v, m) { return typeof v === 'number' && Math.abs(v) <= m ? v : null; };
     (obj && Array.isArray(obj.fotos) ? obj.fotos : []).forEach(function (x) {
       var m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(x && x.img || ''), bin, u, i;
-      if (!m || !(x.w > 0 && x.w < 9999) || !(x.h > 0 && x.h < 9999) || !Number.isSafeInteger(x.id) || !(x.t > 0)) { r.bad++; return; }
+      if (!m || !(x.w > 0 && x.w < 9999) || !(x.h > 0 && x.h < 9999) || !Number.isSafeInteger(x.id) || x.id < 0 || x.id >= TMP || !(x.t > 0)) { r.bad++; return; }
       try { bin = atob(m[1]); } catch (e) { r.bad++; return; }
-      if (list.some(function (y) { return y.t === x.t && y.buf.byteLength === bin.length; })) { r.dupes++; return; }
-      if (list.length >= MAX) { r.full++; return; }
+      if (kept().some(function (y) { return y.t === x.t && y.buf.byteLength === bin.length; })) { r.dupes++; return; }
+      if (kept().length >= MAX) { r.full++; return; }
       u = new Uint8Array(bin.length); for (i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
       var id = x.id; while (list.some(function (y) { return y.id === id; })) id++;
       var o = item({ id: id, name: /^[\w-]+\.jpg$/.test(x.name) ? x.name : 'pendiente_' + id + '.jpg', t: x.t, w: x.w, h: x.h, buf: u.buffer, title: str(x.title, 60), note: str(x.note, 500), deg: str(x.deg, 12), pct: str(x.pct, 12), lat: num(x.lat, 90), lng: num(x.lng, 180) });
@@ -534,5 +571,5 @@ window.MedidorPendientes = (function () {
     if (nu.length) await store(function (s) { nu.forEach(function (o) { s.put(rec(o)); }); });
     render(); r.lost = nu.length > 0 && dbBad; return r;
   }
-  window.MedidorFotos = { load: load, add: add, count: count, exportAll: exportAll, importAll: importAll, refreshProx: renderList, list: function () { return list; }, cancelRedo: function () { if (redo !== null) { redo = null; render(); } } };
+  window.MedidorFotos = { load: load, add: add, count: count, exportAll: exportAll, importAll: importAll, refreshProx: renderList, list: kept, tray: tray, cancelRedo: function () { if (redo !== null) { redo = null; render(); } } };
 })();

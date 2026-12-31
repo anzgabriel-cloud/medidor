@@ -37,3 +37,6 @@ jobs:
       - name: Lista de pendientes y copias con fotos
         if: ${{ !cancelled() }}
         run: python pruebas/prueba_fotos.py
+      - name: Selección múltiple en las listas
+        if: ${{ !cancelled() }}
+        run: python pruebas/prueba_seleccion.py

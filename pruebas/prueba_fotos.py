@@ -77,8 +77,11 @@ try:
     q=new(); q.set_input_files('#importFullInput',F1); q.wait_for_timeout(5000); q.evaluate("MedidorFotos.load()"); q.wait_for_timeout(600); ck('otro telefono, copia completa: identicas',q.evaluate(FOTO)==a0,q.evaluate(FOTO)); q.set_input_files('#importPartsInput',F2); q.wait_for_timeout(500); ck('archivo de fotos en otra opcion: avisa',q.evaluate("[...document.querySelectorAll('.toast')].some(t=>t.textContent.includes('copia de fotos'))")); ck('sin errores (3)',not q.errs,q.errs); q.context.close()
     r=p.evaluate("MedidorFotos.importAll({fotos:[{},{id:1,t:1,w:5,h:5,img:'data:text/html;base64,AAAA'},{id:'x',t:1,w:5,h:5,img:'data:image/jpeg;base64,AAAA'}]})"); ck('copia rota: no entra nada',r['bad']==3 and r['added']==0,r)
     # borrar
-    toca('modeSlopeBtn'); boton('Cerrar y perderla'); lista(p); p.tap('#fotoItems > div:nth-child(4) button[aria-label=Borrar]'); borrar(p); ck('borrar desde la lista',N(p)==6 and len(T(p))==6 and p.evaluate("fmFotoN.textContent")=='6',(N(p),T(p))); p.tap('#fotoListClose'); p.tap('#fmClose')
-    abrir(); p.evaluate(SACAR,2); p.wait_for_timeout(200); p.evaluate("slPile.click()"); p.wait_for_timeout(300); p.tap('#phAllDel'); borrar(p); ck('borrar todas: vacia la bandeja y deja la lista',BJ(p)==[0,6,0,6],BJ(p))
+    p.evaluate(SACAR,3); p.evaluate("slPile.click()"); p.wait_for_timeout(300); p.tap('#phSel'); p.wait_for_timeout(150); ck('bandeja: elegir, acciones apagadas',p.evaluate("[phTitle.textContent,phAllSave.disabled,phShare.disabled,phAllDel.disabled]")==['Elegí fotos',True,True,True]); p.tap('#phGrid button:nth-child(2)'); p.tap('#phGrid button:nth-child(4)'); p.wait_for_timeout(150); ck('bandeja: 2 elegidas',p.evaluate("phTitle.textContent")=='2 elegidas')
+    if CAPTURA: p.screenshot(path=CAPTURA.replace('.png','6.png'))
+    p.tap('#phAllSave'); p.wait_for_timeout(500); ck('bandeja: guarda solo las elegidas',BJ(p)==[2,9,2,9],BJ(p)); p.tap('#phSel'); p.tap('#phGrid button:nth-child(1)'); p.tap('#phAllDel'); borrar(p); ck('bandeja: borra solo la elegida',BJ(p)==[1,9,1,9] and p.evaluate("phSel.hidden"),BJ(p)); p.tap('#phX')
+    toca('modeSlopeBtn'); boton('Cerrar y perderla'); lista(p); p.tap('#fotoItems > div:nth-child(4) button[aria-label=Borrar]'); borrar(p); ck('borrar desde la lista',N(p)==8 and len(T(p))==8 and p.evaluate("fmFotoN.textContent")=='8',(N(p),T(p))); p.tap('#fotoListClose'); p.tap('#fmClose')
+    abrir(); p.evaluate(SACAR,2); p.wait_for_timeout(200); p.evaluate("slPile.click()"); p.wait_for_timeout(300); p.tap('#phAllDel'); borrar(p); ck('borrar todas: vacia la bandeja y deja la lista',BJ(p)==[0,8,0,8],BJ(p))
     ck('sin errores',not p.errs,p.errs)
     b.close()
 finally: srv.kill()

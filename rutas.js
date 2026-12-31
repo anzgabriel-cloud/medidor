@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-510';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-511';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* Ruta a mano alzada: croquis / guía visual para seguir con el punto azul del GPS (no es una medición de precisión).
    Un dedo dibuja, dos dedos mueven y hacen zoom. Cada apoyar-y-levantar es un "tramo"; cada tramo nuevo se une
    (imán) al final del anterior, así la ruta queda continua hasta [Guardar]. Se guarda aparte ('medidor_rutas'),
@@ -302,11 +302,12 @@ window.MV = window.MV || {}; window.MV.rutas = '2026.12.25-v2-510';   // versió
     refresh: function () { renderSaved(); },
     count: function () { return saved.length; },
     defaultName: function () { return nextName('Ruta', saved); },
+    totalN: function () { return saved.length; },
     hiddenN: function () { return saved.filter(function (r) { return r.hidden; }).length; },
     busy: function () { return !!(active && (strokes.length || drawing)); },
     /** v2-508: quita varios de una vez; devuelve la función que los repone en su lugar */
     isHidden: function (id) { return saved.some(function (x) { return x.id === id && x.hidden; }); },
-    setHidden: function (ids, v) { saved.forEach(function (x) { if (ids.indexOf(x.id) >= 0) x.hidden = v; }); persist(); renderSaved(); renderList(); },
+    setHidden: function (ids, v) { saved.forEach(function (x) { if (!ids || ids.indexOf(x.id) >= 0) x.hidden = v; }); persist(); renderSaved(); renderList(); },
     remove: function (ids) { var old = saved; saved = old.filter(function (x) { return ids.indexOf(x.id) < 0; }); persist(); renderSaved(); renderList(); return function () { saved = MVrestore(old, saved, ids); persist(); renderSaved(); renderList(); }; },
     list: function (ids) { return saved.filter(function (r) { return !ids || ids.indexOf(r.id) >= 0; }).map(function (r) { return { pts: r.pts, name: r.name || '', note: r.note || '', style: normStyle(r.style), color: r.color, date: r.date || new Date(r.ts || Date.now()).toLocaleDateString('es-AR'), dist: r.dist || 0, hidden: !!r.hidden, created: r.ts }; }); },
     add: function (items) {

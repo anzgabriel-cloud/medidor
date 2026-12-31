@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-510';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-511';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -990,14 +990,29 @@ function removeLockedLayer(id) {
 const HIDE_KEY = 'medidor_hidden_kinds';
 let poiListKind = 'poi';   // la lista de POI y la de hitos de altitud comparten el panel
 let hiddenKinds = new Set((() => { try { const a = JSON.parse(localStorage.getItem(HIDE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })());
-function syncKindEyes() {
-  document.querySelectorAll('#folderMenu .fm-eye').forEach(e => {
-    const off = hiddenKinds.has(e.dataset.kind);
-    e.classList.toggle('off', off);
-    e.setAttribute('aria-pressed', off ? 'false' : 'true');
-    const b = e.closest('button'); if (b) b.classList.toggle('kind-off', off);
-  });
-  syncHiddenWarnings();
+/* v2-511: el ojo de cada tipo dice lo que se ve en el mapa, no solo cómo quedó su propio interruptor:
+   abierto = se ve todo; abierto con punto ámbar = hay algunos ocultos; cerrado = no se ve ninguno (por el ojo del tipo o porque están todos ocultos uno por uno). */
+function syncKindEyes() { syncHiddenWarnings(); }
+function itemsByKind() {
+  const n = { poi: 0, hito: 0, polygon: 0, line: 0, track: 0, free: 0, ring: 0, plano: 0 };
+  pois.forEach(p => { n[typeof p.ref === 'number' ? 'hito' : 'poi']++; }); saved.forEach(s => { n[savedKindOf(s)]++; });
+  [['free', window.MedidorRutas], ['ring', window.MedidorAnillos], ['plano', window.MedidorPlanos]].forEach(([k, M]) => { if (M && M.totalN) n[k] = M.totalN(); });
+  return n;
+}
+function allHiddenOneByOne(k) { const t = itemsByKind()[k]; return t > 0 && itemsHiddenByKind()[k] === t; }
+/** Toque en el ojo de un tipo. Abrirlo siempre muestra algo: si estaban todos ocultos uno por uno, los muestra a todos; si había algunos, respeta cuáles */
+function toggleKindEye(k) {
+  const all = allHiddenOneByOne(k);
+  if (!hiddenKinds.has(k) && !all) { setKindHidden(k, true); return; }
+  if (all) {
+    if (k === 'poi' || k === 'hito') { pois.forEach(p => { if ((typeof p.ref === 'number' ? 'hito' : 'poi') === k) p.visible = true; }); persistPois(); }
+    else if (k === 'free') MedidorRutas.setHidden(null, false);
+    else if (k === 'ring') MedidorAnillos.setHidden(null, false);
+    else if (k === 'plano') MedidorPlanos.setHidden(null, false);
+    else { saved.forEach(s => { if (savedKindOf(s) === k) s.visible = true; }); persist(); }
+  }
+  setKindHidden(k, false);
+  if (all && (k === 'poi' || k === 'hito' || k === 'polygon' || k === 'line' || k === 'track')) { try { if (k === 'poi' || k === 'hito') renderPoiList(); else renderSaved(); } catch (e) {} }
 }
 // Avisos de "hay algo oculto": punto ámbar en la carpeta (tipo oculto con el ojo general, o mediciones ocultas una por una),
 // punto junto al nombre del tipo en el menú, y un aviso dentro de cada lista cuando su tipo está oculto en el mapa
@@ -1012,13 +1027,15 @@ function itemsHiddenByKind() {
 }
 function syncHiddenWarnings() {
   if (document.hidden) return;
-  const n = itemsHiddenByKind();
+  const n = itemsHiddenByKind(), tot = itemsByKind();
   let any = hiddenKinds.size > 0;
   const rows = { hito: 'fmHito', poi: 'fmPoi', polygon: 'fmPolygon', line: 'fmLine', track: 'fmTrack', free: 'fmFree', ring: 'fmRing', plano: 'fmPlano' };
   Object.keys(rows).forEach(k => {
     const b = document.getElementById(rows[k]); if (!b) return;
-    b.classList.toggle('has-item-hidden', n[k] > 0 && !hiddenKinds.has(k));
-    b.title = n[k] > 0 ? n[k] + ' oculto(s) en esta lista' : '';
+    const all = tot[k] > 0 && n[k] === tot[k], off = hiddenKinds.has(k) || all, e = b.querySelector('.fm-eye');
+    b.classList.toggle('has-item-hidden', n[k] > 0 && !off); b.classList.toggle('kind-off', off);
+    if (e) { e.classList.toggle('off', off); e.setAttribute('aria-pressed', off ? 'false' : 'true'); }
+    b.title = off ? 'No se ve ninguno en el mapa' : n[k] > 0 ? n[k] + ' oculto(s) en esta lista' : '';
     if (n[k] > 0) any = true;
   });
   const f = document.getElementById('tpFolder'); if (f) f.classList.toggle('has-hidden', any);
@@ -1039,6 +1056,8 @@ function syncHiddenWarnings() {
     el.classList.toggle('kind-is-off', off);
   });
 }
+// al abrir el menú (o volver de una lista) se actualiza en el momento, sin esperar al control periódico
+{ const fm = document.getElementById('folderMenu'); if (fm) new MutationObserver(() => { if (!fm.classList.contains('hidden')) syncHiddenWarnings(); }).observe(fm, { attributes: true, attributeFilter: ['class'] }); }
 { const gate = calmGate(3000); setInterval(() => { if (gate()) syncHiddenWarnings(); }, 1000); }
 function setKindHidden(k, hide) {
   if (hide) hiddenKinds.add(k); else hiddenKinds.delete(k);

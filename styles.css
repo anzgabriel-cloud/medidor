@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-510"; }
+:root { --app-version: "2026.12.25-v2-511"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3300,3 +3300,6 @@ body.center-tool #mapScale { display: none !important; }
 .sel-bar.sel-col button { flex: 1 1 0; flex-direction: column; gap: 3px; min-height: 52px; padding: 5px 2px; font-size: 12px; }
 .sel-bar button[data-a="vis"] svg { color: #f5e6c8; }
 #fotoItems .ft-k { font: 600 12px/1.35 system-ui, sans-serif; color: #f5e6c8; }
+
+/* v2-511: borde claro en el punto de color de las listas y de la consulta, como el de los pines en el mapa: los colores oscuros no se distinguían del fondo */
+:is(#poiList, #savedList, #freeItems, #ringItems) .w-2\.5.h-2\.5.rounded-full, #infoColorDot { box-shadow: 0 0 0 1.5px #f5e6c8 !important; margin: 0 2px; }

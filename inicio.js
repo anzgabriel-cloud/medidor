@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-510';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-511';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -509,7 +509,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
   syncFollowUI();
   syncLabelUI();
   document.querySelectorAll('#folderMenu .fm-eye').forEach(e => {
-    const toggle = (ev) => { ev.stopPropagation(); ev.preventDefault(); setKindHidden(e.dataset.kind, !hiddenKinds.has(e.dataset.kind)); };
+    const toggle = (ev) => { ev.stopPropagation(); ev.preventDefault(); toggleKindEye(e.dataset.kind); };
     e.onclick = toggle;
     e.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') toggle(ev); };
   });

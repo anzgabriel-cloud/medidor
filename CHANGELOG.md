@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-511** · 2026-12-31 · Gabriel Andrés Anz · Listas: el ojo del menú refleja si están todos ocultos; punto de color con borde claro.
 - **v2-510** · 2026-12-31 · Gabriel Andrés Anz · Pendientes: burbuja de nivel en el botón del candado; medición horizontal o vertical al abrir una foto anterior.
 - **v2-509** · 2026-12-31 · Gabriel Andrés Anz · Selección: ocultar y mostrar en tanda, y KML en lugar de «Google Earth»; pendientes: medición horizontal o vertical y posición del teléfono, en la tarjeta, la foto y la lista.
 - **v2-508** · 2026-12-31 · Gabriel Andrés Anz · Selección múltiple en las listas y en la bandeja de Pendientes: compartir, copiar y borrar (con deshacer).

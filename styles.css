@@ -3311,9 +3311,11 @@ body.center-tool #mapScale { display: none !important; }
 #slPile.ls { background-position: 12% center; background-size: auto 118%; }
 #slopeTool.side #slFoot { grid-template-columns: 100px minmax(0, 1fr) 54px; grid-template-rows: 83px 44px auto; }
 #slopeTool.side #slData { grid-column: 1; grid-row: 1 / 3; position: relative; }
-#slopeTool.side #slDataIn { position: absolute; left: 50%; top: 50%; width: 120px; height: 86px; margin: -43px 0 0 -60px; display: flex; flex-direction: column; justify-content: center; }
+#slopeTool.side #slDataIn { position: absolute; left: 50%; top: 50%; width: 122px; height: 94px; margin: -47px 0 0 -61px; display: flex; flex-direction: column; justify-content: center; }
 #slopeTool.side .sl-big { font-size: 15px; letter-spacing: -.2px; }
-#slopeTool.side .sl-sub { font-size: 11px; letter-spacing: -.1px; }
+#slopeTool.side .sl-big.lng { font-size: 13px; }
+#slopeTool.side .sl-sub { font-size: 11px; line-height: 13px; letter-spacing: -.1px; white-space: normal; }   /* con una tipografía más ancha, baja de renglón */
+#slopeTool.side .sl-sub span { min-height: 13px; }
 #slopeTool.side #slHint { font-size: 11px; white-space: normal; line-height: 13px; }
 #slopeTool.side #slPause { grid-column: 3; grid-row: 1; }
 #slopeTool.side #slPauseIn { transform: rotate(var(--q, 0deg)) scale(.84); }

@@ -72,6 +72,7 @@ window.MedidorPendientes = (function () {
     var onQ = ok ? rel(ang) : 45; $('slRot').classList.toggle('snap', Math.abs(onQ - Math.round(onQ / 90) * 90) < 0.03);   // justo en 0 o 90: la regla se ilumina
     set('slAng', '');
     var sl = ok ? slopeOf(ang, lv) : null, t = sl ? texts(sl.deg) : { deg: '—', pct: '', ratio: '' };
+    $('slDeg').parentNode.classList.toggle('lng', t.pct.length > 7);   // «1430,1 %»: apaisado, un poco más chico para que entre
     set('slDeg', t.deg); set('slPct', t.pct); set('slRatio', t.ratio);
     if (!ok) { set('slLvDeg', '—'); set('slLvPct', ''); hint(live ? 'Levantá el teléfono' : 'Sin sensor'); return; }
     $('slLevel').style.transform = 'rotate(' + lv.roll.toFixed(2) + 'deg)';

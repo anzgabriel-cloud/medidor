@@ -127,7 +127,18 @@ try:
     p4.evaluate("_o=[90,0]"); p4.wait_for_timeout(1500); girar(p4,15); p4.wait_for_timeout(300); q0=p4.evaluate(Q)
     for nom,ori,gi in (('a la izquierda',[0.01,-90],90),('a la derecha',[0.01,90],-90)):
         p4.evaluate("o=>_o=o",ori); p4.wait_for_timeout(1800); q=p4.evaluate(Q); ck(f'apaisado {nom}: los datos giran y entran; candado, camara y foto no se mueven',q['giro']==gi and q['lado'] and q['dentro'] and q['texto'] and q['fijos']==q0['fijos'],(q,q0['fijos'])); ck(f'apaisado {nom}: la regla acompana',abs(q['regla']-15)<=.3,q['regla']); girar(p4,-4 if gi==90 else 4); q=p4.evaluate(Q); ck(f'apaisado {nom}: entran los numeros largos',q['texto'],p4.evaluate("slDataIn.innerText")); p4.evaluate("_o=[90,0]"); p4.wait_for_timeout(1800); girar(p4,15)
-    p4.evaluate("_o=[0.01,-90]"); p4.wait_for_timeout(1500); p4.evaluate("slPause.click();_o=[90,0]"); p4.wait_for_timeout(1500); ck('candado: fija tambien la orientacion',p4.evaluate(Q)['giro']==90); ck('candado cerrado y telefono girado: avisa',p4.evaluate("slHint.textContent=='Candado: no gira'&&slPause.classList.contains('held')"),p4.evaluate('slHint.textContent')); p4.evaluate("slPause.click()"); p4.wait_for_timeout(1500); ck('al soltarlo, vuelve a parado',p4.evaluate(Q)['giro']==0); ck('al soltarlo, no avisa mas',not p4.evaluate("slPause.classList.contains('held')"))
+    # v2-518: el candado fija solo la linea roja y las burbujas; los datos y la foto siguen al telefono
+    FIJO="[slLevel.style.transform,slVials.style.transform,slBubL.getAttribute('cx'),slBubP.getAttribute('cy'),slRot.style.transform,slDeg.textContent,slAng.textContent].join('|')"
+    p4.evaluate("_o=[6,-90]"); p4.wait_for_timeout(1800); p4.evaluate("slPause.click()"); p4.wait_for_timeout(300); f0=p4.evaluate(FIJO); p4.evaluate("_o=[90,0]"); p4.wait_for_timeout(1800); q=p4.evaluate(Q)
+    ck('candado: nivel, burbujas, regla y medida no se mueven al girar el telefono',p4.evaluate(FIJO)==f0,(f0,p4.evaluate(FIJO))); ck('candado: los datos giran igual',q['giro']==0 and not q['lado'] and q['cuenta']=='Nivel fijo',q)
+    p4.evaluate("slShot.click()"); p4.wait_for_timeout(600); F5=p4.evaluate("(x=>[x.w,x.h,x.k].join())(MedidorFotos.tray().slice(-1)[0])"); ck('candado: foto parada, medida tomada apaisada',F5=='1080,1500,h',F5)
+    p4.evaluate("slPause.click()"); p4.wait_for_timeout(4300); ck('al soltarlo, el nivel vuelve al telefono',p4.evaluate("slVials.style.transform")=='rotate(0deg)' and p4.evaluate("slHint.textContent")=='Medición vertical',p4.evaluate(FIJO)); girar(p4,15)
+    # v2-518: topes de la regla en los cuadrantes de la lente, con el nivel inclinado 12 grados y en vivo
+    p4.evaluate("window._v=[];navigator.vibrate=x=>{_v.push(x);return true};_o=[78,-90]"); p4.wait_for_timeout(1500); h=p4.evaluate("(()=>{const h=slHandle.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return [h.x+h.width/2,h.y+h.height/2,t.x,t.y]})()"); p4.evaluate("_v.length=0"); p4.mouse.move(h[0],h[1]); p4.mouse.down(); g=math.atan2(h[1]-h[3],h[0]-h[2]); paradas=[]
+    for i in range(1,281):
+        a=g+math.radians(i*1.5); p4.mouse.move(h[2]+130*math.cos(a),h[3]+130*math.sin(a)); p4.wait_for_timeout(16); n=p4.evaluate("_v.filter(x=>x==18).length")
+        if n>len(paradas): p4.wait_for_timeout(40); paradas.append(round(p4.evaluate("+slRot.style.transform.match(/rotate\\((.+)deg/)[1]"))%360)
+    p4.mouse.up(); ck('topes de la regla: 0, 90, 180 y 270 de la lente aunque el nivel este inclinado',set(paradas)=={0,90,180,270} and len(paradas)<=5 and abs(p4.evaluate("+slLevel.style.transform.match(/rotate\\((.+)deg/)[1]"))>10,(paradas,p4.evaluate("slLevel.style.transform"))); p4.evaluate("_o=[90,0]"); p4.wait_for_timeout(1500); girar(p4,15)
     # v2-517: muchas vueltas del telefono y de la regla: el angulo sigue entre 0 y 90
     vs=[]
     for k in range(4):
@@ -149,7 +160,7 @@ try:
         p4.mouse.up(); n=p4.evaluate("_v.filter(x=>x==18).length"); ck(f'tope con pulso, dedo a {vel} grados/s: atrapa una sola vez y sigue',n==1 and RA()>=8,(n,round(RA(),1),round(tot)))
     p4.evaluate("clearInterval(_j);_o=[90,0]"); p4.wait_for_timeout(1500); girar(p4,15)
     p4.evaluate("_o=[0.01,-90]"); p4.wait_for_timeout(1500); p4.evaluate("_o=[3,-3]"); p4.wait_for_timeout(1500); ck('acostado boca arriba: mantiene la ultima orientacion',p4.evaluate(Q)['giro']==90)
-    ck('foto: guarda la posicion del telefono',p4.evaluate("MedidorFotos.tray().map(x=>x.pos).join()")=='parado,apaisado,parado',p4.evaluate("MedidorFotos.tray().map(x=>x.pos).join()")); ck('foto h/v: sin errores',not p4.errs,p4.errs); p4.context.close()
+    ck('foto: guarda la posicion del telefono',p4.evaluate("MedidorFotos.tray().map(x=>x.pos).join()")=='parado,apaisado,parado,apaisado',p4.evaluate("MedidorFotos.tray().map(x=>x.pos).join()")); ck('foto h/v: sin errores',not p4.errs,p4.errs); p4.context.close()
     # v2-502: iPad (la pantalla se considera natural en apaisado; el sensor, siempre parado): el nivel queda horizontal en las cuatro posiciones, con y sin window.orientation
     p3=new(820,1180); p3.locator('#modeSlopeBtn').click(); p3.wait_for_timeout(600)
     for wo,an,ty,ori in ((0,90,'portrait-primary',[90,0]),(90,180,'landscape-secondary',[0,-90]),(-90,0,'landscape-primary',[0,90]),(180,270,'portrait-secondary',[-90,0])):

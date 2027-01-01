@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-517"; }
+:root { --app-version: "2026.12.25-v2-518"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3329,8 +3329,3 @@ body.center-tool #mapScale { display: none !important; }
 #slopeTool.wide #slShot { width: 54px; height: 54px; }
 .ph-t img { object-fit: contain; }
 #fotoItems .ft-th.ls { width: 80px; height: 49px; }
-
-/* v2-517: candado cerrado y teléfono en otra posición: el botón late para mostrar por qué no gira */
-#slPause.held { animation: slHeld 1s ease-in-out infinite; }
-@keyframes slHeld { 50% { box-shadow: 0 0 0 5px rgba(251,191,36,.55), 0 4px 14px rgba(0,0,0,.55); } }
-@media (prefers-reduced-motion: reduce) { #slPause.held { animation: none; box-shadow: 0 0 0 4px rgba(251,191,36,.55); } }

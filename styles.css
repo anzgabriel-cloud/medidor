@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-520"; }
+:root { --app-version: "2026.12.25-v2-521"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3336,3 +3336,7 @@ body.center-tool #mapScale { display: none !important; }
 body.ui-min :is(#ringList, #freeList, #planoList, #fotoList), body.ui-min :is(#savedDrawerPanel, #poiDrawerPanel) {
   height: calc(100dvh - var(--fmtop, 300px) - var(--kb, 0px) - var(--kbbar, 0px) - 12px) !important; max-height: none !important;
 }
+
+/* v2-521: instalar la app (solo aparece donde el navegador lo ofrece) */
+#installBtn:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 4px 0 10px; border: 1.5px solid #f5e6c8; border-radius: 12px; background: #1e293b; color: #f5e6c8; font-size: 14px; font-weight: 700; }
+#installBtn svg { color: #fbbf24; flex: none; }

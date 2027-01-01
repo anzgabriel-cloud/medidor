@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.guardado = '2026.12.25-v2-520';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.guardado = '2026.12.25-v2-521';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [guardado.js] Guardar/cargar mediciones, orden por cercanía, menú ⋯ de la consulta. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== SAVE / LOAD ==========
 function openSaveModal() {
@@ -334,7 +334,7 @@ const ROUTE_APPS = {
 function openRouteApp(lat, lng, name) {
   const la = (+lat).toFixed(6), lo = (+lng).toFixed(6);
   let last = ''; try { last = localStorage.getItem('medidor_ruta_app') || ''; } catch (e) {}
-  const keys = Object.keys(ROUTE_APPS).sort((x, y) => (y === last) - (x === last));   // la última usada primero
+  const keys = Object.keys(ROUTE_APPS).filter(k => !(IS_ANDROID && k === 'apple')).sort((x, y) => (y === last) - (x === last));   // la última usada primero
   const go = (k) => {
     try { localStorage.setItem('medidor_ruta_app', k); } catch (e) {}
     if (k === 'otro') {   // «Otro»: hoja de compartir de iOS, para elegir cualquier app instalada (OsmAnd, Maps.me, Sygic…); si no existe, copia el enlace

@@ -43,3 +43,6 @@ jobs:
       - name: Brújula con un iPhone simulado
         if: ${{ !cancelled() }}
         run: python pruebas/prueba_brujula.py
+      - name: Android simulado
+        if: ${{ !cancelled() }}
+        run: python pruebas/prueba_android.py

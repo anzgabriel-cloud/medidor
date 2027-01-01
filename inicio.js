@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-520';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-521';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -551,7 +551,7 @@ document.getElementById('closePoiBtn').onclick = (e) => { e.preventDefault(); e.
   pasteBtn.onclick = async () => {
     let t = '';
     try { t = (await navigator.clipboard.readText()) || ''; } catch (e) {
-      toast({ type: 'info', title: 'No se pudo leer el portapapeles', message: 'Permití «Pegar» cuando el iPhone lo pregunte, o pegá a mano en el campo.', duration: 3000 });
+      toast({ type: 'info', title: 'No se pudo leer el portapapeles', message: 'Permití «Pegar» cuando el ' + byOS('iPhone', 'teléfono') + ' lo pregunte, o pegá a mano en el campo.', duration: 3000 });
       return;
     }
     t = t.trim();
@@ -795,3 +795,46 @@ function syncNamePlaceholder() {
   } catch (e) {}
 }
 { const gate = calmGate(2000); setInterval(() => { if (!document.hidden && gate()) syncNamePlaceholder(); }, 500); }
+
+/* ===== v2-521: Android ===== */
+/* Instalar: Chrome y otros navegadores avisan cuando la app se puede instalar; recién ahí se muestra el botón en Ajustes. El iPhone no lo ofrece (ahí es Compartir → Agregar a inicio) */
+{
+  let ask = null; const b = document.getElementById('installBtn');
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; if (b) b.hidden = false; });
+  window.addEventListener('appinstalled', () => { ask = null; if (b) b.hidden = true; });
+  if (b) b.onclick = async () => { if (!ask) return; const a = ask; ask = null; b.hidden = true; try { await a.prompt(); } catch (e) {} };
+}
+if (IS_ANDROID) {
+  // el selector de archivos de Android no conoce .gpx, .kml ni .geojson y los muestra en gris: se dejan elegir todos y la app revisa el contenido al importar
+  ['importFullInput', 'importPartsInput', 'importPlanosInput', 'importFotosInput'].forEach(id => { const i = document.getElementById(id); if (i) i.removeAttribute('accept'); });
+  /* Botón Atrás: cierra lo que esté adelante, de a una cosa por vez, y desde el mapa avisa antes de salir.
+     El navegador solo cuenta los pasos del historial que se agregan con un toque de la persona: después de cada toque se agregan tantos como cosas haya abiertas, más uno. */
+  const vis = el => { if (!el || el.hidden || el.disabled) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+  const shown = id => { const e = document.getElementById(id); return !!e && vis(e) && !e.classList.contains('hidden'); };
+  const front = el => { const r = el.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (h === el || el.contains(h)); };
+  const tools = () => [window.MedidorPendientes && MedidorPendientes.isOn() && 'modeSlopeBtn', document.getElementById('modeScaleBtn').classList.contains('st-on') && 'modeScaleBtn'].filter(Boolean);
+  const closers = () => [...document.querySelectorAll('.x-close')].filter(vis);
+  const depth = () => (history.state && history.state.mv) || 0;
+  const arm = () => { const need = Math.min(8, 1 + closers().length + document.querySelectorAll('.sel-on').length + tools().length + (appView === 'medir' ? 1 : 0)); for (let d = depth(); d < need; d++) history.pushState({ mv: d + 1 }, ''); };
+  document.addEventListener('click', () => setTimeout(arm, 350), true);
+  /** Cierra lo que está adelante. Devuelve false si no había nada abierto */
+  const backStep = () => {
+    const act = [...document.querySelectorAll('#toastContainer .toast-act:not(.leaving)')].pop();
+    if (act) { const x = act.querySelector('.toast-xc') || [...act.querySelectorAll('.toast-btn')].find(b => /^(entendido|está bien|más tarde|ahora no|cerrar|no)$/i.test(b.textContent.trim())); if (x) x.click(); return true; }   // si el aviso pide elegir, se queda
+    if (shown('legalModal') || shown('draftModal')) return true;   // hay que responder
+    const sel = [...document.querySelectorAll('.sel-on .sel-head [data-a="no"]')].find(vis); if (sel && front(sel)) { sel.click(); return true; }
+    const x = closers().filter(front).pop(); if (x) { x.click(); return true; }
+    const t = tools()[0]; if (t) { document.getElementById(t).click(); return true; }
+    if (appView === 'medir') { document.getElementById('viewVerBtn').click(); return true; }   // con algo sin guardar, la app avisa y no sale
+    return false;
+  };
+  let flush = false;
+  window.addEventListener('popstate', () => {
+    if (flush) { flush = false; return; }
+    const d = depth(), did = backStep();
+    if (did) { if (!d) history.pushState({ mv: 1 }, ''); return; }
+    if (gpsWatchId !== null) { if (!d) history.pushState({ mv: 1 }, ''); toast({ type: 'warning', title: 'Grabación en curso', duration: 2500 }); return; }
+    toast({ type: 'info', title: 'Tocá Atrás otra vez para salir', duration: 2500 });
+    if (d) { flush = true; history.go(-d); }   // el próximo Atrás sale
+  });
+}

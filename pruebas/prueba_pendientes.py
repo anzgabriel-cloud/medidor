@@ -127,7 +127,27 @@ try:
     p4.evaluate("_o=[90,0]"); p4.wait_for_timeout(1500); girar(p4,15); p4.wait_for_timeout(300); q0=p4.evaluate(Q)
     for nom,ori,gi in (('a la izquierda',[0.01,-90],90),('a la derecha',[0.01,90],-90)):
         p4.evaluate("o=>_o=o",ori); p4.wait_for_timeout(1800); q=p4.evaluate(Q); ck(f'apaisado {nom}: los datos giran y entran; candado, camara y foto no se mueven',q['giro']==gi and q['lado'] and q['dentro'] and q['texto'] and q['fijos']==q0['fijos'],(q,q0['fijos'])); ck(f'apaisado {nom}: la regla acompana',abs(q['regla']-15)<=.3,q['regla']); girar(p4,-4 if gi==90 else 4); q=p4.evaluate(Q); ck(f'apaisado {nom}: entran los numeros largos',q['texto'],p4.evaluate("slDataIn.innerText")); p4.evaluate("_o=[90,0]"); p4.wait_for_timeout(1800); girar(p4,15)
-    p4.evaluate("_o=[0.01,-90]"); p4.wait_for_timeout(1500); p4.evaluate("slPause.click();_o=[90,0]"); p4.wait_for_timeout(1500); ck('candado: fija tambien la orientacion',p4.evaluate(Q)['giro']==90); p4.evaluate("slPause.click()"); p4.wait_for_timeout(1500); ck('al soltarlo, vuelve a parado',p4.evaluate(Q)['giro']==0)
+    p4.evaluate("_o=[0.01,-90]"); p4.wait_for_timeout(1500); p4.evaluate("slPause.click();_o=[90,0]"); p4.wait_for_timeout(1500); ck('candado: fija tambien la orientacion',p4.evaluate(Q)['giro']==90); ck('candado cerrado y telefono girado: avisa',p4.evaluate("slHint.textContent=='Candado: no gira'&&slPause.classList.contains('held')"),p4.evaluate('slHint.textContent')); p4.evaluate("slPause.click()"); p4.wait_for_timeout(1500); ck('al soltarlo, vuelve a parado',p4.evaluate(Q)['giro']==0); ck('al soltarlo, no avisa mas',not p4.evaluate("slPause.classList.contains('held')"))
+    # v2-517: muchas vueltas del telefono y de la regla: el angulo sigue entre 0 y 90
+    vs=[]
+    for k in range(4):
+        for o in (([0.01,-90],[-90,0],[0.01,90],[90,0]) if k>1 else ([0.01,90],[-90,0],[0.01,-90],[90,0])): p4.evaluate("o=>_o=o",o); p4.wait_for_timeout(1100); vs.append(p4.evaluate("parseFloat(slAng.textContent.replace(',','.'))"))
+    ck('16 cuartos de vuelta, a los dos lados: el angulo no pasa de 90',all(0<=v<=90 and abs(v-vs[0])<.6 for v in vs),vs)
+    # v2-517: con el pulso de la mano (nivel en vivo), cruzar el tope no deja la regla pegada
+    PULSO="clearInterval(window._j);window._j=setInterval(()=>{const r=.45*Math.sin(Date.now()/130);_o=[90-Math.abs(r),r>0?90:-90]},25)"; p4.evaluate(PULSO); p4.wait_for_timeout(600)
+    # v2-517: dedo lento: del tope a 3 grados mas alla sin sentirla pegada
+    p4.evaluate("window._v=[];navigator.vibrate=x=>{_v.push(x);return true}"); RN=lambda:(p4.evaluate("+slRot.style.transform.match(/rotate\\((.+)deg/)[1]")+180)%360-180
+    for vel in (8,15,40):
+        p4.evaluate("clearInterval(window._j);_o=[90,0]"); p4.wait_for_timeout(900); girar(p4,1.2); h=p4.evaluate("(()=>{const h=slHandle.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return [h.x+h.width/2,h.y+h.height/2,t.x,t.y]})()"); p4.mouse.move(h[0],h[1]); p4.mouse.down(); g=math.atan2(h[1]-h[3],h[0]-h[2]); tot=0; en=None; t0=time.time()
+        while tot<70 and RN()<3: tot=vel*(time.time()-t0); a=g+math.radians(tot); p4.mouse.move(h[2]+130*math.cos(a),h[3]+130*math.sin(a)); p4.wait_for_timeout(15); en=tot if en is None and abs(RN())<.006 else en
+        p4.mouse.up(); ck(f'tope con dedo lento ({vel} grados/s): con 12 grados de dedo ya esta a 3 del tope',en is not None and tot-en<=12.5,(round(tot-en,1) if en else None,round(RN(),1)))
+    p4.evaluate("window._v=[];navigator.vibrate=x=>{_v.push(x);return true}")
+    for vel,giro in ((20,150),(40,150),(90,170)):   # desde 5 grados antes del tope, cruzarlo una vez
+        p4.evaluate("clearInterval(_j);_o=[90,0]"); p4.wait_for_timeout(1300); girar(p4,5); p4.evaluate(PULSO); p4.wait_for_timeout(500); p4.evaluate("_v.length=0")
+        h=p4.evaluate("(()=>{const h=slHandle.getBoundingClientRect(),t=slopeTool.getBoundingClientRect();return [h.x+h.width/2,h.y+h.height/2,t.x,t.y]})()"); RA=lambda:p4.evaluate("+slRot.style.transform.match(/rotate\\((.+)deg/)[1]"); p4.mouse.move(h[0],h[1]); p4.mouse.down(); g=math.atan2(h[1]-h[3],h[0]-h[2]); tot=0
+        while tot<giro and RA()<12: tot+=vel*.03; a=g+math.radians(tot); p4.mouse.move(h[2]+130*math.cos(a),h[3]+130*math.sin(a)); p4.wait_for_timeout(22)
+        p4.mouse.up(); n=p4.evaluate("_v.filter(x=>x==18).length"); ck(f'tope con pulso, dedo a {vel} grados/s: atrapa una sola vez y sigue',n==1 and RA()>=8,(n,round(RA(),1),round(tot)))
+    p4.evaluate("clearInterval(_j);_o=[90,0]"); p4.wait_for_timeout(1500); girar(p4,15)
     p4.evaluate("_o=[0.01,-90]"); p4.wait_for_timeout(1500); p4.evaluate("_o=[3,-3]"); p4.wait_for_timeout(1500); ck('acostado boca arriba: mantiene la ultima orientacion',p4.evaluate(Q)['giro']==90)
     ck('foto: guarda la posicion del telefono',p4.evaluate("MedidorFotos.tray().map(x=>x.pos).join()")=='parado,apaisado,parado',p4.evaluate("MedidorFotos.tray().map(x=>x.pos).join()")); ck('foto h/v: sin errores',not p4.errs,p4.errs); p4.context.close()
     # v2-502: iPad (la pantalla se considera natural en apaisado; el sensor, siempre parado): el nivel queda horizontal en las cuatro posiciones, con y sin window.orientation
@@ -149,7 +169,7 @@ try:
         p.evaluate('_v.length=0')
         p.mouse.move(r[0],r[1]); p.mouse.down()
         for i in range(1,91): p.mouse.move(r[2]+139*math.cos(g0+sg*math.radians(i*.3)),r[3]+139*math.sin(g0+sg*math.radians(i*.3))); p.wait_for_timeout(45); vs.append(round(-ANG(),2))
-        p.mouse.up(); n=sum(abs(x-obj)<.006 for x in vs); nv=p.evaluate('_v.splice(0).filter(x=>x==18).length'); ck(f'tope de la regla en {obj}: un toque de vibracion',nv==1,nv); des=[x for x in vs if (x-obj)*sg<-.006]; ck(f'tope de la regla en {obj}: se detiene justo y despues sigue desde ahi',n>=15 and des and abs(des[0]-obj)<.1 and max(abs(a-b) for a,b in zip(vs,vs[1:]))<=.85,(n,vs[::6]))
+        p.mouse.up(); n=sum(abs(x-obj)<.006 for x in vs); nv=p.evaluate('_v.splice(0).filter(x=>x==18).length'); ck(f'tope de la regla en {obj}: un toque de vibracion',nv==1,nv); des=[x for x in vs if (x-obj)*sg<-.006]; ck(f'tope de la regla en {obj}: se detiene justo y despues sigue desde ahi',9<=n<=13 and des and abs(des[0]-obj)<.2 and max(abs(a-b) for a,b in zip(vs,vs[1:]))<=.85,(n,vs[::6]))
     Z=lambda:p.evaluate("[slZoomTxt.textContent,slVideo.getBoundingClientRect().width/slArc.getBoundingClientRect().width,slZoomOut.disabled,slZoomIn.disabled]")
     ROLL=lambda:float(p.evaluate("slLevel.style.transform.match(/rotate\\((.+)deg/)[1]"))
     BURB=lambda:float(p.evaluate("slBubL.getAttribute('cx')"))

@@ -83,6 +83,14 @@ try:
     abrir('fmFoto'); nm,d=bajar('fmFoto','pdf'); ck('fotos en PDF: 2 hojas',d.count('/Type /Page ')==2,nm); cerrar('fmFoto')
     # buscar y elegir; lo elegido no se pierde al cambiar la busqueda
     abrir('fmPoi'); p.tap('#poiDrawerPanel .sel-go'); p.fill('#poiSearch','estaciona'); p.wait_for_timeout(400); p.locator('#poiDrawerPanel .sel-head [data-a=all]').tap(); ck('todos: solo los de la busqueda',tit('fmPoi')=='2 elegidos',tit('fmPoi')); p.fill('#poiSearch','pozo'); p.wait_for_timeout(400); ck('avisa lo que no se ve',tit('fmPoi')=='2 elegidos (2 fuera de la búsqueda)',tit('fmPoi')); cerrar('fmPoi'); abrir('fmHito'); ck('cerrar termina la seleccion, y la busqueda vieja no queda',not modo('fmHito') and p.evaluate("poiList.querySelectorAll(':scope > [data-sid]').length")==2); cerrar('fmHito')
+    # v2-520: todas las listas llegan hasta abajo, y no queda reservado el hueco del teclado
+    for k in L:
+        q=[]
+        for pas in ('normal','teclado abierto','despues'):
+            if pas=='teclado abierto': p.evaluate("document.documentElement.style.setProperty('--kb','300px')")
+            if pas=='despues': p.evaluate("document.activeElement.blur();document.body.appendChild(Object.assign(document.createElement('input'),{id:'_i'}));_i.focus({preventScroll:true});_i.blur();_i.remove()"); p.wait_for_timeout(500)
+            abrir(k); q.append(p.evaluate("k=>{const e=document.getElementById(k),r=(getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)'||e.id.endsWith('Drawer')?document.getElementById(e.id+'Panel')||e:e).getBoundingClientRect();return Math.round(innerHeight-r.bottom)}",L[k][1])); p.evaluate("k=>document.querySelector('#'+k+' .x-close').click()",L[k][1]); p.wait_for_timeout(250)
+        ck(f'lista {L[k][4]}: llega hasta abajo; con teclado, hasta el teclado',q==[12,312,12],q)
     # v2-511: el ojo del menu segun lo que se ve en el mapa
     OJO="k=>{const b=document.getElementById(k),e=b.querySelector('.fm-eye');return [e.classList.contains('off')?'cerrado':'abierto',b.classList.contains('has-item-hidden')]}"
     ocultar=lambda k,i:(abrir(k),p.evaluate("([b,i])=>document.querySelectorAll('#'+b+' > [data-sid]')[i].querySelector('[aria-label=Ocultar],[aria-label=Mostrar]').click()",[L[k][2],i]),p.wait_for_timeout(250),p.evaluate("k=>document.querySelector('#'+k+' .x-close').click()",L[k][1]),p.wait_for_timeout(300))

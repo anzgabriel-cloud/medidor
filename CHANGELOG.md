@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-520** · 2027-01-01 · Gabriel Andrés Anz · Listas hasta abajo de la pantalla y sin hueco del teclado; Guía de Pendientes y ángulos reescrita; resumen PDF en su sección de la Ficha.
 - **v2-519** · 2027-01-01 · Gabriel Andrés Anz · Pendientes y ángulos: porcentaje siempre en números (a 90°, ∞ %).
 - **v2-518** · 2027-01-01 · Gabriel Andrés Anz · Pendientes y ángulos: el candado fija solo nivel y burbujas; topes de la regla en los cuadrantes de la lente.
 - **v2-517** · 2027-01-01 · Gabriel Andrés Anz · Pendientes y ángulos: topes más livianos, aviso de candado cerrado al girar el teléfono, ángulo siempre de 0 a 90°.

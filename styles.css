@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-515"; }
+:root { --app-version: "2026.12.25-v2-516"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3168,7 +3168,7 @@ body.calm .user-loc-pulse { animation: none; transform: scale(.95); opacity: .45
 #slHint { color: #b5a98f; font-weight: 600; font-size: 12px; }
 #slHint.note { color: #fff; }
 #slPause { flex: none; width: 54px; border-radius: 14px; background: #1e293b; border: 1px solid #f5e6c8; color: #fbbf24; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,.55); touch-action: manipulation; }
-#slPause { align-content: center; gap: 6px; }
+#slPauseIn { display: grid; place-items: center; align-content: center; gap: 6px; }
 #slPause svg.ic-nv { width: 32px; height: 13px; }   /* v2-510: el candado fija la línea roja y las burbujas */
 #slPause svg { width: 25px; height: 25px; }
 #slPause :is(.ic-pa, .ic-pl) { position: relative; top: -2.4px; }   /* v2-513: el arco queda a la misma distancia del borde que la burbuja de nivel */
@@ -3304,3 +3304,28 @@ body.center-tool #mapScale { display: none !important; }
 
 /* v2-511: borde claro en el punto de color de las listas y de la consulta, como el de los pines en el mapa: los colores oscuros no se distinguían del fondo */
 :is(#poiList, #savedList, #freeItems, #ringItems) .w-2\.5.h-2\.5.rounded-full, #infoColorDot { box-shadow: 0 0 0 1.5px #f5e6c8 !important; margin: 0 2px; }
+
+/* ===== v2-516: Pendientes acompaña al teléfono. --q = giro para que se lea derecho; .side = apaisado ===== */
+#slPauseIn, #slDataIn, #slCam svg, #slZoom svg, #slZoomTxt, #slShot svg, #slPile { transform: rotate(var(--q, 0deg)); transition: transform .25s; }
+#slAng { transform: translate(-50%, -50%) rotate(var(--q, 0deg)); }
+#slPile.ls { background-position: 12% center; background-size: auto 118%; }
+#slopeTool.side #slFoot { grid-template-columns: 100px minmax(0, 1fr) 54px; grid-template-rows: 83px 44px auto; }
+#slopeTool.side #slData { grid-column: 1; grid-row: 1 / 3; position: relative; }
+#slopeTool.side #slDataIn { position: absolute; left: 50%; top: 50%; width: 122px; height: 94px; margin: -47px 0 0 -61px; display: flex; flex-direction: column; justify-content: center; }
+#slopeTool.side .sl-big { font-size: 15px; letter-spacing: -.2px; }
+#slopeTool.side .sl-big.lng { font-size: 13px; }
+#slopeTool.side .sl-sub { font-size: 11px; line-height: 13px; letter-spacing: -.1px; white-space: normal; }   /* con una tipografía más ancha, baja de renglón */
+#slopeTool.side .sl-sub span { min-height: 13px; }
+#slopeTool.side #slHint { font-size: 11px; white-space: normal; line-height: 13px; }
+#slopeTool.side #slPause { grid-column: 3; grid-row: 1; }
+#slopeTool.side #slPauseIn { transform: rotate(var(--q, 0deg)) scale(.84); }
+#slopeTool.side #slCam { grid-column: 3; grid-row: 2; }
+#slopeTool.side #slZoom { grid-column: 2; grid-row: 1 / 3; flex-direction: column; justify-content: space-between; gap: 0; }
+#slopeTool.side.q270 #slZoom { flex-direction: column-reverse; }
+#slopeTool.side #slZoom button { flex: none; width: 54px; height: 42px; }
+#slopeTool.side #slZoomTxt { min-width: 44px; padding: 6px 4px; }
+/* la pantalla misma apaisada (teléfono sin bloqueo de rotación): los botones al costado de la lente */
+#slopeTool.wide #slFoot { left: calc(var(--r) + 30px); top: -104px; }
+#slopeTool.wide #slShot { width: 54px; height: 54px; }
+.ph-t img { object-fit: contain; }
+#fotoItems .ft-th.ls { width: 80px; height: 49px; }

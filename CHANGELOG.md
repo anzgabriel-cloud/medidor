@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-516** · 2027-01-01 · Gabriel Andrés Anz · Pendientes y ángulos: datos, íconos, foto y PDF siguen la posición del teléfono; horizontal/vertical = apaisado/parado.
 - **v2-515** · 2026-12-31 · Gabriel Andrés Anz · Brújula: la corrección aprendida caduca, avisa y se borra sola; diagnóstico sin rumbo de GPS estando parado.
 - **v2-514** · 2026-12-31 · Gabriel Andrés Anz · Aviso al llegar al 90 % y al tope de los mapas guardados; estado en Ajustes.
 - **v2-513** · 2026-12-31 · Gabriel Andrés Anz · Escala: perilla igual a las de Pendientes y ángulos, sin conector; candado con márgenes parejos.

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-518';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.pendientes = '2026.12.25-v2-519';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Pendientes y ángulos (clinómetro): cámara, nivel, burbujas, regla, candado y foto (MedidorPendientes), y la serie de fotos con su PDF (MedidorFotos).
 
 /* v2-479: Pendientes y ángulos. La cámara en una lente redonda, la línea de nivel (según la gravedad) y una regla que se gira con la manija.
@@ -41,7 +41,9 @@ window.MedidorPendientes = (function () {
   function num(v, dec) { return v.toFixed(dec).replace('.', ','); }
   function texts(deg) {
     var t = Math.tan(deg * RAD), p = t * 100, n = 1 / t, u = typeof isImp === 'function' && isImp() ? 'ft' : 'm';
-    return { deg: num(deg, 1) + '°', pct: deg > 87 ? 'vertical' : num(p, 1) + ' %', ratio: deg < 0.5 ? 'A nivel' : deg > 87 ? '' : 'Sube 1 ' + u + ' cada ' + (n >= 19.95 ? String(Math.round(n)) : num(n, n < 0.995 ? 2 : 1).replace(/,0$/, '')) + ' ' + u };   // v2-481: la relación, en palabras
+    // v2-519: el porcentaje y la relación, siempre en números. Cerca de la vertical crecen muchísimo (89° = 5.729,0 %) y a 90° el porcentaje es infinito
+    var pct = deg >= 89.95 ? '∞ %' : num(p, 1).replace(/\B(?=(\d{3})+,)/g, '.') + ' %';
+    return { deg: num(deg, 1) + '°', pct: pct, ratio: deg < 0.5 ? 'A nivel' : n < 0.005 ? '' : 'Sube 1 ' + u + ' cada ' + (n >= 19.95 ? String(Math.round(n)) : num(n, n < 0.995 ? 2 : 1).replace(/,0$/, '')) + ' ' + u };   // v2-481: la relación, en palabras
   }
   function set(id, s) { var e = $(id); if (e.textContent !== s) e.textContent = s; }
   var gBtn = $('slMove'), gPos = 0.4, gOff = 0, lvRoll = 0, hold = null;   // gPos = distancia de la guía punteada al nivel, en fracción del radio (+ abajo, − arriba); hold = tope de la regla
@@ -73,7 +75,7 @@ window.MedidorPendientes = (function () {
     $('slRot').classList.toggle('snap', Math.abs(ang - Math.round(ang / 90) * 90) < 0.03);   // justo en 0, 90, 180 o 270° de la lente: la regla se ilumina
     set('slAng', '');
     var sl = ok ? slopeOf(ang, lv) : null, t = sl ? texts(sl.deg) : { deg: '—', pct: '', ratio: '' };
-    $('slDeg').parentNode.classList.toggle('lng', t.pct.length > 7);   // «1430,1 %»: apaisado, un poco más chico para que entre
+    $('slDeg').parentNode.classList.toggle('lng', t.pct.length > 7); $('slDeg').parentNode.classList.toggle('xl', t.pct.length > 9);   // «1.430,1 %», «57.295,8 %»: apaisado, un poco más chico para que entre
     set('slDeg', t.deg); set('slPct', t.pct); set('slRatio', t.ratio);
     if (!ok) { set('slLvDeg', '—'); set('slLvPct', ''); hint(live ? 'Levantá el teléfono' : 'Sin sensor'); return; }
     $('slLevel').style.transform = 'rotate(' + lv.roll.toFixed(2) + 'deg)';

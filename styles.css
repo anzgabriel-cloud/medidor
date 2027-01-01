@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-518"; }
+:root { --app-version: "2026.12.25-v2-519"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3314,6 +3314,7 @@ body.center-tool #mapScale { display: none !important; }
 #slopeTool.side #slDataIn { position: absolute; left: 50%; top: 50%; width: 122px; height: 94px; margin: -47px 0 0 -61px; display: flex; flex-direction: column; justify-content: center; }
 #slopeTool.side .sl-big { font-size: 15px; letter-spacing: -.2px; }
 #slopeTool.side .sl-big.lng { font-size: 13px; }
+#slopeTool.side .sl-big.xl { font-size: 11.5px; }
 #slopeTool.side .sl-sub { font-size: 11px; line-height: 13px; letter-spacing: -.1px; white-space: normal; }   /* con una tipografía más ancha, baja de renglón */
 #slopeTool.side .sl-sub span { min-height: 13px; }
 #slopeTool.side #slHint { font-size: 11px; white-space: normal; line-height: 13px; }

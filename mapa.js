@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-520';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-521';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -445,8 +445,8 @@ function geoErrorInfo(err) {
   const secure = window.isSecureContext;
   const code = err && err.code;
   if (!secure) return 'La página no está en https: el navegador bloquea la ubicación.';
-  if (code === 1) return 'Permiso rechazado (código 1). Revisá Ajustes del sitio web → Localización en Safari y Ajustes → Privacidad → Localización.';
-  if (code === 2) return 'Ubicación no disponible (código 2): el iPhone no pudo calcularla. Probá al aire libre y con Localización activada.';
+  if (code === 1) return 'Permiso rechazado (código 1). ' + byOS('Revisá Ajustes del sitio web → Localización en Safari y Ajustes → Privacidad → Localización.', 'Revisá que la Ubicación del teléfono esté activada y permitida para este sitio en el navegador.');
+  if (code === 2) return 'Ubicación no disponible (código 2): el ' + byOS('iPhone', 'teléfono') + ' no pudo calcularla. Probá al aire libre y con ' + byOS('Localización', 'Ubicación') + ' activada.';
   if (code === 3) return 'Tiempo agotado (código 3): no hubo señal a tiempo. Probá de nuevo al aire libre.';
   return 'Error desconocido' + (err && err.message ? ': ' + err.message : '') + '.';
 }

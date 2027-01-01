@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-520';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-521';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -71,7 +71,7 @@ function renderGpsStatus() {
   const age = gpsStatus.t ? (now - gpsStatus.t) / 1000 : null;
   const fresh = age !== null && age < 15;
   let level = 'none', title = 'Sin señal', msg = 'Todavía no llegó ninguna posición.';
-  if (gpsStatus.err === 1 || gpsPermState === 'denied') { title = 'Permiso rechazado'; msg = 'Activá la localización: Ajustes del iPhone → Privacidad → Localización, y el permiso del sitio en Safari.'; }
+  if (gpsStatus.err === 1 || gpsPermState === 'denied') { title = 'Permiso rechazado'; msg = byOS('Activá la localización: Ajustes del iPhone → Privacidad → Localización, y el permiso del sitio en Safari.', 'Activá la Ubicación del teléfono y permitila para este sitio: en el navegador, tocá el ícono a la izquierda de la dirección → Permisos. Si la instalaste, mantené apretado su ícono → Información → Permisos.'); }
   else if (fresh) {
     const a = gpsStatus.acc;
     if (a === null) { level = 'mid'; title = 'Con señal'; msg = 'El equipo no informó la precisión.'; }
@@ -79,7 +79,7 @@ function renderGpsStatus() {
     else if (a <= 25) { level = 'mid'; title = 'Regular'; msg = 'Sirve para ubicarte; para medir conviene esperar a que mejore o ir a cielo abierto.'; }
     else { level = 'bad'; title = 'Mala'; msg = 'Error grande: probá a cielo abierto, lejos de edificios y árboles.'; }
   } else if (age !== null) { level = 'bad'; title = 'Señal perdida'; msg = `La última posición llegó hace ${Math.round(age)} s.`; }
-  else if (gpsStatus.err === 2) { msg = 'El iPhone no pudo calcular la ubicación (código 2). Probá al aire libre.'; }
+  else if (gpsStatus.err === 2) { msg = byOS('El iPhone', 'El teléfono') + ' no pudo calcular la ubicación (código 2). Probá al aire libre.'; }
   else if (gpsStatus.err === 3) { msg = 'Se agotó el tiempo esperando señal (código 3). Probá al aire libre.'; }
   const permTxt = gpsPermState === 'granted' ? 'Concedido' : gpsPermState === 'denied' ? 'Rechazado' : gpsPermState === 'prompt' ? 'Pendiente (se pide al usarlo)' : 'No informado';
   const sen = compassSensor && compassSensor.h !== null && Date.now() - compassSensor.t < 3000;
@@ -259,7 +259,7 @@ async function deliverFile(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   return 'download';
 }
-const DL_HINT = ' Queda en la carpeta Descargas (iPhone: Archivos › Descargas).';
+const DL_HINT = byOS(' Queda en la carpeta Descargas (iPhone: Archivos › Descargas).', ' Queda en la carpeta Descargas del teléfono.');
 const whereTxt = (how) => how === 'download' ? DL_HINT : how === 'picked' ? ' Guardado donde elegiste.' : '';
 
 const poiForExport = (p) => ({ ...p, active: typeof p.ref === 'number' && settings.elevRefId === p.id, elev: (typeof p.elev === 'number' && p.elevAt === elevStamp(p)) ? p.elev : null });

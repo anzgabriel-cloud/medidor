@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-520';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-521';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -8,6 +8,9 @@ lucide.createIcons();
 
 // ========== STATE ==========
 let map, tileLayer;
+/* v2-521: en qué teléfono corre. Solo para textos de ayuda y para lo que Android tiene y el iPhone no (botón Atrás, instalar); las funciones se detectan una por una, no por la marca */
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+const byOS = (ios, android) => IS_ANDROID ? android : ios;
 let mode = 'polygon';
 let themeColor = '#3ecf7e';
 

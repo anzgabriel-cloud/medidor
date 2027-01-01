@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-519';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.inicio = '2026.12.25-v2-520';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [inicio.js] Arranque (init) y bloqueo de la interfaz. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== INIT ==========
 function init() {
@@ -138,10 +138,11 @@ function init() {
   const fitKb = () => {
     const k = kbInset();
     document.documentElement.style.setProperty('--kb', k + 'px');
-    ['poiDrawer', 'savedDrawer'].forEach(id => { const d = document.getElementById(id); if (d && !d.classList.contains('hidden')) d.style.setProperty('--kb', k + 'px'); d.classList.toggle('kb-open', k > 80); });
+    // v2-520: una sola medida para todas las listas. Antes cada panel guardaba la suya y, si se cerraba con el teclado abierto, volvía a abrir corto
+    ['poiDrawer', 'savedDrawer', 'freeList', 'ringList', 'planoList', 'fotoList'].forEach(id => { const d = document.getElementById(id); if (d) d.classList.toggle('kb-open', k > 80); });
   };
   if (window.visualViewport) { visualViewport.addEventListener('resize', fitKb); visualViewport.addEventListener('scroll', fitKb); }
-  ['poiSearch', 'savedSearch'].forEach(id => { const el = document.getElementById(id); if (el) { el.addEventListener('focus', () => setTimeout(fitKb, 350)); el.addEventListener('blur', () => setTimeout(fitKb, 350)); } });
+  ['focusin', 'focusout'].forEach(ev => document.addEventListener(ev, e => { if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) setTimeout(fitKb, 350); }));
   bindSearchClear('poiSearch', 'poiSearchClear', v => { poiFilter = v; }, () => renderPoiList());
   bindSearchClear('savedSearch', 'savedSearchClear', v => { savedFilter = v; }, () => renderSaved());
   const swS = document.getElementById('swScale'); if (swS) swS.onclick = () => setCompassScale(compassScale > 1 ? 1 : 2);

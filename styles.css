@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-519"; }
+:root { --app-version: "2026.12.25-v2-520"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3330,3 +3330,9 @@ body.center-tool #mapScale { display: none !important; }
 #slopeTool.wide #slShot { width: 54px; height: 54px; }
 .ph-t img { object-fit: contain; }
 #fotoItems .ft-th.ls { width: 80px; height: 49px; }
+
+/* v2-520: todas las listas llegan hasta abajo de la pantalla, tengan pocos o muchos elementos; con el teclado abierto, hasta el teclado */
+:is(#freeList, #ringList, #planoList, #fotoList).kb-open { --kbbar: 52px; }
+body.ui-min :is(#ringList, #freeList, #planoList, #fotoList), body.ui-min :is(#savedDrawerPanel, #poiDrawerPanel) {
+  height: calc(100dvh - var(--fmtop, 300px) - var(--kb, 0px) - var(--kbbar, 0px) - 12px) !important; max-height: none !important;
+}

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-526"; }
+:root { --app-version: "2026.12.25-v2-527"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3352,4 +3352,16 @@ body.ui-min :is(#ringList, #freeList, #planoList, #fotoList), body.ui-min :is(#s
   body.ui-min #folderMenu { max-width: calc(100vw - 74px); }
   #folderMenu .fm-head { font-size: 14px; gap: 8px; padding-right: 40px; }
   #folderMenu .fm-eye, #folderMenu .fm-noeye { margin: 0 4px 0 6px; }
+}
+
+/* ===== v2-527: el campo de búsqueda se distingue del panel: recuadro propio, negro con borde crema, y el botón de pegar adentro ===== */
+body.ui-min.search-open #srchCard #searchRow { margin: 8px 9px 9px; min-height: 42px; padding: 4px 5px 4px 9px !important; background: #000 !important; border: 1.5px solid #f5e6c8 !important; border-radius: 11px; }
+body.ui-min.search-open #srchCard #searchRow:focus-within { border-color: #fbbf24 !important; }
+body.ui-min.search-open #searchRow #pasteSearchBtn { height: 32px; padding: 0 9px; border-radius: 8px; background-color: #1e293b !important; }
+@media (max-width: 389px) {
+  body.ui-min.search-open #srchCard #searchRow { margin: 7px 6px; padding-left: 7px !important; }
+  body.ui-min.search-open #srchCard #searchRow > svg { margin-right: 3px; }
+  body.ui-min.search-open #srchCard #searchRow input { font-size: 13px; }
+  body.ui-min.search-open #searchRow #pasteSearchBtn { padding: 0 6px; font-size: 11px; }
+  #srchCard .srch-top .srch-tab { gap: 5px; padding-left: 4px; padding-right: 4px; font-size: 13px; }
 }

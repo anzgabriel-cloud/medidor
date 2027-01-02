@@ -40,12 +40,13 @@ OV=[dict(type='way',id=1,center=dict(lat=-38.949,lon=-68.155),tags={'aeroway':'a
 dict(type='node',id=3,lat=-38.957,lon=-68.06,tags={'railway':'station','name':'Neuquén'}),dict(type='node',id=4,lat=-38.96,lon=-68.10,tags={'amenity':'bus_station'}),dict(type='node',id=5,lat=-38.95,lon=-68.05,tags={'shop':'gift','name':'Artesanías Ñandú'}),
 dict(type='way',id=6,center=dict(lat=-38.951,lon=-68.05),tags={'highway':'residential','name':'Los Ñandúes'}),dict(type='way',id=7,center=dict(lat=-38.952,lon=-68.051),tags={'highway':'residential','name':'Los Ñandúes'})]
 qls=[]
+EXTRA=[]
 def over(route):   # imita Overpass: etiqueta con lista de valores, o nombre por expresión regular
     ql=parse_qs(route.request.post_data)['data'][0]; qls.append(ql); o=[]
-    for e in OV:
-        for k,op,v in re.findall(r'nwr\["(\w+)"~"((?:\^\()?)([^"]+?)(?:\)\$)?"(?:,i)?\]',ql):
+    for e in OV+[dict(type='node',id=100+n,lat=-38.95-n/1000,lon=-68.09,**x) for n,x in enumerate(EXTRA)]:
+        for k,v,ci in re.findall(r'nwr\["(\w+)"~"([^"]+)"(,i)?\]',ql):
             t=e['tags'].get(k)
-            if t and (t in v.split('|') if op else re.search(v,t,re.I)): o.append(e); break
+            if t and re.search(v,t,re.I if ci else 0): o.append(e); break
     route.fulfill(json={'elements':o},headers={'Access-Control-Allow-Origin':'*'})
 bad=0
 def ck(n,c,x=''):
@@ -82,6 +83,15 @@ try:
     for q in ('ómnibus','terminal de omnibus','micros'): t,r=T(q);ck('texto: '+q,r==['Terminal de ómnibus | Sin nombre en el mapa'],r)
     t,r=T('nandu');ck('texto por nombre, sin acentos ni enie; una sola vez cada calle',len(r)==2 and any('Artesanías' in x for x in r) and any(x=='Los Ñandúes | Calle o camino' for x in r),r)
     t,r=T('zapallo');ck('texto sin resultados: avisa',r==[] and 'No se encontró «zapallo»' in p.inner_text('#searchResults'))
+    # v2-527: Bomberos, Defensa Civil y Entes publicos; el mapa de prueba suma elementos propios
+    EXTRA.extend([{'tags':{'amenity':'fire_station','name':'Bomberos Voluntarios'}},{'tags':{'amenity':'police','name':'Comisaría 1'}},{'tags':{'emergency':'disaster_response'}},{'tags':{'building':'yes','name':'Protección Civil Neuquén'}},{'tags':{'highway':'residential','name':'Calle Defensa Civil'}},{'tags':{'office':'government','name':'Registro de la Propiedad'}},{'tags':{'building':'yes','name':'ANSES'}},{'tags':{'shop':'yes','name':'Ansestral Deco'}}])
+    def R(i): p.evaluate("i=>searchCategory(CAT_SEARCH.find(c=>c.id===i))",i); p.wait_for_timeout(600); return p.evaluate("[...document.querySelectorAll('#searchResults .res-row b')].map(r=>r.textContent)")
+    r=R('bomb');ck('rubro Bomberos: solo bomberos',r==['Bomberos Voluntarios'],r); r=R('seg');ck('rubro Policía: sin bomberos',r==['Comisaría 1'],r)
+    r=R('defc');ck('rubro Defensa Civil: por tipo y por nombre, sin calles',sorted(r)==['Defensa Civil','Protección Civil Neuquén'],r)
+    r=R('ente');ck('rubro Entes públicos: por tipo y por nombre entero',sorted(r)==['ANSES','Registro de la Propiedad'],r)
+    for q,i in (('bomberos','bomb'),('Defensa Civil','defc'),('oficinas públicas','ente'),('comisaría','seg')): ck('escrito: '+q,p.evaluate("q=>catMatch(q)?.id",q)==i)
+    ck('cada palabra lleva a un solo rubro',p.evaluate("(()=>{const k=[...CAT_SEARCH,...TEXT_KINDS].flatMap(c=>[...new Set(c.kw.map(kwNorm))]);return k.filter((x,i)=>k.indexOf(x)!==i)})()")==[],p.evaluate("(()=>{const k=[...CAT_SEARCH,...TEXT_KINDS].flatMap(c=>[...new Set(c.kw.map(kwNorm))]);return k.filter((x,i)=>k.indexOf(x)!==i)})()"))
+    ck('todos los rubros tienen nombre corto, icono y respaldo',p.evaluate("CAT_SEARCH.every(c=>CAT_SHORT[c.id]&&(CAT_ICON[c.id]||c.id==='defc')&&CAT_NOM[c.id]&&CAT_DEFAULT_ORDER.includes(c.id))")); EXTRA.clear()
     t,r=T('farmacias');ck('un rubro escrito sigue siendo el rubro',t=='Ver farmaciasSolo en el mapa visible',t)
     S(p,'a"](1);x\\');ql0=p.evaluate("textCat('a\\\"](1);x').name");ck('texto con signos: no rompe la consulta',not re.search(r'["\\();]',ql0),ql0)
     ck('sin errores',not p.errs,p.errs)

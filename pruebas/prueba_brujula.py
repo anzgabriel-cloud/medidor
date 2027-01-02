@@ -58,6 +58,17 @@ try:
     p.evaluate("Object.defineProperty(window,'orientation',{value:0,configurable:true})")
     r=sim(antes="setCompassNorth('M');",dur=6,real="t=>90"); D=p.evaluate("magneticDeclination(-40.15,-71.35)"); ck('norte magnetico: resta la declinacion',dif(r[-1][3],90-D)<=1.1 and dif(r[-1][2],90-D)<=1.1,(r[-1][2:4],round(D,1))); p.evaluate("setCompassNorth('V')")
     p.evaluate("localStorage.setItem('medidor_comp_corr',JSON.stringify({c:270,r:.95,n:40,ts:Date.now()}))"); p.reload(); p.clock.run_for(3000); ck('la guardada por versiones anteriores se descarta al abrir',p.evaluate("corrNow()===0&&localStorage.getItem('medidor_comp_corr')===null"))
+    # v2-526: permiso del sensor del iPhone. Cartel segun el caso y reintento
+    p.evaluate("()=>{window._res='granted';DeviceOrientationEvent.requestPermission=async()=>_res;const A=window.addEventListener.bind(window);window._alta=0;window.addEventListener=(n,...r)=>{if(n==='deviceorientation')_alta++;return A(n,...r)};compassActive(false);compassSensor={h:null,t:0,acc:null,beta:null};compassPerm='';compassActive(true);renderCompass()}")
+    M=lambda:p.evaluate("ccMsg.textContent"); T=lambda:p.evaluate("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join('|')"); pasa=lambda ms:p.clock.run_for(ms)
+    pasa(500); ck('sin pedir: dice Tocá la brújula',M()=='Tocá la brújula',M())
+    p.evaluate("compassBtn.click()"); pasa(1000); ck('recien dado: espera',M()=='Sin rumbo…',M()); n=p.evaluate("_alta"); pasa(12000); ck('dado y sin datos: lo dice y reintenta solo',M()=='Sin datos' and p.evaluate("_alta")>=n+2,(M(),n,p.evaluate("_alta")))
+    n=p.evaluate("_alta"); pasa(120000); k=p.evaluate("_alta")-n; ck('sigue intentando, espaciado',5<=k<=10,k)
+    p.evaluate("compassBtn.click()"); pasa(500); ck('al tocar explica que hacer','no entrega el rumbo' in T() and 'Cerrá'.lower() in T().lower(),T())
+    EV="()=>{const e=new Event('deviceorientation');for(const[k,v]of Object.entries({alpha:100,beta:20,gamma:0,absolute:false,webkitCompassHeading:80,webkitCompassAccuracy:5}))Object.defineProperty(e,k,{value:v});dispatchEvent(e)}"
+    pasa(1000); p.evaluate(EV); pasa(200); ck('vuelven los datos: vuelve el rumbo',p.evaluate("compassCaption.classList.contains('has-h')")); 
+    p.evaluate("()=>{document.querySelectorAll('.toast').forEach(t=>t.remove());_res='denied';compassPerm='';compassSensor={h:null,t:0,acc:null,beta:null};compassBtn.click()}"); pasa(600); ck('rechazado: dice Sin permiso y como arreglarlo',M()=='Sin permiso' and 'Permitir' in T(),(M(),T()))
+    p.evaluate("()=>{_res='granted';compassBtn.click()}"); pasa(300); p.evaluate(EV); pasa(200); ck('permitido despues: rumbo',p.evaluate("compassCaption.classList.contains('has-h')"))
     ck('sin errores',not E,E); b.close()
 finally: srv.kill()
 print('FALLAS:',bad)

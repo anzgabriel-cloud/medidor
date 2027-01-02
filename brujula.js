@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-525';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-526';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -118,6 +118,7 @@ function fuseHeading(e, c, acc) {
   return wrap360(y + g.off);
 }
 function onDeviceOrientation(e) {
+  compassEvT = Date.now();
   compassRaw = { wk: (typeof e.webkitCompassHeading === 'number' && isFinite(e.webkitCompassHeading)) ? e.webkitCompassHeading : null, a: e.alpha, b: e.beta, g: e.gamma, abs: e.absolute === true, acc: (typeof e.webkitCompassAccuracy === 'number') ? e.webkitCompassAccuracy : null };
   let h = null;
   if (typeof e.webkitCompassHeading === 'number' && isFinite(e.webkitCompassHeading)) h = e.webkitCompassHeading;   // iOS (norte magnético)
@@ -302,6 +303,21 @@ function pickHeading() {
 }
 /** En iPhone el sensor de movimiento pide un permiso que solo se puede pedir con un toque */
 const compassNeedsTap = () => { const D = window.DeviceOrientationEvent; return !!(D && typeof D.requestPermission === 'function') && compassSensor.h === null; };
+/* v2-526: el cartel dice qué pasa de verdad. Antes decía «Tocá la brújula» también con el permiso ya dado (o rechazado), y tocarla no cambiaba nada */
+let compassPerm = '', compassGrantT = 0, compassEvT = 0, compassRebindT = 0, compassRebindN = 0;   // '' sin pedir · granted · denied
+const compassStuck = () => compassPerm === 'granted' && compassOn && Date.now() - Math.max(compassGrantT, compassSensor.t || 0) > 4000;
+const compassWaitTxt = () => compassPerm === 'denied' ? 'Sin permiso' : compassStuck() ? 'Sin datos' : compassPerm !== 'granted' && compassNeedsTap() ? 'Tocá la brújula' : 'Sin rumbo…';
+/** Con permiso y sin datos: se suelta el sensor y se vuelve a pedir, cada 5 s al principio y después cada 20 s */
+function compassRetry() {
+  const now = Date.now();
+  if (!compassStuck()) { compassRebindN = 0; return; }
+  if (now - compassRebindT < (compassRebindN < 4 ? 5000 : 20000)) return;
+  compassRebindT = now; compassRebindN++;
+  compassListen(false); setTimeout(() => { if (compassOn) compassListen(true); }, 300);
+}
+function compassListen(on) {
+  ['deviceorientation', 'deviceorientationabsolute'].forEach(ev => window[on ? 'addEventListener' : 'removeEventListener'](ev, onDeviceOrientation));
+}
 let declDrawT = 0;
 function renderCompass() {
   if (typeof dimEl !== 'undefined' && dimEl) return;   // pantalla negra: no hay nada que dibujar
@@ -330,7 +346,7 @@ function renderCompass() {
     }
     setCls(cap, 'has-h', true); setCls(cap, 'no-h', false);
   } else {
-    key = compassNeedsTap() ? 'Tocá la brújula' : 'Sin rumbo…';
+    key = compassWaitTxt(); compassRetry();
     if (key !== compassLastTxt) { $c('ccMsg').textContent = key; compassLastTxt = key; }
     setCls(cap, 'has-h', false); setCls(cap, 'no-h', true);
   }
@@ -359,12 +375,10 @@ function compassActive(on) {
   if (on === compassOn) return;
   compassOn = on; gyroReset();
   if (on) {
-    window.addEventListener('deviceorientation', onDeviceOrientation);
-    window.addEventListener('deviceorientationabsolute', onDeviceOrientation);
+    compassListen(true); if (compassPerm === 'granted') compassGrantT = Date.now();   // al volver, los 4 s de espera empiezan de nuevo
     compassTimer = setInterval(renderCompass, 100);
   } else {
-    window.removeEventListener('deviceorientation', onDeviceOrientation);
-    window.removeEventListener('deviceorientationabsolute', onDeviceOrientation);
+    compassListen(false);
     clearInterval(compassTimer); compassTimer = null;
   }
 }
@@ -375,8 +389,15 @@ async function enableCompassSensor() {
   const D = window.DeviceOrientationEvent;
   if (D && typeof D.requestPermission === 'function') {
     try {
-      const r = await D.requestPermission();
-      if (r !== 'granted') toast({ type: 'warning', title: 'Sin permiso del sensor', message: 'El rumbo se tomará del GPS cuando te muevas. Para usar el sensor: Ajustes del iPhone → Safari → Movimiento y orientación.', duration: 7000 });
+      const stuck = compassStuck(), r = await D.requestPermission(), app = isStandalone() ? 'la app' : 'Safari';
+      if (r !== 'granted') { compassPerm = 'denied'; toast({ type: 'warning', title: 'La brújula no tiene permiso', message: `1. Cerrá ${app} del todo (deslizala hacia arriba en el selector de apps) y volvé a abrir.\n2. Tocá la brújula y elegí Permitir.\nMientras tanto, el rumbo se toma del GPS cuando te movés.`, duration: 12000 }); }
+      else {
+        if (compassPerm !== 'granted') { compassPerm = 'granted'; compassGrantT = Date.now(); }
+        if (stuck) {   // ya estaba permitido y no llegan datos
+          compassRebindT = 0; compassRebindN = 0; compassRetry();
+          toast({ type: 'warning', title: 'El iPhone no entrega el rumbo', message: (Date.now() - compassEvT < 3000 ? 'Llega el movimiento pero no el norte: girá el teléfono dibujando un 8, lejos de imanes y metales.\n' : 'El permiso está dado, pero no llegan datos. La app sigue intentando sola.\n') + `Si no vuelve: cerrá ${app} del todo y abrila de nuevo; como último recurso, reiniciá el iPhone.`, duration: 12000 });
+        }
+      }
     } catch (e) {
       toast({ type: 'warning', title: 'Sensor no disponible', message: 'El rumbo se tomará del GPS cuando te muevas.', duration: 5000 });
     }

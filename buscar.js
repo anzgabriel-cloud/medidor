@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-526';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.buscar = '2026.12.25-v2-527';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [buscar.js] Búsqueda de lugares y por rubro. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BÚSQUEDA DE LUGARES ==========
 let searchSeq = 0;
@@ -230,7 +230,11 @@ const CAT_SEARCH = [
   { id: 'banco', label: 'Bancos / Cajeros', one: 'Banco / cajero', tags: ['amenity=bank|atm'], kw: ['banco', 'bancos', 'cajero', 'cajeros', 'atm'] },
   { id: 'taller', label: 'Taller / Gomería', one: 'Taller', tags: ['shop=car_repair|tyres|motorcycle|motorcycle_repair', 'craft=mechanic'], kw: ['taller', 'gomeria', 'mecanico', 'neumaticos', 'mecanica'] },
   { id: 'park', label: 'Estacionamientos', one: 'Estacionamiento', tags: ['amenity=parking|motorcycle_parking'], kw: ['estacionamiento', 'estacionamientos', 'playa de estacionamiento', 'cochera', 'cocheras', 'parking', 'garage'] },
-  { id: 'seg', label: 'Policía / Bomberos', one: 'Policía / Bomberos', tags: ['amenity=police|fire_station'], kw: ['policia', 'comisaria', 'bomberos', 'bombero', 'cuartel de bomberos', 'destacamento'] },
+  { id: 'seg', label: 'Policía', one: 'Policía', tags: ['amenity=police'], kw: ['policia', 'comisaria', 'destacamento', 'destacamento policial'] },
+  { id: 'bomb', label: 'Bomberos', one: 'Bomberos', tags: ['amenity=fire_station'], kw: ['bomberos', 'bombero', 'cuartel de bomberos', 'bomberos voluntarios'] },
+  // v2-527: Defensa Civil y Entes públicos se buscan también por nombre, porque en el mapa no siempre están cargados con su tipo
+  { id: 'defc', label: 'Defensa Civil', one: 'Defensa Civil', tags: ['emergency=disaster_response|ses_station', 'government=emergency'], name: '(defensa|protecci[oóÓ]n) civil', kw: ['defensa civil', 'proteccion civil'] },
+  { id: 'ente', label: 'Entes públicos', one: 'Ente público', tags: ['office=government', 'amenity=public_building|courthouse'], name: '^(anses|afip|arca|pami|senasa|inta|inti|renaper|vialidad (nacional|provincial)|registro (civil|de las personas)|direcci[oóÓ]n (general|provincial) de rentas)( |$)', kw: ['ente publico', 'entes publicos', 'oficina publica', 'oficinas publicas', 'organismo publico', 'organismos publicos', 'edificio publico', 'gobierno'] },
   { id: 'vet', label: 'Veterinarias', one: 'Veterinaria', tags: ['amenity=veterinary'], kw: ['veterinaria', 'veterinarias', 'veterinario', 'veterinarios'] },
   { id: 'escr', label: 'Escribanías', one: 'Escribanía', tags: ['office=notary'], kw: ['escribania', 'escribanias', 'escribano', 'escribanos', 'notaria'] },
   { id: 'muni', label: 'Municipalidad', one: 'Municipalidad', tags: ['amenity=townhall'], kw: ['municipalidad', 'municipalidades', 'municipio', 'intendencia', 'comuna', 'ayuntamiento'] }
@@ -263,10 +267,12 @@ function textCat(q) {
 // ----- v2-415: rubros con ícono, orden por uso, pestañas y distancia desde tu ubicación -----
 /** v2-426: Estacionamientos = círculo con la «E» (dibujada con el mismo trazo que los íconos lucide); los demás rubros usan su ícono lucide */
 const E_ICON = '<svg class="e-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M15.5 7.5H9.5v9h6M9.5 12h4.5"/></svg>';
-function catIconHtml(id) { return id === 'park' ? E_ICON : '<i data-lucide="' + (CAT_ICON[id] || 'map-pin') + '"></i>'; }
-const CAT_ICON = { farm: 'pill', fuel: 'fuel', salud: 'heart-pulse', aloj: 'bed-double', comida: 'utensils', super: 'shopping-basket', ferre: 'hammer', banco: 'landmark', taller: 'wrench', park: 'square-parking', seg: 'shield', vet: 'paw-print', escr: 'stamp', muni: 'building-2' };
-const CAT_SHORT = { farm: 'Farmacias', fuel: 'Combustible', salud: 'Salud', aloj: 'Alojamiento', comida: 'Comida', super: 'Almacén', ferre: 'Ferretería', banco: 'Bancos', taller: 'Taller', park: 'Estaciona\u00ADmientos', seg: 'Policía', vet: 'Veterinarias', escr: 'Escribanías', muni: 'Municipa\u00ADlidad' };
-const CAT_DEFAULT_ORDER = ['fuel', 'farm', 'park', 'aloj', 'comida', 'super', 'salud', 'banco', 'taller', 'ferre', 'seg', 'vet', 'escr', 'muni'];
+/** Defensa Civil: su emblema, un triángulo dentro de un círculo */
+const DC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6.5l5 8.7H7z"/></svg>';
+function catIconHtml(id) { return id === 'park' ? E_ICON : id === 'defc' ? DC_ICON : '<i data-lucide="' + (CAT_ICON[id] || 'map-pin') + '"></i>'; }
+const CAT_ICON = { farm: 'pill', fuel: 'fuel', salud: 'heart-pulse', aloj: 'bed-double', comida: 'utensils', super: 'shopping-basket', ferre: 'hammer', banco: 'landmark', taller: 'wrench', park: 'square-parking', seg: 'shield', bomb: 'flame', ente: 'file-text', vet: 'paw-print', escr: 'stamp', muni: 'building-2' };
+const CAT_SHORT = { farm: 'Farmacias', fuel: 'Combustible', salud: 'Salud', aloj: 'Alojamiento', comida: 'Comida', super: 'Almacén', ferre: 'Ferretería', banco: 'Bancos', taller: 'Taller', park: 'Estaciona\u00ADmientos', seg: 'Policía', bomb: 'Bomberos', defc: 'Defensa Civil', ente: 'Entes públicos', vet: 'Veterinarias', escr: 'Escribanías', muni: 'Municipa\u00ADlidad' };
+const CAT_DEFAULT_ORDER = ['fuel', 'farm', 'park', 'aloj', 'comida', 'super', 'salud', 'banco', 'taller', 'ferre', 'seg', 'bomb', 'defc', 'muni', 'ente', 'vet', 'escr'];
 const CAT_USE_KEY = 'medidor_cat_use', CAT_VISIBLE = 8;
 let catExpanded = false;
 function catUse() { try { const o = JSON.parse(localStorage.getItem(CAT_USE_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
@@ -425,7 +431,7 @@ function showCatPins(cat, rows) {
 }
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 // Términos que entiende Nominatim (respaldo cuando Overpass no responde)
-const CAT_NOM = { park: ['parking'], farm: ['pharmacy'], fuel: ['fuel', 'gas station'], salud: ['hospital', 'clinic'], aloj: ['hotel', 'hostel', 'guest house', 'camp site'], comida: ['restaurant', 'cafe'], super: ['supermarket', 'convenience'], ferre: ['hardware'], banco: ['bank', 'atm'], taller: ['car repair', 'tyres'], seg: ['police', 'fire station'], vet: ['veterinary'], escr: ['notary'], muni: ['town hall'] };
+const CAT_NOM = { park: ['parking'], farm: ['pharmacy'], fuel: ['fuel', 'gas station'], salud: ['hospital', 'clinic'], aloj: ['hotel', 'hostel', 'guest house', 'camp site'], comida: ['restaurant', 'cafe'], super: ['supermarket', 'convenience'], ferre: ['hardware'], banco: ['bank', 'atm'], taller: ['car repair', 'tyres'], seg: ['police'], bomb: ['fire station', 'bomberos'], defc: ['defensa civil'], ente: ['government office', 'registro civil', 'anses'], vet: ['veterinary'], escr: ['notary'], muni: ['town hall'] };
 async function fetchJsonTo(url, opts, ms) {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms);
   try {
@@ -447,7 +453,7 @@ async function searchCategory(cat) {
   const bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(x => x.toFixed(5)).join(',');
   const parts = [];
   cat.tags.forEach(t => { const [k, v] = t.split('='); parts.push(`nwr["${k}"~"^(${v})$"](${bb});`); });
-  if (txt) parts.push(`nwr["name"~"${cat.name}",i](${bb});`);
+  if (cat.name) parts.push(`nwr["name"~"${cat.name}",i](${bb});`);
   const ql = `[out:json][timeout:15];(${parts.join('')});out center 120;`;
   let elements = null, via = '', lastErr = '';
   for (const ep of OVERPASS) {   // 1) Overpass (consulta por rubro exacta)
@@ -481,14 +487,14 @@ async function searchCategory(cat) {
     const lat = e.lat != null ? e.lat : (e.center && e.center.lat), lon = e.lon != null ? e.lon : (e.center && e.center.lon), tg = e.tags || {};
     if (lat == null || lon == null) return null;
     if (cat.id === 'park' && (tg.access === 'private' || tg.access === 'no')) return null;   // estacionamientos privados: no sirven
-    const road = !!tg.highway && tg.highway !== 'bus_stop'; if (txt && road && cat.typed) return null;   // «Calle del Aeropuerto» no es un aeropuerto
+    const road = !!tg.highway && tg.highway !== 'bus_stop'; if (road && (cat.typed || !txt)) return null; if (!txt && cat.name && tg.amenity === 'place_of_worship') return null;   // «Calle del Aeropuerto» no es un aeropuerto
     const name = tg.name || tg.brand || tg.operator || '';
     const addr = [tg['addr:street'], tg['addr:housenumber']].filter(Boolean).join(' ');
     return { lat, lon, name: name || cat.one, named: !!name, road, addr, ...resDist(og, lat, lon) };
   }).filter(r => { if (!r) return false; const k = r.road ? 'calle ' + r.name : r.lat.toFixed(4) + r.lon.toFixed(4) + r.name; if (seen[k]) return false; seen[k] = 1; return true; });
   rows.sort((x, y) => (x.d - y.d));
   if (!rows.length && txt) return info('No se encontró ' + escapeHtml(cat.label) + ' en el mapa visible. Alejá un poco el mapa o probá con otra palabra.');
-  if (!rows.length) return info('No hay ' + escapeHtml(cat.label.toLowerCase()) + ' cargados en OpenStreetMap dentro de esta zona. Probá alejando un poco el mapa.');
+  if (!rows.length) return info('Sin resultados de ' + escapeHtml(cat.label) + ' en OpenStreetMap dentro de esta zona. Probá alejando un poco el mapa.');
   box.innerHTML = '';
   renderSrTop(); setSrCats(catStrip(cat));
   const hd = document.createElement('div'); hd.className = 'sh-head';

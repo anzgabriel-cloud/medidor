@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-527** · 2027-01-02 · Gabriel Andrés Anz · Buscar: campo con recuadro propio; rubros Bomberos, Defensa Civil y Entes públicos.
 - **v2-526** · 2027-01-02 · Gabriel Andrés Anz · Brújula: reintento automático y cartel según el caso; columnas sin líneas separadoras.
 - **v2-525** · 2027-01-02 · Gabriel Andrés Anz · Grabar recorrido: paleta bloqueada con el candado y renglón inferior con distribución fija.
 - **v2-524** · 2027-01-02 · Gabriel Andrés Anz · Grabar recorrido: candado abajo a la derecha, con estado bien visible.

@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-524"; }
+:root { --app-version: "2026.12.25-v2-525"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -1870,7 +1870,7 @@ body .toast-actions:has(.toast-btn-ruta) .toast-ico { margin-right: 3px; }
 .set-mini { margin: 12px 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fbbf24; }
 
 /* v2-303 · Panel de grabación: candado que bloquea los botones. v2-524: abajo a la derecha, con su nombre; abierto = borde crema, cerrado = ámbar lleno */
-#recLockBtn { display: none; position: absolute; right: 11px; bottom: 7px; height: 42px; min-width: 116px; padding: 0 9px; align-items: center; justify-content: center; gap: 6px; border: 1.5px solid #f5e6c8; border-radius: 12px; background: #1e293b; color: #f5e6c8; font-size: 12px; font-weight: 700; z-index: 5; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#recLockBtn { display: none; position: absolute; right: 11px; bottom: 9px; height: 42px; min-width: 116px; padding: 0 9px; align-items: center; justify-content: center; gap: 6px; border: 1.5px solid #f5e6c8; border-radius: 12px; background: #1e293b; color: #f5e6c8; font-size: 12px; font-weight: 700; z-index: 5; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 #mainControls[data-mode="track"][data-trk="1"] #recLockBtn { display: inline-flex; }
 #recLockBtn svg { flex: none; color: #fbbf24; }
 #recLockBtn .rl-closed, #mainControls.rec-locked #recLockBtn .rl-open { display: none; }
@@ -1878,10 +1878,6 @@ body .toast-actions:has(.toast-btn-ruta) .toast-ico { margin-right: 3px; }
 #mainControls.rec-locked #recLockBtn { background: #fbbf24; border-color: #fbbf24; color: #0f172a; }
 #mainControls.rec-locked #recLockBtn svg { color: #0f172a; }
 #mainControls.rec-locked #recLockBtn .rl-body { fill: currentColor; }
-/* grabando, el renglón de abajo deja lugar al candado: el rótulo va en dos líneas */
-body.ui-min.med2 #mainControls[data-mode="track"][data-trk="1"] #trackStepRow label { width: 76px; line-height: 1.15; }
-body.ui-min.med2 #mainControls[data-mode="track"][data-trk="1"] #trackStep { width: 92px; padding-right: 2px; }
-body.ui-min.med2 #mainControls[data-mode="track"][data-trk="1"] #actionCol #colorRow { margin-left: -6px !important; }
 body.ui-min.med2 #mainControls[data-mode="track"].rec-locked :is(#undoBtn, #redoBtn, #clearBtn) { opacity: .35 !important; }
 @media (max-width: 389px) {   /* teléfonos angostos: los siete botones en un solo renglón */
   body.ui-min.med2 #mainControls[data-mode="track"] #actionCol :is(#newBtn, #trackPauseBtn, #trackStopBtn, #saveBtn, #undoBtn, #redoBtn, #clearBtn) { width: 39px !important; min-width: 39px !important; flex: 0 0 39px !important; padding: 0 !important; }
@@ -1892,6 +1888,7 @@ body.ui-min.med2 #mainControls[data-mode="track"].rec-locked :is(#undoBtn, #redo
 @keyframes recLockPulse { 0%, 100% { transform: none; } 35% { transform: scale(1.12); } }
 #mainControls[data-mode="track"].rec-locked #actionCol { position: relative; }
 #mainControls[data-mode="track"].rec-locked #actionCol > * { opacity: .45; }
+#mainControls[data-mode="track"].rec-locked #actionCol * { pointer-events: none !important; }   /* v2-525: la paleta quedaba por encima de la capa y se abría igual */
 #mainControls[data-mode="track"].rec-locked #actionCol::after { content: ''; position: absolute; inset: 0; z-index: 4; }
 
 /* v2-306: puntos clave del perfil de terreno — texto de sistema crema, datos (P#, altura, distancia) en blanco */
@@ -2229,8 +2226,15 @@ body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [da
 body.ui-min.med2 #mainControls:is([data-mode="polygon"], [data-mode="line"], [data-mode="free"], [data-mode="ring"], [data-mode="track"]) :is(#newBtn, #saveBtn, #ringNewBtn, #ringSaveBtn, #freeNewBtn, #freeSaveBtn, #undoBtn, #redoBtn, #clearBtn, #ringUndoBtn, #ringRedoBtn, #ringClearBtn, #freeUndoBtn, #freeRedoBtn, #freeClearBtn, #colorBtn):not(:disabled):active { transform: scale(.92); background: #475569 !important; }
 
 /* v2-350: Recorrido — «Ubicar punto cada…» sube a la fila de la paleta de colores, que queda a su derecha */
-body.ui-min.med2 #mainControls[data-mode="track"] #actionCol #trackStepRow { order: 5; flex: 0 0 auto; width: auto; }
-body.ui-min.med2 #mainControls[data-mode="track"] #actionCol #colorRow { order: 6; margin: 0 0 0 14px !important; }
+/* v2-525: el renglón de abajo tiene siempre la misma distribución, grabando o no: rótulo en dos líneas, distancia, paleta y el lugar del candado, todo centrado con él */
+body.ui-min.med2 #mainControls[data-mode="track"] #actionCol #trackStepRow { order: 5; flex: 0 0 calc(100% - 180px); width: auto; height: 44px; }
+body.ui-min.med2 #mainControls[data-mode="track"] #actionCol #trackStepRow label { width: 76px; line-height: 1.15; }
+body.ui-min.med2 #mainControls[data-mode="track"] #actionCol #trackStep { flex: 1 1 0; width: 0; padding-right: 2px; }
+body.ui-min.med2 #mainControls[data-mode="track"] #actionCol #colorRow { order: 6; margin: 0 0 0 3px !important; }
+@media (max-width: 389px) {
+  body.ui-min.med2 #mainControls[data-mode="track"] #actionCol #trackStepRow { flex-basis: calc(100% - 148px); }
+  body.ui-min.med2 #mainControls[data-mode="track"] #actionCol #colorRow { margin-left: -5px !important; }
+}
 
 /* v2-350: Consultas y diálogos de edición con el diseño base del panel POI (fondo #05080f, bordes crema 1px, entradas negras, botones #1e293b con ícono ámbar) */
 body.ui-min.med2 :is(#infoPanel, #xInfo) > div { background: #05080f !important; border: 1px solid #f5e6c8 !important; border-radius: 16px !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

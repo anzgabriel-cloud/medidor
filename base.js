@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-525';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-526';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -767,7 +767,7 @@ const TOAST_MSG = {   // título → mensaje corto (''= sin mensaje)
   'Sin coordenadas': 'No parece una coordenada.', 'Ya estás aquí': '', 'Falta la altura real': 'Escribila en metros.', 'Faltan alturas': 'Sin conexión.',
   'No se pudo guardar': 'Almacenamiento lleno.', 'No se pudo leer el portapapeles': 'Pegá a mano en el campo.', 'Nada para exportar': '', 'Sin superficies': '',
   'Sin planos': '', 'No hay datos': '', 'Error al importar': 'Archivo no válido.', 'Error al importar planos': 'Archivo no válido.', 'Archivo demasiado grande': 'Máximo 25 MB.',
-  'Sensor no disponible': 'Se usará el GPS.', 'Sin permiso del sensor': 'Rumbo por GPS al moverte.', 'Señal GPS débil': 'Sigue grabando.',
+  'Sensor no disponible': 'Se usará el GPS.', 'Señal GPS débil': 'Sigue grabando.',
   'Se perdió un tramo': 'Pantalla apagada: se unió en línea recta.', 'Datos dañados': 'Hay copia de respaldo.', 'Hay algo sin terminar': 'Guardalo o descartalo primero.',
   'Muy pocos puntos': '', 'Mínimo 3 puntos': '', 'Mínimo 2 puntos': '', 'Grabación en curso': 'Detenela primero.', 'Medición bloqueada': 'Tocá Editar.',
   'GPS no disponible': 'Sin geolocalización.', 'Referencia SIN aplicar': 'Sin conexión: siguen las alturas anteriores.'

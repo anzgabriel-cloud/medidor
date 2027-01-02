@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-525"; }
+:root { --app-version: "2026.12.25-v2-526"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -2424,7 +2424,7 @@ body #navBox .nav-hang .nav-stop i { background: #ef4444 !important; }
 /* tarjetas de rumbo/navegación: su borde superior al nivel del menú de Ajustes y de la punta de la flecha ámbar */
 body #fixedCompass #cmpCard { margin-top: 0 !important; }
 /* menú de arriba: separador suave, todo crema; Buscar y la brújula de Sol y Luna con el mismo trato */
-#stripTop .ssep { display: block; height: 1px; margin: 3px 6px; background: rgba(217, 119, 6, .55); flex: none; }
+#stripTop .ssep { display: none; }   /* v2-526: sin línea entre Ajustes y Buscar */
 body.ui-min #stripTop { gap: 2px; }
 body.ui-min #stripTop .sb, body.ui-min #stripTop .sb :is(svg, i) { color: #f5e6c8; }
 #stripTop #tpSearch:is(.on, [aria-pressed="true"]) { background: #f5e6c8 !important; border-color: #f5e6c8 !important; }
@@ -2502,8 +2502,8 @@ body #fixedCompass #cmpScaleBadge { background: rgba(5, 8, 15, .28) !important; 
 body #fixedCompass:not(.cmp-s1) { margin-right: calc(var(--cmp-px, 66px) * .09); }
 
 /* v2-369: parte desplegable de la píldora de medición con fondo apenas más suave y separador punteado */
-#stripBottom .ssep-meas { height: 0 !important; background: none !important; border-top: 2px dotted rgba(217, 119, 6, .85); }
-body:not(.med-focus) #stripBottom:not(.mcol-closed):not(.mcol-nav)::before { content: ''; position: absolute; left: 3px; right: 3px; top: var(--mmtop, 60px); bottom: 3px; border-radius: 0 0 12px 12px; background: #202c45; z-index: -1; pointer-events: none; }
+#stripBottom .ssep-meas { height: 0 !important; background: none !important; border-top: 2px solid transparent; }   /* v2-526: sin línea a la vista; el lugar queda, porque de ahí arranca el fondo de las herramientas */
+body:not(.med-focus) #stripBottom:not(.mcol-closed):not(.mcol-nav)::before { content: ''; position: absolute; left: 3px; right: 3px; top: var(--mmtop, 60px); bottom: 3px; border-radius: 12px; background: #202c45; z-index: -1; pointer-events: none; }
 
 /* v2-369b: Plano superpuesto con el criterio «moderno» de los otros modos (negro, borde crema, título con ícono, ancho completo, nombre debajo) */
 body.med-focus:has(#planoPanel:not(.pl-off)) #stripBottom { display: none !important; }

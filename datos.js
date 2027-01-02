@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-525';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-526';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -83,7 +83,7 @@ function renderGpsStatus() {
   else if (gpsStatus.err === 3) { msg = 'Se agotó el tiempo esperando señal (código 3). Probá al aire libre.'; }
   const permTxt = gpsPermState === 'granted' ? 'Concedido' : gpsPermState === 'denied' ? 'Rechazado' : gpsPermState === 'prompt' ? 'Pendiente (se pide al usarlo)' : 'No informado';
   const sen = compassSensor && compassSensor.h !== null && sensorFresh(compassSensor.t, 3000);
-  const brujula = !sen ? 'Sin datos del sensor' : (compassSensor.acc === null ? 'Activa' : compassSensor.acc < 0 ? 'Sin calibrar' : `${compassSettle.on ? 'Asentándose' : 'Activa'} · error ±${Math.round(compassSensor.acc)}°`);
+  const brujula = !sen ? (compassPerm === 'denied' ? 'Sin permiso del sensor' : 'Sin datos del sensor') : (compassSensor.acc === null ? 'Activa' : compassSensor.acc < 0 ? 'Sin calibrar' : `${compassSettle.on ? 'Asentándose' : 'Activa'} · error ±${Math.round(compassSensor.acc)}°`);
   const g = fresh ? gpsStatus : { acc: null, altAcc: null, speed: null, heading: null };   // sin señal reciente no se muestran valores viejos
   const rows = [
     ['Permiso de ubicación', permTxt],

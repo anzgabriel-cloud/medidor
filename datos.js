@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-521';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.datos = '2026.12.25-v2-522';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [datos.js] Ahorro de batería, estado del GPS, copia de seguridad, borrar todo, mosaicos guardados. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== AHORRO DE BATERÍA AL GRABAR (pantalla negra automática) ==========
 // Mientras se graba un recorrido y no se toca la pantalla durante un rato, una capa negra tapa todo (en pantallas OLED el negro apaga los
@@ -61,7 +61,7 @@ let gpsPermState = '';
 function refreshGpsPerm() {
   try {
     if (!navigator.permissions || !navigator.permissions.query) return;
-    navigator.permissions.query({ name: 'geolocation' }).then(r => { gpsPermState = r.state; r.onchange = () => { gpsPermState = r.state; renderGpsStatus(); }; renderGpsStatus(); }).catch(() => {});
+    navigator.permissions.query({ name: 'geolocation' }).then(r => { gpsPermState = r.state; r.onchange = () => { gpsPermState = r.state; if (r.state === 'granted' && gpsStatus.err === 1) { gpsStatus.err = 0; startUserLocationWatch(true); } renderGpsStatus(); }; renderGpsStatus(); }).catch(() => {});
   } catch (e) {}
 }
 function renderGpsStatus() {
@@ -71,7 +71,7 @@ function renderGpsStatus() {
   const age = gpsStatus.t ? (now - gpsStatus.t) / 1000 : null;
   const fresh = age !== null && age < 15;
   let level = 'none', title = 'Sin señal', msg = 'Todavía no llegó ninguna posición.';
-  if (gpsStatus.err === 1 || gpsPermState === 'denied') { title = 'Permiso rechazado'; msg = byOS('Activá la localización: Ajustes del iPhone → Privacidad → Localización, y el permiso del sitio en Safari.', 'Activá la Ubicación del teléfono y permitila para este sitio: en el navegador, tocá el ícono a la izquierda de la dirección → Permisos. Si la instalaste, mantené apretado su ícono → Información → Permisos.'); }
+  if (gpsStatus.err === 1 || gpsPermState === 'denied') { title = 'Permiso rechazado'; msg = byOS('Activá la localización: Ajustes del iPhone → Privacidad → Localización, y el permiso del sitio en Safari.', GEO_STEPS()); }
   else if (fresh) {
     const a = gpsStatus.acc;
     if (a === null) { level = 'mid'; title = 'Con señal'; msg = 'El equipo no informó la precisión.'; }
@@ -82,7 +82,7 @@ function renderGpsStatus() {
   else if (gpsStatus.err === 2) { msg = byOS('El iPhone', 'El teléfono') + ' no pudo calcular la ubicación (código 2). Probá al aire libre.'; }
   else if (gpsStatus.err === 3) { msg = 'Se agotó el tiempo esperando señal (código 3). Probá al aire libre.'; }
   const permTxt = gpsPermState === 'granted' ? 'Concedido' : gpsPermState === 'denied' ? 'Rechazado' : gpsPermState === 'prompt' ? 'Pendiente (se pide al usarlo)' : 'No informado';
-  const sen = compassSensor && compassSensor.h !== null && Date.now() - compassSensor.t < 3000;
+  const sen = compassSensor && compassSensor.h !== null && sensorFresh(compassSensor.t, 3000);
   const brujula = !sen ? 'Sin datos del sensor' : (compassSensor.acc === null ? 'Activa' : compassSensor.acc < 0 ? 'Sin calibrar' : `${compassSettle.on ? 'Asentándose' : 'Activa'} · error ±${Math.round(compassSensor.acc)}°`);
   const g = fresh ? gpsStatus : { acc: null, altAcc: null, speed: null, heading: null };   // sin señal reciente no se muestran valores viejos
   const rows = [
@@ -131,6 +131,8 @@ document.getElementById('gpsStatusRefresh').onclick = () => {
   refreshGpsPerm(); renderGpsStatus();
 };
 document.getElementById('settingsBtn').addEventListener('click', () => { refreshGpsPerm(); renderGpsStatus(); });
+// v2-522: si el permiso estaba rechazado, al volver de los ajustes del teléfono se prueba de nuevo sin recargar
+if (IS_ANDROID) document.addEventListener('visibilitychange', () => { if (!document.hidden && gpsStatus.err === 1 && map) { startUserLocationWatch(true); refreshGpsPerm(); } });
 
 // ========== COPIA DE SEGURIDAD (formatos en backup.js) ==========
 const BACKUP_FMT_KEY = 'medidor_backup_fmt';

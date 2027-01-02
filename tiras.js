@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-521';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-522';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -157,7 +157,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-521';   // versió
     updatePop();
   };
   if ($('fmClose')) $('fmClose').onclick = function () { closeFolder(); };
-  $('fmPoi').onclick = function () { closeFolder(); click('poiBtn'); };
+  $('fmPoi').onclick = function () { closeFolder(); if (typeof openPoiDrawer === 'function') openPoiDrawer('poi'); };   // v2-522: directo; con la lista vacía el otro botón está desactivado y no abría nada
   if ($('fmHito')) $('fmHito').onclick = function () { closeFolder(); if (typeof openPoiDrawer === 'function') openPoiDrawer('hito'); };
   ['polygon', 'line', 'track'].forEach(function (k) {
     $('fm' + k.charAt(0).toUpperCase() + k.slice(1)).onclick = function () { closeFolder(); if (typeof openSaved === 'function') openSaved(k); };

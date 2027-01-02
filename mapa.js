@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-521';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-522';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -441,6 +441,8 @@ function startUserLocationWatch(centerOnFirst) {
 function gpsErrorIsFatal(err) {
   return !!(err && err.code === 1);
 }
+/** Android pide dos permisos: uno al navegador y otro al sitio. Con uno solo que falte, la ubicación se rechaza */
+const GEO_STEPS = () => '1. En el teléfono: Ajustes → Ubicación → Permisos de ubicación de apps → tu navegador (Chrome u otro) → Permitir.\n2. En el navegador: ' + (isStandalone() ? 'abrí ahí la página, ' : '') + 'tocá el ícono a la izquierda de la dirección → Permisos → Ubicación → Permitir.';
 function geoErrorInfo(err) {
   const secure = window.isSecureContext;
   const code = err && err.code;
@@ -459,7 +461,10 @@ function locateMe() {
       updateUserLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
       map.flyTo([pos.coords.latitude, pos.coords.longitude], 17, { duration: 1.1 });
     },
-    (err) => toast({ type: 'error', title: 'No se pudo obtener la ubicación', message: geoErrorInfo(err), duration: 9000 }),
+    (err) => {
+      if (IS_ANDROID && err && err.code === 1) { noteGpsError(err); document.querySelectorAll('#toastContainer .toast').forEach(t => t.remove()); toast({ type: 'warning', title: 'Falta el permiso de ubicación', message: GEO_STEPS(), duration: 0, actions: [{ label: 'Cerrar', close: true }, { label: 'Probar de nuevo', onClick: locateMe }] }); return; }
+      toast({ type: 'error', title: 'No se pudo obtener la ubicación', message: geoErrorInfo(err), duration: 9000 });
+    },
     { enableHighAccuracy: true, timeout: 20000, maximumAge: 10000 }
   );
 }

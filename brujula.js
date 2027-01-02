@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-521';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.brujula = '2026.12.25-v2-522';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [brujula.js] Brújula, navegación y filtros de visibilidad. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== BRÚJULA ==========
 // La flecha verde, su línea y la etiqueta quedan fijas (hacia donde mirás); la rosa de los vientos gira debajo para
@@ -138,7 +138,7 @@ const sensorPoor = () => (compassSensor.acc !== null && (compassSensor.acc < 0 |
 const compassSettle = { on: false, since: 0, toasted: 0, announced: false };
 function compassBadNow() {
   const a = compassSensor.acc;
-  if (a === null || a === undefined || !(compassSensor.h !== null && Date.now() - compassSensor.t < 3000)) return null;
+  if (a === null || a === undefined || !(compassSensor.h !== null && sensorFresh(compassSensor.t, 3000))) return null;
   return a < 0 || a > 20 ? true : (a <= 15 ? false : null);   // 15–20°: zona intermedia, mantiene el estado
 }
 function updateCompassSettle() {
@@ -213,7 +213,7 @@ function learnCompass(c) {
   if (compassSensor.acc !== null && compassSensor.acc > 25) { corrPrev = null; return; }   // el propio teléfono avisa que el sensor está muy desviado
   if (!(typeof sp === 'number' && isFinite(sp) && sp >= 0.7 && sp <= 3.5) || !(typeof h === 'number' && isFinite(h))) { corrPrev = null; return; }
   if (c.accuracy && c.accuracy > 25) return;
-  if (!(compassSensor.h !== null && now - compassSensor.t < 1500) || sensorPoor()) return;
+  if (!(compassSensor.h !== null && sensorFresh(compassSensor.t, 1500)) || sensorPoor()) return;
   const prev = corrPrev; corrPrev = { g: h, s: compassSensor.h, t: now };
   if (!prev || now - prev.t > 3000) return;
   if (Math.abs(shortDiff(prev.g, h)) > 12 || Math.abs(shortDiff(prev.s, compassSensor.h)) > 15) return;   // giro o temblor: no cuenta
@@ -259,7 +259,7 @@ let walkGps = false, walkOverride = false, walkBadSince = 0, walkGoodSince = 0; 
 function pickHeading() {
   const now = Date.now();
   const gpsOk = compassGps.h !== null && now - compassGps.t < 5000;
-  const senOk = compassSensor.h !== null && now - compassSensor.t < 3000;
+  const senOk = compassSensor.h !== null && sensorFresh(compassSensor.t, 3000);
   // La flecha indica hacia dónde apunta el teléfono (aunque camines en otro sentido): manda siempre el sensor.
   // El rumbo del GPS es la dirección de desplazamiento y solo sirve de respaldo cuando el sensor no da datos.
   // En vehículo (≥ 8 m/s ≈ 29 km/h, y hasta bajar de 5 m/s) manda el rumbo de marcha del GPS: el sensor magnético se desvía

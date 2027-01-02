@@ -24,6 +24,8 @@ try:
     for i,(nom,mod,w,h,dpr) in enumerate(EQ):
         p=new(UA%mod,w,h,dpr)
         p.evaluate("legalOk.click()"); p.wait_for_timeout(600); limpio(p)
+        tocar(p,'#tpFolder'); q=p.evaluate("[folderMenu.getBoundingClientRect().right<=innerWidth-4,folderMenu.scrollWidth<=folderMenu.clientWidth+1,document.querySelector('.fm-tt').getBoundingClientRect().right<=fmClose.getBoundingClientRect().left+1]"); ck(f'{nom}: el panel de Listas entra entero',all(q),q); tocar(p,'#fmPoi'); ck(f'{nom}: la lista de POI vacia tambien abre',V(p,'poiDrawer') and 'Sin puntos' in p.evaluate("poiList.textContent")); atras(p)
+        if V(p,'folderMenu'): atras(p)
         p.evaluate("pois.push({id:1,name:'Casa',lat:-40,lng:-71,color:'#000000',visible:true});persistPois()")
         tocar(p,'#tpFolder'); tocar(p,'#fmPoi'); ck(f'{nom}: lista abierta',V(p,'poiDrawer')); atras(p); ck(f'{nom}: Atras cierra la lista',not V(p,'poiDrawer'))
         if V(p,'folderMenu'): atras(p)
@@ -50,12 +52,23 @@ try:
     ck('instalar: oculto si el navegador no lo ofrece',p.evaluate("installBtn.hidden")); p.evaluate("(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window._inst=1};dispatchEvent(e);window._pd=e.defaultPrevented})();openSettings()"); p.wait_for_timeout(500); ck('instalar: aparece en Ajustes',V(p,'installBtn') and p.evaluate("_pd"))
     if len(sys.argv)>1: p.screenshot(path=sys.argv[1]%3)
     tocar(p,'#installBtn'); ck('instalar: lo pide y se oculta',p.evaluate("_inst===1&&installBtn.hidden")); atras(p)
+    # brujula y clinometro: Android no manda datos con el telefono quieto
+    p.evaluate("compassActive(true);dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute',{alpha:270,beta:0,gamma:0,absolute:true}))"); p.wait_for_timeout(4500); t=p.evaluate("compassCaption.className+'|'+ccBrg.textContent"); ck('brujula: quieto 4,5 s y sigue el rumbo','has-h' in t,t)
+    limpio(p); p.evaluate("folderMenu.classList.contains('hidden')||fmClose.click()"); p.wait_for_timeout(500)
+    if p.evaluate("modeSlopeBtn.getBoundingClientRect().height===0"): tocar(p,'#tpMeasure')   # al abrir Listas la columna se pliega
+    p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(500); ck('clinometro: abierto',p.evaluate("MedidorPendientes.isOn()")); p.evaluate("dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:90,gamma:0}))"); p.wait_for_timeout(3500); t=p.evaluate("slLvDeg.textContent"); ck('clinometro: quieto 3,5 s y sigue el nivel',t!='—',t); p.evaluate("modeSlopeBtn.click()"); p.wait_for_timeout(400); limpio(p)
+    # permiso de ubicacion: rechazado, explica los dos pasos; al concederlo arranca sin recargar
+    p.evaluate("""(()=>{window._ok=0;window._w=0;const G={getCurrentPosition(a,b){setTimeout(()=>_ok?a({coords:{latitude:-40.15,longitude:-71.35,accuracy:8}}):b({code:1}),30)},watchPosition(a,b){const i=++_w;setTimeout(()=>_ok?a({coords:{latitude:-40.15,longitude:-71.35,accuracy:8}}):b({code:1}),30);return i},clearWatch(){}};Object.defineProperty(navigator,'geolocation',{value:G,configurable:true});userLocWatchId=null;locateMe()})()"""); p.wait_for_timeout(700)
+    t=aviso(p); ck('permiso rechazado: explica los dos pasos','Permisos de ubicación de apps' in t and 'a la izquierda de la dirección' in t and p.evaluate("userLocWatchId===null&&gpsStatus.err===1"),t)
+    if len(sys.argv)>1: p.screenshot(path=sys.argv[1]%4)
+    q=p.evaluate("(()=>{const r=document.querySelector('.toast').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight})()"); ck('permiso rechazado: el aviso entra en la pantalla',q)
+    p.evaluate("_ok=1;document.dispatchEvent(new Event('visibilitychange'))"); p.wait_for_timeout(1800); ck('permiso concedido: al volver aparece el punto azul y centra',p.evaluate("userLocWatchId!==null&&gpsStatus.err===0&&!!userLocMarker&&Math.abs(map.getCenter().lat+40.15)<.02"),p.evaluate("map.getCenter().lat")); limpio(p)
     # importar y avisos
     ck('importar: se pueden elegir GPX, KML y GeoJSON',p.evaluate("['importFullInput','importPartsInput','importPlanosInput','importFotosInput'].every(i=>!document.getElementById(i).hasAttribute('accept'))"))
     t=p.evaluate("[1,2].map(c=>geoErrorInfo({code:c})).join('|')+DL_HINT"); ck('avisos: no nombran iPhone ni Safari','iPhone' not in t and 'Safari' not in t,t); ck('sin errores',not p.errs,p.errs); p.context.close()
     # iPhone: igual que antes
     p=new(IOS,390,760); p.evaluate("legalOk.click()"); p.wait_for_timeout(600); limpio(p); n=p.evaluate("history.length"); tocar(p,'#tpFolder'); tocar(p,'#fmPoi'); t=p.evaluate("[1,2].map(c=>geoErrorInfo({code:c})).join('|')+DL_HINT")
-    ck('iPhone: sin pasos de historial, con sus avisos y el filtro de archivos',p.evaluate("history.length")==n and 'iPhone' in t and 'Safari' in t and p.evaluate("importPartsInput.accept")=='.json,.geojson,.kml,.gpx' and p.evaluate("installBtn.hidden"),(n,t)); p.evaluate("openRouteApp(-40,-71,'Casa')"); p.wait_for_timeout(300); ck('iPhone: Ruta con Apple Maps','Apple Maps' in aviso(p)); ck('iPhone: sin errores',not p.errs,p.errs); b.close()
+    ck('iPhone: sin pasos de historial, con sus avisos y el filtro de archivos',p.evaluate("history.length")==n and 'iPhone' in t and 'Safari' in t and p.evaluate("importPartsInput.accept")=='.json,.geojson,.kml,.gpx' and p.evaluate("installBtn.hidden"),(n,t)); ck('iPhone: la lista de POI vacia abre',V(p,'poiDrawer')); p.evaluate("openRouteApp(-40,-71,'Casa')"); p.wait_for_timeout(300); ck('iPhone: Ruta con Apple Maps','Apple Maps' in aviso(p)); limpio(p); p.evaluate("compassSensor={h:10,t:Date.now()-4000,acc:5,beta:0}"); ck('iPhone: sin dato del sensor en 4 s no muestra rumbo viejo',p.evaluate("pickHeading()===null")); ck('iPhone: sin errores',not p.errs,p.errs); b.close()
 finally: srv.kill()
 print('FALLAS:',bad)
 sys.exit(1 if bad else 0)

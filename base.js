@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-521';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.base = '2026.12.25-v2-522';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [base.js] Estado, helpers, ajustes, borrador, íconos, avisos (toasts). Parte de la lógica principal; se carga en el orden de index.html. */
 /* Medidor de Terrenos - Lógica principal
    Reorganizado: estado, helpers, UI, mapa, mediciones, POIs, GPS, persistencia
@@ -132,7 +132,13 @@ function noteGpsStatus(c) {
   gpsStatus.speed = (typeof c.speed === 'number' && isFinite(c.speed) && c.speed >= 0) ? c.speed : null;
   gpsStatus.heading = (typeof c.heading === 'number' && isFinite(c.heading)) ? c.heading : null;
 }
-function noteGpsError(err) { gpsStatus.err = (err && err.code) || 9; gpsStatus.errT = Date.now(); }
+function noteGpsError(err) {
+  gpsStatus.err = (err && err.code) || 9; gpsStatus.errT = Date.now();
+  // v2-522: con el permiso rechazado el seguimiento queda muerto aunque después se conceda: se suelta, para que el próximo intento arranque uno nuevo
+  if (gpsStatus.err === 1 && userLocWatchId !== null) { try { navigator.geolocation.clearWatch(userLocWatchId); } catch (e) {} userLocWatchId = null; }
+}
+/* v2-522: el iPhone manda el sensor sin parar; Android solo cuando el teléfono se mueve. Quieto, el último dato sigue valiendo */
+const sensorFresh = (t, ms) => IS_ANDROID || Date.now() - t < ms;
 let pois = [];
 let poiLayers = [];
 let poiMode = false;

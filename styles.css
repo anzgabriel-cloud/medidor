@@ -2,7 +2,7 @@
    Separado del HTML para mejor mantenimiento
 */
 
-:root { --app-version: "2026.12.25-v2-521"; }
+:root { --app-version: "2026.12.25-v2-522"; }
 
 .leaflet-control-attribution { font-size: 9px !important; background: rgba(15,23,42,0.7) !important; color: #94a3b8 !important; }
 .leaflet-control-attribution a { color: #94a3b8 !important; }
@@ -3340,3 +3340,10 @@ body.ui-min :is(#ringList, #freeList, #planoList, #fotoList), body.ui-min :is(#s
 /* v2-521: instalar la app (solo aparece donde el navegador lo ofrece) */
 #installBtn:not([hidden]) { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 4px 0 10px; border: 1.5px solid #f5e6c8; border-radius: 12px; background: #1e293b; color: #f5e6c8; font-size: 14px; font-weight: 700; }
 #installBtn svg { color: #fbbf24; flex: none; }
+.toast .toast-body > div { white-space: pre-line; }   /* v2-522: avisos con pasos, uno por renglón */
+/* v2-522: teléfonos de 360 de ancho: el panel de Listas entra entero */
+@media (max-width: 374px) {
+  body.ui-min #folderMenu { max-width: calc(100vw - 74px); }
+  #folderMenu .fm-head { font-size: 14px; gap: 8px; padding-right: 40px; }
+  #folderMenu .fm-eye, #folderMenu .fm-noeye { margin: 0 4px 0 6px; }
+}

@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-522';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.mapa = '2026.12.25-v2-523';   // versión: debe coincidir con app.js (se controla al iniciar)
 /* [mapa.js] Vista Ver/Medir, modos, mosaicos, capas, ubicación e ir a coordenadas. Parte de la lógica principal; se carga en el orden de index.html. */
 // ========== VISTA: Ver / Medir ==========
 // Ver = mapa limpio, solo consulta. Medir = panel de medición. La app arranca en Ver.
@@ -442,7 +442,7 @@ function gpsErrorIsFatal(err) {
   return !!(err && err.code === 1);
 }
 /** Android pide dos permisos: uno al navegador y otro al sitio. Con uno solo que falte, la ubicación se rechaza */
-const GEO_STEPS = () => '1. En el teléfono: Ajustes → Ubicación → Permisos de ubicación de apps → tu navegador (Chrome u otro) → Permitir.\n2. En el navegador: ' + (isStandalone() ? 'abrí ahí la página, ' : '') + 'tocá el ícono a la izquierda de la dirección → Permisos → Ubicación → Permitir.';
+const GEO_STEPS = () => '1. Abrí Chrome → ⋮ → Configuración → Configuración de sitios → Ubicación.\n2. En «Sin permiso», tocá ' + location.hostname + ' → Permitir.\nSi no está en esa lista: Ajustes del teléfono → Ubicación → Permisos de ubicación de apps → Chrome → Permitir.';
 function geoErrorInfo(err) {
   const secure = window.isSecureContext;
   const code = err && err.code;

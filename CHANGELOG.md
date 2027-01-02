@@ -4,6 +4,7 @@ Una línea por versión, la más nueva arriba. Las versiones anteriores a la v2-
 
 Formato de cada línea: `versión · fecha · quién · qué cambió`.
 
+- **v2-523** · 2027-01-01 · Gabriel Andrés Anz · Android: el aviso de ubicación indica el camino exacto dentro de Chrome.
 - **v2-522** · 2027-01-01 · Gabriel Andrés Anz · Lista de POI vacía, permiso de ubicación (aviso con pasos y reintento), brújula y clinómetro de Android con el teléfono quieto.
 - **v2-521** · 2027-01-01 · Gabriel Andrés Anz · Android: botón Atrás, instalar desde Ajustes, avisos propios, Ruta sin Apple Maps, importar GPX/KML/GeoJSON.
 - **v2-520** · 2027-01-01 · Gabriel Andrés Anz · Listas hasta abajo de la pantalla y sin hueco del teclado; Guía de Pendientes y ángulos reescrita; resumen PDF en su sección de la Ficha.

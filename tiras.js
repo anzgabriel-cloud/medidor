@@ -1,4 +1,4 @@
-window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-523';   // versión: debe coincidir con app.js (se controla al iniciar)
+window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-524';   // versión: debe coincidir con app.js (se controla al iniciar)
 // Interfaz mínima: dos tiras de íconos que manejan los botones y paneles que ya existen.
 (function () {
   'use strict';
@@ -129,7 +129,7 @@ window.MV = window.MV || {}; window.MV.tiras = '2026.12.25-v2-523';   // versió
       if (ts && k === cur && !nv && !searching && !listing && !menuOpen) lock = false;            // el botón del recorrido en curso nunca se bloquea a sí mismo
       if (k === 'poi' && ts && !nv && !searching && !listing && !menuOpen) lock = false;          // ubicar un POI sobre la marcha, sin cortar la grabación
       if (k === 'track' && ts && cur === 'poi' && !nv && !searching && !listing && !menuOpen) lock = false;   // y volver al recorrido
-      if (ts && recLocked && k === cur) lock = true;   // con la huella bloqueada, el botón del modo en curso (Grabar recorrido) tampoco responde
+      if (ts && recLocked && k === cur) lock = true;   // con el panel bloqueado, el botón del modo en curso (Grabar recorrido) tampoco responde
       lockEl(TOOLS[k], lock);
     });
   }
